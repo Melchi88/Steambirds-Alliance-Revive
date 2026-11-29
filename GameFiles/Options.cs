@@ -18,6 +18,9 @@ internal sealed class Options
         "                            do not install anything and do not open the game\n" +
         "  --no-server               open the game without starting the server of the package\n" +
         "  --no-pause                never ask or wait for Enter (default answers)\n" +
+        "  --prepare                 setup step of RecompLauncher: like --no-pause, prints \"progress 0.4 Text\" lines, ends\n" +
+        "                            with the reason when it fails, and skips the export (\"Already built\") when the last run\n" +
+        "                            was made from the same game build and plugin\n" +
         "  --help                    this text";
 
     public string? GameFolder { get; private set; }
@@ -27,6 +30,7 @@ internal sealed class Options
     public bool CopyOnly { get; private set; }
     public bool NoServer { get; private set; }
     public bool NoPause { get; private set; }
+    public bool Prepare { get; private set; }
     public bool Help { get; private set; }
     public string? Error { get; private set; }
 
@@ -57,6 +61,10 @@ internal sealed class Options
                     options.NoServer = true;
                     break;
                 case "--no-pause":
+                    options.NoPause = true;
+                    break;
+                case "--prepare":
+                    options.Prepare = true;
                     options.NoPause = true;
                     break;
                 case "--help":

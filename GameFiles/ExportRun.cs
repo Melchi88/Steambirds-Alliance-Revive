@@ -95,7 +95,11 @@ internal static class ExportRun
             if (watch.Elapsed >= nextReport)
             {
                 nextReport += ReportEvery;
-                ConsoleUi.Info((int)watch.Elapsed.TotalSeconds + " s... " + CountPictures(exportFolder) + " picture(s) so far");
+                int pictures = CountPictures(exportFolder);
+                ConsoleUi.Info((int)watch.Elapsed.TotalSeconds + " s... " + pictures + " picture(s) so far");
+                // The total is not known: the bar creeps toward 0.85 so the player sees the step is alive.
+                ConsoleUi.Progress(0.3 + 0.55 * (1 - Math.Exp(-watch.Elapsed.TotalSeconds / 240.0)),
+                    "Waiting for the game to export its data (" + (int)watch.Elapsed.TotalSeconds + " s, " + pictures + " pictures so far)");
             }
             Thread.Sleep(1000);
         }

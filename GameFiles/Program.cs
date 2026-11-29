@@ -27,6 +27,7 @@ internal static class Program
         }
 
         ConsoleUi.Interactive = !options.NoPause;
+        ConsoleUi.Prepare = options.Prepare;
         ToolLayout layout = ToolLayout.Resolve(options);
         ConsoleUi.OpenLog(Path.Combine(layout.LogsFolder, "game-files.log"));
 
@@ -37,12 +38,17 @@ internal static class Program
         }
         catch (Exception e)
         {
-            ConsoleUi.Error("unexpected error: " + e);
+            // The whole exception (with its stack) goes to the log only: on the setup screen of RecompLauncher the player
+            // sees the last 10 lines, and a stack trace would fill them and say nothing they can act on.
+            ConsoleUi.Write("unexpected error: " + e);
+            ConsoleUi.Error("unexpected error: " + e.GetType().Name + ": " + e.Message + " (the full error is in the log named below)");
             code = 1;
         }
 
         if (ConsoleUi.LogPath != null) ConsoleUi.Say("Log: " + ConsoleUi.LogPath);
         ConsoleUi.Close();
+        // --prepare: the setup screen shows the last lines of the output, so the reason goes last.
+        if (options.Prepare && code != 0 && ConsoleUi.LastError != null) Console.WriteLine(ConsoleUi.LastError);
         ConsoleUi.WaitForEnter("Press Enter to close");
         return code;
     }
@@ -58,8 +64,16 @@ internal static class Program
         ConsoleUi.Say("  server data     -> " + layout.ServerDataFolder);
         ConsoleUi.Say("  editor pictures -> " + layout.EditorAssetsFolder);
 
+        // Release packages carry the host settings in server\defaults (so an update never replaces the host's values). This tool
+        // may be the first program to run from a fresh package, and it reads network.json for the ports of the export server, so it
+        // creates the missing ones itself. Nothing already in server\ is touched; without a defaults folder nothing happens.
+        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder);
+        if (created.Count > 0)
+            ConsoleUi.Info("server settings created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + string.Join(", ", created));
+
         // ------------------------------------------------------------ 1. game
         ConsoleUi.Title("Game");
+        ConsoleUi.Progress(0.02, "Looking for your copy of the game");
         string? game = FindGame(options);
         if (game == null) return 1;
         ConsoleUi.Info("folder: " + game);
@@ -67,6 +81,7 @@ internal static class Program
         if (build.Length > 0) ConsoleUi.Info("build: " + build + (build == "201219.1413" ? "" : " (the project targets 201219.1413)"));
 
         ConsoleUi.Title("Game configs (configBinary)");
+        ConsoleUi.Progress(0.05, "Copying the game's configs");
         GameDataCopy.CopyConfigBinary(game, layout.ServerDataFolder);
 
         if (options.CopyOnly)
@@ -75,6 +90,30 @@ internal static class Program
             GameDataCopy.CopyPluginFiles(game, layout.ServerDataFolder, layout.EditorAssetsFolder, null);
             ConsoleUi.Info("(--copy-only: the game was not opened, so no pictures were drawn)");
             return 0;
+        }
+
+        // ------------------------------------------------------------ 1b. --prepare: already built?
+        // The step runs again after every update. When the last complete run was made from this game build and this plugin
+        // (and BepInEx is in the game folder), only the plugin is brought up to date: no need to open the game again.
+        string? identity = options.Prepare ? PrepareStamp.Identity(build, layout) : null;
+        if (options.Prepare)
+        {
+            ConsoleUi.Progress(0.08, "Checking what was built before");
+            if (PrepareStamp.IsBuilt(identity, layout) && BepInExSetup.IsInstalled(game))
+            {
+                string? updateError = BepInExSetup.InstallPlugin(game, layout.PluginFile, out bool updated);
+                if (updateError != null)
+                {
+                    ConsoleUi.Error("could not install the plugin in " + BepInExSetup.PluginPath(game) + ": " + updateError);
+                    return 1;
+                }
+                GameInstallation.EnsureSteamAppId(game);
+                ConsoleUi.Done("already built from this game build and this plugin" + (updated ? " (the plugin in the game folder was updated)" : "") + ".");
+                ConsoleUi.Progress(1, "Already built");
+                return 0;
+            }
+            // A run that is cut short must never look finished.
+            PrepareStamp.Remove(layout);
         }
 
         // ------------------------------------------------------------ 2. plan
@@ -92,11 +131,13 @@ internal static class Program
         if (!ConsoleUi.Ask("Continue?", true)) return 0;
 
         // ------------------------------------------------------------ 3. Steam and the game
+        ConsoleUi.Progress(0.1, "Checking that Steam is open");
         if (!WaitForSteam()) return 1;
         if (!CloseRunningGame()) return 1;
 
         // ------------------------------------------------------------ 4. BepInEx and the plugin
         ConsoleUi.Title("BepInEx and the plugin");
+        ConsoleUi.Progress(0.15, hasBepInEx ? "Updating the Quieter plugin in your game folder" : "Installing BepInEx and the Quieter plugin in your game folder");
         if (!hasBepInEx)
         {
             bool? x64 = GameInstallation.Is64Bit(game);
@@ -140,6 +181,7 @@ internal static class Program
         if (useServer)
         {
             ConsoleUi.Title("Server");
+            ConsoleUi.Progress(0.25, "Starting the server for the export");
             if (server.IsAnswering())
             {
                 ConsoleUi.Info("a server is already running on port " + server.HttpPort + ": using it.");
@@ -169,6 +211,7 @@ internal static class Program
 
         // ------------------------------------------------------------ 6. export
         ConsoleUi.Title("Export");
+        ConsoleUi.Progress(0.3, "Opening the game once to read its data (a few minutes)");
         string exportFolder = Path.Combine(Path.GetTempPath(), "SteambirdsGameFiles", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         DateTime exportStartUtc = DateTime.UtcNow.AddSeconds(-5);
         ExportRun.Result result;
@@ -189,6 +232,7 @@ internal static class Program
 
         // ------------------------------------------------------------ 7. copy
         ConsoleUi.Title("Copying to the server and the map editor");
+        ConsoleUi.Progress(0.9, "Copying the data to the server and the map editor");
         GameDataCopy.CopyPluginFiles(game, layout.ServerDataFolder, layout.EditorAssetsFolder, exportStartUtc);
         int pictures = 0;
         if (result.Finished)
@@ -219,7 +263,16 @@ internal static class Program
         if (!layout.IsLauncherPackage)
             ConsoleUi.Say("Map editor: copy the folder " + layout.EditorAssetsFolder + " next to SteambirdsLauncher.exe (or run this tool from the launcher folder).");
         ConsoleUi.Say("Start (or restart) the server so it reads the new files.");
-        return result.Outcome == "ok" ? 0 : 1;
+        if (result.Outcome != "ok")
+        {
+            if (options.Prepare)
+                ConsoleUi.Error("the export ended as \"" + result.Outcome + "\", so the data is not complete. Press Set Up again; if it keeps happening, send the log named above.");
+            return 1;
+        }
+
+        PrepareStamp.Write(identity, layout);
+        ConsoleUi.Progress(1, "Done");
+        return 0;
     }
 
     private static string? FindGame(Options options)
@@ -263,7 +316,7 @@ internal static class Program
         {
             if (!ConsoleUi.Interactive)
             {
-                ConsoleUi.Error("Steam is not open.");
+                ConsoleUi.Error(ConsoleUi.Prepare ? "Steam is not open. Open Steam, sign in, then press Set Up again." : "Steam is not open.");
                 return false;
             }
             if (!ConsoleUi.Ask("Steam is still closed. Open Steam, sign in and answer Y to try again (N stops)", true))

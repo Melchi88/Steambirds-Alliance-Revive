@@ -21,4 +21,9 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
+  <!-- First-start copy of the host settings from server\defaults (release packages), shared with the server and the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Defaults\*.cs" LinkBase="Shared\Defaults" />
+  </ItemGroup>
+
 </Project>

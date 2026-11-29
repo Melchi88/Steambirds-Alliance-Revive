@@ -11,6 +11,12 @@ internal static class ConsoleUi
     // False with --no-pause: questions take their default answer and the tool never waits for Enter.
     public static bool Interactive { get; set; } = true;
 
+    // True with --prepare (the setup step of RecompLauncher): Progress prints its lines.
+    public static bool Prepare { get; set; }
+
+    // The last error shown: --prepare prints it again as the last line, which is what the player reads.
+    public static string? LastError { get; private set; }
+
     public static string? LogPath { get; private set; }
 
     public static void OpenLog(string path)
@@ -58,7 +64,19 @@ internal static class ConsoleUi
 
     public static void Warn(string text) => Say("  WARNING: " + text, ConsoleColor.Yellow);
 
-    public static void Error(string text) => Say("ERROR: " + text, ConsoleColor.Red);
+    public static void Error(string text)
+    {
+        // One line: --prepare prints it again last, and the setup screen of RecompLauncher reads it line by line.
+        LastError = text.Replace("\r", " ").Replace("\n", " ").Trim();
+        Say("ERROR: " + text, ConsoleColor.Red);
+    }
+
+    // "progress 0.4 Text": the line RecompLauncher's setup screen reads (the number goes from 0 to 1). Only with --prepare.
+    public static void Progress(double fraction, string text)
+    {
+        if (!Prepare) return;
+        Say("progress " + Math.Clamp(fraction, 0, 1).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " " + text);
+    }
 
     // Yes/no question. Enter alone takes the default; "s" (sim) also means yes.
     public static bool Ask(string question, bool defaultYes)

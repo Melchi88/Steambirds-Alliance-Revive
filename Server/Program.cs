@@ -57,6 +57,11 @@ public static partial class Program
 
     public static void Main(string[] args)
     {
+        // Release packages carry the host settings in defaults\ (so an update never replaces the host's values):
+        // copy the ones that do not exist yet. Without a defaults folder (the project tree) nothing happens.
+        foreach (string name in SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory()))
+            Log("SETTINGS", name + " created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\" + name + " (edit and save: the server reloads it by itself)");
+
         // Map test mode (--test-map, started by the launcher's map editor): one map, this PC only, ports and accounts of its own.
         if (!MapTest.Start(args, Log))
         {

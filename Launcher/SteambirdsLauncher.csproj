@@ -37,4 +37,9 @@
     <Compile Include="..\Shared\EnemyAi\*.cs" LinkBase="Shared\EnemyAi" />
   </ItemGroup>
 
+  <!-- First-start copy of the host settings from server\defaults (release packages), shared with the server. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Defaults\*.cs" LinkBase="Shared\Defaults" />
+  </ItemGroup>
+
 </Project>
