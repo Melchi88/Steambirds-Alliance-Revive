@@ -44,7 +44,8 @@ Then open `Launcher\dist\SteambirdsLauncher.exe`. Run the script again whenever 
 | `lang\` | launcher languages (`pt-BR.json`, `_template.json`, `README.md`) |
 | `editor-assets\` | pictures and name lists the map editor draws (optional: without them it draws shapes) |
 | `logs\` | server logs per session, client console logs, `server-report.txt` (report) and launcher errors |
-| `server\` | the server and its data: `maps`, `data`, `loot_tables`, `ai`, `catalog` and the settings (`progression.json`, `items.json`, `dungeons.json`, `enemies.json`, `network.json`, `stores.json`, `world.json`, `social.json`, `crafting.json`, `quests.json`; `flocks.json` is written by the server) |
+| `server\` | the server and its data: `maps`, `data`, `loot_tables`, `ai`, `catalog` and the settings (`progression.json`, `items.json`, `dungeons.json`, `enemies.json`, `network.json`, `stores.json`, `world.json`, `social.json`, `crafting.json`, `quests.json`; `flocks.json` is written by the server). In a release zip the settings are in `server\defaults\` and the launcher, the server and `SteambirdsGameFiles.exe` copy each one to `server\` when it is missing, so an update never replaces the host's values |
+| `recomplauncher.json` | manifest of [RecompLauncher](https://recomplauncher.com): in the release zip and in `dist` (`docs\recomplauncher.md`). It writes `gameFolder` into `launcher.json` before every start and can change four of its settings |
 | `server\accounts\<key>\` | one account per player (`steam_<SteamID>`): `account.json`, `inventory.json`, `acceptances.json`, plus `store.json` (purchases) and `social.json` (friends) |
 | `SteambirdsGameFiles.exe` | takes the game's `configBinary`, the plugin data and the map editor pictures from your own copy of the game (`GameFiles\README.md`) |
 | `server\_backup\` | copies made before files are replaced or accounts are changed or removed |

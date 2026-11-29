@@ -30,9 +30,9 @@
 | 14 | Code and repository | 7 | 1 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 6 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
-| 17 | Standalone launcher (final goal) | 3 | 3 | 0 |
+| 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 5 | 6 | 0 |
-| | **Total** | **78** | **91** | **24** |
+| | **Total** | **78** | **92** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -254,7 +254,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Server split by topic; big files in `partial`
 - [x] Identifiers, comments, logs and READMEs in English; map fields in English (format `steambirds-map`); the ids and notes inside the shipped maps in English too (29/11); no compatibility layer for the Portuguese names
 - [x] Installation `README.md` and `CONTRIBUTING.md`
-- [x] Server published as an executable (`Build launcher.ps1`) and launcher release (`Build launcher release.ps1`); the flow on a PC without the project still needs to be tested
+- [x] Server published as an executable (`Build launcher.ps1`) and launcher release (`Build launcher release.ps1`); the flow on a PC without the project still needs to be tested. Since 29/11 the zip carries `recomplauncher.json` at the top and the host settings in `server\defaults\` (copied to `server\` only when missing), so an update never replaces them; a new host settings file has to be added to `$hostSettingFiles` and a new data folder to `$releaseFolders`
 - [x] Update notes of each version in `docs\`, in English and Portuguese (0.5.0 to 0.9.0)
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [ ] 🟡 Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy; the full flow on a clean PC is missing
@@ -292,6 +292,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [ ] 🟡 Detect Steam and the login (folder from the registry, warning when Steam is closed, logged-in account)
 - [ ] 🟡 First-run window (download the game, choose the folder); the full flow is missing
 - [ ] 🟡 Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
+- [ ] 🟡 RecompLauncher support (29/11, builds and validated against the official schema; testing it in RecompLauncher and with the game is missing): `recomplauncher.json` at the repo root and at the top of the release zip. The player picks the game's depot folder, the setup step runs `SteambirdsGameFiles.exe --prepare` (progress lines, the reason last, "Already built" so an update does not open the game again) and Play opens the launcher with `gameFolder` already written. Four launcher settings on the game's page, accounts and host settings as saves, looks off. The host settings ship in `server\defaults\` and the server, the launcher and the tool copy them only when missing (`Shared\Defaults\SettingsDefaults.cs`), so an update keeps the host's values. No self-update in the project. Missing: `--data` / `RECOMPLAUNCHER_DATA`, `--game` in the launcher, controller use, Linux and macOS, the catalog entry. `docs\recomplauncher.md`
 
 ## 18. Editors: maps, AI and formations
 

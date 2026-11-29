@@ -1,5 +1,7 @@
 # Steambirds Alliance Revive
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 > **Join the community on Discord:** [discord.gg/sNwTk7T4mu](https://discord.gg/sNwTk7T4mu)
 
 Community revival of **Steambirds Alliance**, the Steam flight-combat game whose official servers were shut down in 2021.
@@ -41,6 +43,10 @@ Requirements: Windows 10 or 11, Steam with Steambirds Alliance in your library. 
 The game's own files are never shared here. `SteambirdsGameFiles.exe` takes the data the server needs from your own
 copy of the game.
 
+**RecompLauncher:** the release zip carries a `recomplauncher.json`, the file [RecompLauncher](https://recomplauncher.com)
+reads to set the project up: you pick the game folder (the Steam depot folder from step 2) and it runs
+`SteambirdsGameFiles.exe` for you. See [docs/recomplauncher.md](docs/recomplauncher.md).
+
 ## Build from source
 
 Needs the .NET 8 SDK and PowerShell.
@@ -64,6 +70,7 @@ zip for GitHub Releases (launcher, server, `SteambirdsGameFiles.exe` and plugin,
 | `Shared\EnemyAi\` | Enemy AI core, shared by the server and the launcher |
 | `QuieterPlugin\` | BepInEx plugin for the game client (data exports and client-side fixes) |
 | `GameFiles\` | `SteambirdsGameFiles.exe`: gets the needed files from your own game copy |
+| `recomplauncher.json` | Manifest for [RecompLauncher](https://recomplauncher.com): shipped at the top of every release zip |
 | `docs\` | Design notes (a few in English, most in Portuguese), release notes and the Discord plan |
 | `Server\maps\`, `Server\ai\`, `Server\loot_tables\` | Maps, enemy AI and loot tables: data files you can edit and share |
 

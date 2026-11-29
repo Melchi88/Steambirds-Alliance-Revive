@@ -49,7 +49,23 @@ The server output while the tool runs it goes to `logs\game-files-server.log`.
 --copy-only               only copy configBinary and the data files already in BepInEx (does not open the game)
 --no-server               open the game without starting the server
 --no-pause                never ask or wait for Enter
+--prepare                 setup step of RecompLauncher (see below); implies --no-pause
 ```
+
+## `--prepare`: the setup step of RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) runs `SteambirdsGameFiles.exe --prepare --game <folder>` on its setup screen
+(`recomplauncher.json`, `docs\recomplauncher.md`). Without `--prepare` nothing below happens. With it the tool is `--no-pause` plus:
+
+- **`progress 0.4 Text` lines**, from 0 to 1. While the game is open for the export, a line every 20 s says how long it has been and how
+  many pictures were drawn (the bar creeps toward 0.85: the total is not known).
+- **The reason last.** On a failure the last line printed is the last error ("Steam is not open. Open Steam, sign in, then press Set Up
+  again."): the setup screen shows the last 10 lines. Exit code 0 only when the export ended as `ok`.
+- **"Already built".** After an export that ended well it writes `server\data\game-files.stamp`: the game build (`version.bytes`) and the
+  SHA-256 of the plugin that exported. The next run with the same build and plugin, with every file the export leaves still there and
+  BepInEx in the game folder, only updates the plugin in the game folder and prints `progress 1 Already built`: a new release of the
+  project does not open the game again. The stamp is removed before a new export and written after it. Bump `PrepareStamp.Format` when the
+  tool writes other files.
 
 While developing, from `C:\Steambirds` (after `Build plugin.ps1`):
 
@@ -68,6 +84,8 @@ dotnet run --project GameFiles -- --server Server --editor-assets Launcher\edito
 | `LocalServer.cs` | starting and stopping the server, ports of `network.json` |
 | `ExportRun.cs` | opening the game in export mode and waiting for `export_done.txt` |
 | `GameDataCopy.cs` | copying the files to the server and the editor |
+| `PrepareStamp.cs` | `--prepare`: what the last complete export was made from ("Already built") |
+| `..\Shared\Defaults\SettingsDefaults.cs` | shared with the server and the launcher: creates the host settings from `server\defaults\` when they are missing (a release package, where this tool may run first) |
 | `ConsoleUi.cs` | console and log |
 
 The pictures are drawn by the plugin, inside the game, because only the game knows how to read its own assets
