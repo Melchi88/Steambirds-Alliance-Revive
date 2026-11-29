@@ -1,7 +1,6 @@
-# Steambirds Alliance Revive 0.9.0 (in progress)
+# Steambirds Alliance Revive 0.9.0
 
-**Status: not released.** This file is fed with every change until 0.9.0 is out; add a line here (English and Portuguese) in the same change
-that touches the game, the server, the launcher or the editors. / **Em andamento:** este arquivo recebe cada alteração até o lançamento da 0.9.0.
+**Status: released (29/11/2026).** English notes for GitHub: `release-notes-0.9.0.md`. Later changes go to `update-notes-0.10.0.md`. / **Lançada (29/11/2026).** Mudanças posteriores vão para `update-notes-0.10.0.md`.
 
 Base: 0.8.1 (27/11/2026). / Base: 0.8.1 (27/11/2026).
 

@@ -1,7 +1,7 @@
 # Steambirds Alliance Revive 0.9.0
 
 On top of 0.8.1. Client **201219.1413** and plugin **1.22.0** are unchanged. Everything rebuilt without original data is a reconstruction.
-This text is a draft: check it against `docs/update-notes-0.9.0.md` (the full log) before publishing.
+Released 29/11/2026. The full log is `docs/update-notes-0.9.0.md`.
 
 ## Thanks
 
