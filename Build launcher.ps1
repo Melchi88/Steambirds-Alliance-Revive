@@ -7,6 +7,7 @@
 #   dist\editor-assets\                game pictures for the Map editor tab (copied from Launcher\editor-assets)
 #   dist\SteambirdsGameFiles.exe       takes configBinary, the plugin's data files and the map editor pictures from the
 #                                      player's own copy of the game (GameFiles\README.md); writes server\data and editor-assets
+#   dist\recomplauncher.json           manifest of RecompLauncher (docs\recomplauncher.md)
 # The .exe files are self-contained: whoever receives the dist folder does not need to install .NET.
 #
 # Run it again whenever the server, plugin or launcher code changes. Data copied into dist\server:
@@ -495,6 +496,11 @@ else {
 
 $docPath = Join-Path $launcherFolder "README.md"
 if (Test-Path -LiteralPath $docPath) { Copy-Item -LiteralPath $docPath -Destination $distFolder -Force }
+
+# RecompLauncher support: the manifest goes next to the launcher exe, as in the release zip (docs\recomplauncher.md), so
+# "Add a build" in RecompLauncher's developer tools can point at this folder.
+$recompManifest = Join-Path $root "recomplauncher.json"
+if (Test-Path -LiteralPath $recompManifest) { Copy-Item -LiteralPath $recompManifest -Destination $distFolder -Force }
 
 CopyLanguages
 

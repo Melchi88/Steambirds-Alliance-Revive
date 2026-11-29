@@ -6,8 +6,12 @@
 #     SteambirdsLauncher\SteambirdsGameFiles.exe    takes the game files from the player's own copy of the game
 #     SteambirdsLauncher\plugin\QuieterPlugin.dll   the plugin the launcher / SteambirdsGameFiles.exe install in the game
 #     SteambirdsLauncher\lang\                      launcher languages (English is built in)
-#     SteambirdsLauncher\server\SteambirdsServer.exe  the server the launcher starts, next to appsettings.json, its settings
-#                                                    (network.json, progression.json, items.json...), maps\, loot_tables\ and ai\
+#     SteambirdsLauncher\server\SteambirdsServer.exe  the server the launcher starts, next to appsettings.json, maps\,
+#                                                    loot_tables\ and ai\
+#     SteambirdsLauncher\server\defaults\           the host settings (network.json, progression.json, items.json...): the server
+#                                                    and the launcher copy each one to server\ only when it is missing, so an
+#                                                    update never replaces the values the host chose
+#     SteambirdsLauncher\recomplauncher.json        the manifest of RecompLauncher (docs\recomplauncher.md), next to the exe
 #     SteambirdsLauncher\README.md, SteambirdsGameFiles-README.md, LICENSE
 #
 # NO game file goes into the zip: configBinary, the data files of the plugin (units_config.txt...), the item catalog and the
@@ -40,8 +44,18 @@ $logFile          = Join-Path $buildFolder "release.log"
 # about folders without code that are not in this list), so nothing private or from the game leaks by accident.
 $releaseFolders   = @("maps", "loot_tables", "ai")
 
-# Files in the root of Server\ that never go into the release (development settings and account files).
-$excludedRootFiles = @("appsettings.Development.json", "account.json", "inventory.json", "acceptances.json", "flocks.json")
+# Host settings in the root of Server\: they go into server\defaults\ of the release, never next to the server. An update that
+# unpacks over the folder (RecompLauncher does) would replace the values the host chose; the server, the launcher and SteambirdsGameFiles.exe copy each
+# file to server\ when it is missing (Shared\Defaults\SettingsDefaults.cs). A new host setting must be added here on purpose.
+$hostSettingFiles = @("dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "social.json", "stores.json", "world.json")
+
+# Files in the root of Server\ that go into the release as they are, next to the server (not host settings).
+$serverRootFiles = @("appsettings.json")
+
+# Files in the root of Server\ that never go into the release: development settings, account files and what the server writes
+# while it runs (the open world and the flocks). They are not defaults.
+$excludedRootFiles = @("appsettings.Development.json", "account.json", "inventory.json", "acceptances.json", "flocks.json",
+    "world-map.json", "world-live.json", "world-enemy-defaults.json", "world-enemies.json", "world-request-result.json")
 
 # Folders of Server\ that are known and never released: build output, game data, accounts, logs, backups.
 $knownPrivateFolders = @("bin", "obj", "Properties", ".vs", "data", "catalog", "accounts", "client-uploads", "logs", "_backup", "maptest")
@@ -261,14 +275,41 @@ foreach ($folder in $unknownFolders) {
     Say "  WARNING: Server\$($folder.Name) has no code and is not in the release. If the server needs it, add it to `$releaseFolders in this script." Yellow
 }
 
-$rootFiles = @(Get-ChildItem -LiteralPath $serverFolder -File -Filter "*.json" | Where-Object { $excludedRootFiles -notcontains $_.Name })
-foreach ($file in $rootFiles) { CopyFileTo $file.FullName (Join-Path $stageServer $file.Name) }
-Say ("  server settings: {0}" -f (($rootFiles | ForEach-Object { $_.Name }) -join ", "))
+$rootJson = @(Get-ChildItem -LiteralPath $serverFolder -File -Filter "*.json" | Where-Object { $excludedRootFiles -notcontains $_.Name })
+$defaultFiles = @($rootJson | Where-Object { $hostSettingFiles -contains $_.Name })
+$serverRoot = @($rootJson | Where-Object { $serverRootFiles -contains $_.Name })
+foreach ($file in $defaultFiles) { CopyFileTo $file.FullName (Join-Path $stageServer ("defaults\" + $file.Name)) }
+foreach ($file in $serverRoot) { CopyFileTo $file.FullName (Join-Path $stageServer $file.Name) }
+Say ("  server\defaults\: {0}" -f (($defaultFiles | ForEach-Object { $_.Name }) -join ", "))
+Say ("  server\: {0}" -f (($serverRoot | ForEach-Object { $_.Name }) -join ", "))
+foreach ($name in $hostSettingFiles) {
+    if (-not (Test-Path -LiteralPath (Join-Path $serverFolder $name))) { Fail "Server\$name is a host setting of the release but does not exist." }
+}
+foreach ($file in @($rootJson | Where-Object { ($hostSettingFiles -notcontains $_.Name) -and ($serverRootFiles -notcontains $_.Name) })) {
+    Say "  WARNING: Server\$($file.Name) is not in the release. If it is a host setting, add it to `$hostSettingFiles in this script." Yellow
+}
 
 foreach ($doc in @(@((Join-Path $launcherFolder "README.md"), "README.md"), @((Join-Path $gameFilesFolder "README.md"), "SteambirdsGameFiles-README.md"), @((Join-Path $root "LICENSE"), "LICENSE"))) {
     if (Test-Path -LiteralPath $doc[0]) { CopyFileTo $doc[0] (Join-Path $stage $doc[1]) }
 }
 Say "  README.md, SteambirdsGameFiles-README.md and LICENSE"
+
+# RecompLauncher support: the manifest goes at the top of the package, next to the launcher exe, so players get it with the
+# release (a file that is only in the repo does nothing for them). docs\recomplauncher.md says what it does.
+$manifestSource = Join-Path $root "recomplauncher.json"
+if (-not (Test-Path -LiteralPath $manifestSource)) { Fail "recomplauncher.json was not found in $root (RecompLauncher reads it from the top of the package)." }
+try { $manifest = Get-Content -LiteralPath $manifestSource -Raw | ConvertFrom-Json }
+catch { Fail "recomplauncher.json is not valid JSON: $($_.Exception.Message)" }
+if ($manifest.format -ne 1) { Fail "recomplauncher.json: format must be 1." }
+CopyFileTo $manifestSource (Join-Path $stage "recomplauncher.json")
+# Every program the manifest starts must be in the package, or Play and the setup step do nothing.
+foreach ($stepName in @("start", "prepare")) {
+    $step = $manifest.$stepName
+    if ($null -eq $step) { continue }
+    $present = @($step.program | Where-Object { Test-Path -LiteralPath (Join-Path $stage $_) })
+    if ($present.Count -eq 0) { Fail "recomplauncher.json: $stepName.program ($($step.program -join ', ')) is not in the package." }
+}
+Say "  recomplauncher.json (start: $($manifest.start.program -join ', '); setup step: $($manifest.prepare.program -join ', '))"
 
 # ---------------------------------------------------------------- no game files, no accounts
 $forbidden = @(FindForbiddenFiles $stage)
@@ -305,6 +346,7 @@ Say "Release ready: $zipPath ($sizeMb MB, $script:copiedFiles files)" Green
 Say "  SHA-256: $hash (also in $(Split-Path -Leaf $hashFile))"
 Say "  Publish it in GitHub: Releases > Draft a new release > attach the zip."
 Say "  On a PC without the project: unzip, run SteambirdsGameFiles.exe once (it needs the game installed from Steam), then open SteambirdsLauncher.exe."
+Say "  RecompLauncher: the zip carries recomplauncher.json at the top (docs\recomplauncher.md). Players who install it there pick their game folder and the setup runs SteambirdsGameFiles.exe --prepare."
 Say "  The zip is in .gitignore (*.zip and /Release/): it never goes in a commit."
 $script:log.Dispose()
 

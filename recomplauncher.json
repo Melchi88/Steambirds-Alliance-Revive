@@ -1,0 +1,116 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Steambirds Alliance Revive",
+  "repo": "Vithor14/Steambirds-Alliance-Revive",
+
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of Steambirds Alliance, build 201219.1413: the folder that has Steambirds.exe. Steam makes it when you paste download_depot 386010 386011 58813776496064724 in its console (steam://open/console); it is steamapps\\content\\app_386010\\depot_386011 in your Steam folder. The game has to be in your Steam library.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "Steambirds.exe" }
+    }
+  ],
+
+  "start": {
+    "program": ["SteambirdsLauncher.exe"]
+  },
+
+  "prepare": {
+    "program": ["SteambirdsGameFiles.exe"],
+    "args": ["--prepare", "--game", "{input:game}"],
+    "label": "Game data, the Quieter plugin and the map editor pictures from your copy (the game opens once for a few minutes)",
+    "done": ["{install}/server/data/configBinary", "{install}/server/data/units_config.txt"]
+  },
+
+  "config": [
+    {
+      "id": "launcher",
+      "format": "json",
+      "file": [{ "path": "{install}/launcher.json" }],
+      "game_path": "gameFolder"
+    }
+  ],
+
+  "saves": [
+    "{install}/server/accounts",
+    "{install}/server/flocks.json",
+    "{install}/server/dungeons.json",
+    "{install}/server/enemies.json",
+    "{install}/server/items.json",
+    "{install}/server/network.json",
+    "{install}/server/progression.json",
+    "{install}/server/social.json",
+    "{install}/server/stores.json",
+    "{install}/server/world.json"
+  ],
+
+  "folders": {
+    "saves": [{ "path": "{install}/server/accounts" }],
+    "logs": [{ "path": "{install}/logs" }],
+    "maps": [{ "path": "{install}/server/maps" }]
+  },
+
+  "settings": [
+    {
+      "id": "server_with_game",
+      "label": "Start the server with the game",
+      "help": "Play starts the server of this PC first when you join your own server.",
+      "in": "launcher",
+      "choices": [
+        { "label": "On", "set": { "startServerWithGame": "true" } },
+        { "label": "Off", "set": { "startServerWithGame": "false" } }
+      ],
+      "defaults": { "startServerWithGame": "true" }
+    },
+    {
+      "id": "theme",
+      "label": "Theme",
+      "help": "The colors of the launcher window.",
+      "in": "launcher",
+      "choices": [
+        { "label": "Light", "set": { "darkTheme": "false" } },
+        { "label": "Dark", "set": { "darkTheme": "true" } }
+      ],
+      "defaults": { "darkTheme": "false" }
+    },
+    {
+      "id": "language",
+      "label": "Launcher language",
+      "help": "The language of the launcher's own screens. The game's language is picked in the game's options.",
+      "in": "launcher",
+      "choices": [
+        { "label": "English", "set": { "language": "\"en\"" } },
+        { "label": "Português (Brasil)", "set": { "language": "\"pt-BR\"" } }
+      ],
+      "defaults": { "language": "\"en\"" }
+    },
+    {
+      "id": "discord",
+      "label": "Discord Rich Presence",
+      "help": "Shows your plane, level and place on your Discord profile while you play. Never an IP address, a port or your account.",
+      "in": "launcher",
+      "choices": [
+        { "label": "On", "set": { "discordPresence": "true" } },
+        { "label": "Off", "set": { "discordPresence": "false" } }
+      ],
+      "defaults": { "discordPresence": "true" }
+    }
+  ],
+
+  "actions": [
+    { "id": "accounts", "label": "Accounts", "help": "The pilots saved on this PC's server: one folder per Steam account.", "open": "saves" },
+    { "id": "maps", "label": "Maps", "help": "The dungeon, Nexus and tutorial maps the server reads. Maps made in the editor are saved here.", "open": "maps" },
+    { "id": "logs", "label": "Logs", "help": "The server and launcher logs. Send them when something breaks.", "open": "logs" }
+  ],
+
+  "looks": {
+    "allowed": false,
+    "reason": "RecompLauncher starts the project's own launcher, and the launcher opens the game: a look would not reach the game's picture."
+  },
+
+  "system": {
+    "windows": { "version": "10" }
+  }
+}
