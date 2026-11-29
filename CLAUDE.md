@@ -66,6 +66,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.8.0.md`, `docs/release-notes-0.8.0.md` | 0.8.0, released 27/11/2026: full log (English and Portuguese) and the English GitHub text |
 | `docs/update-notes-0.8.1.md` | patch 0.8.1 (27/11/2026): short log, English |
 | `docs/update-notes-0.9.0.md` | 0.9.0, open until release: every later change is written here (English and Portuguese) |
+| `docs/release-notes-0.9.0.md` | short GitHub text of 0.9.0 (English); written before the release, check it against the update notes |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
 
