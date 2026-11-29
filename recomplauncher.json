@@ -36,11 +36,13 @@
   "saves": [
     "{install}/server/accounts",
     "{install}/server/flocks.json",
+    "{install}/server/crafting.json",
     "{install}/server/dungeons.json",
     "{install}/server/enemies.json",
     "{install}/server/items.json",
     "{install}/server/network.json",
     "{install}/server/progression.json",
+    "{install}/server/quests.json",
     "{install}/server/social.json",
     "{install}/server/stores.json",
     "{install}/server/world.json"

@@ -30,7 +30,7 @@ choose the folder): nothing in the launcher depends on RecompLauncher.
 | Game path (`config`) | yes | `config[launcher].game_path` = `gameFolder` of `{install}/launcher.json`. No code change in the launcher |
 | Setup step (`prepare`) | yes | `SteambirdsGameFiles.exe --prepare --game {input:game}`; `done` = `server/data/configBinary` and `units_config.txt` |
 | Settings (`settings`) | yes | four settings of `launcher.json`: start the server with the game, theme, launcher language, Discord Rich Presence |
-| Saves (`saves`) | yes | `server/accounts`, `flocks.json` and the eight host settings (`dungeons`, `enemies`, `items`, `network`, `progression`, `social`, `stores`, `world`) |
+| Saves (`saves`) | yes | `server/accounts`, `flocks.json` and the ten host settings (`crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `world`) |
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
 | Looks | off | `looks.allowed = false`: the program RecompLauncher starts is the launcher, not the game |
 | System | yes | Windows 10 or later |
@@ -77,13 +77,13 @@ preferences to the registry. That is the original game, not ours.
 
 An update unpacks over the game's folder, so a settings file inside the zip replaces the host's copy on every update. The zip
 therefore does **not** carry `server\progression.json`, `items.json`, `enemies.json`, `dungeons.json`, `network.json`,
-`stores.json`, `social.json` and `world.json` next to the server. It carries them in `server\defaults\`, and
+`stores.json`, `social.json`, `world.json`, `crafting.json` and `quests.json` next to the server. It carries them in `server\defaults\`, and
 `Shared\Defaults\SettingsDefaults.cs` (compiled into the server, the launcher and `SteambirdsGameFiles.exe`) copies each one to `server\` **only when it
 is missing**, at the first start of whichever runs first. Nothing already there is overwritten. In the project tree and in
 `Launcher\dist` there is no `defaults\` folder, so nothing changes there.
 
-Why not just stop shipping them and rely on the defaults the server writes by itself: six of the eight files can be written by the
-server, and four of those six differ from the shipped ones (checked on 29/11/2026: the shipped `stores.json` sells the flock
+Why not just stop shipping them and rely on the defaults the server writes by itself: eight of the ten files can be written by the
+server, and at least four of them differ from the shipped ones (checked on 29/11/2026, for the first six: the shipped `stores.json` sells the flock
 founder token, the shipped `world.json` has another `maxDistance`, `items.json` and `network.json` differ in a key or a comment).
 `dungeons.json` and `enemies.json` are never written by the server. `defaults\` keeps a first install identical to the old zip.
 A new host setting file has to be added to `$hostSettingFiles` in `Build launcher release.ps1`; the script warns about a root
