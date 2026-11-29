@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "pass_through",
-  "name": "Pass through",
+  "name": "pass_through",
   "author": "Steambirds Revive",
   "description": "Keeps flying straight ahead, so the unit goes past the player after a dive.",
   "move": {

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_snake_dragonsnake01",
-  "name": "Poison God (phases)",
+  "name": "dungeon_snake_dragonsnake01",
   "author": "Steambirds Revive",
   "description": "The phases of Poison God as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_snake.json).",
   "units": ["dragonsnake01"],

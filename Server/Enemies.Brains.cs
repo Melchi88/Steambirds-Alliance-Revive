@@ -174,6 +174,23 @@ public static partial class Enemies
         return o;
     }
 
+    // A unit whose first AI state is shielded is protected from the moment it exists. Its AI only starts when the spawn delay
+    // ends (Think returns before), and the state's own shield is renewed from the first AI tick on: without this, a strong
+    // weapon could hurt the unit in that gap, before its shield went up.
+    private static void HoldSpawnShield(Enemy enemy, double now)
+    {
+        AiRuntime? ai = enemy.Ai;
+        if (ai == null || enemy.ShieldSuppressed) return;
+        AiCompiledState first = ai.Brain.States[ai.Brain.Initial];
+        if (!first.Shield) return;
+        enemy.ShieldUntil = now + 0.35;
+        if (first.ShieldEffect.Length == 0) return;
+        short effect = MonoHash.StatefulEffectId(first.ShieldEffect);
+        if (effect == enemy.EffectId) return;
+        enemy.EffectId = effect;
+        enemy.EffectChanged = true;
+    }
+
     private static int CountSummons(Instance inst, Enemy enemy, string unit, string role)
     {
         int alive = 0;
@@ -202,20 +219,7 @@ public static partial class Enemies
 
     // The one AI in ai\brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for
     // highmountainhunter). Null when none do, or when more than one does: the host picks among those in the launcher.
-    public static string? WorldAiMadeFor(string template)
-    {
-        string? found = null;
-        foreach (KeyValuePair<string, AiBrainFile> pair in aiLibrary.BrainFiles.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            if (!aiLibrary.BrainOrigins.TryGetValue(pair.Key, out string? origin) ||
-                !string.Equals(origin, AiCatalog.WorldFolder, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!aiLibrary.Brains.ContainsKey(pair.Key)) continue;
-            if (!AiLibrary.Applies(false, pair.Value.Units, new[] { template })) continue;
-            if (found != null) return null;
-            found = pair.Key;
-        }
-        return found;
-    }
+    public static string? WorldAiMadeFor(string template) => aiLibrary.WorldAiMadeFor(template);
 
     // Game units an AI summons by itself. A boss that runs this AI does not also spawn those as parts.
     public static HashSet<string> TemplatesSummonedBy(string? aiId)
@@ -284,7 +288,8 @@ public static partial class Enemies
         UnitSummary? unit = FindUnit(template);
         var type = new EnemyType
         {
-            Name = string.IsNullOrWhiteSpace(file.Name) ? brain.Id : file.Name.Trim(),
+            // The name of an AI is its file name (its id).
+            Name = brain.Id,
             Template = template,
             Ai = brain.Id,
             Boss = unit?.Boss ?? false,
@@ -319,6 +324,12 @@ public static partial class Enemies
     private static void SummonUnits(Instance inst, Enemy enemy, AiSummonOrder order, double now, Action<string, string>? log)
     {
         if (order.Count <= 0) return;
+        // "member:<id>": the units take a place of the leader's formation (FormationMember.Summoned) instead of the ones around the summoner.
+        if ((order.Place ?? "").StartsWith("member:", StringComparison.OrdinalIgnoreCase))
+        {
+            SummonIntoFormation(inst, enemy, order, now, log);
+            return;
+        }
         string typeName = order.Type;
         EnemyType? type = FindSummonType(enemy, typeName, out string key);
         if (type == null)

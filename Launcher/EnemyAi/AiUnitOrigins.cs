@@ -23,18 +23,18 @@ internal sealed class AiUnitGroup
 //   Dungeons > <dungeon>   the unit types of each dungeon map (and the tutorial, which is a dungeon)
 //   World > <biome>        the enemies of each biome of the open world, with the AI the host picked for each one
 //   Generic                the unit types of enemies.json that are not part of a dungeon (tests and commands)
-//   Without origin         the game's units that no dungeon, biome or type uses
+//   All game units         every unit of the game, once (plain: no AI of its own), so none is ever missing from a list
 // A unit that lives in several places is listed in each of them, and each entry runs the AI that place gives it.
 internal static class AiUnitOrigins
 {
     public static List<AiUnitGroup> Build(string serverFolder, bool armedOnly, AiUnitChoice? mapChoice)
     {
         var groups = new List<AiUnitGroup>();
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         if (mapChoice != null)
         {
-            var open = new AiUnitGroup(L.T("Map being edited"));
+            // The unit the map editor or the open world's enemy list sent here, on top.
+            var open = new AiUnitGroup(mapChoice.Label.StartsWith(L.T("world enemy") + ":", StringComparison.Ordinal) ? L.T("Enemy of the open world") : L.T("Map being edited"));
             open.Units.Add(mapChoice);
             groups.Add(open);
         }
@@ -67,22 +67,16 @@ internal static class AiUnitOrigins
             generic.Units.Add(type);
         if (generic.Units.Count > 0) groups.Add(generic);
 
-        foreach (AiUnitChoice c in groups.SelectMany(g => g.AllUnits()))
-        {
-            if (c.UnitName.Length > 0) used.Add(c.UnitName);
-        }
-
-        // The game's own units that nothing above uses.
-        var none = new AiUnitGroup(L.T("Without origin"));
-        IEnumerable<GameUnit> units = EditorAssets.Current.Units.Values.Where(u => !u.Wall);
+        // Every game unit, once, whether a type uses it or not: a unit is always findable by its own name in the one place the
+        // lists of the launcher agree on (the types above are the same units with the AI a place gives them).
+        var all = new AiUnitGroup(L.T("All game units"));
+        IEnumerable<GameUnit> units = EditorAssets.Current.ListedUnits;
         if (armedOnly) units = units.Where(u => u.Armed);
         foreach (GameUnit unit in units.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase))
-        {
-            if (!used.Contains(unit.Name)) none.Units.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });
-        }
-        if (groups.SelectMany(g => g.AllUnits()).Count(c => c.UnitName.Length > 0) == 0 && none.Units.Count == 0)
-            none.Units.Add(new AiUnitChoice { Label = L.T("(test plane)") });
-        if (none.Units.Count > 0) groups.Add(none);
+            all.Units.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });
+        if (groups.SelectMany(g => g.AllUnits()).Count(c => c.UnitName.Length > 0) == 0 && all.Units.Count == 0)
+            all.Units.Add(new AiUnitChoice { Label = L.T("(test plane)") });
+        if (all.Units.Count > 0) groups.Add(all);
         return groups;
     }
 

@@ -46,6 +46,9 @@ public static partial class Enemies
     public sealed class EnemiesConfig
     {
         public bool ChatWarnings { get; set; } = true;
+        // The gun mounts of a unit follow each other the way the game's config says (syncTo and syncOffset of the mount): a mount
+        // starts its burst some time after the mount it follows reloads. Off = every mount fires on its own clock.
+        public bool MountSync { get; set; } = true;
         // Sparks, camera shake and banners the server asks the client for (ScreenEffects.cs).
         public ScreenEffects.Settings Effects { get; set; } = new ScreenEffects.Settings();
         public float GlobalHealthMultiplier { get; set; } = 1f;
@@ -196,6 +199,10 @@ public static partial class Enemies
         public bool Synthetic;
         public readonly List<GameGun> Guns = new List<GameGun>();
 
+        // Which mount follows which (null = none does). Built the first time an enemy of this unit fires.
+        public SteambirdsAi.MountSyncPlan? SyncPlan;
+        public bool SyncPlanBuilt;
+
         public bool Armed => Guns.Any(a => a.Damage > 0f);
     }
 
@@ -214,6 +221,8 @@ public static partial class Enemies
         public float Duration;
         public float Range;
         public int Multi;         // multiBullets: bullets per shot (each one uses a bullet id)
+        // Spread of the bullets and sprinkler turning from the game's gun mount config. Null = data exported by an older plugin.
+        public SteambirdsAi.GunPattern? Pattern;
     }
 
     // ================================================================== state
@@ -224,7 +233,8 @@ public static partial class Enemies
         public int Ammo;
         public double NextShot;
         public double ReloadUntil;
-        public float Turn;        // current position of the spiral patterns
+        public float Turn = float.NaN;    // where a sprinkler mount points now (NaN = it has not fired yet)
+        public bool Reverse;              // SprinklerTurnback: it is turning back
         public float Aim = float.NaN;      // last shot angle (relative to the unit's front), for the visual turret
         public double AimAt;               // when that shot was fired
         public float SentAim = float.NaN;  // angle the clients were last told (FIELDMASK_GUNS)
@@ -242,6 +252,8 @@ public static partial class Enemies
         public float X;
         public float Y;
         public float Rot;
+        // Degrees the body is turned on top of the heading its formation gives it (the spinRate of its AI state).
+        public float SpinAngle;
         public float Vel;
         public float HomeX;
         public float HomeY;
@@ -261,6 +273,8 @@ public static partial class Enemies
         // Mount indexes the type allows (empty = all). An AI state can narrow it with fire.guns.
         public List<int> ActiveGuns = new List<int>();
         public readonly List<GunState> Guns = new List<GunState>();
+        // The mount clocks were started (the unit woke up): see TickMounts.
+        public bool MountsSynced;
         public bool Homing;
         // The unit that summoned this one (an AI state with "summon"): counted by the "summonsAtMost" condition.
         public Enemy? Summoner;
@@ -601,7 +615,7 @@ public static partial class Enemies
             enemy.LastDamagedAt = now;
             enemy.HealthChanged = true;
 
-                if (enemy.Health <= 0f)
+            if (enemy.Health <= 0f)
             {
                 enemy.Health = 0f;
                 if (enemy.Team == EnemyTeam) inst.Kills++;
@@ -640,8 +654,7 @@ public static partial class Enemies
                         }
                     }
                 }
-                // The tip of a train takes the rest of the train with it.
-                FormationMemberKilled(inst, enemy, connection, now, log);
+                // Formation links (a train's tip taking the rest with it, a shield dropping) run on the next tick: UpdateFormations.
                 return "enemy " + Describe(enemy) + " DESTROYED";
             }
 

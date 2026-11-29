@@ -15,6 +15,11 @@ public sealed class FormationFile
     // Folder inside ai\formations ("generic", "world", "dungeons/arena"). It is the path, not a field of the file.
     [JsonIgnore]
     public string Origin { get; set; } = "";
+
+    // The file this formation was read from (empty for one that is not saved yet). Its name is the id, but a file renamed by hand
+    // can be called anything: the launcher moves it to the file name of its id when it saves.
+    [JsonIgnore]
+    public string SourcePath { get; set; } = "";
     public string Name { get; set; } = "";
     public string Author { get; set; } = "";
     public string Description { get; set; } = "";
@@ -30,6 +35,10 @@ public sealed class FormationFile
     public List<FormationLink> Links { get; set; } = new List<FormationLink>();
 
     public string LeaderAi => (Leader?.Ai ?? "").Trim();
+
+    // True when some piece is not born with the leader but created later by a summon line of the leader's AI ("member:<id>").
+    [JsonIgnore]
+    public bool HasSummoned => Members != null && Members.Any(m => m != null && m.Summoned && !string.IsNullOrWhiteSpace(m.Unit));
 
     // One entry per piece that is actually spawned (a ring member with count 5 becomes five slots).
     public List<FormationSlot> Expand()
@@ -61,6 +70,7 @@ public sealed class FormationFile
                     Unit = (member.Unit ?? "").Trim(),
                     Ai = (member.Ai ?? "").Trim(),
                     Role = role,
+                    Summoned = member.Summoned,
                     Kind = kind,
                     ChainIndex = kind == "chain" ? chain++ : -1,
                     X = place.X,
@@ -94,6 +104,11 @@ public sealed class FormationMember
     public string Unit { get; set; } = "";
     public string Ai { get; set; } = "";
     public string Role { get; set; } = "";
+    // true = not born with the leader. It is created when a summon line of the leader's AI has the place "member:<id>", and then it is a
+    // piece of the formation like any other: placed by its place, held by the links, found by its id and role. A piece with Count 12
+    // has twelve places, filled one by one (and again after one dies) by the units that line summons.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Summoned { get; set; }
     public FormationPlace Place { get; set; } = new FormationPlace();
 }
 
@@ -233,6 +248,8 @@ public sealed class FormationSlot
     public string Unit = "";
     public string Ai = "";
     public string Role = "";
+    // Created later by a summon line, not born with the leader (FormationMember.Summoned).
+    public bool Summoned;
     public string Kind = "slot";
     public int ChainIndex = -1;
     public float X, Y, Radius = 8f, Spin, Angle;
@@ -240,9 +257,24 @@ public sealed class FormationSlot
     public string Motion = "";
     public string Point = "";
     public float Pause, TravelSpeed, OrbitRadius;
+    // The id of the member this place comes from: a member with Count 3 has the places "m#1", "m#2" and "m#3" (all of member "m").
+    public string MemberId
+    {
+        get
+        {
+            int cut = Id.IndexOf('#');
+            return cut < 0 ? Id : Id.Substring(0, cut);
+        }
+    }
+
+    // A copy to change what the piece is made of (a summon line may name another unit, AI or role) without touching the file.
+    public FormationSlot Copy() => (FormationSlot)MemberwiseClone();
+
     public bool Glued => Kind == "chain" || Kind == "slot" || Kind == "ring" || Kind == "points" || Kind == "follow";
     // Chain and slot are bolted on: the formation writes their position. follow flies toward an area around that offset.
     public bool FaceLocked => Kind == "chain" || Kind == "slot";
+    // Placed exactly on the spot the formation computes each tick (never chasing it), so a fast ring keeps every piece on it.
+    public bool Rigid => FaceLocked || Kind == "ring";
 }
 
 // The formation files of ai\formations, plus the old formations.json (one object keyed by the boss unit) so a server that
@@ -296,7 +328,13 @@ public sealed class FormationLibrary
                 {
                     FormationFile? file = JsonSerializer.Deserialize<FormationFile>(File.ReadAllText(path), AiJson.Options);
                     if (file == null) continue;
-                    if (string.IsNullOrWhiteSpace(file.Id)) file.Id = id;
+                    // The file name is the id, and the only name: an id or a name written inside the file that says otherwise is ignored
+                    // (a file renamed by hand keeps working, under its file name).
+                    if (!string.IsNullOrWhiteSpace(file.Id) && !string.Equals(file.Id.Trim(), id, StringComparison.Ordinal))
+                        library.Problems.Add(Path.GetFileName(path) + ": the id written inside (\"" + file.Id + "\") is ignored, the file name is the id (\"" + id + "\")");
+                    file.Id = id;
+                    file.Name = id;
+                    file.SourcePath = path;
                     file.Origin = AiLibrary.OriginOf(dir, path);
                     library.Add(file);
                 }

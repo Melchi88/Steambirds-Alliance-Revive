@@ -53,7 +53,7 @@ internal sealed class FormationStore
         string json = JsonSerializer.Serialize(source, Write);
         FormationFile copy = JsonSerializer.Deserialize<FormationFile>(json, Write) ?? new FormationFile();
         copy.Id = Unique(source.Id + "_copy");
-        copy.Name = (source.Name.Length > 0 ? source.Name : source.Id) + " (copy)";
+        copy.Name = copy.Id;
         copy.Origin = source.Origin;
         Files.Add(copy);
         Save(copy);
@@ -66,17 +66,23 @@ internal sealed class FormationStore
         if (next.Length == 0 || next.Equals(file.Id, StringComparison.OrdinalIgnoreCase)) return;
         if (Files.Any(f => !ReferenceEquals(f, file) && f.Id.Equals(next, StringComparison.OrdinalIgnoreCase)))
             throw new IOException(L.F("There is already a formation called \"{0}\".", next));
-        string oldPath = PathOf(file);
         file.Id = next;
+        file.Name = next;
+        // Save writes <id>.json and takes the old file away.
         Save(file);
-        if (File.Exists(oldPath) && !string.Equals(oldPath, PathOf(file), StringComparison.OrdinalIgnoreCase))
-            File.Delete(oldPath);
+    }
+
+    // The file this formation is in now: where it was read from (a file renamed by hand can be called anything), else where its id puts it.
+    private string FileOf(FormationFile file)
+    {
+        if (file.SourcePath.Length > 0 && File.Exists(file.SourcePath)) return file.SourcePath;
+        return File.Exists(PathOf(file)) ? PathOf(file) : "";
     }
 
     public void Delete(FormationFile file)
     {
-        string path = PathOf(file);
-        if (File.Exists(path))
+        string path = FileOf(file);
+        if (path.Length > 0)
         {
             string backup = LauncherPaths.NewBackupFolder("formations");
             File.Move(path, Path.Combine(backup, Path.GetFileName(path)));
@@ -87,14 +93,19 @@ internal sealed class FormationStore
     public void Save(FormationFile file)
     {
         if (file.Id.Length == 0) file.Id = Unique("formation");
-        string previous = File.Exists(PathOf(file)) ? PathOf(file) : "";
+        // The name of a formation is its file name: there is no second name to keep in step with it.
+        file.Name = file.Id;
+        string previous = FileOf(file);
         string home = FormationOrigins.ForUnit(file.Leader?.Unit ?? "");
         if (!string.Equals(home, file.Origin, StringComparison.OrdinalIgnoreCase)) file.Origin = home;
-        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(file))!);
+        string target = PathOf(file);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         string json = JsonSerializer.Serialize(file, Write);
-        File.WriteAllText(PathOf(file), json);
-        if (previous.Length > 0 && !string.Equals(previous, PathOf(file), StringComparison.OrdinalIgnoreCase) && File.Exists(previous))
+        File.WriteAllText(target, json);
+        // The file moves when the id (rename), the folder (another leader unit) or a file name written by hand changed.
+        if (previous.Length > 0 && !string.Equals(Path.GetFullPath(previous), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase) && File.Exists(previous))
             File.Delete(previous);
+        file.SourcePath = target;
     }
 
     public string Unique(string wanted)

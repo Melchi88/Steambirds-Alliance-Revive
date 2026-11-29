@@ -4,8 +4,8 @@
   "id": "dungeon_temple",
   "name": "Temple of Bast",
   "terrain": "DungeonTemple",
-  "note": "Templo de Bast (T10, agua e fogo), versao refeita em 28/08/2019: 2 Salas de Altar antes do chefe. Numa sala de altar a aura e escura e cada acerto da uma maldicao aleatoria (+50% de dano recebido, -90% de steam, sem regeneracao, +50% de queimadura); limpar a sala troca por aura clara, que tira as maldicoes e cura. Minichefe Bast Statue; chefe High Priestess Tiffany, cujos Shades vermelhos drenam vida de perto.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Temple of Bast (T10, water and fire), version redone on 28/08/2019: 2 Altar Rooms before the boss. In an altar room the aura is dark and every hit gives a random curse (+50% damage taken, -90% steam, no regeneration, +50% burning); clearing the room swaps it for a light aura, which removes the curses and heals. Miniboss Bast Statue; boss High Priestess Tiffany, whose red Shades drain health up close.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_temple",
   "portalItem": "dungeon_temple",
   "exit": {
@@ -26,7 +26,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -44,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "----------------------------",
         "----------------------------",
@@ -145,12 +145,12 @@
       "u": 9.0,
       "v": 111.95,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -126.3,
@@ -162,37 +162,37 @@
       "minV": -99.3,
       "maxV": -71.7
     },
-    "claustro_dos_monges": {
+    "monks_cloister": {
       "minU": -6.3,
       "maxU": 24.3,
       "minV": -63.3,
       "maxV": -38.7
     },
-    "sala_de_altar_1": {
+    "altar_room_1": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": -30.3,
       "maxV": 3.3
     },
-    "galeria_da_estatua": {
+    "statue_gallery": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": 11.7,
       "maxV": 42.3
     },
-    "sala_de_altar_2": {
+    "altar_room_2": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": 50.7,
       "maxV": 84.3
     },
-    "santuario": {
+    "sanctum": {
       "minU": -13.8,
       "maxU": 31.8,
       "minV": 95.7,
       "maxV": 141.3
     },
-    "sala_do_tesouro": {
+    "treasure_room": {
       "minU": 29.7,
       "maxU": 51.3,
       "minV": -61.8,
@@ -200,21 +200,21 @@
     }
   },
   "lines": {
-    "entrada": -126.0,
+    "entrance": -126.0,
     "nave": -99.0,
-    "claustro_dos_monges": -63.0,
-    "sala_de_altar_1": -30.0,
-    "galeria_da_estatua": 12.0,
-    "sala_de_altar_2": 51.0,
-    "santuario": 96.0,
-    "sala_do_tesouro": -61.5
+    "monks_cloister": -63.0,
+    "altar_room_1": -30.0,
+    "statue_gallery": 12.0,
+    "altar_room_2": 51.0,
+    "sanctum": 96.0,
+    "treasure_room": -61.5
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -126.0,
       "u": 9.0,
       "v": -124.3,
@@ -228,35 +228,35 @@
       "rot": 315
     },
     {
-      "name": "claustro_dos_monges",
+      "name": "monks_cloister",
       "activeAtV": -63.0,
       "u": 9.0,
       "v": -60.6,
       "rot": 315
     },
     {
-      "name": "sala_de_altar_1",
+      "name": "altar_room_1",
       "activeAtV": -30.0,
       "u": 9.0,
       "v": -26.85,
       "rot": 315
     },
     {
-      "name": "galeria_da_estatua",
+      "name": "statue_gallery",
       "activeAtV": 12.0,
       "u": 9.0,
       "v": 14.9,
       "rot": 315
     },
     {
-      "name": "sala_de_altar_2",
+      "name": "altar_room_2",
       "activeAtV": 51.0,
       "u": 9.0,
       "v": 54.15,
       "rot": 315
     },
     {
-      "name": "santuario",
+      "name": "sanctum",
       "activeAtV": 96.0,
       "u": 9.0,
       "v": 100.1,
@@ -265,54 +265,54 @@
   ],
   "gates": [
     {
-      "name": "portao do altar 1",
+      "name": "altar gate 1",
       "type": "templedungeondestroyablewall",
       "sj": -12,
       "siFrom": 2,
       "siTo": 3,
       "damageable": true,
-      "room": "sala_de_altar_1"
+      "room": "altar_room_1"
     },
     {
-      "name": "portao da galeria",
+      "name": "gallery gate",
       "type": "templedungeondestroyablewallstrong",
       "sj": 2,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:sala_de_altar_1",
-      "room": "galeria_da_estatua"
+      "opensWhen": "cleared:altar_room_1",
+      "room": "statue_gallery"
     },
     {
-      "name": "portao do altar 2",
+      "name": "altar gate 2",
       "type": "templedungeondestroyablewallstrong",
       "sj": 15,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:galeria_da_estatua",
-      "room": "sala_de_altar_2"
+      "opensWhen": "cleared:statue_gallery",
+      "room": "altar_room_2"
     },
     {
-      "name": "portao do santuario",
+      "name": "sanctum gate",
       "type": "templedungeondestroyablewallstrong",
       "sj": 30,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:sala_de_altar_2",
-      "room": "santuario"
+      "opensWhen": "cleared:altar_room_2",
+      "room": "sanctum"
     }
   ],
   "sideGates": [
     {
-      "name": "parede do tesouro",
+      "name": "treasure wall",
       "type": "templedungeondestroyablewall",
       "si": 9,
       "sjFrom": -18,
       "sjTo": -17,
       "damageable": true,
-      "room": "sala_do_tesouro"
+      "room": "treasure_room"
     }
   ],
   "signs": [
@@ -585,10 +585,10 @@
       ]
     },
     {
-      "room": "claustro_dos_monges",
-      "area": "claustro_dos_monges",
+      "room": "monks_cloister",
+      "area": "monks_cloister",
       "wakes": "onEnter",
-      "line": "claustro_dos_monges",
+      "line": "monks_cloister",
       "enemies": [
         {
           "type": "templemonk",
@@ -656,10 +656,10 @@
       ]
     },
     {
-      "room": "sala_do_tesouro",
-      "area": "sala_do_tesouro",
+      "room": "treasure_room",
+      "area": "treasure_room",
       "wakes": "onEnter",
-      "line": "sala_do_tesouro",
+      "line": "treasure_room",
       "enemies": [
         {
           "type": "bansheeleader5treasureroom",
@@ -670,7 +670,7 @@
               "rot": 135
             }
           ],
-          "note": "Bast Statue da sala do tesouro"
+          "note": "Bast Statue of the treasure room"
         },
         {
           "type": "templedungeontreasure",
@@ -685,10 +685,10 @@
       ]
     },
     {
-      "room": "sala_de_altar_1",
-      "area": "sala_de_altar_1",
+      "room": "altar_room_1",
+      "area": "altar_room_1",
       "wakes": "onEnter",
-      "line": "sala_de_altar_1",
+      "line": "altar_room_1",
       "enemies": [
         {
           "type": "temple_altar",
@@ -699,7 +699,7 @@
               "rot": 135
             }
           ],
-          "note": "Altar of Bast (aura escura -> clara)"
+          "note": "Altar of Bast (dark aura -> light)"
         },
         {
           "type": "temple_spawner_tower_visible",
@@ -823,13 +823,13 @@
         "temple_spawner_tower",
         "temple_spawner_tower2"
       ],
-      "note": "Aura escura enquanto houver inimigos: buffs de maldicao do configBinary (curse_*); limpa -> aura clara (cura)."
+      "note": "Dark aura while enemies remain: curse buffs from the configBinary (curse_*); once cleared -> light aura (healing)."
     },
     {
-      "room": "sala_de_altar_2",
-      "area": "sala_de_altar_2",
+      "room": "altar_room_2",
+      "area": "altar_room_2",
       "wakes": "onEnter",
-      "line": "sala_de_altar_2",
+      "line": "altar_room_2",
       "enemies": [
         {
           "type": "temple_altar",
@@ -840,7 +840,7 @@
               "rot": 135
             }
           ],
-          "note": "Altar of Bast (aura escura -> clara)"
+          "note": "Altar of Bast (dark aura -> light)"
         },
         {
           "type": "temple_spawner_tower_visible",
@@ -964,13 +964,13 @@
         "temple_spawner_tower",
         "temple_spawner_tower2"
       ],
-      "note": "Aura escura enquanto houver inimigos: buffs de maldicao do configBinary (curse_*); limpa -> aura clara (cura)."
+      "note": "Dark aura while enemies remain: curse buffs from the configBinary (curse_*); once cleared -> light aura (healing)."
     },
     {
-      "room": "galeria_da_estatua",
-      "area": "galeria_da_estatua",
+      "room": "statue_gallery",
+      "area": "statue_gallery",
       "wakes": "onEnter",
-      "line": "galeria_da_estatua",
+      "line": "statue_gallery",
       "enemies": [
         {
           "type": "bansheeleader5",
@@ -1024,7 +1024,7 @@
               "rot": 135
             }
           ],
-          "note": "estatuas falsas"
+          "note": "fake statues"
         }
       ],
       "miniboss": true,
@@ -1033,10 +1033,10 @@
       ]
     },
     {
-      "room": "santuario",
-      "area": "santuario",
+      "room": "sanctum",
+      "area": "sanctum",
       "wakes": "onEnter",
-      "line": "santuario",
+      "line": "sanctum",
       "enemies": [
         {
           "type": "smokeboss",

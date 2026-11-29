@@ -220,7 +220,7 @@ public sealed class AiRuntime
 
     private void QueueSummon(AiSummonEntry line, in AiSense s)
     {
-        if (line.Unit.Length == 0 || line.Count <= 0) return;
+        if ((line.Unit.Length == 0 && !AiSummonEntry.IsMemberPlace(line.Place)) || line.Count <= 0) return;
         if (line.Max > 0)
         {
             int alive = s.CountMatching != null ? s.CountMatching(line.Unit, line.Role) : s.SummonsAlive;

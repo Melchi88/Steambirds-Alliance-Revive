@@ -1,23 +1,28 @@
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
+using SteambirdsLauncher.EnemyAi;
 
 namespace SteambirdsLauncher.UI;
 
-// "Add enemy" of the Enemies tab of the open world: pick the units of the game (filter by name) and the group they go to.
+// "Add enemy" of the Enemies tab of the open world: pick the units of the game and the group they go to.
 // The group is one that exists in the biome, or a new one: leader and followers (a group of the game) or solo (a spawn site
 // creates one enemy of the list alone).
+// The units come from the same list as the Enemy AI tab, the map editor and the Formation tab (AiUnitList): every unit of the game,
+// by dungeon, biome and type, and once more all together under "All game units". Double-click (or Enter) puts a unit in the
+// list on the right; Add puts that list in the biome.
 internal sealed class WorldEnemyPickerForm : Form
 {
     public const int NewGroup = -1;
     public const int NewSoloGroup = -2;
 
-    private readonly ThemedTextBox filterBox;
-    private readonly ThemedListView list;
+    private readonly AiUnitList tree;
+    private readonly ListBox picked;
+    private readonly ThemedTextBox typedBox;
     private readonly ThemedComboBox groupBox;
     private readonly ThemedComboBox roleBox;
     private readonly List<int> groupChoices = new List<int>();
-    private readonly List<GameUnit> units;
     private readonly List<WorldEnemyGroup> groups;
+    private readonly bool hasUnits;
 
     // What was picked (empty when the window was closed without a choice).
     public List<string> ChosenUnits { get; } = new List<string>();
@@ -28,7 +33,7 @@ internal sealed class WorldEnemyPickerForm : Form
     public WorldEnemyPickerForm(string biome, List<WorldEnemyGroup> groups, int selectedGroup)
     {
         this.groups = groups;
-        units = EditorAssets.Current.Units.Values.Where(u => !u.Wall).OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        hasUnits = EditorAssets.Current.ListedUnits.Any();
 
         Text = L.F("Add enemies to {0}", biome);
         StartPosition = FormStartPosition.CenterParent;
@@ -36,8 +41,8 @@ internal sealed class WorldEnemyPickerForm : Form
         MinimizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
-        ClientSize = new Size(640, 560);
-        MinimumSize = new Size(480, 360);
+        ClientSize = new Size(760, 580);
+        MinimumSize = new Size(560, 400);
         Padding = new Padding(10);
 
         groupBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 330 };
@@ -62,31 +67,44 @@ internal sealed class WorldEnemyPickerForm : Form
         choices.Dock = DockStyle.Top;
         choices.WrapContents = true;
 
-        filterBox = new ThemedTextBox
+        // The same unit list as everywhere else.
+        tree = new AiUnitList(false, L.T("Double-click a unit (or press Enter) to put it in the list on the right. The same unit can be in several folders: it is the same unit."))
         {
-            Dock = DockStyle.Top,
-            PlaceholderText = units.Count > 0 ? L.T("Filter the units of the game...") : L.T("Type the name of the unit...")
+            Dock = DockStyle.Fill
         };
-        filterBox.TextChanged += (_, _) => Fill();
+        tree.Set(UnitLists.Groups(), _ => true, "");
+        tree.Chosen += choice => AddToPicked(UnitLists.Picked(choice, UnitPickKind.GameUnit));
 
-        list = Ui.Grid((L.T("Unit"), 240), (L.T("Tier"), 50), (L.T("Health"), 80), (L.T("Armed"), 60));
-        list.MultiSelect = true;
-        // The picture of each unit, before its name.
-        list.PictureColumn = 0;
-        list.PictureOf = (item, size) => EditorAssets.Current.HasPictures
-            ? EditorAssets.Current.PictureOfUnit((string)item.Tag!)?.Thumb(size) ?? AssetPicture.Placeholder(size)
-            : null;
-        list.DoubleClick += (_, _) => Pick();
-        list.KeyDown += (_, e) =>
+        picked = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, SelectionMode = SelectionMode.MultiExtended };
+        picked.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Delete) return;
+            e.Handled = true;
+            RemovePicked();
+        };
+        ThemedButton addOne = Ui.Button(L.T("Add the selected unit"), (_, _) => AddSelected());
+        ThemedButton remove = Ui.Button(L.T("Remove"), (_, _) => RemovePicked());
+        typedBox = new ThemedTextBox { Dock = DockStyle.Top, PlaceholderText = L.T("Type the name of the unit...") };
+        typedBox.KeyDown += (_, e) =>
         {
             if (e.KeyCode != Keys.Enter) return;
             e.Handled = true;
-            Pick();
+            e.SuppressKeyPress = true;
+            AddToPicked(typedBox.Text.Trim());
+            typedBox.Clear();
         };
+        FlowLayoutPanel pickedButtons = Ui.Flow(addOne, remove);
+        pickedButtons.Dock = DockStyle.Bottom;
+        pickedButtons.WrapContents = true;
+        var right = new Panel { Dock = DockStyle.Right, Width = 230, Padding = new Padding(8, 0, 0, 0) };
+        right.Controls.Add(picked);
+        right.Controls.Add(pickedButtons);
+        if (!hasUnits) right.Controls.Add(typedBox);
+        right.Controls.Add(new Label { Text = L.T("Units to add"), Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 4) });
 
-        Label hint = Ui.Wrapping(units.Count > 0
-            ? L.T("Pick one or more units (Ctrl or Shift) and press Add. A unit that does not fit the biome still works: the enemy is the game's unit with the default AI.")
-            : L.T("The unit list of the game is not available (run SteambirdsGameFiles.exe once). You can still type the exact name of a unit and press Add."), 600, gray: true);
+        Label hint = Ui.Wrapping(hasUnits
+            ? L.T("A unit that does not fit the biome still works: the enemy is the game's unit with the default AI. Pick the units, then press Add.")
+            : L.T("The unit list of the game is not available (run SteambirdsGameFiles.exe once). You can still type the exact name of a unit and press Enter."), 700, gray: true);
         hint.Dock = DockStyle.Bottom;
 
         ThemedButton add = Ui.Primary(L.T("Add"), (_, _) => Pick());
@@ -96,18 +114,18 @@ internal sealed class WorldEnemyPickerForm : Form
         buttons.FlowDirection = FlowDirection.RightToLeft;
         CancelButton = close;
 
-        var spacer1 = new Panel { Dock = DockStyle.Top, Height = 8 };
-        var spacer2 = new Panel { Dock = DockStyle.Top, Height = 8 };
-        Controls.Add(Ui.Framed(list));
+        var spacer = new Panel { Dock = DockStyle.Top, Height = 8 };
+        var middle = new Panel { Dock = DockStyle.Fill };
+        middle.Controls.Add(tree);
+        middle.Controls.Add(right);
+        Controls.Add(middle);
         Controls.Add(hint);
         Controls.Add(buttons);
-        Controls.Add(spacer2);
-        Controls.Add(filterBox);
-        Controls.Add(spacer1);
+        Controls.Add(spacer);
         Controls.Add(choices);
         Theme.AttachWindow(this);
         UpdateRole();
-        Fill();
+        Shown += (_, _) => tree.FocusFilter();
     }
 
     private static string GroupLabel(WorldEnemyGroup group, int index)
@@ -125,33 +143,38 @@ internal sealed class WorldEnemyPickerForm : Form
         if (solo) roleBox.SelectedIndex = 0;
     }
 
-    private void Fill()
+    private void AddToPicked(string unit)
     {
-        string filter = filterBox.Text.Trim();
-        list.BeginUpdate();
-        list.Items.Clear();
-        foreach (GameUnit unit in units)
+        if (unit.Length == 0 || picked.Items.Cast<string>().Contains(unit, StringComparer.OrdinalIgnoreCase)) return;
+        picked.Items.Add(unit);
+    }
+
+    private void AddSelected()
+    {
+        AiUnitChoice? choice = tree.Current;
+        if (choice == null)
         {
-            if (filter.Length > 0 && unit.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
-            var item = new ListViewItem(unit.Name) { Tag = unit.Name };
-            item.SubItems.Add(unit.Tier.ToString());
-            item.SubItems.Add(unit.MaxHealth.ToString("0"));
-            item.SubItems.Add(unit.Armed ? L.T("yes") : "");
-            list.Items.Add(item);
+            Ui.ShowInfo(this, L.T("Pick a unit in the list first."));
+            return;
         }
-        list.EndUpdate();
+        AddToPicked(UnitLists.Picked(choice, UnitPickKind.GameUnit));
+    }
+
+    private void RemovePicked()
+    {
+        foreach (string unit in picked.SelectedItems.Cast<string>().ToList()) picked.Items.Remove(unit);
     }
 
     private void Pick()
     {
         ChosenUnits.Clear();
-        foreach (ListViewItem item in list.SelectedItems) ChosenUnits.Add((string)item.Tag!);
+        ChosenUnits.AddRange(picked.Items.Cast<string>());
         if (ChosenUnits.Count == 0)
         {
-            string typed = filterBox.Text.Trim();
-            // Nothing picked: with no unit list the typed name is the unit; with one, a single match is.
-            if (units.Count == 0 && typed.Length > 0) ChosenUnits.Add(typed);
-            else if (list.Items.Count == 1) ChosenUnits.Add((string)list.Items[0].Tag!);
+            // Nothing in the list: the unit selected in the tree, or the name typed when the game has no list.
+            AiUnitChoice? choice = tree.Current;
+            string name = choice != null ? UnitLists.Picked(choice, UnitPickKind.GameUnit) : typedBox.Text.Trim();
+            if (name.Length > 0) ChosenUnits.Add(name);
         }
         if (ChosenUnits.Count == 0)
         {

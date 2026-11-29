@@ -238,7 +238,7 @@ internal sealed class WorldEnemiesPage : UserControl
         };
 
         aiEditButton = Ui.Button(L.T("Load unit in the AI editor"), (_, _) => LoadInAiEditor());
-        tip.SetToolTip(aiEditButton, L.T("Goes to the Enemy AI tab with this enemy and its AI loaded, ready to edit and test."));
+        tip.SetToolTip(aiEditButton, L.T("Goes to the Enemy AI tab with this enemy and its AI loaded, ready to edit and test. With a formation it opens the AI of the formation's leader. Picking another AI there sets it on this enemy in this biome."));
         formationEditButton = Ui.Button(L.T("Open formation"), (_, _) => OpenFormation());
         tip.SetToolTip(formationEditButton, L.T("Opens this formation in the Formation tab."));
         randomGroupButton = Ui.Button(L.T("Random group"), (_, _) => RandomGroups());
@@ -290,6 +290,8 @@ internal sealed class WorldEnemiesPage : UserControl
             Controls.Add(settingsCard);
             LoadSettings();
         }
+
+        AiReferences.Renamed += OnReferencesRenamed;
 
         // Back on this tab after the server wrote the defaults (it does so when it builds the world): pick them up.
         VisibleChanged += (_, _) =>
@@ -595,8 +597,8 @@ internal sealed class WorldEnemiesPage : UserControl
     {
         bool has = Current != null;
         List<string> units = has ? SelectedUnits() : new List<string>();
-        bool formationChosen = has && units.Count == 1 && FormationOf(Current!, units[0]).Length > 0;
-        aiEditButton.Enabled = has && units.Count == 1 && EnemyAiEditors.Available && !formationChosen;
+        // Always possible for one enemy: with a formation it opens the AI of the formation's leader.
+        aiEditButton.Enabled = has && units.Count == 1 && EnemyAiEditors.Available;
         string openId = has && units.Count == 1 ? EffectiveFormationId(Current!, units[0]) : "";
         formationEditButton.Enabled = openId.Length > 0 && context.OpenFormationTab != null;
         randomGroupButton.Enabled = has && SelectedGroupRows().Any(r =>
@@ -887,15 +889,43 @@ internal sealed class WorldEnemiesPage : UserControl
             // An AI chosen here turns the formation off. A formation the AI file names still applies on its own.
             if (edit.Formations != null) RemoveIgnoreCase(edit.Formations, unit);
         }
-        string label = AiLabel(unit);
-        string formationLabel = FormationLabel(unit);
-        foreach (ListViewItem item in list.Items)
+        // The rows show the biome that is on screen: another biome (the AI tab was opened from it) only changes the data.
+        if (ReferenceEquals(region, Current))
         {
-            if (item.Tag is not ValueTuple<int, bool, string> tag || !tag.Item3.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
-            if (item.SubItems.Count > ColAi) item.SubItems[ColAi].Text = label;
-            if (item.SubItems.Count > ColFormation) item.SubItems[ColFormation].Text = formationLabel;
+            string label = AiLabel(unit);
+            string formationLabel = FormationLabel(unit);
+            foreach (ListViewItem item in list.Items)
+            {
+                if (item.Tag is not ValueTuple<int, bool, string> tag || !tag.Item3.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+                if (item.SubItems.Count > ColAi) item.SubItems[ColAi].Text = label;
+                if (item.SubItems.Count > ColFormation) item.SubItems[ColFormation].Text = formationLabel;
+            }
         }
         NoteDirty();
+    }
+
+    // An AI or a formation was renamed (in its own tab): the files on the disk already say so, and the lists this page holds in
+    // memory follow, without becoming "unsaved changes".
+    private void OnReferencesRenamed(RefKind kind, string oldId, string newId)
+    {
+        bool changed = false;
+        foreach (WorldEnemyRegion edit in edits.Values)
+        {
+            Dictionary<string, string>? map = kind == RefKind.Brain ? edit.Ai : edit.Formations;
+            if (map == null) continue;
+            foreach (string unit in map.Where(p => p.Value.Equals(oldId, StringComparison.OrdinalIgnoreCase)).Select(p => p.Key).ToList())
+            {
+                map[unit] = newId;
+                changed = true;
+            }
+        }
+        if (changed && Visible) Fill();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) AiReferences.Renamed -= OnReferencesRenamed;
+        base.Dispose(disposing);
     }
 
     // ------------------------------------------------------------------ the formation born with an enemy
@@ -1105,9 +1135,7 @@ internal sealed class WorldEnemiesPage : UserControl
         foreach (FormationFile file in Formations().ById.Values.OrderBy(f => f.Id, StringComparer.OrdinalIgnoreCase))
         {
             if (file.Leader == null || !file.Leader.Unit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
-            string text = file.Name.Length > 0 && !file.Name.Equals(file.Id, StringComparison.OrdinalIgnoreCase)
-                ? file.Name + "  (" + file.Id + ")" : file.Id;
-            cellChoice.Items.Add(new FormationChoice(file.Id, text));
+            cellChoice.Items.Add(new FormationChoice(file.Id, file.Id));
             if (file.Id.Equals(current, StringComparison.OrdinalIgnoreCase)) listed = true;
         }
         if (!listed)
@@ -1174,19 +1202,30 @@ internal sealed class WorldEnemiesPage : UserControl
         context.OpenFormationTab(id);
     }
 
+    // Opens the AI of the selected enemy in the Enemy AI tab. A unit that brings a formation runs the AI saved on that formation (its
+    // leader's), so that is the file that opens. Picking another AI there sets it on this enemy in this biome, like the cell does.
     private void LoadInAiEditor()
     {
         WorldEnemyRegion? region = Current;
         IEnemyAiEditor? editor = EnemyAiEditors.Current;
         List<string> units = SelectedUnits();
         if (region == null || editor == null || units.Count != 1) return;
+        string unit = units[0];
+        string formation = EffectiveFormationId(region, unit);
+        string leaderAi = formation.Length > 0 ? Formations().Get(formation)?.LeaderAi ?? "" : "";
         var type = new System.Text.Json.Nodes.JsonObject
         {
-            ["name"] = units[0],
-            ["template"] = units[0],
-            [EnemyAiEditors.AiField] = AiOf(region, units[0])
+            ["name"] = unit,
+            ["template"] = unit,
+            [EnemyAiEditors.AiField] = leaderAi.Length > 0 ? leaderAi : AiOf(region, unit)
         };
-        editor.Edit(FindForm()!, "world/" + units[0], type, () => { }, () => { });
+        // A formation the host picked for this enemy: choosing an AI in the AI tab turns it off, and the tab says so.
+        if (FormationOf(region, unit).Length > 0) type["formation"] = FormationOf(region, unit);
+        editor.Edit(FindForm()!, "world/" + unit, type, () => { }, () =>
+        {
+            string chosen = Json.Str(type, EnemyAiEditors.AiField).Trim();
+            if (chosen.Length > 0) SetUnitAi(region, unit, chosen);
+        });
     }
 
     private void SaveLists()

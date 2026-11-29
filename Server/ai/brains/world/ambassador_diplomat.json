@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "ambassador_diplomat",
-  "name": "Ambassador: diplomat",
+  "name": "ambassador_diplomat",
   "author": "Steambirds Revive",
   "description": "Summoned by the Ambassador (15 in 3 waves). It darts toward the nearest player in a short zigzag, like a hummingbird: 3 fast dashes of 1.6 units, each one facing the way it goes. The first leaves at once; before each of the others it stops, turns to face the player, then dashes again. The first two go a random 28 to 52 degrees off the line to the player, the third 40. Shielded during the first two dashes, open on the third. Then it stops and is a turret: it stays still, faces the player and shoots. If the player gets more than 9 units away it loses interest and wanders slowly; when a player comes back within 9 units it stops and shoots again. Reconstruction from a video.",
   "units": ["ufohopper"],

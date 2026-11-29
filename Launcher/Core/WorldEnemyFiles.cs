@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SteambirdsAi;
 
 namespace SteambirdsLauncher.Core;
 
@@ -138,29 +139,49 @@ public sealed class WorldEnemyFiles
     // The AI every open-world unit runs unless one is picked for it (Server\World\WorldEnemyLists.DefaultAi).
     public const string DefaultAi = "generic_chase";
 
-    // The AI a unit of the open world runs when the host picked none: the default one, except for a boss with a formation (formations.json:
-    // the train, the Sergeant Pup), whose file names the AI it brings. The server writes the file when it builds the world.
+    // The AI a unit of the open world runs when the host picked none. The same rule as the server (WorldServer.Sites EnsureType): the leader
+    // AI of the formation bound to the unit (the train, the Sergeant Pup), else the one AI of ai\brains\world made for it (the Ambassador,
+    // the Inquisitor), else the default AI of the open world.
     public static string DefaultAiOf(string unit)
     {
         try
         {
-            string path = LauncherPaths.ServerFile("formations.json");
-            if (!File.Exists(path)) return DefaultAi;
-            if (System.Text.Json.Nodes.JsonNode.Parse(TextFiles.ReadShared(path), null, JsoncFile.ParseOptions) is not System.Text.Json.Nodes.JsonObject root ||
-                root["formations"] is not System.Text.Json.Nodes.JsonObject formations)
-                return DefaultAi;
-            foreach (KeyValuePair<string, System.Text.Json.Nodes.JsonNode?> pair in formations)
-            {
-                if (!pair.Key.Equals(unit, StringComparison.OrdinalIgnoreCase) || pair.Value is not System.Text.Json.Nodes.JsonObject formation) continue;
-                string ai = formation["leaderAi"]?.GetValue<string>() ?? "";
-                return ai.Trim().Length > 0 ? ai.Trim() : DefaultAi;
-            }
+            (AiLibrary brains, FormationLibrary formations) = DefaultSources();
+            string ai = formations.ForUnit(unit)?.LeaderAi ?? "";
+            if (ai.Trim().Length > 0) return ai.Trim();
+            return brains.WorldAiMadeFor(unit) ?? DefaultAi;
         }
-        catch (Exception)
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Text.Json.JsonException)
         {
-            // An unreadable file: the default AI.
+            // Files being written right now: the default AI until the next read.
+            return DefaultAi;
         }
-        return DefaultAi;
+    }
+
+    // The AI files and the formations, read again when one is added, removed or saved (AiLibrary.Signature covers both folders).
+    private static AiLibrary? defaultBrains;
+    private static FormationLibrary? defaultFormations;
+    private static string defaultSignature = "";
+
+    private static (AiLibrary Brains, FormationLibrary Formations) DefaultSources()
+    {
+        string folder = LauncherPaths.AiFolder;
+        string signature = AiLibrary.Signature(folder);
+        if (defaultBrains == null || defaultFormations == null || signature != defaultSignature)
+        {
+            FormationLibrary formations = FormationLibrary.Load(folder);
+            // A formations.json next to the server (written by an old version) is still read, like the server does.
+            string legacy = LauncherPaths.ServerFile("formations.json");
+            if (File.Exists(legacy))
+            {
+                try { formations.ImportLegacy(TextFiles.ReadShared(legacy)); }
+                catch (Exception e) when (e is IOException || e is System.Text.Json.JsonException) { }
+            }
+            defaultBrains = AiLibrary.Load(folder);
+            defaultFormations = formations;
+            defaultSignature = signature;
+        }
+        return (defaultBrains, defaultFormations);
     }
 
     private sealed class EditsFile

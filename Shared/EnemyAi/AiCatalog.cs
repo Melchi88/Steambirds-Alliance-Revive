@@ -96,6 +96,9 @@ public static class AiCatalog
         int cut = Math.Max(text.LastIndexOf('/'), text.LastIndexOf('\\'));
         if (cut >= 0) text = text.Substring(cut + 1);
         if (text.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) text = text.Substring(0, text.Length - 5);
+        // The launcher's lists show "id  (made for this unit)". That label is never part of an id: a map saved with it still means the id.
+        int label = text.IndexOf(" (", StringComparison.Ordinal);
+        if (label > 0 && text.EndsWith(")", StringComparison.Ordinal)) text = text.Substring(0, label);
         return text.Trim();
     }
 

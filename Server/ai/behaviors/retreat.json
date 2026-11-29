@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "retreat",
-  "name": "Retreat",
+  "name": "retreat",
   "author": "Steambirds Revive",
   "description": "Runs away from the player while still shooting (slowly).",
   "move": {

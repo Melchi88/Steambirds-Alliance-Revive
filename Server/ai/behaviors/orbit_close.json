@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "orbit_close",
-  "name": "Orbit close",
+  "name": "orbit_close",
   "author": "Steambirds Revive",
   "description": "Flies to a circle around the player and keeps going around it, shooting. The same idea as the built-in \"chase\".",
   "move": {

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "gruntleader_ai",
+  "name": "gruntleader_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "chase"}, "fire": {"enabled": true}, "behavior": "orbit_close"}],
+  "units": ["gruntleader"]
+}

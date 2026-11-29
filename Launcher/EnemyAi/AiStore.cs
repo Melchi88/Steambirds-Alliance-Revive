@@ -28,12 +28,17 @@ internal sealed class AiDoc
     // The file is not in the folder yet.
     public bool IsNew { get; set; }
 
+    // The file it was read from. Its name is the id, but a file renamed by hand can be called anything: the launcher moves it to the
+    // file name of its id when it saves.
+    public string SourcePath { get; set; } = "";
+
     // The file could not be read: it is listed (so it is not forgotten) but cannot be edited.
     public string? LoadError { get; set; }
 
     public string Title => (Dirty ? "* " : "") + Id;
 
-    public string DisplayName => Json.Str(Root, "name").Length > 0 ? Json.Str(Root, "name") : Id;
+    // The name of an AI is its file name (its id): there is no second name to keep in step with it.
+    public string DisplayName => Id;
 }
 
 // The AI files of the server folder (ai\behaviors, ai\brains) as editable documents: load, save, create, rename,
@@ -119,11 +124,11 @@ internal sealed class AiStore
                 JsonNode? node = JsonNode.Parse(TextFiles.ReadShared(path), null,
                     new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
                 if (node is not JsonObject root) throw new System.Text.Json.JsonException("not a JSON object");
-                docs.Add(new AiDoc(kind, id, root) { Origin = AiLibrary.OriginOf(folder, path) });
+                docs.Add(new AiDoc(kind, id, root) { Origin = AiLibrary.OriginOf(folder, path), SourcePath = path });
             }
             catch (Exception e)
             {
-                docs.Add(new AiDoc(kind, id, new JsonObject()) { LoadError = e.Message, Origin = AiLibrary.OriginOf(folder, path) });
+                docs.Add(new AiDoc(kind, id, new JsonObject()) { LoadError = e.Message, Origin = AiLibrary.OriginOf(folder, path), SourcePath = path });
             }
         }
     }
@@ -134,13 +139,48 @@ internal sealed class AiStore
         if (IsProtected(doc)) throw new InvalidOperationException(L.T(ProtectedText));
         doc.Root["format"] = AiCatalog.FormatVersion;
         doc.Root["id"] = doc.Id;
+        doc.Root["name"] = doc.Id;
         string path = PathOf(doc);
+        string previous = ExistingFile(doc);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
         TextFiles.WriteAtomic(path, CompactJson.Write(doc.Root), false);
+        // A file called something else (renamed by hand) moves to the file name of its id.
+        if (previous.Length > 0 && !SamePath(previous, path) && File.Exists(previous))
+        {
+            try
+            {
+                File.Delete(previous);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // The old file stays; the server reports the two files with the same id.
+            }
+        }
+        doc.SourcePath = path;
         doc.Dirty = false;
         doc.IsNew = false;
         Changed?.Invoke();
     }
+
+    // The file to show for a document: the one it was read from, else the one its id will be saved to.
+    public string FileOf(AiDoc doc)
+    {
+        string existing = ExistingFile(doc);
+        return existing.Length > 0 ? existing : PathOf(doc);
+    }
+
+    // The file of a document on the disk: where it was read from (a file renamed by hand can be called anything), else where its id
+    // puts it. Empty = it is not on the disk.
+    private string ExistingFile(AiDoc doc)
+    {
+        if (doc.IsNew) return "";
+        if (doc.SourcePath.Length > 0 && File.Exists(doc.SourcePath)) return doc.SourcePath;
+        string path = PathOf(doc);
+        return File.Exists(path) ? path : "";
+    }
+
+    private static bool SamePath(string a, string b) =>
+        string.Equals(System.IO.Path.GetFullPath(a), System.IO.Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
     public void SaveAll()
     {
@@ -159,7 +199,7 @@ internal sealed class AiStore
     // the unit (DivertEdits); a file that only exists in the launcher (new, not saved yet) is not protected.
     public bool IsProtected(AiDoc doc)
     {
-        if (doc.LoadError != null || doc.IsNew || !File.Exists(PathOf(doc))) return false;
+        if (doc.LoadError != null || doc.IsNew || ExistingFile(doc).Length == 0) return false;
         if (doc.Kind == AiKind.Brain) return AiLibrary.IsGenericOrigin(doc.Origin);
         return UsedBy(doc).Any(id => Find(AiKind.Brain, id) is { } brain && AiLibrary.IsGenericOrigin(brain.Origin));
     }
@@ -167,7 +207,7 @@ internal sealed class AiStore
     // Puts the file back as it is on the disk (what the editor changed in memory is dropped).
     public void RestoreFromDisk(AiDoc doc)
     {
-        JsonNode? node = JsonNode.Parse(TextFiles.ReadShared(PathOf(doc)), null,
+        JsonNode? node = JsonNode.Parse(TextFiles.ReadShared(ExistingFile(doc).Length > 0 ? ExistingFile(doc) : PathOf(doc)), null,
             new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
         if (node is not JsonObject fresh) throw new System.Text.Json.JsonException("not a JSON object");
         doc.Root.Clear();
@@ -184,7 +224,7 @@ internal sealed class AiStore
     public static string SpecificName(AiKind kind, string unit)
     {
         string who = unit.Length > 0 ? unit : "unit";
-        return kind == AiKind.Brain ? "new " + who + " AI" : "new " + who + " behavior";
+        return AiCatalog.CleanId(kind == AiKind.Brain ? "new " + who + " AI" : "new " + who + " behavior");
     }
 
     // The copy of a file made for a unit: it keeps everything (embedded behaviors follow the new id), is listed in "units" so the unit
@@ -223,7 +263,7 @@ internal sealed class AiStore
             edited["name"] = name;
             made = Add(source.Kind, name, edited, true, source.Kind == AiKind.Brain ? source.Origin : "");
         }
-        if (source.Dirty && !source.IsNew && File.Exists(PathOf(source))) RestoreFromDisk(source);
+        if (source.Dirty && !source.IsNew && ExistingFile(source).Length > 0) RestoreFromDisk(source);
         return made;
     }
 
@@ -266,6 +306,7 @@ internal sealed class AiStore
         if (kind == AiKind.Brain) RetagEmbedded(root, Json.Str(root, "id"), id);
         root["format"] = AiCatalog.FormatVersion;
         root["id"] = id;
+        root["name"] = id;
         var doc = new AiDoc(kind, id, root) { IsNew = true, Dirty = true, Origin = origin ?? (kind == AiKind.Brain ? AiCatalog.GenericFolder : "") };
         docs.Add(doc);
         if (save) Save(doc);
@@ -277,8 +318,6 @@ internal sealed class AiStore
     public AiDoc Duplicate(AiDoc source, string unit = "", string? origin = null)
     {
         var copy = (JsonObject)source.Root.DeepClone();
-        string name = Json.Str(copy, "name");
-        copy["name"] = (name.Length > 0 ? name : source.Id) + " (copy)";
         string where = source.Origin;
         if (source.Kind == AiKind.Brain && origin != null && AiLibrary.IsGenericOrigin(source.Origin))
         {
@@ -294,8 +333,8 @@ internal sealed class AiStore
     {
         if (string.Equals(doc.Origin, origin, StringComparison.Ordinal)) return;
         if (IsProtected(doc)) throw new InvalidOperationException(L.T(ProtectedText));
-        string oldPath = PathOf(doc);
-        bool onDisk = File.Exists(oldPath) && !doc.IsNew;
+        string oldPath = ExistingFile(doc);
+        bool onDisk = oldPath.Length > 0;
         string previous = doc.Origin;
         doc.Origin = origin;
         try
@@ -306,6 +345,7 @@ internal sealed class AiStore
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(newPath)!);
                 if (File.Exists(newPath)) throw new IOException(L.F("There is already a file called \"{0}\" in that folder.", doc.Id));
                 File.Move(oldPath, newPath);
+                doc.SourcePath = newPath;
             }
         }
         catch
@@ -326,16 +366,18 @@ internal sealed class AiStore
             throw new InvalidOperationException(L.F("There is already a file called \"{0}\".", id));
 
         string oldId = doc.Id;
-        string oldPath = PathOf(doc);
-        bool onDisk = File.Exists(oldPath) && !doc.IsNew;
+        string oldPath = ExistingFile(doc);
+        bool onDisk = oldPath.Length > 0;
         doc.Id = id;
         doc.Root["id"] = id;
+        doc.Root["name"] = id;
         if (doc.Kind == AiKind.Brain) RetagEmbedded(doc.Root, oldId, id);
         if (onDisk)
         {
             // The file moves now; the id written inside it follows with the next save.
             string newPath = PathOf(doc);
-            if (!string.Equals(oldPath, newPath, StringComparison.Ordinal)) File.Move(oldPath, newPath);
+            if (!SamePath(oldPath, newPath)) File.Move(oldPath, newPath);
+            doc.SourcePath = newPath;
             doc.Dirty = true;
         }
 
@@ -362,8 +404,8 @@ internal sealed class AiStore
     public void Delete(AiDoc doc)
     {
         if (IsProtected(doc)) throw new InvalidOperationException(L.T(ProtectedText));
-        string path = PathOf(doc);
-        if (File.Exists(path) && !doc.IsNew)
+        string path = ExistingFile(doc);
+        if (path.Length > 0)
         {
             string backup = LauncherPaths.NewBackupFolder("ai");
             File.Move(path, System.IO.Path.Combine(backup, doc.Kind + "-" + doc.Id + ".json"));
@@ -481,8 +523,8 @@ internal sealed class AiStore
         {
             behaviors.Add((doc.Id, doc.Root));
         }
-        string name = Json.Str(exportedRoot, "name").Length > 0 ? Json.Str(exportedRoot, "name") : exportedId;
-        TextFiles.WriteAtomic(path, CompactJson.Write(AiPackage.Build(name, brains, behaviors)), false);
+        // The name of a package is the file name of its AI (an AI has no other name).
+        TextFiles.WriteAtomic(path, CompactJson.Write(AiPackage.Build(exportedId, brains, behaviors)), false);
         return exportedId;
     }
 

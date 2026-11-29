@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "chaser",
-  "name": "Chaser",
+  "name": "chaser",
   "author": "Steambirds Revive",
   "description": "Patrols near home. When a player comes within 60 units it goes after them and circles them. Gives up when the player is gone.",
   "initial": "patrol",

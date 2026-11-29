@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_fixed",
-  "name": "Generic: Fixed cannon",
+  "name": "generic_fixed",
   "author": "Steambirds Revive",
   "description": "Does not move or turn; its guns fire straight out of their mouths without aiming (the built-in \"fixed\" flight).",
   "initial": "main",

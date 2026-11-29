@@ -53,6 +53,8 @@ public static partial class Enemies
         var made = new List<(int Id, FormationSlot Slot)>();
         foreach (FormationSlot slot in slots)
         {
+            // A summoned piece is born later, when a summon line of the leader's AI puts a unit in its place (SummonIntoFormation).
+            if (slot.Summoned) continue;
             FormationMotion.Pose pose = FormationMotion.Place(slot, x, y, rot, 0f, file.Spacing,
                 Array.Empty<(float, float)>(), file.Points, 0f);
             string key = EnsureMemberType(leader, slot, freeRoam, healthMult);
@@ -60,9 +62,21 @@ public static partial class Enemies
             if (id == 0) continue;
             made.Add((id, slot));
         }
-        if (made.Count == 0) return 0;
+        // A formation made only of summoned pieces still exists from the start: its leader needs it for the summon lines to land in.
+        if (made.Count == 0 && !file.HasSummoned) return 0;
         Attach(connection, leaderId, made, file, now);
         return made.Count;
+    }
+
+    // True when this unit leads a formation. A formation made only of summoned pieces creates none at the start, so "no piece was
+    // created" does not mean "no formation": a boss that has one needs no parts made around it by other code.
+    public static bool HasFormation(NetConnection connection, int leaderId)
+    {
+        lock (Game.Lock)
+        {
+            return instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) &&
+                   inst.Enemies.TryGetValue(leaderId, out Enemy? leader) && leader.Formation != null;
+        }
     }
 
     private static FormationFile? ResolveFormation(Enemy leader)
@@ -152,7 +166,7 @@ public static partial class Enemies
                 part.FormationSlot = slot;
                 state.Parts.Add(part);
             }
-            if (state.Parts.Count == 0) return;
+            if (state.Parts.Count == 0 && !def.HasSummoned) return;
             leader.Formation = state;
             leader.PartIndex = -1;
             leader.FormationMemberId = "leader";
@@ -164,6 +178,8 @@ public static partial class Enemies
                 for (int i = samples; i >= 1; i--)
                     state.Trail.Add((leader.X - MathF.Sin(rad) * step * i, leader.Y - MathF.Cos(rad) * step * i));
             }
+            // The shield links hold from now, not from the next tick: a piece born shielded cannot be hurt in between.
+            UpdateFormation(inst, state, now);
         }
     }
 
@@ -176,74 +192,78 @@ public static partial class Enemies
         }
         if (states == null) return;
 
-        foreach (FormationState f in states)
+        foreach (FormationState f in states) UpdateFormation(inst, f, now);
+    }
+
+    // One formation: the links (shields, heals, kills) and the place of its glued pieces. Also called when the formation is
+    // created, so a shield link holds from the first instant.
+    private static void UpdateFormation(Instance inst, FormationState f, double now)
+    {
+        bool leaderAlive = inst.Enemies.ContainsKey(f.Leader.ShortId);
+        if (!leaderAlive && !f.Frozen)
         {
-            bool leaderAlive = inst.Enemies.ContainsKey(f.Leader.ShortId);
-            if (!leaderAlive && !f.Frozen)
-            {
-                // The pieces keep the leader's last place as their base (the Five Stars keep walking that pentagon).
-                f.Frozen = true;
-                f.AnchorX = f.Leader.X;
-                f.AnchorY = f.Leader.Y;
-                f.AnchorRot = f.Leader.Rot;
-            }
-            else if (leaderAlive)
-            {
-                f.AnchorX = f.Leader.X;
-                f.AnchorY = f.Leader.Y;
-                f.AnchorRot = f.Leader.Rot;
-            }
+            // The pieces keep the leader's last place as their base (the Five Stars keep walking that pentagon).
+            f.Frozen = true;
+            f.AnchorX = f.Leader.X;
+            f.AnchorY = f.Leader.Y;
+            f.AnchorRot = f.Leader.Rot;
+        }
+        else if (leaderAlive)
+        {
+            f.AnchorX = f.Leader.X;
+            f.AnchorY = f.Leader.Y;
+            f.AnchorRot = f.Leader.Rot;
+        }
 
-            var actors = new List<FormationActor>
+        var actors = new List<FormationActor>
+        {
+            new FormationActor
             {
-                new FormationActor
-                {
-                    Id = "leader", IsLeader = true, Alive = leaderAlive,
-                    HealthFraction = f.Leader.MaxHp > 0f ? f.Leader.Health / f.Leader.MaxHp : 1f,
-                    ShieldSuppressed = f.Leader.ShieldSuppressed
-                }
-            };
-            var byId = new Dictionary<string, Enemy>(StringComparer.OrdinalIgnoreCase) { ["leader"] = f.Leader };
-            var roleCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            foreach (Enemy part in f.Parts)
-            {
-                bool alive = inst.Enemies.ContainsKey(part.ShortId);
-                string role = part.SummonRole ?? "";
-                roleCount.TryGetValue(role, out int n);
-                if (alive) roleCount[role] = n + 1;
-                byId[part.FormationMemberId] = part;
-                actors.Add(new FormationActor
-                {
-                    Id = part.FormationMemberId, Role = role, RoleOrder = n, Alive = alive,
-                    HealthFraction = alive && part.MaxHp > 0f ? part.Health / part.MaxHp : 0f,
-                    ShieldSuppressed = part.ShieldSuppressed
-                });
+                Id = "leader", IsLeader = true, Alive = leaderAlive,
+                HealthFraction = f.Leader.MaxHp > 0f ? f.Leader.Health / f.Leader.MaxHp : 1f,
+                ShieldSuppressed = f.Leader.ShieldSuppressed
             }
+        };
+        var byId = new Dictionary<string, Enemy>(StringComparer.OrdinalIgnoreCase) { ["leader"] = f.Leader };
+        var roleCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (Enemy part in f.Parts)
+        {
+            bool alive = inst.Enemies.ContainsKey(part.ShortId);
+            string role = part.SummonRole ?? "";
+            roleCount.TryGetValue(role, out int n);
+            if (alive) roleCount[role] = n + 1;
+            byId[part.FormationMemberId] = part;
+            actors.Add(new FormationActor
+            {
+                Id = part.FormationMemberId, Role = role, RoleOrder = n, Alive = alive,
+                HealthFraction = alive && part.MaxHp > 0f ? part.Health / part.MaxHp : 0f,
+                ShieldSuppressed = part.ShieldSuppressed
+            });
+        }
 
-            var orders = new List<FormationOrder>();
-            FormationRules.Evaluate(f.Def, actors, f.SeenAlive, f.Fired, orders);
-            var kill = new List<Enemy>();
-            foreach (FormationOrder order in orders)
+        var orders = new List<FormationOrder>();
+        FormationRules.Evaluate(f.Def, actors, f.SeenAlive, f.Fired, orders);
+        var kill = new List<Enemy>();
+        foreach (FormationOrder order in orders)
+        {
+            if (!byId.TryGetValue(order.ActorId, out Enemy? who)) continue;
+            if (!inst.Enemies.ContainsKey(who.ShortId)) continue;
+            if (order.ClearShield) ClearShield(who);
+            if (order.HealFraction > 0f && who.MaxHp > 0f)
             {
-                if (!byId.TryGetValue(order.ActorId, out Enemy? who)) continue;
-                if (!inst.Enemies.ContainsKey(who.ShortId)) continue;
-                if (order.ClearShield) ClearShield(who);
-                if (order.HealFraction > 0f && who.MaxHp > 0f)
-                {
-                    who.Health = Math.Min(who.MaxHp, who.Health + who.MaxHp * order.HealFraction);
-                    who.HealthChanged = true;
-                }
-                if (order.Kill) kill.Add(who);
-                if (order.Shield) ShieldLook(who, now, order.Effect);
+                who.Health = Math.Min(who.MaxHp, who.Health + who.MaxHp * order.HealFraction);
+                who.HealthChanged = true;
             }
-            PlaceParts(f, inst, now);
-            if (kill.Count == 0) continue;
-            foreach (Enemy who in kill)
-            {
-                ClearShield(who);
-                who.Invulnerable = false;
-                TakeDamage(inst.Members.FirstOrDefault(), who.ShortId, who.Health + 1f, now, (_, _) => { });
-            }
+            if (order.Kill) kill.Add(who);
+            if (order.Shield) ShieldLook(who, now, order.Effect);
+        }
+        PlaceParts(f, inst, now);
+        if (kill.Count == 0) return;
+        foreach (Enemy who in kill)
+        {
+            ClearShield(who);
+            who.Invulnerable = false;
+            TakeDamage(inst.Members.FirstOrDefault(), who.ShortId, who.Health + 1f, now, (_, _) => { });
         }
     }
 
@@ -275,11 +295,14 @@ public static partial class Enemies
             float dt = f.PlacedAt <= 0 ? 0.05f : (float)Math.Clamp(now - f.PlacedAt, 0, 0.25);
             FormationMotion.Pose pose = FormationMotion.Place(slot, f.AnchorX, f.AnchorY, f.AnchorRot, leader.Vel, def.Spacing,
                 f.Trail, def.Points, (float)age);
-            if (slot.FaceLocked)
+            // A piece whose AI spins its body (spinRate) turns in place on top of the heading the formation gives it.
+            float spin = SpinOf(part);
+            part.SpinAngle = spin == 0f ? 0f : AiMath.NormalizeAngle(part.SpinAngle + spin * dt);
+            if (slot.Rigid)
             {
                 part.X = pose.X;
                 part.Y = pose.Y;
-                part.Rot = pose.Rot;
+                part.Rot = AiMath.NormalizeAngle(pose.Rot + part.SpinAngle);
                 part.Vel = pose.Speed;
             }
             else if (slot.Kind == "follow")
@@ -297,14 +320,83 @@ public static partial class Enemies
             {
                 float x = part.X, y = part.Y, rot = part.Rot, vel = part.Vel;
                 float speed = slot.TravelSpeed > 0.05f ? slot.TravelSpeed : Math.Max(1f, part.VelMax);
+                // Never slower than the spot it chases (a fast orbit would leave the piece behind, so Spin would seem to do nothing).
+                speed = Math.Max(speed, pose.Speed * 1.25f);
                 FormationMotion.StepToward(ref x, ref y, ref rot, ref vel, pose, speed, dt);
                 part.X = x;
                 part.Y = y;
-                part.Rot = rot;
+                part.Rot = AiMath.NormalizeAngle(rot + part.SpinAngle);
                 part.Vel = vel;
             }
         }
         f.PlacedAt = now;
+    }
+
+    // A summon line with the place "member:<id>": the units it creates take the next free places of that summoned piece of the leader's
+    // formation (FormationMember.Summoned) and belong to the formation from then on. The links shield and kill them, the formation
+    // places them (a ring turns, a slot follows the leader) and their deaths are heard by the rules. A place is free when no living unit
+    // stands in it, so a piece that died can be summoned again. The line's unit, AI and role win over the piece's own when it names them.
+    private static void SummonIntoFormation(Instance inst, Enemy leader, AiSummonOrder order, double now, Action<string, string>? log)
+    {
+        string memberId = order.Place.Substring("member:".Length).Trim();
+        FormationState? state = leader.Formation != null && ReferenceEquals(leader.Formation.Leader, leader) ? leader.Formation : null;
+        if (state == null)
+        {
+            if (log != null && reportedBrainFailures.Add("member|" + leader.TypeKey + "|" + memberId))
+                log("ENEMY", "the AI of '" + leader.TypeKey + "' summons into the formation piece '" + memberId + "', but the unit has no formation (name one on the type or on the AI)");
+            return;
+        }
+        List<FormationSlot> places = state.Def.Expand()
+            .Where(s => s.Summoned && string.Equals(s.MemberId, memberId, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (places.Count == 0)
+        {
+            if (log != null && reportedBrainFailures.Add("member|" + state.Def.Id + "|" + memberId))
+                log("ENEMY", "the formation '" + state.Def.Id + "' has no summoned piece called '" + memberId + "' (mark the piece as summoned on the Members tab)");
+            return;
+        }
+
+        var made = new List<Enemy>();
+        int wanted = Math.Clamp(order.Count, 1, 30);
+        float age = (float)Math.Max(0, NowFor(inst) - state.BornAt);
+        foreach (FormationSlot place in places)
+        {
+            if (made.Count >= wanted) break;
+            if (state.Parts.Any(p => p.FormationMemberId == place.Id && inst.Enemies.ContainsKey(p.ShortId))) continue;
+
+            FormationSlot slot = place.Copy();
+            if (order.Type.Length > 0) slot.Unit = order.Type;
+            if (order.Ai.Length > 0) slot.Ai = order.Ai;
+            if (order.Role.Length > 0) slot.Role = order.Role;
+            string key = EnsureMemberType(leader, slot, leader.FreeRoam, leader.Type.HealthMultiplier);
+            EnemyType? type = GetEnemyType(key);
+            if (type == null) continue;
+            FormationMotion.Pose pose = FormationMotion.Place(slot, state.AnchorX, state.AnchorY, state.AnchorRot, leader.Vel, state.Def.Spacing,
+                state.Trail, state.Def.Points, age);
+            Enemy? fresh = CreateEnemy(inst, key, type, pose.X, pose.Y, leader.FromWave, now, log ?? ((_, _) => { }));
+            if (fresh == null) break;
+            fresh.Rot = pose.Rot;
+            fresh.Group = leader.Group;
+            fresh.Area = leader.Area;
+            fresh.Summoner = leader;
+            fresh.Leader = leader;
+            fresh.SummonUnit = slot.Unit;
+            fresh.SummonRole = slot.Role;
+            fresh.Formation = state;
+            fresh.FormationMemberId = slot.Id;
+            fresh.FormationSlot = slot;
+            fresh.PartIndex = slot.Glued ? state.Parts.Count(p => p.PartIndex >= 0 && inst.Enemies.ContainsKey(p.ShortId)) : -1;
+            // The unit that fell in this place before no longer stands for it, and the rules may hear this one die again.
+            state.Parts.RemoveAll(p => p.FormationMemberId == slot.Id && !inst.Enemies.ContainsKey(p.ShortId));
+            state.SeenAlive.Remove(slot.Id);
+            state.Fired.RemoveWhere(k => k.EndsWith("|" + slot.Id, StringComparison.OrdinalIgnoreCase));
+            state.Parts.Add(fresh);
+            made.Add(fresh);
+        }
+        if (made.Count == 0) return;
+        // Shields and places hold before the clients see the new pieces.
+        UpdateFormation(inst, state, now);
+        SendSpawns(inst, made, now);
+        log?.Invoke("ENEMY", inst.Role + " " + Describe(leader) + " summoned " + made.Count + " into the formation piece '" + memberId + "'");
     }
 
     private static void ShieldLook(Enemy enemy, double now, string effect)
@@ -329,10 +421,5 @@ public static partial class Enemies
             enemy.EffectId = enemy.BaseEffect;
             enemy.EffectChanged = true;
         }
-    }
-
-    // Kept so a kill still runs the links on the next tick (the "died" rule). The old tip-kills-all behavior is a link now.
-    private static void FormationMemberKilled(Instance inst, Enemy dead, NetConnection connection, double now, Action<string, string> log)
-    {
     }
 }

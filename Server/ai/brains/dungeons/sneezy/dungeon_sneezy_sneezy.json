@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_sneezy_sneezy",
-  "name": "SN-Z (phases)",
+  "name": "dungeon_sneezy_sneezy",
   "author": "Steambirds Revive",
   "description": "The phases of SN-Z as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_sneezy.json).",
   "units": ["sneezy"],

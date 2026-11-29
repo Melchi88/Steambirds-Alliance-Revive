@@ -1,26 +1,26 @@
 # Nexus = Rebel City (`Server\Nexus.cs`)
 
-Remontagem do Rebel City do Open Beta (cliente 201219.1413). Criado em 14/11/2026 (4ª versão; ajustes na 4.1 a 4.4); atualizado em 23/11/2026. A planta não mudou nas 0.6.0–0.8.0. A colisão do chão (`collisions` no mapa) continua sem teste no jogo (`docs/dungeon-tuning.md`).
+Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 (4th version; adjustments in 4.1 to 4.4); updated on 29/11/2026. The plan did not change in 0.6.0–0.8.0. The floor collision (`collisions` in the map) is still untested in the game (`docs/dungeon-tuning.md`).
 
-**Desde a v5, a planta fica em `Server\maps\nexus.json`** (formato em `docs/map-format.md`).
-- O arquivo usa u = A + 3 e v = B + 3 em relação às coordenadas (A, B) desta página.
-- O `Nexus.cs` só lê o arquivo e manda chão, enfeites, prédios e colisões. No arquivo os campos são em inglês (`floor`, `decor`, `buildings`, `spawn`, `collisions`; `docs/map-format.md`).
-- As tools `preview2.py` e `encostar.py` (de um chat antigo) não estão no repositório; o mapa se edita no editor de mapas do launcher.
+**Since v5, the plan is in `Server\maps\nexus.json`** (format in `docs/map-format.md`).
+- The file uses u = A + 3 and v = B + 3 relative to the coordinates (A, B) of this page.
+- `Nexus.cs` only reads the file and sends floor, decorations, buildings and collisions. In the file the fields are in English (`floor`, `decor`, `buildings`, `spawn`, `collisions`; `docs/map-format.md`).
+- The tools `preview2.py` and `encostar.py` (from an old chat) are not in the repository; the map is edited in the launcher's map editor.
 
-## Fontes
-- O mapa original era só do servidor (WorldLayout.PlaceManualScatters e tiles manuais). O território `nexus` e as plantas vêm vazios no cliente.
-- Vídeos:
-  - Live do Vithor "Jogando Steambirds Alliance uma ultima vez pt 2" (https://youtu.be/knlklAYgedk). De 13:02 em diante passa por todos os prédios.
+## Sources
+- The original map only lived on the server (WorldLayout.PlaceManualScatters and manual tiles). The `nexus` territory and the plans come empty in the client.
+- Videos:
+  - Vithor's live "Jogando Steambirds Alliance uma ultima vez pt 2" ("Playing Steambirds Alliance one last time, part 2", https://youtu.be/knlklAYgedk). From 13:02 on it goes through all the buildings.
   - "Steambirds Alliance 2021/02/19 (The last 30 minutes before shutdown)" (https://www.youtube.com/watch?v=8BstykM2Gts).
   - "Empty Rebel City" (https://www.youtube.com/watch?v=JiQo5tyHI-I).
-- Marcos do vídeo pt 2:
-  - 13:04–13:12: praça da águia entre Store e Hangar (pista lisa, sem heliponto).
-  - 14:26–14:40: Flock Hall (atraca às 14:29, sai às 14:40).
+- Milestones of the part 2 video:
+  - 13:04–13:12: eagle plaza between the Store and the Hangar (smooth runway, no helipad).
+  - 14:26–14:40: Flock Hall (docks at 14:29, leaves at 14:40).
   - 14:42–14:53: Storage.
-- Print de uma recriação do Rebel City vista de cima: ilha de pedra, cruz de pistas, porta-aviões no fim da pista.
-- Textos com seta do chão: a ClientMapInfo do Nexus põe cada um num deslocamento fixo do prédio.
+- A screenshot of a recreation of Rebel City seen from above: stone island, cross of runways, carrier at the end of the runway.
+- Texts with the floor arrow: the Nexus ClientMapInfo puts each one at a fixed offset from the building.
 
-| Gatilho | Deslocamento | Extra |
+| Trigger | Offset | Extra |
 |---|---|---|
 | `store`, storage, pub, crafter | +4, −3 | |
 | hangar | −3, −4 | rot −90 |
@@ -29,119 +29,119 @@ Remontagem do Rebel City do Open Beta (cliente 201219.1413). Criado em 14/11/202
 | flockhall | +5.1, −5 | |
 | megacarrier | −1.5, −4.5 | ArrowDark |
 
-- Os prédios anunciam o gatilho sozinhos (`Building.AnnounceClientTrigger`, InvokeRepeating).
+- The buildings announce the trigger by themselves (`Building.AnnounceClientTrigger`, InvokeRepeating).
 
-## Escala e território
-- Território `nexus` (37): groundTag/cliffTag/scatterTag `_none_`, wallTag `nexus`, groundFloorHeight 0,5.
-  - `cameraSideLengthOverride` 11: câmera mais perto, ~49 px por unidade a 720p.
-  - Células sem tile mostram o céu laranja.
-- Prédios: arte de 6 × 6 un (meio tile = um slot de chão), a 12 un um do outro.
-- Peças RebelCity_Runway_* de 6 × 6 (Filler, FunnelA/B, Arrow1/2, Insignia, StraightA1/A2/B, Corner1/2): geometria ±3,08 com a borda.
-- Cap é meio slot: 3 un da ponta ao lado largo, borda até 3,08, encaixes até 3,45 por baixo da peça vizinha.
-- Straight/Corner/Cap têm treliças de madeira por baixo (até z 25). A superfície das pistas fica em z −0,029 local.
-- As malhas exportadas pelo AssetRipper (glTF) têm o x espelhado em relação ao jogo (a águia do chão aparece com o bico do outro lado no vídeo).
-- Altura:
-  - Peças de slot: `localPosition` z = groundFloorHeight sob a raiz do tile (z 0).
-  - Scatter com precisão total: posição no mundo direto (o esboço manda z 0,5, mesma altura).
-  - −z é para cima.
-- A arte de cada prédio não está no prefab da entidade (FlockHall.glb, Tavern.glb… só têm `artParent`). `Building.Init` chama `SetupArtObject(artPrefab.name)` e pega a arte do pool "Planes".
-- Peças de prédio que também existem como ground assets: RebelCity_Building_Tavern 12847, Store 17504, Hangar 16084, Crafting 19831, CombatSim 31070, Storage 45440, School 53437.
-- Props de guilda: GuildSign 14286, Guild_PurpleBanners 13767, Guild_TealBanner 49464, Guild_BridgeLights 29884, GuildWindowGlow 40066, Guild_Lights 61055.
-- RebelCity_Building_FlockHall não é ground asset.
-- Enfeites do fundo, parte "sólida" (no nível do chão ou acima, rotação de planta 0, em torno da origem), e altura acima do chão. O resto da malha é penhasco que desce até 16.
+## Scale and territory
+- `nexus` territory (37): groundTag/cliffTag/scatterTag `_none_`, wallTag `nexus`, groundFloorHeight 0.5.
+  - `cameraSideLengthOverride` 11: closer camera, ~49 px per unit at 720p.
+  - Cells without a tile show the orange sky.
+- Buildings: art of 6 × 6 un (half a tile = one floor slot), 12 un apart.
+- RebelCity_Runway_* pieces of 6 × 6 (Filler, FunnelA/B, Arrow1/2, Insignia, StraightA1/A2/B, Corner1/2): geometry ±3.08 with the border.
+- The Cap is half a slot: 3 un from the tip to the wide side, border up to 3.08, fittings up to 3.45 under the neighboring piece.
+- Straight/Corner/Cap have wooden trusses underneath (up to z 25). The surface of the runways is at z −0.029 local.
+- The meshes exported by AssetRipper (glTF) have x mirrored relative to the game (the floor eagle shows its beak on the other side in the video).
+- Height:
+  - Slot pieces: `localPosition` z = groundFloorHeight under the tile root (z 0).
+  - Scatter with full precision: direct world position (the sketch sends z 0.5, the same height).
+  - −z is up.
+- The art of each building is not in the entity's prefab (FlockHall.glb, Tavern.glb… only have `artParent`). `Building.Init` calls `SetupArtObject(artPrefab.name)` and takes the art from the "Planes" pool.
+- Building pieces that also exist as ground assets: RebelCity_Building_Tavern 12847, Store 17504, Hangar 16084, Crafting 19831, CombatSim 31070, Storage 45440, School 53437.
+- Guild props: GuildSign 14286, Guild_PurpleBanners 13767, Guild_TealBanner 49464, Guild_BridgeLights 29884, GuildWindowGlow 40066, Guild_Lights 61055.
+- RebelCity_Building_FlockHall is not a ground asset.
+- Background decorations, the "solid" part (at ground level or above, plan rotation 0, around the origin), and height above the ground. The rest of the mesh is a cliff that goes down to 16.
 
-| Enfeite | A | B | Altura |
+| Decoration | A | B | Height |
 |---|---|---|---|
-| BackWall01 | −4,5..3,5 | −4,2..6 | 6 |
-| BackWall02 | −3,5..5 | −5..3,2 | 7,7 |
-| BackWall03 | −7..6 | −3,5..5,2 | 3,9 |
-| BackWall04 | −7,2..5,2 | −3..7 | 5,3 |
-| BackWall05 | −7,8..3,5 | −5,2..10,8 | 10,1 |
-| BackWall06 | −4..6 | −4..6,8 | 8,2 |
-| BackWall7 | −4,5..10,2 | −3,8..10,2 | 11,9 |
-| BackWall08 | −4,2..4 | −6,2..5 | 5,2 |
-| BackWall09 | −3..2,8 | −3,5..4 | 5,1 |
-| LowerRock | −11,5..10,2 | −10,2..11 | 13,2 |
+| BackWall01 | −4.5..3.5 | −4.2..6 | 6 |
+| BackWall02 | −3.5..5 | −5..3.2 | 7.7 |
+| BackWall03 | −7..6 | −3.5..5.2 | 3.9 |
+| BackWall04 | −7.2..5.2 | −3..7 | 5.3 |
+| BackWall05 | −7.8..3.5 | −5.2..10.8 | 10.1 |
+| BackWall06 | −4..6 | −4..6.8 | 8.2 |
+| BackWall7 | −4.5..10.2 | −3.8..10.2 | 11.9 |
+| BackWall08 | −4.2..4 | −6.2..5 | 5.2 |
+| BackWall09 | −3..2.8 | −3.5..4 | 5.1 |
+| LowerRock | −11.5..10.2 | −10.2..11 | 13.2 |
 
 ## Flock Hall
-- A arte RebelCity_Building_FlockHall tem 6 × 6 e 5,3 de altura: base quadrada, caixa-d'água, tanque com emblema de coração e tampa redonda laranja, cano, porta iluminada.
-- Ela chega do pool com os 7 renderers desligados (`buildings_log.txt` de 14/11: "renderers=7 (ligados 0)"). Nenhum código do cliente liga esses renderers (procurado em ArtInfo, Entity, Building, LODMesh, ClientEventManager).
-- Plugin 1.18.0+: liga os MeshRenderer/SkinnedMeshRenderer/SpriteRenderer da arte (e os pais desligados) e confere a cada segundo. Config `[Fixes] ShowFlockHallArt`. Sem o plugin, o Flock Hall fica invisível.
-- Plugin 1.19.0: o grupo `Signs` (sign, sign (1)) fica desligado. São letreiros curvos com "HANGAR", que apareceram no jogo em 14/11 e não existem no vídeo.
-- No vídeo (14:29–14:40), o Flock Hall fica no fim da rua dele, encaixado entre prédios da cidade: telhados verdes, torres com janelas verticais, chaminé com vapor, um prédio sobre palafitas com escada vermelha à direita.
-- A porta iluminada amarela fica de frente para a rua, com um tanque redondo de tampa laranja do lado. Combina com a arte do jogo.
-- Num prédio elevado perto da Store aparece um heliponto com "H" e luzes nos cantos.
+- The art RebelCity_Building_FlockHall is 6 × 6 and 5.3 tall: square base, water tower, tank with a heart emblem and a round orange lid, pipe, lit door.
+- It arrives from the pool with the 7 renderers turned off (`buildings_log.txt` of 14/11: "renderers=7 (on 0)"). No client code turns those renderers on (searched in ArtInfo, Entity, Building, LODMesh, ClientEventManager).
+- Plugin 1.18.0+: turns on the MeshRenderer/SkinnedMeshRenderer/SpriteRenderer of the art (and the disabled parents) and checks every second. Config `[Fixes] ShowFlockHallArt`. Without the plugin, the Flock Hall stays invisible.
+- Plugin 1.19.0: the `Signs` group (sign, sign (1)) stays off. They are curved signs with "HANGAR" that appeared in the game on 14/11 and do not exist in the video.
+- In the video (14:29–14:40), the Flock Hall stands at the end of its street, fitted between city buildings: green roofs, towers with vertical windows, a chimney with steam, a building on stilts with a red staircase on the right.
+- The yellow lit door faces the street, with a round tank with an orange lid beside it. It matches the game's art.
+- On an elevated building near the Store there is a helipad with an "H" and lights at the corners.
 
-## Coordenadas da planta
-(A, B) em unidades:
-- A: eixo a da grade (diagonal +x +y, para o porta-aviões).
-- B: eixo b (−x +y, para o Flock Hall).
-- Slots com centro em múltiplos de 6. No mundo, A+3 e B+3 (o centro do slot fica a 3 un da borda do tile).
-- Rotação no mundo = rotação na planta + 45.
+## Plan coordinates
+(A, B) in units:
+- A: axis a of the grid (diagonal +x +y, toward the carrier).
+- B: axis b (−x +y, toward the Flock Hall).
+- Slots centered at multiples of 6. In the world, A+3 and B+3 (the center of the slot is 3 un from the edge of the tile).
+- Rotation in the world = rotation in the plan + 45.
 
-| Prédio | Prefab | (A, B) | Rotação (frente) |
+| Building | Prefab | (A, B) | Rotation (front) |
 |---|---|---|---|
-| Loja (storeId `store_general`) | 24 StoreBuilding | (0, 12) | 315 (−B) |
-| Armazém | 14 StorageBuilding | (12, 12) | 315 |
+| Store (storeId `store_general`) | 24 StoreBuilding | (0, 12) | 315 (−B) |
+| Storage | 14 StorageBuilding | (12, 12) | 315 |
 | Pilot's Pub | 23 Tavern | (−12, 12) | 315 |
-| Oficina | 26 Crafter | (24, 12) | 315 |
+| Workshop | 26 Crafter | (24, 12) | 315 |
 | Flock Hall | 28 FlockHall | (6, 24) | 315 |
 | Hangar | 12 Hangar | (12, 0) | 45 (−A) |
 | Pilot School | 27 PilotSchoolBuilding | (24, 0) | 45 |
 | Combat Sim | 29 CombatSimBuilding | (−12, 0) | 225 (+A) |
-| Porta-avioes das missões | 30 MegaCarrierBuilding | (39, 6) | 45 |
+| Mission carrier | 30 MegaCarrierBuilding | (39, 6) | 45 |
 
-- Pista principal em B = 6 (A −27 a 33), cruzamento em (6, 6).
-- Pier do Flock Hall em A 3..9 (B 15 a 27, com o Flock Hall no último slot).
-- Águia (Insignia, rotação 0: cabeça para +B) em (0, 0), na praça. O avião nasce em cima dela.
-- Enfeites (scatter com precisão total: posição/rotação no mundo, z 0,5): TavernStore (−6, 12), StorageCrafting (18, 12), Bunker (−12, −6), GunTowers (−30, −3) e (−30, 15), FlagTrio (−21, 13), TallFlag (27, −1), casas no penhasco, FreeRock embaixo do chão (ilha).
-- Heliponto: removido da praça na 4.4 (o vídeo mostra só pista em 13:04–13:12). Até a 4.3 ficava em (6, −6).
-- Caps nas pontas (4.3): (−30, 6) rot 225 e (36, 6) rot 45, no centro do slot seguinte à pista. A origem da malha do Cap fica na ponta estreita; o lado largo fica 3 u para −x local.
-- Cidade (4.4, todos com rotação 45). Posições calculadas por `encostar.py`: a parte sólida chega a ~0,25 u do chão sem cobrir; penhasco que desce mais de 0,3 u pode passar por baixo.
-  - Esquerda do pier (as mais baixas, ficam entre a câmera e o Flock Hall): BackWall09 (−0,25, 19,5), BackWall08 (−1,5, 28).
-  - Atrás do Pub e da Store: BackWall04 (−11, 18,5), BackWall03 (−22, 20), BackWall01 (−31, 21,5).
-  - Direita do pier: BackWall02 (13, 21), BackWall06 (12,75, 28), BackWall7 (23, 19,25) atrás do Armazém e da Oficina.
-  - Logo atrás do Flock Hall: BackWall05 (6, 32,75).
-  - Morros: LowerRock (−10, 33), (8, 44), (34, 24,5).
+- Main runway at B = 6 (A −27 to 33), crossing at (6, 6).
+- Flock Hall pier at A 3..9 (B 15 to 27, with the Flock Hall in the last slot).
+- Eagle (Insignia, rotation 0: head toward +B) at (0, 0), on the plaza. The plane is born on top of it.
+- Decorations (scatter with full precision: position/rotation in the world, z 0.5): TavernStore (−6, 12), StorageCrafting (18, 12), Bunker (−12, −6), GunTowers (−30, −3) and (−30, 15), FlagTrio (−21, 13), TallFlag (27, −1), houses on the cliff, FreeRock under the floor (island).
+- Helipad: removed from the plaza in 4.4 (the video shows only runway at 13:04–13:12). Until 4.3 it was at (6, −6).
+- Caps at the tips (4.3): (−30, 6) rot 225 and (36, 6) rot 45, at the center of the slot after the runway. The origin of the Cap mesh is at the narrow tip; the wide side is 3 u toward local −x.
+- City (4.4, all with rotation 45). Positions computed by `encostar.py`: the solid part reaches ~0.25 u from the floor without covering it; a cliff that goes down more than 0.3 u can pass underneath.
+  - Left of the pier (the lowest ones, between the camera and the Flock Hall): BackWall09 (−0.25, 19.5), BackWall08 (−1.5, 28).
+  - Behind the Pub and the Store: BackWall04 (−11, 18.5), BackWall03 (−22, 20), BackWall01 (−31, 21.5).
+  - Right of the pier: BackWall02 (13, 21), BackWall06 (12.75, 28), BackWall7 (23, 19.25) behind the Storage and the Workshop.
+  - Right behind the Flock Hall: BackWall05 (6, 32.75).
+  - Hills: LowerRock (−10, 33), (8, 44), (34, 24.5).
 
-## Protocolo
-- Chão: ClientReceiveTerrainTiles com peças por slot e scatter. Sem muros desenhados; só as `collisions` do mapa (22/11, **não testado no jogo**: fundos da cidade, morros, torres, bunker e adereços entre os prédios, nunca os prédios, para dar para atracar). Risco: a arte do muro vem do território do Nexus (`wallTag nexus`); sem arte só aparece o erro "No walls found" no log do jogo e os colisores continuam existindo.
-  - Peças por slot com bandeira 8 (rotação). Sem ela, o cliente sorteia giro e espelho, e o MeshCollider fica com escala negativa.
-  - Scatter com bandeiras 8|4: posição float x, y, z; rotação obrigatória.
-  - Desde a v5 a mensagem é escrita por `Maps.Map.WriteFloor`.
-- Prédios: SpawnUnitsBatch com o prefab, shortIds 70001+ (na ordem do arquivo), time 0, autoridade do servidor.
-  - unitOptions nulo (só a loja manda a string storeId); posição + velocidade 0 + rotação.
-  - Enviados uma vez por conexão, quando o avião nasce.
+## Protocol
+- Floor: ClientReceiveTerrainTiles with pieces per slot and scatter. No drawn walls; only the map's `collisions` (22/11, **not tested in the game**: city backs, hills, towers, bunker and props between the buildings, never the buildings, so docking works). Risk: the wall art comes from the Nexus territory (`wallTag nexus`); without art only the error "No walls found" shows in the game log and the colliders still exist.
+  - Pieces per slot with flag 8 (rotation). Without it, the client rolls a spin and a mirror, and the MeshCollider ends up with a negative scale.
+  - Scatter with flags 8|4: float position x, y, z; rotation required.
+  - Since v5 the message is written by `Maps.Map.WriteFloor`.
+- Buildings: SpawnUnitsBatch with the prefab, shortIds 70001+ (in file order), team 0, server authority.
+  - unitOptions null (only the store sends the storeId string); position + velocity 0 + rotation.
+  - Sent once per connection, when the plane is born.
 
-## Atracar nos prédios
-- Pub (QuestGiverBuilding, giverId `tavern`) e Oficina (Workshop, `crafter`):
-  - Ao atracar, o cliente manda `ServerEnterQuestGiver` e só abre a janela quando chega `ClientReceiveGiverQuests` desse giverId (54192: string giverId + Int32 quantidade + entradas).
-  - Pub: o `Game.Rpc.cs` responde `ServerRequestGiverQuests` (54191) e `ServerEnterQuestGiver` (54195) com o dicionário vazio (as quests do Pub ainda não existem; `CHECKLIST.md`, seção 9). Fechar a janela solta o avião.
-  - Oficina: desde 28/11 o `Server\Crafting\CraftingHandler.cs` responde com as receitas de crafting do jogo (`docs/crafting.md`).
-- Armazém:
-  - `UGUIStorage` sempre lê a vaga 0 do cargo do avião e do armazém (`InventoryPosition.FirstIn(Cargo)` é sempre válida).
-  - Desde a 4.1 o welcome (`PlayerData.cs`) manda as vagas do armazém: base 16 (`GlobalConfig.baseNumStorageSlots`) mais as compradas na loja `store_storage`. O cargo do avião tem 12 (mais as vagas compradas).
-- Loja, Pilot School, Flock Hall, Combat Sim e porta-aviões abrem a janela direto; fechar a janela solta o avião. A Loja e as lojas do Hangar, do Armazém e da Pilot School vendem de verdade desde 22/11 (`docs/stores.md`).
-- Hangar usa `StartHangarPlaneSelection`.
-- Flock Hall: as flocks existem desde 23/11 (`Server\Social`, `docs/social.md`), incluindo `ServerFindFlockSuggestion`; falta abri-lo no jogo.
-- Porta-aviões gigante pede `ServerListMissions` (12000). Desde 22/11 o `Dungeons\MissionTransport.cs` responde com uma missão por dungeon aberta e `ServerMissionJoin` (12001) leva à dungeon (`docs/dungeon-tuning.md`); a resposta vazia da 4.2 (`MissionsAndLookAhead`: bool true + varint 0 + varint 0, sem marcador de nulo) vale quando `entryMode` é `portals`.
+## Docking at the buildings
+- Pub (QuestGiverBuilding, giverId `tavern`) and Workshop (Workshop, `crafter`):
+  - On docking, the client sends `ServerEnterQuestGiver` and only opens the window when `ClientReceiveGiverQuests` of that giverId arrives (54192: string giverId + Int32 count + entries).
+  - Pub: `Game.Rpc.cs` answers `ServerRequestGiverQuests` (54191) and `ServerEnterQuestGiver` (54195) with the empty dictionary (the Pub quests do not exist yet; `CHECKLIST.md`, section 9). Closing the window releases the plane.
+  - Workshop: since 28/11 `Server\Crafting\CraftingHandler.cs` answers with the game's crafting recipes (`docs/crafting.md`).
+- Storage:
+  - `UGUIStorage` always reads slot 0 of the plane's cargo and of the storage (`InventoryPosition.FirstIn(Cargo)` is always valid).
+  - Since 4.1 the welcome (`PlayerData.cs`) sends the storage slots: base 16 (`GlobalConfig.baseNumStorageSlots`) plus the ones bought in the `store_storage` store. The plane's cargo has 12 (plus the bought slots).
+- Store, Pilot School, Flock Hall, Combat Sim and carrier open the window directly; closing the window releases the plane. The Store and the stores of the Hangar, the Storage and the Pilot School really sell since 22/11 (`docs/stores.md`).
+- The Hangar uses `StartHangarPlaneSelection`.
+- Flock Hall: flocks exist since 23/11 (`Server\Social`, `docs/social.md`), including `ServerFindFlockSuggestion`; it still needs to be opened in the game.
+- The giant carrier asks for `ServerListMissions` (12000). Since 22/11 `Dungeons\MissionTransport.cs` answers with one mission per open dungeon and `ServerMissionJoin` (12001) leads to the dungeon (`docs/dungeon-tuning.md`); the empty answer of 4.2 (`MissionsAndLookAhead`: bool true + varint 0 + varint 0, no null marker) applies when `entryMode` is `portals`.
 
-## Envios do cliente e diagnóstico
-- Quando algo quebra, o jogo manda o log sozinho:
-  1. `POST /ozy/user_uploads/upload` (path `errorlog`) devolve `UploadSlot {upload_url, finish_url, download_url, uploadid}`.
-  2. PUT do arquivo no upload_url.
-  3. POST no finish_url.
-- Desde a 4.1, o servidor (`Program.Http.cs`) devolve URLs em `/ozy/user_uploads/put/<id>` e grava os arquivos em `Server\client-uploads`.
-- Plugin Steambirds Quieter:
-  - 1.17.0: desligou a correção das placas do chão e criou `BepInEx\predios_log.txt` (postfix em `Building.Init`).
-  - 1.18.0: liga a arte do Flock Hall.
-  - 1.19.0: removeu o código das placas (avisos CS0169/CS0414 na compilação) e apaga o `placas_log.txt` velho.
-  - 1.20.0 a 1.22.0: correção da tela de morte, retratos, modo de exportação (`GameFilesExport.cs`) e nomes em inglês nas seções do `.cfg` e nos arquivos gravados (`buildings_log.txt`, `terrain_dump.txt`, `ascii_maps.txt`). O plugin atual é o **1.22.0**.
+## Client uploads and diagnostics
+- When something breaks, the game sends the log by itself:
+  1. `POST /ozy/user_uploads/upload` (path `errorlog`) returns `UploadSlot {upload_url, finish_url, download_url, uploadid}`.
+  2. PUT of the file at upload_url.
+  3. POST at finish_url.
+- Since 4.1, the server (`Program.Http.cs`) returns URLs at `/ozy/user_uploads/put/<id>` and writes the files to `Server\client-uploads`.
+- Steambirds Quieter plugin:
+  - 1.17.0: turned off the floor signs fix and created `BepInEx\predios_log.txt` (postfix in `Building.Init`).
+  - 1.18.0: turns on the Flock Hall art.
+  - 1.19.0: removed the sign code (warnings CS0169/CS0414 at compile time) and deletes the old `placas_log.txt`.
+  - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written (`buildings_log.txt`, `terrain_dump.txt`, `ascii_maps.txt`). The current plugin is **1.22.0**.
 
-## Pendências
-- Confirmar no jogo: pontas da pista (4.3), Flock Hall sem os letreiros "HANGAR" (plugin 1.19.0), a cidade em volta do Flock Hall (4.4) e a v5 (mapa em arquivo) igual à 4.4.
-- Talvez: heliponto com "H" no prédio elevado perto da Store, como no vídeo (14:40).
-- Colisões do Nexus (22/11) e Mission Transport: sem teste no jogo.
-- Falta no servidor: quests do Pub (lista vazia; o crafting da Oficina existe desde 28/11, sem teste no jogo), missões de verdade no porta-aviões (hoje só dungeons) e o Combat Sim. Lojas, armazém, Pilot School e Flock Hall existem no servidor e faltam testes no jogo (`CHECKLIST.md`, seções 6 e 10).
+## Pending
+- Confirm in the game: runway tips (4.3), Flock Hall without the "HANGAR" signs (plugin 1.19.0), the city around the Flock Hall (4.4) and v5 (map in a file) equal to 4.4.
+- Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).
+- Nexus collisions (22/11) and Mission Transport: not tested in the game.
+- Missing on the server: Pub quests (empty list; Workshop crafting exists since 28/11, not tested in the game), real missions on the carrier (today only dungeons) and the Combat Sim. Stores, storage, Pilot School and Flock Hall exist on the server and still need tests in the game (`CHECKLIST.md`, sections 6 and 10).
 
-- O arquivo do mapa é escolhido pelo `nexusMap` do `dungeons.json` (padrão `nexus`; 24/11, tela "Maps and dungeons" do launcher). Nome sem arquivo volta ao `nexus`.
+- The map file is chosen by `nexusMap` of `dungeons.json` (default `nexus`; 24/11, "Maps and dungeons" screen of the launcher). A name without a file goes back to `nexus`.

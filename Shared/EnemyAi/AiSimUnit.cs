@@ -28,7 +28,8 @@ public sealed class AiSimUnit
         public int Ammo;
         public double NextShot;
         public double ReloadUntil;
-        public float Turn;
+        public float Turn = float.NaN;
+        public bool Reverse;
     }
 
     // "unit" (the edited one), "leader", "summon".
@@ -39,6 +40,8 @@ public sealed class AiSimUnit
 
     private readonly AiSim world;
     private readonly List<SimGun> guns = new List<SimGun>();
+    private MountSyncPlan? syncPlan;
+    private bool mountsSynced;
     private AiRuntime? runtime;
     public int LegsDone => runtime?.LegsDone ?? 0;
     private double respawnAt = -1;
@@ -79,6 +82,8 @@ public sealed class AiSimUnit
     public float GoalX, GoalY;
 
     public float X, Y, Rot, Vel;
+    // Degrees the body is turned on top of the heading its formation gives it (the spinRate of its AI state).
+    public float SpinAngle;
     public float HomeX, HomeY;
     public float Health, MaxHealth;
     public bool Dead;
@@ -188,6 +193,14 @@ public sealed class AiSimUnit
 
         guns.Clear();
         foreach (AiGunStats g in Unit.Guns) guns.Add(new SimGun { Model = g, Ammo = Math.Max(1, g.Burst) });
+        // The mounts that follow another one (the game's syncTo): their clocks start when the unit wakes (TickMounts).
+        mountsSynced = false;
+        syncPlan = null;
+        if (Tuning.SyncMounts)
+        {
+            MountSyncPlan plan = MountSyncPlan.Build(Unit.Guns.Select(g => g.Name).ToList(), Unit.Guns.Select(g => g.Pattern).ToList());
+            if (plan.Any) syncPlan = plan;
+        }
         runtime = Brain == null ? null : new AiRuntime(Brain, world.Rng);
         if (runtime != null) Log("start in state \"" + runtime.State.Id + "\"");
     }
@@ -330,7 +343,8 @@ public sealed class AiSimUnit
             }
             float turn = maxTurn * Math.Max(0.05f, o.TurnMult);
             if (o.Slide)
-                AiMotion.Slide(ref X, ref Y, ref Rot, ref Vel, out _, o.TargetX, o.TargetY, o.Hold ? 0f : o.TargetVel, velMax, turn, o.SpinRate, o.FaceRot, dt);
+                AiMotion.Slide(ref X, ref Y, ref Rot, ref Vel, out _, o.TargetX, o.TargetY, o.Hold ? 0f : o.TargetVel, velMax, turn,
+                    AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), o.FaceRot, dt);
             else
                 AiMotion.Steer(ref X, ref Y, ref Rot, ref Vel, o.TargetX, o.TargetY, o.TargetVel, velMin, velMax, turn, o.Hold, dt);
         }
@@ -374,12 +388,45 @@ public sealed class AiSimUnit
         }
     }
 
+    // The mount clocks of the game (GunMountInfo.Sync / MaybeReload), for a unit whose mounts follow each other (the server does the same,
+    // Enemies.TickMounts): when the unit wakes, every mount starts empty and reloads its syncOffset later; whenever a mount reloads, the
+    // mounts that follow it are emptied and reload their syncOffset later, so their bursts start in step with it.
+    private void TickMounts(double now)
+    {
+        MountSyncPlan? plan = syncPlan;
+        if (plan == null || plan.Parent.Length != guns.Count) return;
+        if (!mountsSynced)
+        {
+            mountsSynced = true;
+            for (int i = 0; i < guns.Count; i++)
+            {
+                guns[i].Ammo = 0;
+                guns[i].NextShot = now;
+                guns[i].ReloadUntil = now + plan.Offset[i];
+            }
+        }
+        for (int i = 0; i < guns.Count; i++)
+        {
+            SimGun gun = guns[i];
+            if (gun.Ammo > 0 || now < gun.ReloadUntil) continue;
+            gun.Ammo = Math.Max(1, gun.Model.Burst);
+            foreach (int child in plan.Children[i])
+            {
+                guns[child].Ammo = 0;
+                guns[child].NextShot = now;
+                guns[child].ReloadUntil = now + plan.Offset[child];
+            }
+        }
+    }
+
     // Same rules as Enemies.Fire of the server: burst of shots at the fire rate, then the reload.
     private void Fire(AiOutput? o, bool hasTarget)
     {
-        if (o == null || !o.FireEnabled || !hasTarget) return;
         double now = world.Time;
         if (now < bornAt + 0.3 + Math.Max(0f, Tuning.FirstShotDelay)) return;
+        // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
+        TickMounts(now);
+        if (o == null || !o.FireEnabled || !hasTarget) return;
 
         float rateMult = Tuning.FireRateMult > 0f ? Tuning.FireRateMult : 1f;
         rateMult *= o.RateMult > 0f ? o.RateMult : 0.0001f;
@@ -411,14 +458,17 @@ public sealed class AiSimUnit
                 ty += world.PlayerVY * t;
             }
             float relative = AiMath.AngleDifference(Rot, AiMath.Heading(X, Y, tx, ty));
-            if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, Tuning.FreeAim, relative, now, out float rotation,
-                    AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name)))
+            if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
+                    out float rotation, AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi))
                 continue;
 
+            // The bullets of one shot are centered on the mount direction and GunPattern.MultiSpread degrees apart (a 360 degree
+            // mount with several bullets throws a ring).
             int bullets = Math.Max(1, m.Multi);
+            float bulletGap = GunPattern.Spread(m.Pattern, bullets, m.Arc);
             for (int i = 0; i < bullets; i++)
             {
-                float spread = (i - (bullets - 1) * 0.5f) * 6f;
+                float spread = (i - (bullets - 1) * 0.5f) * bulletGap;
                 float heading = (Rot + rotation + spread) * AiMath.Rad;
                 world.Bullets.Add(new AiSimBullet
                 {

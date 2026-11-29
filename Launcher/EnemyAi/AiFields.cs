@@ -11,7 +11,6 @@ internal static class AiFields
 {
     public static IEnumerable<FieldSpec> Info()
     {
-        yield return new FieldSpec("name", "Name", FieldKind.Text) { Help = "Name shown in the launcher. The file name is the id the unit types use." };
         yield return new FieldSpec("author", "Author", FieldKind.Text) { Help = "Who made it (shown to whoever you share the file with)." };
         yield return new FieldSpec("description", "Description", FieldKind.MultiText) { Help = "What it does, in a few words." };
     }
@@ -76,12 +75,12 @@ internal static class AiFields
             Help = "orbit with lock: face along the circle, the way the center turns.",
             EnabledWhen = UsedBy("orbit")
         };
-        yield return Number("move.spinRate", "Spin (degrees/s)", 0, -180, 180, 1,
-            "How fast the body turns by itself. On hold, the unit stays put and spins. On a path, the body spins while it slides.",
+        yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
+            "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit"));
         yield return Number("move.topSpeed", "Top speed (units/s)", 0, 0, 40, 0.5,
             "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.");
-        yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn (1 = as the unit says).");
+        yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.");
         yield return Number("move.jitter", "Dash angle random", 0, 0, 90, 1, "zigzag: the dash angle varies by up to this many degrees.", UsedBy("zigzag"));
         yield return Number("move.pause", "Pause between dashes (s)", 0, 0, 5, 0.1, "zigzag: it stops and faces the player between dashes.", UsedBy("zigzag"));
         yield return new FieldSpec("move.loop", "Loop the path", FieldKind.Bool)

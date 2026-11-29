@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "inquisitor_chase",
-  "name": "Inquisitor: chase",
+  "name": "inquisitor_chase",
   "author": "Steambirds Revive",
   "description": "Wanders near home without shooting. It spots a player from far away (or when shot) and locks on: it chases faster than its normal top speed, turning 2.5 times faster than its unit type, aiming ahead of the plane and firing its short forward cone. Close in it slows down and turns faster, so its circles around the player are tight enough to keep its gun on them. It only gives up when the player is more than 80 units away. Reconstruction: the original AI was on the server and is lost.",
   "units": ["highmountainhunter"],

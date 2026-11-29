@@ -4,8 +4,8 @@
   "id": "dungeon_bomb",
   "name": "Bomb Factory",
   "terrain": "DungeonBomb",
-  "note": "Fabrica de municao do Imperio (T2, depois T3). Linhas de montagem com bombas guardadas que explodem em cadeia, deposito de bombas, quartel, hangar dos dirigiveis, Overseer Charles e The Bomb Maker. Desde o patch de 2019 a fabrica sorteava salas a cada partida; aqui ficou uma versao fixa com as salas tipicas.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "The Empire's ammunition factory (T2, later T3). Assembly lines with guarded bombs that chain-explode, a bomb depot, barracks, the airship hangar, Overseer Charles and The Bomb Maker. Since the 2019 patch the factory drew its rooms at random each run; here it stays a fixed version with the typical rooms.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_bomb",
   "portalItem": "dungeon_bomb",
   "exit": {
@@ -30,7 +30,7 @@
     "drawing": {
       "siStart": -12,
       "sjStart": -40,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "--------------------------------",
         "--------------------------------",
@@ -141,30 +141,30 @@
       "u": 9.0,
       "v": 90.8,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -114.3,
       "maxV": -98.7
     },
-    "linha_de_montagem": {
+    "assembly_line": {
       "minU": -6.3,
       "maxU": 24.3,
       "minV": -87.3,
       "maxV": -62.7
     },
-    "deposito": {
+    "depot": {
       "minU": 2.7,
       "maxU": 27.3,
       "minV": -54.3,
       "maxV": -32.7
     },
-    "quartel": {
+    "barracks": {
       "minU": -9.3,
       "maxU": 21.3,
       "minV": -24.3,
@@ -176,31 +176,31 @@
       "minV": 8.7,
       "maxV": 33.3
     },
-    "sala_do_capataz": {
+    "foreman_room": {
       "minU": -6.3,
       "maxU": 24.3,
       "minV": 41.7,
       "maxV": 66.3
     },
-    "sala_do_chefe": {
+    "boss_room": {
       "minU": -9.3,
       "maxU": 27.3,
       "minV": 77.7,
       "maxV": 114.3
     },
-    "cofre": {
+    "vault": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": 119.7,
       "maxV": 132.3
     },
-    "tesouro_deposito": {
+    "depot_treasure": {
       "minU": 32.7,
       "maxU": 48.3,
       "minV": -51.3,
       "maxV": -35.7
     },
-    "tesouro_hangar": {
+    "hangar_treasure": {
       "minU": -30.3,
       "maxU": -14.7,
       "minV": 13.2,
@@ -208,44 +208,44 @@
     }
   },
   "lines": {
-    "entrada": -114.0,
-    "linha_de_montagem": -87.0,
-    "deposito": -54.0,
-    "quartel": -24.0,
+    "entrance": -114.0,
+    "assembly_line": -87.0,
+    "depot": -54.0,
+    "barracks": -24.0,
     "hangar": 9.0,
-    "sala_do_capataz": 42.0,
-    "sala_do_chefe": 78.0,
-    "cofre": 120.0,
-    "tesouro_deposito": -51.0,
-    "tesouro_hangar": 13.5
+    "foreman_room": 42.0,
+    "boss_room": 78.0,
+    "vault": 120.0,
+    "depot_treasure": -51.0,
+    "hangar_treasure": 13.5
   },
   "values": {
     "tier": 2
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -114.0,
       "u": 9.0,
       "v": -112.3,
       "rot": 315
     },
     {
-      "name": "linha_de_montagem",
+      "name": "assembly_line",
       "activeAtV": -87.0,
       "u": 9.0,
       "v": -84.6,
       "rot": 315
     },
     {
-      "name": "deposito",
+      "name": "depot",
       "activeAtV": -54.0,
       "u": 15.0,
       "v": -51.8,
       "rot": 315
     },
     {
-      "name": "quartel",
+      "name": "barracks",
       "activeAtV": -24.0,
       "u": 6.0,
       "v": -21.8,
@@ -259,14 +259,14 @@
       "rot": 315
     },
     {
-      "name": "sala_do_capataz",
+      "name": "foreman_room",
       "activeAtV": 42.0,
       "u": 9.0,
       "v": 44.4,
       "rot": 315
     },
     {
-      "name": "sala_do_chefe",
+      "name": "boss_room",
       "activeAtV": 78.0,
       "u": 9.0,
       "v": 81.4,
@@ -275,23 +275,23 @@
   ],
   "gates": [
     {
-      "name": "barricada do quartel",
+      "name": "barracks barricade",
       "type": "bombdungeondestroyablewall",
       "sj": -10,
       "siFrom": 2,
       "siTo": 4,
       "damageable": true,
-      "room": "quartel"
+      "room": "barracks"
     },
     {
-      "name": "portao do capataz",
+      "name": "foreman gate",
       "type": "bombdungeondestroyablewallstrong",
       "sj": 12,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
       "opensWhen": "cleared:hangar",
-      "room": "sala_do_capataz"
+      "room": "foreman_room"
     },
     {
       "name": "boss gate",
@@ -300,38 +300,38 @@
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:sala_do_capataz",
-      "room": "sala_do_chefe"
+      "opensWhen": "cleared:foreman_room",
+      "room": "boss_room"
     },
     {
-      "name": "portao do cofre",
+      "name": "vault gate",
       "type": "bombdungeondestroyablewallstrong",
       "sj": 39,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
       "opensWhen": "death:bombboss",
-      "room": "cofre"
+      "room": "vault"
     }
   ],
   "sideGates": [
     {
-      "name": "parede do tesouro do deposito",
+      "name": "depot treasure wall",
       "type": "bombdungeondestroyablewall",
       "si": 10,
       "sjFrom": -16,
       "sjTo": -14,
       "damageable": true,
-      "room": "tesouro_deposito"
+      "room": "depot_treasure"
     },
     {
-      "name": "parede do tesouro do hangar",
+      "name": "hangar treasure wall",
       "type": "bombdungeondestroyablewallstrong",
       "si": -4,
       "sjFrom": 6,
       "sjTo": 7,
       "damageable": true,
-      "room": "tesouro_hangar"
+      "room": "hangar_treasure"
     }
   ],
   "signs": [
@@ -364,7 +364,7 @@
         "count": 1,
         "max": 3
       },
-      "note": "Overseer Charles: sem armas; aqui solta uma bomba teleguiada a cada 7 s (reconstrucao)."
+      "note": "Overseer Charles: no weapons; here he drops a homing bomb every 7 s (reconstruction)."
     },
     "bombboss": {
       "name": "The Bomb Maker",
@@ -384,14 +384,14 @@
         "count": 2,
         "max": 6
       },
-      "note": "The Bomb Maker nao tem armas (0 gunMounts): o ataque e a chuva de minas-robo (bombbossexploder). A cadencia e uma reconstrucao."
+      "note": "The Bomb Maker has no weapons (0 gunMounts): its attack is the rain of robot mines (bombbossexploder). The cadence is a reconstruction."
     },
     "bombbarrel": {
       "name": "Stored Bomb",
       "template": "bombbarrel",
       "ai": "generic_idle",
       "onDeath": "bombbarrelboom",
-      "note": "Barril visivel. Ao ser destruido solta o anel de balas (bombbarrelboom).",
+      "note": "Visible barrel. When destroyed it releases the ring of bullets (bombbarrelboom).",
       "chainReaction": {
         "radius": 13,
         "delaySeconds": 0.2
@@ -406,7 +406,7 @@
       "shotRange": 999,
       "excludeFromRoomClear": true,
       "durationSeconds": 1.5,
-      "note": "Atirador invisivel do original: so existe por um instante depois que o barril explode, dispara o anel e some. Nao e colocado solto nas salas."
+      "note": "Invisible shooter of the original: it only exists for an instant after the barrel explodes, fires the ring and vanishes. It is not placed loose in the rooms."
     },
     "homingbomb": {
       "name": "Loose Bomb",
@@ -415,7 +415,7 @@
       "preferredDistance": 6,
       "aggroRadius": 30,
       "onDeath": "bombbarrelboom",
-      "note": "Bomba teleguiada: sem arma no cliente. Mergulha no jogador e explode ao tocar (anel de balas do bombbarrelboom).",
+      "note": "Homing bomb: no weapon in the client. It dives at the player and explodes on touch (ring of bullets of bombbarrelboom).",
       "chainReaction": {
         "radius": 13,
         "delaySeconds": 0.2
@@ -428,7 +428,7 @@
       "preferredDistance": 6,
       "aggroRadius": 30,
       "onDeath": "bombbarrelboom",
-      "note": "Jato bombardeiro: sem arma no cliente. Mergulha no jogador e explode ao tocar."
+      "note": "Bomber jet: no weapon in the client. It dives at the player and explodes on touch."
     },
     "homingbomblayer": {
       "name": "Bomb Carrier",
@@ -443,7 +443,7 @@
         "max": 2,
         "countsForRoomClear": false
       },
-      "note": "Sem arma no cliente: solta uma Loose Bomb a cada 6 s (reconstrucao)."
+      "note": "No weapon in the client: it drops a Loose Bomb every 6 s (reconstruction)."
     },
     "homingbomblayercenter": {
       "name": "Bomb Carrier",
@@ -458,7 +458,7 @@
         "max": 2,
         "countsForRoomClear": false
       },
-      "note": "Sem arma no cliente: solta uma Loose Bomb a cada 6 s (reconstrucao)."
+      "note": "No weapon in the client: it drops a Loose Bomb every 6 s (reconstruction)."
     },
     "flakblimp": {
       "name": "Munitions Engineer",
@@ -473,7 +473,7 @@
         "max": 2,
         "countsForRoomClear": false
       },
-      "note": "Sem arma no cliente: solta uma mina-robo a cada 9 s (reconstrucao)."
+      "note": "No weapon in the client: it drops a robot mine every 9 s (reconstruction)."
     },
     "flakblimpbig": {
       "name": "Big Red",
@@ -488,7 +488,7 @@
         "max": 2,
         "countsForRoomClear": false
       },
-      "note": "Sem arma no cliente: solta uma mina-robo forte a cada 9 s (reconstrucao)."
+      "note": "No weapon in the client: it drops a strong robot mine every 9 s (reconstruction)."
     },
     "bombdungeontreasureBIG_reward": {
       "name": "Big Treasure",
@@ -553,7 +553,7 @@
         "reward": "bombdungeontreasureBIG_reward",
         "fail": "bombdungeontreasureBIG_dud"
       },
-      "note": "Bau de DPS: comeca a contar no primeiro tiro; quebrar em 25 s troca por bombdungeontreasureBIG_reward, senao bombdungeontreasureBIG_dud. Vida e tempo sao reconstrucao (ajuste 'vida' e 'bauDeDps.segundos' a vontade)."
+      "note": "DPS chest: it starts counting at the first shot; breaking it in 25 s swaps it for bombdungeontreasureBIG_reward, otherwise bombdungeontreasureBIG_dud. Health and time are reconstructions (adjust 'health' and 'dpsChest.seconds' as you like)."
     },
     "bomberjetexploder": {
       "name": "bomberjetexploder",
@@ -597,10 +597,10 @@
   },
   "encounters": [
     {
-      "room": "linha_de_montagem",
-      "area": "linha_de_montagem",
+      "room": "assembly_line",
+      "area": "assembly_line",
       "wakes": "onEnter",
-      "line": "linha_de_montagem",
+      "line": "assembly_line",
       "enemies": [
         {
           "type": "bombfactoryworker",
@@ -690,10 +690,10 @@
       ]
     },
     {
-      "room": "deposito",
-      "area": "deposito",
+      "room": "depot",
+      "area": "depot",
       "wakes": "onEnter",
-      "line": "deposito",
+      "line": "depot",
       "enemies": [
         {
           "type": "homingbomblayer",
@@ -753,10 +753,10 @@
       ]
     },
     {
-      "room": "quartel",
-      "area": "quartel",
+      "room": "barracks",
+      "area": "barracks",
       "wakes": "onEnter",
-      "line": "quartel",
+      "line": "barracks",
       "enemies": [
         {
           "type": "altar",
@@ -884,10 +884,10 @@
       ]
     },
     {
-      "room": "sala_do_capataz",
-      "area": "sala_do_capataz",
+      "room": "foreman_room",
+      "area": "foreman_room",
       "wakes": "onEnter",
-      "line": "sala_do_capataz",
+      "line": "foreman_room",
       "enemies": [
         {
           "type": "fatblimp",
@@ -898,7 +898,7 @@
               "rot": 135
             }
           ],
-          "note": "Overseer Charles (minichefe). Sem armas no jogo: o ataque vinha das bombas e dos ajudantes."
+          "note": "Overseer Charles (miniboss). No weapons in the game: the attack came from the bombs and the helpers."
         },
         {
           "type": "flakblimpbig",
@@ -929,10 +929,10 @@
       "miniboss": true
     },
     {
-      "room": "sala_do_chefe",
-      "area": "sala_do_chefe",
+      "room": "boss_room",
+      "area": "boss_room",
       "wakes": "onEnter",
-      "line": "sala_do_chefe",
+      "line": "boss_room",
       "enemies": [
         {
           "type": "bombboss",
@@ -974,10 +974,10 @@
       "closesOnEnter": true
     },
     {
-      "room": "cofre",
-      "area": "cofre",
+      "room": "vault",
+      "area": "vault",
       "wakes": "script",
-      "line": "cofre",
+      "line": "vault",
       "enemies": [
         {
           "type": "bombdungeontreasureBIG",
@@ -990,13 +990,13 @@
           ]
         }
       ],
-      "note": "Big Treasure (bau de DPS): quebrar o bau a tempo troca por bombdungeontreasureBIG_reward; senao fica o _dud."
+      "note": "Big Treasure (DPS chest): breaking the chest in time swaps it for bombdungeontreasureBIG_reward; otherwise the _dud stays."
     },
     {
-      "room": "tesouro_deposito",
-      "area": "tesouro_deposito",
+      "room": "depot_treasure",
+      "area": "depot_treasure",
       "wakes": "onEnter",
-      "line": "tesouro_deposito",
+      "line": "depot_treasure",
       "enemies": [
         {
           "type": "bombdungeontreasure",
@@ -1011,10 +1011,10 @@
       ]
     },
     {
-      "room": "tesouro_hangar",
-      "area": "tesouro_hangar",
+      "room": "hangar_treasure",
+      "area": "hangar_treasure",
       "wakes": "onEnter",
-      "line": "tesouro_hangar",
+      "line": "hangar_treasure",
       "enemies": [
         {
           "type": "bombdungeontreasure",

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_ice_iceboss",
-  "name": "The Frozen Horror (phases)",
+  "name": "dungeon_ice_iceboss",
   "author": "Steambirds Revive",
   "description": "The phases of The Frozen Horror as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_ice.json).",
   "units": ["iceboss"],

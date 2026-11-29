@@ -68,6 +68,19 @@ public static class AiMotion
         }
     }
 
+    // The widest spin the editors allow, in degrees per second. The client gets a position about 10 times a second and
+    // turns the shortest way between two, so a body turning more than about 1800 degrees per second would look still.
+    public const float MaxSpin = 1440f;
+
+    // Degrees per second the body turns by itself: the spinRate of the state, scaled by the same turn multipliers that
+    // scale how fast the unit may turn (the state's turnMult and the turnMultiplier of the unit type).
+    public static float ScaledSpin(float spinRate, float stateTurnMult, float typeTurnMult)
+    {
+        float state = stateTurnMult > 0f ? stateTurnMult : 1f;
+        float type = typeTurnMult > 0f ? typeTurnMult : 1f;
+        return Math.Clamp(spinRate * state * type, -MaxSpin, MaxSpin);
+    }
+
     // Moves straight to the destination (never past it) while the body turns on its own: toward faceRot when it is a
     // number, otherwise spinRate degrees per second. moveDir is the heading of the step.
     public static void Slide(ref float x, ref float y, ref float rot, ref float vel, out float moveDir, float targetX, float targetY,
@@ -102,8 +115,42 @@ public static class AiGunAim
     public static bool TryAim(int mode, float center, float arc, int burst, int ammo, ref float turn, bool freeAim, float relative,
         double now, out float rotation, bool anyDirection = false)
     {
+        bool reverse = false;
+        return TryAim(mode, center, arc, burst, ammo, ref turn, ref reverse, freeAim, relative, now, out rotation, anyDirection, null, 1);
+    }
+
+    // The same, with the sprinkler of the game: "turn" is the angle the mount points at (NaN = it has not fired yet, so it sits
+    // at its mount angle) and "reverse" is the direction a SprinklerTurnback is going. With the pattern of the gun, the mount
+    // turns by the gun's own increment after each bullet, flies back to its start when the burst ends (flyback) and turns around
+    // at the turnback angle, as GunMountInfo.FireBullet does. "ammo" is the ammo before this shot and "bullets" is multiBullets:
+    // the game turns the mount once per bullet, then sends the angle.
+    public static bool TryAim(int mode, float center, float arc, int burst, int ammo, ref float turn, ref bool reverse, bool freeAim,
+        float relative, double now, out float rotation, bool anyDirection, GunPattern? pattern, int bullets)
+    {
         float halfArc = arc > 0.5f ? arc * 0.5f : 30f;
         float deviation = AiMath.AngleDifference(center, relative);
+        if (!anyDirection && pattern != null && (mode == 5 || mode == 6))
+        {
+            if (float.IsNaN(turn)) turn = center;
+            for (int i = 0; i < Math.Max(1, bullets); i++)
+            {
+                int left = ammo - 1 - i;
+                if (mode == 5)
+                {
+                    turn += pattern.SprinklerIncrement;
+                }
+                else
+                {
+                    float toGo = reverse ? pattern.SprinklerStart - turn : pattern.SprinklerTurnback - turn;
+                    reverse = toGo * pattern.SprinklerIncrement < 0f;
+                    turn += reverse ? -pattern.SprinklerIncrement : pattern.SprinklerIncrement;
+                }
+                if (left == 0 && pattern.SprinklerFlyback) turn = pattern.SprinklerStart;
+            }
+            rotation = AiMath.NormalizeAngle(turn);
+            return true;
+        }
+        if (float.IsNaN(turn)) turn = 0f;
         if (anyDirection) mode = 5;
 
         switch (mode)

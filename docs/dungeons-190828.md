@@ -1,68 +1,68 @@
-# Dungeons da build 190828 (recriadas)
+# Dungeons of build 190828 (recreated)
 
-Escrito em 15/11/2026, revisado em 26/11/2026. Os mapas ficam em `Server\maps\dungeon_*.json`. Foram gerados em 15/11 por scripts Python que **não estão mais no repositório** (`tools\dungeons-190828`, removida); hoje o `.json` é a fonte e se edita no editor de mapas do launcher. Em 22/11 todos foram reduzidos à metade da largura e da altura (`tools\scale_dungeon_maps.py`, `"scaled": 0.5`; `docs/dungeon-tuning.md`). O formato está em `docs/map-format.md`. Eles rodam no servidor de dungeon (`docs/dungeon-server.md`). O `dungeons.json` que acompanha o servidor liga só Iron Lair e Bomb Factory; no teste de 23/11 as 17 foram abertas e quatro foram concluídas (Bomb Factory, Crypt of Cathulhu, Laser Playground, The Arena), a Command Center chegou à sala do chefe e a Iron Lair foi reprovada. Desde a 0.7.0 cada tipo usa `"ai"`, não `behavior`, e as fases de chefe são estados da IA.
+Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dungeon_*.json`. They were generated on 15/11 by Python scripts that are **no longer in the repository** (`tools\dungeons-190828`, removed); today the `.json` is the source and is edited in the launcher's map editor. On 22/11 all of them were reduced to half the width and height (`tools\scale_dungeon_maps.py`, `"scaled": 0.5`; `docs/dungeon-tuning.md`). The format is in `docs/map-format.md`. They run on the dungeon server (`docs/dungeon-server.md`). The `dungeons.json` that ships with the server turns on only Iron Lair and Bomb Factory; in the 23/11 test all 17 were opened and four were completed (Bomb Factory, Crypt of Cathulhu, Laser Playground, The Arena), the Command Center reached the boss room and the Iron Lair failed. Since 0.7.0 each type uses `"ai"`, not `behavior`, and the boss phases are AI states. Since 29/11 the room and area ids, the gate names and the notes of the maps are in English (for example `foreman_room`, `assembly_line`, `cleared:ambush_room`).
 
-## O que se achou no configBinary
+## What was found in the configBinary
 
-- Os 21 arquivos `Dungeons/dungeon_*` da 190828.2045 estão **vazios** (`{}`), como os da 201219. Conferido também nas builds antigas que o usuário baixou (pasta `VersoesAntigas`, fora do git): 190426.2227, 190609.2106, 190709.0120 e 190911.1941, todas vazias. O desenho das salas ficava só no servidor oficial.
-- Só a 190426 ainda traz camadas de IA nas unidades (`additionalStates` de 53 unidades, `includedStates` 74, `namedUnitStates`, `difficultyTable` 114; a exportação `ia_190426.json` saiu do repositório junto com os scripts). Delas saiu o escudo do SN-Z ("toggle_safety": 10 s em 90/70/50/30/10% de vida).
-- O que existe e foi usado:
-  - Unidades por dungeon (`Units/60D..999D`, 883 unidades em 20 pastas): nome, vida, velocidade, armas e papel (chefe, minichefe, baú, muro, destroços). Todos os templates usados existem no cliente 201219.
-  - Nomes e tiers (`Texts/en-US/dungeons`), chaves `key_*` (`Items/Consumables/dungeonkey`) e itens de portal (`Items/Consumables/dungeon`).
-  - Território de cada dungeon (`territoryTiles`, mesmos ids na 201219) e peças de chão `<groundTag>_center_*` (ground_assets da 201219). Todos os terrenos (`DungeonBomb`, `DungeonSneezy`...) existem em `territories`.
-  - Placas `*dungeonsign1` (nome) e `*dungeonsign2` (texto sorteado), e `thiefdungeonsign3/4/6` das salas de segurança das Vaults.
-  - Falas dos chefes (`bark`): Phoenix 1–5, Poison God, Frozen Horror, Husky Gang Leader, Bomb Maker, Lazer, Geckelston, N.A.N.A., Doomsday, Cyclopus, Tiffany, Bast Statue, Security Chiefs, Altar de Horus, broca de The Dig, Viceroy, Meowza 1 e 2, Three Brothers.
-  - Quests: `dungeon_thief_01` (chave → altar), `dungeon_rescue_01` (marcos da broca), `dungeon_finalboss_01/02` (Trono de Meowza, liga `meowzalasergateWE`).
-- Da wiki (wiki.steambirds.com e fandom) e das notas de patch: minichefes e chefes, salas de altar do Temple of Bast (2, com maldições), escolta da broca em The Dig, chave e emboscadas das Vaults, ondas das arenas (10 e 15), barricadas anti-rush e respiros de calor da Reeducation Camp, salas sorteadas da Bomb Factory, fileiras de esteiras no palco do Lazer.
-- A página `web.archive.org/.../wiki/Dungeons` não pôde ser aberta (bloqueada para a ferramenta). A wiki atual não descreve o desenho das salas de nenhuma dungeon.
+- The 21 files `Dungeons/dungeon_*` of 190828.2045 are **empty** (`{}`), like those of 201219. Also checked in the old builds the user downloaded (folder `VersoesAntigas`, outside git): 190426.2227, 190609.2106, 190709.0120 and 190911.1941, all empty. The room layout only lived on the official server.
+- Only 190426 still brings AI layers in the units (`additionalStates` of 53 units, `includedStates` 74, `namedUnitStates`, `difficultyTable` 114; the export `ia_190426.json` left the repository together with the scripts). From them came the SN-Z shield ("toggle_safety": 10 s at 90/70/50/30/10% of health).
+- What exists and was used:
+  - Units per dungeon (`Units/60D..999D`, 883 units in 20 folders): name, health, speed, weapons and role (boss, miniboss, chest, wall, wreck). All the templates used exist in the 201219 client.
+  - Names and tiers (`Texts/en-US/dungeons`), `key_*` keys (`Items/Consumables/dungeonkey`) and portal items (`Items/Consumables/dungeon`).
+  - Territory of each dungeon (`territoryTiles`, same ids in 201219) and floor pieces `<groundTag>_center_*` (ground_assets of 201219). All the terrains (`DungeonBomb`, `DungeonSneezy`...) exist in `territories`.
+  - Signs `*dungeonsign1` (name) and `*dungeonsign2` (random text), and `thiefdungeonsign3/4/6` of the security rooms of the Vaults.
+  - Boss barks (`bark`): Phoenix 1–5, Poison God, Frozen Horror, Husky Gang Leader, Bomb Maker, Lazer, Geckelston, N.A.N.A., Doomsday, Cyclopus, Tiffany, Bast Statue, Security Chiefs, Altar of Horus, The Dig's drill, Viceroy, Meowza 1 and 2, Three Brothers.
+  - Quests: `dungeon_thief_01` (key → altar), `dungeon_rescue_01` (drill milestones), `dungeon_finalboss_01/02` (Throne of Meowza, turns on `meowzalasergateWE`).
+- From the wiki (wiki.steambirds.com and fandom) and the patch notes: minibosses and bosses, the altar rooms of the Temple of Bast (2, with curses), the drill escort in The Dig, the key and ambushes of the Vaults, the waves of the arenas (10 and 15), anti-rush barricades and heat vents of the Reeducation Camp, the random rooms of the Bomb Factory, rows of conveyors on Lazer's stage.
+- The page `web.archive.org/.../wiki/Dungeons` could not be opened (blocked for the tool). The current wiki does not describe the room layout of any dungeon.
 
-## As 17 dungeons
+## The 17 dungeons
 
-| Mapa | Dungeon | Tier | Território | Salas | Destaques |
+| Map | Dungeon | Tier | Territory | Rooms | Highlights |
 |---|---|---|---|---|---|
-| dungeon_bomb | Bomb Factory | 2 | 41 | 10 | barris de bomba (anel de balas ao explodir), Overseer Charles, The Bomb Maker (ataca com minas-robô), Big Treasure de DPS |
-| dungeon_obstacle | Laser Playground | 3 | 44 | 9 | Mincer, Graters, Dicer, Slicer, esteiras de balas, The Grinder, Lazer |
-| dungeon_arena | The Arena | 5 | 64 | 3 | 10 ondas (2 Bruisers na 10), Commodus |
-| dungeon_grind | Home for Special Children | 6 | 43 | 9 | Orphans, Blood Nurses em trilho, N.A.N.A., Dr. Geckelston |
-| dungeon_eye | Crypt of Cathulhu | 9 | 42 | 9 | olhos de laser, 2 Psychopus em câmaras laterais, Cyclopus com lasers giratórios |
-| dungeon_fire | Reeducation Camp | 10 | 36 (chefe 71) | 10 | MaxSec Guards, celas, fornalha, barris de fogo, heat vents, Converted Prisoner, Phoenix que renasce |
-| dungeon_ice | Frozen Owl Monastery | 10 | 31 (chefe 72) | 9 | huskies congelados, ninhos, nevasca, Husky Gang Leader, Frozen Horror com 6 nós |
-| dungeon_snake | Venom Compound | 10 | 34 | 8 | esteiras, barreiras, Poison Convoy, Giant Egg → Poison God |
-| dungeon_thief | The Vaults | 10 | 59 | 10 | altar de Horus, 3 Security Chiefs, chave dourada, emboscadas de dropships |
-| dungeon_space | Super Secret Base | 10 | 58 | 8 | sentinelas, sala de emboscada, esquadrilha Omega, Mammoth-1, Doomsday Mechanism |
-| dungeon_temple | Temple of Bast | 10 | 61 | 8 | 2 salas de altar, Bast Statue, High Priestess Tiffany |
-| dungeon_sneezy | Iron Lair | 10 | 67 | 1 | arena em donut (refeita em 23/11, `docs/dungeon-server.md`): SN-Z girando pelo anel, bombas de explosão grande e fase de escudo com rajadas na metade da vida |
-| dungeon_arena2 | The Elder Arena | 10 | 65 | 3 | 15 ondas, minichefes na 8 e na 15, Dark Sphinx |
-| dungeon_rescue | The Dig | 10 | 45 | 11 | escolta da broca, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
-| dungeon_finalboss | Command Center | 10 | 35 | 3 | Viceroy com contagem de incineração, Meowza fase 1, portal para os Three Brothers |
-| dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | corredor de torretas, Golden Kai → Jinn → Rei, portal para o Inner Sanctum |
-| dungeon_finalboss2 | Inner Sanctum | 10 | 73 | 2 | Meowza fase 2 parada no centro, Defense Grid, almas dos generais |
+| dungeon_bomb | Bomb Factory | 2 | 41 | 10 | bomb barrels (ring of bullets when they explode), Overseer Charles, The Bomb Maker (attacks with robot mines), DPS Big Treasure |
+| dungeon_obstacle | Laser Playground | 3 | 44 | 9 | Mincer, Graters, Dicer, Slicer, bullet conveyors, The Grinder, Lazer |
+| dungeon_arena | The Arena | 5 | 64 | 3 | 10 waves (2 Bruisers on the 10th), Commodus |
+| dungeon_grind | Home for Special Children | 6 | 43 | 9 | Orphans, Blood Nurses on rails, N.A.N.A., Dr. Geckelston |
+| dungeon_eye | Crypt of Cathulhu | 9 | 42 | 9 | laser eyes, 2 Psychopus in side chambers, Cyclopus with rotating lasers |
+| dungeon_fire | Reeducation Camp | 10 | 36 (boss 71) | 10 | MaxSec Guards, cells, furnace, fire barrels, heat vents, Converted Prisoner, reborn Phoenix |
+| dungeon_ice | Frozen Owl Monastery | 10 | 31 (boss 72) | 9 | frozen huskies, nests, blizzard, Husky Gang Leader, Frozen Horror with 6 nodes |
+| dungeon_snake | Venom Compound | 10 | 34 | 8 | conveyors, barriers, Poison Convoy, Giant Egg → Poison God |
+| dungeon_thief | The Vaults | 10 | 59 | 10 | altar of Horus, 3 Security Chiefs, golden key, dropship ambushes |
+| dungeon_space | Super Secret Base | 10 | 58 | 8 | sentinels, ambush room, Omega squadron, Mammoth-1, Doomsday Mechanism |
+| dungeon_temple | Temple of Bast | 10 | 61 | 8 | 2 altar rooms, Bast Statue, High Priestess Tiffany |
+| dungeon_sneezy | Iron Lair | 10 | 67 | 1 | donut arena (rebuilt on 23/11, `docs/dungeon-server.md`): SN-Z circling the ring, big-explosion bombs and a shield phase with bursts at half health |
+| dungeon_arena2 | The Elder Arena | 10 | 65 | 3 | 15 waves, minibosses on the 8th and 15th, Dark Sphinx |
+| dungeon_rescue | The Dig | 10 | 45 | 11 | drill escort, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
+| dungeon_finalboss | Command Center | 10 | 35 | 3 | Viceroy with an incineration countdown, Meowza phase 1, portal to the Three Brothers |
+| dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum |
+| dungeon_finalboss2 | Inner Sanctum | 10 | 73 | 2 | Meowza phase 2 standing at the center, Defense Grid, souls of the generals |
 
-Fora: `dungeon_tutorial` (olfaithful, item próprio), `dungeon_0test`, `dungeon_gate` (sem nome, chave nem unidades na 190828; a pasta "Pacifist Dungeon" talvez seja dela). `DungeonOrbitroid` só existe na 201219.
+Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219.
 
-## O que é original e o que é recriado
+## What is original and what is recreated
 
-- Original: quem aparece em cada dungeon, nomes, vida, armas, papéis, chefes e minichefes, falas, placas, territórios, chaves, quests e mecânicas descritas na wiki; os limiares de escudo do SN-Z (190426) e os grupos de armas por fase (nomes dos `gunMounts`).
-- Recriado: formato e tamanho das salas (36 a 108 u; o walker anda 3 u/s), posição e quantidade dos inimigos, ordem das salas comuns, fases dos chefes (limiares de vida e quem é invocado), ondas das arenas, cadência das invocações periódicas, vida e tempo dos baús de DPS.
-- As unidades invisíveis que dirigiam as salas (`*master`, `*spawner`, `trapmaster`, `arenawave_*`) ficam listadas em `controllers`, só como referência.
+- Original: who appears in each dungeon, names, health, weapons, roles, bosses and minibosses, barks, signs, territories, keys, quests and mechanics described in the wiki; the SN-Z shield thresholds (190426) and the weapon groups per phase (names of the `gunMounts`).
+- Recreated: format and size of the rooms (36 to 108 u; the walker moves 3 u/s), position and number of enemies, order of the common rooms, boss phases (health thresholds and who is summoned), arena waves, cadence of the periodic summons, health and time of the DPS chests.
+- The invisible units that drove the rooms (`*master`, `*spawner`, `trapmaster`, `arenawave_*`) are listed in `controllers`, only for reference.
 
-## Unidades invisíveis armadas (lição do teste de 15/11)
+## Armed invisible units (lesson of the 15/11 test)
 
-Algumas unidades do cliente têm arma e a arte `!EnemyInvisible`. No original elas faziam parte de outra coisa (um barril, um cenário, um roteiro); **colocadas soltas numa sala, atiram no jogador sem serem vistas**. Já corrigido: `bombbarrelboom` e `firebarrelboom` (anel de balas que nasce quando o barril visível explode: `onDeath` do barril). Desde 22/11 a regra geral é: unidade invisível sem arma (`trapbutton`) não nasce. Ainda para conferir quando cada dungeon abrir: `lavapillar`, `blizzard`, `meowzalaserB/D`, `avatarcannon`, `sunfoxtrap`, `lasergateWE`, `beartrap`, `arena2tripodminionmaster`, `dochatcher`, `trapbutton`, `coilsnake01neck`, `riotguardleader`.
+Some units of the client have a weapon and the art `!EnemyInvisible`. In the original they were part of something else (a barrel, a set piece, a script); **placed loose in a room, they shoot the player without being seen**. Already fixed: `bombbarrelboom` and `firebarrelboom` (a ring of bullets born when the visible barrel explodes: the barrel's `onDeath`). Since 22/11 the general rule is: an invisible unit without a weapon (`trapbutton`) is not created. Still to check when each dungeon opens: `lavapillar`, `blizzard`, `meowzalaserB/D`, `avatarcannon`, `sunfoxtrap`, `lasergateWE`, `beartrap`, `arena2tripodminionmaster`, `dochatcher`, `trapbutton`, `coilsnake01neck`, `riotguardleader`.
 
-Dificuldade: vida e dano seguem os tiers originais da 190828 (healthTiers 1…90, damageTiers 1…9,7); não foi escalada. Quando houver itens que melhorem o avião isso se equilibra.
+Difficulty: health and damage follow the original 190828 tiers (healthTiers 1…90, damageTiers 1…9.7); it was not scaled. When there are items that improve the plane, this balances out.
 
-## Como os mapas foram feitos (v8, 15/11)
+## How the maps were made (v8, 15/11)
 
-- Mapas centrados na grade do cliente (o cliente guarda 54 tiles para cada lado da origem; The Dig tem 56 tiles de ponta a ponta).
-- Portões ganham `room` (para fechar atrás do jogador em salas com `closesOnEnter`).
-- Todo `*treasureBIG` com `_reward` vira `dpsChest` (vida 500 + 250 × tier, 25 s).
-- Sem pontos de controle nas câmaras laterais do Crypt of Cathulhu (o ponto de controle vale pela linha `activeAtV`, então salas laterais confundiam a ordem).
-- O validador do editor de mapas (aba Map editor) confere posições no chão livre, portões, templates do cliente, falas, armas por índice, invocações, baús de DPS, condições e o tamanho da grade (substitui o antigo `check_maps.py`).
+- Maps centered on the client's grid (the client keeps 54 tiles on each side of the origin; The Dig is 56 tiles from end to end).
+- Gates get a `room` (to close behind the player in rooms with `closesOnEnter`).
+- Every `*treasureBIG` with a `_reward` becomes a `dpsChest` (health 500 + 250 × tier, 25 s).
+- No checkpoints in the side chambers of the Crypt of Cathulhu (the checkpoint counts by the `activeAtV` line, so side rooms confused the order).
+- The map editor's validator (Map editor tab) checks positions on free floor, gates, client templates, barks, weapons by index, summons, DPS chests, conditions and the grid size (it replaces the old `check_maps.py`).
 
-## Próximos passos
+## Next steps
 
-1. A Bomb Factory foi concluída em 23/11 (barris e reação em cadeia conferidos), já no mapa 4× menor. Falta jogar as 11 que não entraram nesse teste, conferindo as unidades invisíveis acima, e religá-las no `dungeons.json` uma por uma.
-2. `nextDungeon` (Meowza → Three Brothers → Inner Sanctum); as chaves `key_*` já levam à dungeon (`Dungeons\DungeonKeys.cs`), falta testar.
-3. Mecânicas especiais (broca, chave das Vaults, altares, emboscada, esteiras, trilhos, respiros).
-4. IA original a partir dos estados da 190426.
+1. The Bomb Factory was completed on 23/11 (barrels and chain reaction checked), already on the 4× smaller map. The 11 that did not enter that test still have to be played, checking the invisible units above, and turned back on in `dungeons.json` one by one.
+2. `nextDungeon` (Meowza → Three Brothers → Inner Sanctum); the `key_*` keys already lead to the dungeon (`Dungeons\DungeonKeys.cs`), it still needs a test.
+3. Special mechanics (drill, Vaults key, altars, ambush, conveyors, rails, vents).
+4. The original AI from the 190426 states.

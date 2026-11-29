@@ -4,8 +4,8 @@
   "id": "dungeon_arena",
   "name": "The Arena",
   "terrain": "DungeonArena1",
-  "note": "Coliseu (T5). Uma arena so, com ondas anunciadas por cornetas e torcida. 10 ondas; na 10 vem dois minichefes iguais ao mesmo tempo (patch de marco/2019). Depois, Commodus. As ondas originais eram dirigidas pelas unidades invisiveis arenamaster/arenawave_*.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Colosseum (T5). A single arena, with waves announced by horns and a cheering crowd. 10 waves; on the 10th two identical minibosses come at the same time (March 2019 patch). Then Commodus. The original waves were driven by the invisible units arenamaster/arenawave_*.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_arena1",
   "portalItem": "dungeon_arena1",
   "exit": {
@@ -29,7 +29,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -16,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "------##########--------",
         "------##########--------",
@@ -79,7 +79,7 @@
     "rot": 315
   },
   "points": {
-    "centro": {
+    "center": {
       "u": 9.0,
       "v": 9.0,
       "rot": 135
@@ -93,12 +93,12 @@
       "u": 9.0,
       "v": 4.3,
       "rot": 0,
-      "note": "porta-avioes de saida"
+      "note": "exit carrier"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -42.3,
@@ -110,7 +110,7 @@
       "minV": -15.3,
       "maxV": 33.3
     },
-    "premio": {
+    "prize": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": 38.7,
@@ -118,16 +118,16 @@
     }
   },
   "lines": {
-    "entrada": -42.0,
+    "entrance": -42.0,
     "arena": -15.0,
-    "premio": 39.0
+    "prize": 39.0
   },
   "values": {
     "tier": 5
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -42.0,
       "u": 9.0,
       "v": -40.3,
@@ -143,14 +143,14 @@
   ],
   "gates": [
     {
-      "name": "portao do premio",
+      "name": "prize gate",
       "type": "arena2_destructiblewall1",
       "sj": 12,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
       "opensWhen": "death:swarmboss",
-      "room": "premio"
+      "room": "prize"
     }
   ],
   "sideGates": [],
@@ -175,7 +175,7 @@
         "seconds": 25,
         "reward": "arenadungeontreasureBIG_reward"
       },
-      "note": "Bau de DPS: comeca a contar no primeiro tiro; quebrar em 25 s troca por arenadungeontreasureBIG_reward. Vida e tempo sao reconstrucao (ajuste 'vida' e 'bauDeDps.segundos' a vontade)."
+      "note": "DPS chest: it starts counting at the first shot; breaking it in 25 s swaps it for arenadungeontreasureBIG_reward. Health and time are reconstructions (adjust 'health' and 'dpsChest.seconds' as you like)."
     },
     "arena2_destructiblewall1": {
       "name": "Wall",
@@ -292,7 +292,7 @@
       "closesOnEnter": true,
       "waves": [
         {
-          "name": "Torcida",
+          "name": "Crowd",
           "delayBeforeSeconds": 6,
           "groups": [
             {
@@ -344,7 +344,7 @@
           "message": "Onda 1"
         },
         {
-          "name": "Fumaca",
+          "name": "Smoke",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -421,7 +421,7 @@
           ]
         },
         {
-          "name": "Acolitos",
+          "name": "Acolytes",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -494,7 +494,7 @@
           "message": "Onda 5: Bruiser"
         },
         {
-          "name": "Carruagens",
+          "name": "Chariots",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -520,7 +520,7 @@
           ]
         },
         {
-          "name": "Rinocerontes",
+          "name": "Rhinos",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -566,7 +566,7 @@
           ]
         },
         {
-          "name": "Tubaroes",
+          "name": "Sharks",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -587,7 +587,7 @@
           ]
         },
         {
-          "name": "Tudo junto",
+          "name": "All together",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -633,7 +633,7 @@
           ]
         },
         {
-          "name": "Dois minichefes",
+          "name": "Two minibosses",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -712,10 +712,10 @@
       "enemies": []
     },
     {
-      "room": "premio",
-      "area": "premio",
+      "room": "prize",
+      "area": "prize",
       "wakes": "onEnter",
-      "line": "premio",
+      "line": "prize",
       "enemies": [
         {
           "type": "arenadungeontreasureBIG",
@@ -730,10 +730,10 @@
       ]
     },
     {
-      "room": "entrada",
-      "area": "entrada",
+      "room": "entrance",
+      "area": "entrance",
       "wakes": "onEnter",
-      "line": "entrada",
+      "line": "entrance",
       "enemies": [
         {
           "type": "arenadungeontreasure",

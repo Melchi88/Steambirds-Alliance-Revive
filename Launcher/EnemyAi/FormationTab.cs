@@ -15,7 +15,9 @@ internal sealed class FormationTab : UserControl
     private readonly FormationStore store;
     private readonly TreeView files = new TreeView { Dock = DockStyle.Fill, HideSelection = false, ShowLines = true };
     private readonly Dictionary<FormationFile, TreeNode> fileNodes = new Dictionary<FormationFile, TreeNode>();
-    private readonly ThemedTextBox nameBox = new ThemedTextBox();
+    // The name of a formation is its file name (its id): shown here, changed only with Rename (which also updates what points to it).
+    private readonly ThemedTextBox idBox = new ThemedTextBox { ReadOnly = true };
+    private ThemedButton renameButton = null!;
     private readonly ThemedTextBox descriptionBox = new ThemedTextBox();
     private readonly UnitTreeBox leaderUnit = new UnitTreeBox(UnitPickKind.GameUnit);
     private readonly ThemedComboBox leaderAi;
@@ -56,13 +58,14 @@ internal sealed class FormationTab : UserControl
         if (EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);
         canvas = new FormationCanvas { Dock = DockStyle.Fill };
         leaderAi = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240 };
-        memberEditor = new MemberEditor(context.ToolTip);
+        memberEditor = new MemberEditor(context.ToolTip, id => context.OpenAiTab?.Invoke(id));
         linkEditor = new LinkEditor(context.ToolTip);
         pointEditor = new PointEditor(context.ToolTip);
-        summonEditor = new SummonEditor(context.ToolTip);
+        summonEditor = new SummonEditor(context.ToolTip, null, id => context.OpenAiTab?.Invoke(id));
         Dock = DockStyle.Fill;
         Build();
         SizeChanged += (_, _) => PlaceSplitters();
+        AiReferences.Renamed += OnReferencesRenamed;
         LoadFiles(null);
     }
 
@@ -116,12 +119,15 @@ internal sealed class FormationTab : UserControl
         Controls.Add(fileSplit);
         Controls.Add(BuildMenu());
 
-        nameBox.TextChanged += (_, _) =>
+        files.NodeMouseDoubleClick += (_, e) =>
         {
-            if (filling || current == null) return;
-            current.Name = nameBox.Text;
-            RefreshCurrentLabel();
-            Touch();
+            if (e.Node?.Tag is FormationFile) Rename();
+        };
+        files.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.F2) return;
+            e.Handled = true;
+            Rename();
         };
         descriptionBox.TextChanged += (_, _) => { if (!filling && current != null) { current.Description = descriptionBox.Text; Touch(); } };
         leaderUnit.ValueChanged += () =>
@@ -177,23 +183,22 @@ internal sealed class FormationTab : UserControl
     {
         var page = new TabPage(L.T("Formation")) { Padding = new Padding(8, 4, 8, 8), AutoScroll = true };
         TableLayoutPanel grid = FormationFields.Grid();
-        FormationFields.Add(grid, L.T("Name"), nameBox);
+        renameButton = Ui.Button(L.T("Rename..."), (_, _) => Rename());
+        FormationFields.Add(grid, L.T("File name"), FormationFields.Beside(idBox, renameButton));
         FormationFields.Add(grid, L.T("Description"), descriptionBox);
         FormationFields.Add(grid, L.T("Spacing"), spacing, false);
         FormationFields.Add(grid, L.T("Leader unit"), leaderUnit);
-        FormationFields.Add(grid, L.T("Leader AI"), leaderAi);
+        var open = Ui.Button(L.T("Open in Enemy AI"), (_, _) => OpenLeader());
+        FormationFields.Add(grid, L.T("Leader AI"), FormationFields.Beside(leaderAi, open));
         var tip = context.ToolTip;
-        tip.SetToolTip(nameBox, L.T("Name shown in the list. The file name is the id."));
+        tip.SetToolTip(idBox, L.T("The name of the formation is the name of its file. Rename (F2 in the list) changes it everywhere it is used: AIs, maps, enemies.json and the open world."));
+        tip.SetToolTip(renameButton, L.T("Gives the file another name and updates every AI, map and list that points to the old one."));
         tip.SetToolTip(descriptionBox, L.T("What this formation is, in a few words. Shown to whoever you share the file with."));
         tip.SetToolTip(spacing, L.T("How far apart the pieces of a chain sit, in map units. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
         tip.SetToolTip(leaderUnit, L.T("The game unit of the leader, the only one a map places. The list is the same as the Enemy AI unit picker."));
         tip.SetToolTip(leaderAi, L.T("The AI file the leader runs. The list is the AIs made for this unit, then the generic ones. Phase summons are stored on this AI."));
-        var open = Ui.Button(L.T("Open in Enemy AI"), (_, _) => OpenLeader());
         context.ToolTip.SetToolTip(open, L.T("The AI file the leader runs. Open in Enemy AI jumps to that file. Phase summons are stored on this AI, not in the formation file."));
         context.ToolTip.SetToolTip(bindToUnit, L.T("On: a generic AI, or no AI, on the leader unit still brings this formation. Off: it waits until an AI names it, or a map or a biome picks it."));
-        var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, WrapContents = true };
-        buttons.Controls.Add(open);
-        page.Controls.Add(buttons);
         page.Controls.Add(bindToUnit);
         bindToUnit.Dock = DockStyle.Top;
         bindToUnit.MaximumSize = new Size(520, 0);
@@ -207,6 +212,9 @@ internal sealed class FormationTab : UserControl
         var page = new TabPage(L.T("Members")) { Padding = new Padding(6) };
         FlowLayoutPanel buttons = Buttons();
         buttons.Controls.Add(Ui.Button(L.T("Add"), (_, _) => AddMember()));
+        Button repeat = Ui.Button(L.T("Repeat..."), (_, _) => RepeatMember());
+        context.ToolTip.SetToolTip(repeat, L.T("Makes more copies of the selected piece, each one after the last: the number at the end of the id and of the unit name goes up and a ring piece turns by the angle you give. A clock face is one piece of a ring with Count 1, repeated 11 times by 30 degrees."));
+        buttons.Controls.Add(repeat);
         buttons.Controls.Add(Ui.Danger(L.T("Delete"), (_, _) => RemoveMember()));
         buttons.Controls.Add(Ui.Button(L.T("Create AI"), (_, _) => CreateMemberAi()));
         page.Controls.Add(memberEditor);
@@ -489,9 +497,8 @@ internal sealed class FormationTab : UserControl
 
     private string LabelOf(FormationFile file)
     {
-        string star = dirtyIds.Contains(file.Id) ? "* " : "";
-        string name = file.Name.Length > 0 && !file.Name.Equals(file.Id, StringComparison.OrdinalIgnoreCase) ? "  " + file.Name : "";
-        return star + file.Id + name;
+        // The label is the file name, nothing else: a formation has no second name.
+        return (dirtyIds.Contains(file.Id) ? "* " : "") + file.Id;
     }
 
     private void RefreshCurrentLabel()
@@ -519,10 +526,10 @@ internal sealed class FormationTab : UserControl
         current = file;
         filling = true;
         bool on = file != null;
-        nameBox.Enabled = descriptionBox.Enabled = leaderUnit.Enabled = leaderAi.Enabled = bindToUnit.Enabled = on;
+        descriptionBox.Enabled = leaderUnit.Enabled = leaderAi.Enabled = bindToUnit.Enabled = renameButton.Enabled = on;
         UpdateSpacing();
         summonEditor.UseLists(file);
-        nameBox.Text = file?.Name ?? "";
+        idBox.Text = file?.Id ?? "";
         descriptionBox.Text = file?.Description ?? "";
         if (file != null) file.Leader ??= new FormationWho();
         leaderUnit.Value = file?.Leader?.Unit ?? "";
@@ -570,7 +577,7 @@ internal sealed class FormationTab : UserControl
     {
         FormationPlace place = member.Place ?? new FormationPlace();
         return member.Id + "  " + member.Unit + "  " + place.Kind + (place.Count > 1 ? " x" + place.Count : "") +
-               (member.Ai.Length > 0 ? "  " + member.Ai : "");
+               (member.Ai.Length > 0 ? "  " + member.Ai : "") + (member.Summoned ? "  [" + L.T("summoned") + "]" : "");
     }
 
     private static string LinkText(FormationLink link)
@@ -676,21 +683,66 @@ internal sealed class FormationTab : UserControl
         status.Text = L.F("Saved {0}.", copy.Id);
     }
 
+    // The name of a formation is its file name. Renaming keeps what points to it pointing to it: the unit types of enemies.json and
+    // of every map, the enemies of the open world and the AIs whose summons use one of its points.
     private void Rename()
     {
         if (current == null) return;
-        string? next = AiPrompt.Ask(FindForm()!, L.T("Rename"), L.T("New id"), current.Id);
-        if (string.IsNullOrWhiteSpace(next)) return;
+        string? typed = AiPrompt.Ask(FindForm()!, L.T("Rename"), L.T("New file name (lowercase letters, digits and _):"), current.Id);
+        if (string.IsNullOrWhiteSpace(typed)) return;
+        string next = AiCatalog.CleanId(typed);
+        if (next.Length == 0 || next.Equals(current.Id, StringComparison.Ordinal)) return;
+
+        string oldId = current.Id;
+        List<RefUse> uses = AiReferences.Find(RefKind.Formation, oldId, aiStore);
+        if (uses.Count > 0 && !Ui.Confirm(FindForm(), L.F("\"{0}\" is used in:\n{1}\n\nRename it to \"{2}\" and update all of those?", oldId, AiReferences.Describe(uses), next)))
+            return;
         try
         {
-            dirtyIds.Remove(current.Id);
+            Pull();
+            dirtyIds.Remove(oldId);
             store.Rename(current, next);
-            RefreshList(current.Id);
         }
         catch (Exception e)
         {
             Ui.ShowError(FindForm(), e.Message);
+            return;
         }
+        AiReferences.Rename(RefKind.Formation, oldId, current.Id, aiStore, out List<string> problems);
+        RefreshList(current.Id);
+        if (problems.Count > 0) Ui.ShowError(FindForm(), L.F("Some places could not be updated:\n{0}", string.Join("\n", problems)));
+        else status.Text = L.F("Renamed to {0}.", current.Id);
+    }
+
+    // An AI was renamed (in the Enemy AI tab): the formations that use it follow. The files were already changed on the disk, so only
+    // the copies this tab holds in memory are brought along, and they do not become "unsaved".
+    private void OnReferencesRenamed(RefKind kind, string oldId, string newId)
+    {
+        if (kind != RefKind.Brain) return;
+        bool shown = false;
+        foreach (FormationFile file in store.Files)
+        {
+            bool changed = false;
+            if (file.Leader != null && AiCatalog.IdOfReference(file.Leader.Ai).Equals(oldId, StringComparison.OrdinalIgnoreCase))
+            {
+                file.Leader.Ai = newId;
+                changed = true;
+            }
+            foreach (FormationMember member in file.Members)
+            {
+                if (!AiCatalog.IdOfReference(member.Ai).Equals(oldId, StringComparison.OrdinalIgnoreCase)) continue;
+                member.Ai = newId;
+                changed = true;
+            }
+            if (changed && ReferenceEquals(file, current)) shown = true;
+        }
+        if (shown && current != null) Show(current);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) AiReferences.Renamed -= OnReferencesRenamed;
+        base.Dispose(disposing);
     }
 
     private void Delete()
@@ -731,7 +783,7 @@ internal sealed class FormationTab : UserControl
     private void Pull()
     {
         if (current == null) return;
-        current.Name = nameBox.Text;
+        current.Name = current.Id;
         current.Description = descriptionBox.Text;
         current.Leader ??= new FormationWho();
         current.Leader.Unit = leaderUnit.Value;
@@ -752,6 +804,48 @@ internal sealed class FormationTab : UserControl
             Role = id,
             Place = new FormationPlace { Kind = "slot", Y = -4 }
         });
+        Show(current);
+        members.SelectedIndex = current.Members.Count - 1;
+        Touch();
+    }
+
+    // More copies of the selected piece, each after the last (a clock face: twelve numbers around the center).
+    private void RepeatMember()
+    {
+        if (current == null || members.SelectedIndex < 0 || members.SelectedIndex >= current.Members.Count) return;
+        FormationMember source = current.Members[members.SelectedIndex];
+        bool ring = string.Equals(source.Place?.Kind, "ring", StringComparison.OrdinalIgnoreCase);
+        (int Copies, float Step, bool CountUp)? answer = AiPrompt.AskRepeat(FindForm()!, L.T("Repeat this piece"),
+            L.T("Makes more copies of the selected piece, each one after the last. A clock face: a ring piece with Count 1, 11 copies, 30 degrees between them."),
+            11, ring && (source.Place?.Count ?? 1) <= 1 ? 30f : 0f);
+        if (answer == null) return;
+
+        FormationMember last = source;
+        for (int i = 0; i < answer.Value.Copies; i++)
+        {
+            FormationPlace place = last.Place ?? new FormationPlace();
+            var copy = new FormationMember
+            {
+                Id = last.Id, Unit = last.Unit, Ai = last.Ai, Role = last.Role, Summoned = last.Summoned,
+                Place = new FormationPlace
+                {
+                    Kind = place.Kind, X = place.X, Y = place.Y, Radius = place.Radius, Spin = place.Spin, Angle = place.Angle,
+                    Count = place.Count, Motion = place.Motion, Point = place.Point, Pause = place.Pause, Speed = place.Speed,
+                    OrbitRadius = place.OrbitRadius
+                }
+            };
+            if (answer.Value.CountUp)
+            {
+                string unit = FormationNames.CountedUp(last.Unit);
+                if (EditorAssets.Current.Units.ContainsKey(unit)) copy.Unit = unit;
+                copy.Id = FormationNames.CountedUp(last.Id);
+                if (last.Role.Equals(last.Id, StringComparison.OrdinalIgnoreCase)) copy.Role = copy.Id;
+            }
+            while (current.Members.Any(m => m.Id.Equals(copy.Id, StringComparison.OrdinalIgnoreCase))) copy.Id = FormationNames.CountedUp(copy.Id);
+            if (ring) copy.Place.Angle = FormationNames.TurnAngle(place.Angle, answer.Value.Step);
+            current.Members.Add(copy);
+            last = copy;
+        }
         Show(current);
         members.SelectedIndex = current.Members.Count - 1;
         Touch();

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "turret_fire",
-  "name": "Turret (firing)",
+  "name": "turret_fire",
   "author": "Steambirds Revive",
   "description": "Stands still, looks at the player and shoots.",
   "move": {

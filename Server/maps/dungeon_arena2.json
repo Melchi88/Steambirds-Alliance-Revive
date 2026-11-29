@@ -4,8 +4,8 @@
   "id": "dungeon_arena2",
   "name": "The Elder Arena",
   "terrain": "DungeonArena2",
-  "note": "Arena dos anciaos (T10, raio). Depois do patch: 15 ondas com 2 fases de minichefe, 2 s a menos entre ondas e Death Wish (spotters) mais rapidos depois do primeiro tiro. Chefe: Dark Sphinx, com muros de laser e canhoes. As ondas eram dirigidas por arena2master/arena2wave_*.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "The Elder Arena (T10, lightning). After the patch: 15 waves with 2 miniboss phases, 2 s less between waves, and Death Wish (spotters) faster after the first shot. Boss: Dark Sphinx, with laser walls and cannons. The waves used to be driven by arena2master/arena2wave_*.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_arena2",
   "portalItem": "dungeon_arena2",
   "exit": {
@@ -27,7 +27,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -16,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "------##########--------",
         "------##########--------",
@@ -77,7 +77,7 @@
     "rot": 315
   },
   "points": {
-    "centro": {
+    "center": {
       "u": 9.0,
       "v": 9.0,
       "rot": 135
@@ -91,12 +91,12 @@
       "u": 9.0,
       "v": -0.35,
       "rot": 0,
-      "note": "porta-avioes de saida"
+      "note": "exit carrier"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -42.3,
@@ -108,7 +108,7 @@
       "minV": -15.3,
       "maxV": 33.3
     },
-    "premio": {
+    "prize": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": 38.7,
@@ -116,16 +116,16 @@
     }
   },
   "lines": {
-    "entrada": -42.0,
+    "entrance": -42.0,
     "arena": -15.0,
-    "premio": 39.0
+    "prize": 39.0
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -42.0,
       "u": 9.0,
       "v": -40.3,
@@ -141,14 +141,14 @@
   ],
   "gates": [
     {
-      "name": "portao do premio",
+      "name": "prize gate",
       "type": "arena2_destructiblewall1",
       "sj": 12,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
       "opensWhen": "death:arenacube",
-      "room": "premio"
+      "room": "prize"
     }
   ],
   "sideGates": [],
@@ -520,7 +520,7 @@
           "message": "Onda 6: Hex"
         },
         {
-          "name": "Mistura",
+          "name": "Mix",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -562,7 +562,7 @@
           "message": "Onda 7: Mistura"
         },
         {
-          "name": "Minichefe: Corpse Pulveriser",
+          "name": "Miniboss: Corpse Pulveriser",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -799,7 +799,7 @@
           "message": "Onda 13: Laser X 2"
         },
         {
-          "name": "Tudo junto",
+          "name": "All together",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -851,7 +851,7 @@
           "message": "Onda 14: Tudo junto"
         },
         {
-          "name": "Minichefe: Chains",
+          "name": "Miniboss: Chains",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -977,15 +977,15 @@
               "rot": 270
             }
           ],
-          "note": "armadilhas da Sphinx no chao"
+          "note": "Sphinx traps on the floor"
         }
       ]
     },
     {
-      "room": "premio",
-      "area": "premio",
+      "room": "prize",
+      "area": "prize",
       "wakes": "onEnter",
-      "line": "premio",
+      "line": "prize",
       "enemies": [
         {
           "type": "arena2_destructiblewall3",
@@ -996,7 +996,7 @@
               "rot": 135
             }
           ],
-          "note": "sem bau proprio na 190828: o loot vem da Dark Sphinx"
+          "note": "no chest of its own in 190828: the loot comes from the Dark Sphinx"
         }
       ]
     }

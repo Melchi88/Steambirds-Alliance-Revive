@@ -227,4 +227,25 @@ Server side, done with a test client against a running server (not part of the r
 refuse without gold, buy hangar slots (750 then 1750 gold), a loadout (500), storage (750), the beginner bundle (7500,
 second time refused), a key, `maxPerAccount`, `stock`, disabled product, disabled section, sale shelf, discount (10% and 50%),
 `use_instantly` of a plane variant, dye to storage, free mode, purchases off, `/store` commands. The slot counts and
-the gold left matched the formulas above. The checklist in `CHECKLIST.md` has the in-game tests.
+the gold left matched the formulas above.
+
+### In-game tests, in this order
+
+Marked: done in the game on 23/11. The others are still to play.
+
+1. Start the server (Server tab of the launcher): the log shows `[STORE] store config of the game: 294 product(s), 4 store(s)` and `stores.json` is created.
+2. In the game, `/currency gold 20000` and `/store info` (hangar 3, loadouts 3).
+3. (done) Dock at the Store: the General Store opens with the banner (Beginner Bundle), sections (Upgrades and Boosts, keys, emotes, dyes, variants) and prices in gold and iron (13 shelves, 250 products).
+4. (done) Buy a key or a dye: gold drops, the item shows in the cargo (or storage), "You purchased" in the chat.
+5. No gold (`/store reset` does not give gold back; use `/currency gold -20000`): buying says "You can not afford it" and opens the empty "Buy currency" page (expected).
+6. Hangar: open the plane list, the buy-slot button shows the right price (750); after buying, the list has one more slot and the next price is 1750.
+7. Create planes until the hangar is full and check that the bought slot allows one more.
+8. Pilot School: buy a loadout (500); the new loadout is active and the next price goes up.
+9. Storage: the buy-space button gives 6 slots. Cargo: buy `store_inventory_slot` in the General Store (4 slots, up to 3 times).
+10. Beginner Bundle: it can be bought once; the second time says "You own it already".
+11. Emote (unlock) and plane variant with "Use instantly": the unlock shows without restarting (23/11: the paladin `EpicA` variant was bought and unlocked on the server, but the player could not switch to it; see `CHECKLIST.md`, section 2).
+12. (done) Dye with "Just put into storage" and "Use and put into inventory": the item goes where it was told and, with "Use and ...", the plane is painted at once.
+13. Leave and come back (and change Nexus, tutorial, dungeon): slots and prices stay the same (they come from the `accumulatedItems` of the welcome).
+14. `stores.json`: `priceMode` `free`, `discountPercent`, `stock`, `maxPerAccount`, `general_sales` with `include`; save with the server running and reopen the store. The same from the launcher, Server > Store (Overall, Prices and products, Shelves): saving makes the game react without restarting the server and the comments of `stores.json` stay.
+15. Launcher, Server > Accounts: *Starting money of new accounts* writes `startingCurrencies` of `items.json` and a new account gets it; the money of an existing account is edited in the "Edit account..." window.
+16. Two players: each account keeps its own purchases in `accounts\<key>\store.json`; the `stock` of a product is shared by the whole server.

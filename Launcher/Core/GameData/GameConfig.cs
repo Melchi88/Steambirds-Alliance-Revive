@@ -111,6 +111,8 @@ public sealed partial class GameConfig
     // Names of the visual effects of the client ("statefulEffects", e.g. tankShield), sorted.
     public List<string> EffectNames { get; } = new List<string>();
     public Dictionary<string, string> UnitNames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    // How the gun mounts of every unit behave (bullet spread, sprinklers, mount synchronization), from the units' own config.
+    public SteambirdsAi.GunConfigCatalog Guns { get; private set; } = new SteambirdsAi.GunConfigCatalog();
     public List<PlaneClass> Classes { get; } = new List<PlaneClass>();
     public List<string> Currencies { get; } = new List<string>();
     public List<string> Ingredients { get; } = new List<string>();
@@ -214,6 +216,8 @@ public sealed partial class GameConfig
             string text = unit.Value.IsScalar ? unit.Value.AsString("") : unit.Value["name"].AsString("");
             if (text.Length > 0) UnitNames[unit.Key] = text;
         }
+
+        Guns = GunConfigNode.ReadCatalog(files);
 
         // Game languages (TextMachine.LocalesConfig).
         foreach (ConfigNode locale in Get("Texts/locales")["locales"].Items)

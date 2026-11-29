@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_patrol",
-  "name": "Generic: Patrol",
+  "name": "generic_patrol",
   "author": "Steambirds Revive",
   "description": "Wanders around where it was born and attacks when a player comes close (the built-in \"patrol\" flight).",
   "initial": "main",

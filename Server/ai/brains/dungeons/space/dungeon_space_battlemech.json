@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_space_battlemech",
-  "name": "Mammoth-1 (phases)",
+  "name": "dungeon_space_battlemech",
   "author": "Steambirds Revive",
   "description": "The phases of Mammoth-1 as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_space.json).",
   "units": ["battlemech"],

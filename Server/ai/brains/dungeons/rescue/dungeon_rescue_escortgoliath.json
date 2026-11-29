@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_rescue_escortgoliath",
-  "name": "Deep Leviathan (phases)",
+  "name": "dungeon_rescue_escortgoliath",
   "author": "Steambirds Revive",
   "description": "The phases of Deep Leviathan as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json).",
   "units": ["escortgoliath"],

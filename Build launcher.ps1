@@ -384,12 +384,18 @@ function CopyEditorAssets() {
     foreach ($file in $files) {
         $relative = $file.FullName.Substring($source.Length).TrimStart('\')
         $dest = Join-Path $target $relative
-        if ((Test-Path -LiteralPath $dest) -and (SameContent $file.FullName $dest)) { $unchangedCount++; continue }
+        if (Test-Path -LiteralPath $dest) {
+            # The copy in dist may be newer than this one: SteambirdsGameFiles.exe writes the pictures straight into dist\editor-assets.
+            # An older file here must never replace it. (An old thumbs.json put back over the new one lists far fewer units than the
+            # pictures next to it, and every unit missing from it showed a dotted square.)
+            $existing = Get-Item -LiteralPath $dest
+            if ($existing.LastWriteTimeUtc -ge $file.LastWriteTimeUtc -or (SameContent $file.FullName $dest)) { $unchangedCount++; continue }
+        }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
         Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
         $copied++
     }
-    Say ("  editor-assets: {0} file(s) copied, {1} unchanged" -f $copied, $unchangedCount)
+    Say ("  editor-assets: {0} file(s) copied, {1} unchanged or newer in dist" -f $copied, $unchangedCount)
 }
 
 # ================================================================ start

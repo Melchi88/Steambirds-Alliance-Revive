@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "turret_idle",
-  "name": "Turret (idle)",
+  "name": "turret_idle",
   "author": "Steambirds Revive",
   "description": "Stands still and looks at the player without shooting.",
   "move": {

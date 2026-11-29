@@ -32,6 +32,8 @@ internal sealed class AiTab : Panel
     private readonly ToolStripMenuItem exportItem;
     private readonly MenuStrip menu;
     private readonly Button copyIdButton;
+    private readonly Button renameButton;
+    private readonly Label fileLabel;
     private readonly ComboBox aiBox;
     private readonly Button loadOtherButton;
     private List<AiUnitGroup> unitGroups = new List<AiUnitGroup>();
@@ -47,6 +49,15 @@ internal sealed class AiTab : Panel
     private AiUnitChoice? choice;
     // The unit type the map editor opened here last (kept in the list of units while the tab lives).
     private AiUnitChoice? mapChoice;
+    // The unit type of the map the tab was opened for (the live object of the map document) and how to tell the map editor about a change.
+    // A name that starts with "world/" is an enemy of a biome of the open world (the Server > World map > Enemies list).
+    private JsonObject? mapType;
+    private string mapTypeName = "";
+    private bool IsWorldEnemy => mapTypeName.StartsWith("world/", StringComparison.Ordinal);
+    // What the last pick on the map did besides setting the AI (a formation that went off), shown in the banner until the next unit.
+    private string followNote = "";
+    private Action? mapBefore;
+    private Action? mapAfter;
     private AiDoc? picked;
     private AiDoc? loaded;
     private AiDoc? current;
@@ -88,22 +99,26 @@ internal sealed class AiTab : Panel
         {
             if (current != null) Clipboard.SetText(current.Id);
         });
+        renameButton = Ui.Button(L.T("Rename..."), (_, _) => RenameCurrent());
+        fileLabel = new Label { AutoSize = true, Margin = new Padding(8, 8, 3, 3), Tag = TextRole.Muted };
         backButton = Ui.Button(L.T("Back to the unit's AI"), (_, _) => BackToOwn());
         banner = Ui.Wrapping("", 800, false);
         context.ToolTip.SetToolTip(aiBox, L.T("The AIs that fit this unit: the ones made for it first, then the generic ones. Picking one loads it on the unit to edit and test; \"Back to the unit's AI\" returns to the AI the unit really runs."));
         context.ToolTip.SetToolTip(loadOtherButton, L.T("Loads an AI that is not made for this unit, or a file from anywhere on this computer, on the unit."));
         context.ToolTip.SetToolTip(copyIdButton, L.T("Copies the id of the file that is open."));
+        context.ToolTip.SetToolTip(renameButton, L.T("Gives the open file another name (F2). The name of an AI is its file name, and everything that points to the old name is updated: unit types, maps, formations, the open world and other AIs."));
+        context.ToolTip.SetToolTip(fileLabel, L.T("The file that is open, inside the ai folder of the server."));
         context.ToolTip.SetToolTip(backButton, L.T("Stops testing the loaded file on this unit and goes back to the AI the unit really uses."));
         var unitBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(0, 4, 0, 0) };
-        unitBar.Controls.AddRange(new Control[] { Ui.Flow(Ui.Bold(L.T("AI")), aiBox), loadOtherButton, copyIdButton, backButton, banner });
-        unitBar.SetFlowBreak(backButton, true);
+        unitBar.Controls.AddRange(new Control[] { Ui.Flow(Ui.Bold(L.T("AI")), aiBox), loadOtherButton, renameButton, copyIdButton, backButton, fileLabel, banner });
+        unitBar.SetFlowBreak(fileLabel, true);
 
         // ---- left: the units, with the same folders and filter as the old unit drop-down
         unitList = new AiUnitList(true, L.T("Green: the unit already has its own AI. Another color: no AI file. Click one to fly it in the simulator."));
         unitList.Chosen += OnUnitChosen;
-        armedOnly = new ThemedCheckBox { Text = L.T("Armed units only"), AutoSize = true, Checked = true, Margin = new Padding(6, 6, 4, 2) };
+        armedOnly = new ThemedCheckBox { Text = L.T("Armed units only"), AutoSize = true, Checked = false, Margin = new Padding(6, 6, 4, 2) };
         armedOnly.CheckedChanged += (_, _) => FillUnits(true);
-        context.ToolTip.SetToolTip(armedOnly, L.T("Hides the units that have no guns. Turn it off to try an AI on a unit that only flies."));
+        context.ToolTip.SetToolTip(armedOnly, L.T("Hides the units that have no guns (walls, scenery, units that only fly). Off, every unit of the game is listed, like in the other unit lists."));
         var armedRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = false, Padding = new Padding(0, 2, 0, 0) };
         armedRow.Controls.Add(armedOnly);
         var left = new Panel { Dock = DockStyle.Fill };
@@ -226,6 +241,9 @@ internal sealed class AiTab : Panel
             case Keys.Control | Keys.N:
                 NewDoc(AiKind.Brain);
                 return true;
+            case Keys.F2:
+                if (renameButton.Enabled) RenameCurrent();
+                return true;
             case Keys.F1:
                 ShowHelp(0);
                 return true;
@@ -235,9 +253,14 @@ internal sealed class AiTab : Panel
 
     // The map editor's "Load unit in the AI editor": the unit type goes into the simulator with its game unit, its speed, fire
     // rate and aim values, and its AI opens in the editor. Without an AI the unit is ready for one to be loaded on it.
-    public void OpenType(string typeName, JsonObject type)
+    public void OpenType(string typeName, JsonObject type, Action? beforeChange = null, Action? afterChange = null)
     {
-        mapChoice = AiUnits.FromType(typeName, type, L.T("map type"));
+        mapType = type;
+        mapTypeName = typeName;
+        followNote = "";
+        mapBefore = beforeChange ?? mapBefore;
+        mapAfter = afterChange ?? mapAfter;
+        mapChoice = AiUnits.FromType(typeName, type, IsWorldEnemy ? L.T("world enemy") : L.T("map type"));
         FillUnits(false, mapChoice.Label);
         AiDoc? own = OwnDoc();
         if (own != null) SelectNode(own);
@@ -328,7 +351,7 @@ internal sealed class AiTab : Panel
 
     // Fills the list of units (the enemy types of enemies.json first, then the game units) and picks one.
     // keepState: the same unit stays (and what is loaded on it) instead of starting over.
-    private void FillUnits(bool keepState, string? force = null)
+    private void FillUnits(bool keepState, string? force = null, Func<AiUnitChoice, bool>? find = null)
     {
         string wanted = force ?? choice?.Label ?? lastChoiceLabel;
         unitGroups = AiUnitOrigins.Build(LauncherPaths.ServerFolder, armedOnly.Checked, mapChoice);
@@ -343,7 +366,8 @@ internal sealed class AiTab : Panel
         {
             building = false;
         }
-        AiUnitChoice? pick = wanted.Length > 0 && byLabel.TryGetValue(wanted, out AiUnitChoice? same) ? same : DefaultChoice(list);
+        AiUnitChoice? pick = find == null ? null : list.FirstOrDefault(find);
+        pick ??= wanted.Length > 0 && byLabel.TryGetValue(wanted, out AiUnitChoice? same) ? same : DefaultChoice(list);
         bool sameUnit = pick != null && pick.Label == choice?.Label;
         unitList.Set(unitGroups, HasAiFile, pick?.Label ?? "", HasPersonalAi);
         ApplyChoice(pick, keepState && sameUnit);
@@ -538,7 +562,29 @@ internal sealed class AiTab : Panel
         AiDoc? doc = store.Find(AiKind.Brain, pick.Id);
         if (doc == null || doc.LoadError != null) return;
         SelectNode(doc);
-        LoadPicked();
+        if (!FollowOnMap(doc)) LoadPicked();
+    }
+
+    // The tab was opened for a unit type of the map: picking another AI here picks it on that type too, so the map, the unit in the
+    // simulator and the editor all agree and there is no "this is not the unit's AI" to warn about. False = not the case, nothing changed.
+    private bool FollowOnMap(AiDoc doc)
+    {
+        if (mapType == null || mapChoice == null || choice == null || doc.Kind != AiKind.Brain) return false;
+        if (!ReferenceEquals(choice, mapChoice) && !string.Equals(choice.Label, mapChoice.Label, StringComparison.Ordinal)) return false;
+        if (string.Equals(Json.Str(mapType, EnemyAiEditors.AiField).Trim(), doc.Id, StringComparison.OrdinalIgnoreCase)) return false;
+        mapBefore?.Invoke();
+        string formation = Json.Str(mapType, "formation").Trim();
+        mapType[EnemyAiEditors.AiField] = doc.Id;
+        // An AI on a type means no formation picked on it (the map editor does the same when the AI field changes).
+        mapType.Remove("formation");
+        mapAfter?.Invoke();
+        OpenType(mapTypeName, mapType);
+        if (formation.Length > 0)
+        {
+            followNote = L.F("The formation \"{0}\" is off for this unit now: an AI and a formation are not both set.", formation);
+            UpdateBanner(OwnDoc());
+        }
+        return true;
     }
 
     // "Load another AI...": any AI of the folders (also the ones made for other units), or a file from anywhere on the computer.
@@ -556,7 +602,7 @@ internal sealed class AiTab : Panel
                 item.Click += (_, _) =>
                 {
                     SelectNode(captured);
-                    LoadPicked();
+                    if (!FollowOnMap(captured)) LoadPicked();
                 };
                 sub.DropDownItems.Add(item);
             }
@@ -586,7 +632,7 @@ internal sealed class AiTab : Panel
             AiDoc? brain = added.FirstOrDefault(d => d.Kind == AiKind.Brain);
             if (brain == null) return;
             SelectNode(brain);
-            LoadPicked();
+            if (!FollowOnMap(brain)) LoadPicked();
         }
         catch (Exception e) when (e is System.Text.Json.JsonException || e is IOException || e is UnauthorizedAccessException)
         {
@@ -616,7 +662,15 @@ internal sealed class AiTab : Panel
         }
         else if (own != null)
         {
-            text = L.F("{0} runs the AI \"{1}\" (the \"ai\" of the type in enemies.json). What you edit here is this AI.", unit, own.Id);
+            bool fromMap = mapChoice != null && (ReferenceEquals(choice, mapChoice) || choice.Label == mapChoice.Label);
+            bool inWorldList = choice.IsType && choice.Label.StartsWith(L.T("world") + " ", StringComparison.Ordinal);
+            text = fromMap
+                ? L.F("{0} runs the AI \"{1}\" in {2}. What you edit here is this AI. Picking another AI in the box above sets it on this unit there.", unit, own.Id,
+                    IsWorldEnemy ? L.T("the open world") : L.T("the map you are editing"))
+                : inWorldList
+                    ? L.F("{0} runs the AI \"{1}\" in this biome of the open world (the AI picked in Server > World map > Enemies of each biome, else the default). What you edit here is this AI.", unit, own.Id)
+                    : L.F("{0} runs the AI \"{1}\" (the \"ai\" of the type in enemies.json). What you edit here is this AI.", unit, own.Id);
+            if (fromMap && followNote.Length > 0) text += " " + followNote;
             role = TextRole.Good;
         }
         else if (choice.IsType && choice.OwnAi.Length > 0)
@@ -651,6 +705,9 @@ internal sealed class AiTab : Panel
         bool locked = has && store.IsProtected(picked!);
         duplicateItem.Enabled = pickedOk;
         renameItem.Enabled = has && !locked;
+        // Enabled for a generic AI too: it answers why it cannot be renamed (the disabled menu item says nothing).
+        renameButton.Enabled = has;
+        fileLabel.Text = picked == null ? "" : L.F("File: {0}", System.IO.Path.GetRelativePath(store.Folder, store.FileOf(picked)));
         moveItem.Enabled = has && picked!.Kind == AiKind.Brain && !locked;
         deleteItem.Enabled = has && !locked;
         saveAsItem.Enabled = editing;
@@ -772,25 +829,79 @@ internal sealed class AiTab : Panel
                                          string.Equals(c.OwnAi, doc.Id, StringComparison.OrdinalIgnoreCase)).Select(c => c.TypeId).ToList();
     }
 
+    // The name of an AI is its file name. Renaming keeps everything that points to the file pointing to it: the unit types of
+    // enemies.json and of every map, the enemies of the open world, the formations and the AIs that summon it.
     private void RenameCurrent()
     {
         if (picked == null) return;
         if (Protected(picked)) return;
-        string? id = AiPrompt.Ask(this, L.T("Rename"), L.T("New id (lowercase letters, digits and _):"), picked.Id);
-        if (string.IsNullOrWhiteSpace(id)) return;
-        List<string> types = TypesUsing(picked).ToList();
-        if (types.Count > 0 && !Ui.Confirm(this, L.F("The enemy types {0} (enemies.json) use \"{1}\". They keep looking for the old id until you change their \"ai\" there.\n\nRename anyway?", string.Join(", ", types), picked.Id)))
+        string? typed = AiPrompt.Ask(this, L.T("Rename"), L.T("New file name (lowercase letters, digits and _):"), picked.Id);
+        if (string.IsNullOrWhiteSpace(typed)) return;
+        string id = AiCatalog.CleanId(typed);
+        if (id.Length == 0 || string.Equals(id, picked.Id, StringComparison.Ordinal)) return;
+
+        AiDoc doc = picked;
+        string oldId = doc.Id;
+        bool wasClean = !doc.Dirty && !doc.IsNew;
+        List<RefUse> uses = doc.Kind == AiKind.Brain ? AiReferences.Find(RefKind.Brain, oldId, store) : new List<RefUse>();
+        if (uses.Count > 0 && !Ui.Confirm(this, L.F("\"{0}\" is used in:\n{1}\n\nRename it to \"{2}\" and update all of those?", oldId, AiReferences.Describe(uses), id)))
             return;
         try
         {
-            store.Rename(picked, id);
-            SelectNode(picked);
-            Rebind();
+            store.Rename(doc, id);
         }
         catch (Exception e) when (e is InvalidOperationException || e is IOException)
         {
             Ui.ShowError(this, e.Message);
+            return;
         }
+
+        if (doc.Kind == AiKind.Brain)
+        {
+            AiReferences.Rename(RefKind.Brain, oldId, doc.Id, store, out List<string> problems);
+            // The type the tab was opened for may not be in the open map (a world enemy is a copy made for the tab): it follows too.
+            if (mapType != null && string.Equals(Json.Str(mapType, EnemyAiEditors.AiField).Trim(), oldId, StringComparison.OrdinalIgnoreCase))
+                mapType[EnemyAiEditors.AiField] = doc.Id;
+            if (problems.Count > 0) Ui.ShowError(this, L.F("Some places could not be updated:\n{0}", string.Join("\n", problems)));
+        }
+        // A file that had nothing unsaved gets the new name written inside it at once (id and name), so the file and what it says agree.
+        if (wasClean)
+        {
+            try
+            {
+                store.Save(doc);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
+            {
+                Ui.ShowError(this, L.F("Could not save the file: {0}", e.Message));
+            }
+        }
+        SelectNode(doc);
+        RefreshAfterRename();
+    }
+
+    // The labels of the unit list carry the AI of each type ("type: boss1 - AI old_id"), so the list is made again, on the same unit.
+    private void RefreshAfterRename()
+    {
+        AiUnitChoice? was = choice;
+        AiDoc? keepLoaded = loaded;
+        if (mapType != null && mapChoice != null && was != null && (ReferenceEquals(was, mapChoice) || was.Label == mapChoice.Label))
+        {
+            OpenType(mapTypeName, mapType);
+        }
+        else
+        {
+            string typeId = was?.IsType == true ? was.TypeId : "";
+            string kind = was?.IsType == true && was.Label.Contains(':') ? was.Label.Substring(0, was.Label.IndexOf(':') + 1) : "";
+            FillUnits(false, was != null && !was.IsType ? was.Label : null,
+                typeId.Length == 0 ? null : c => c.IsType && c.TypeId == typeId && c.Label.StartsWith(kind, StringComparison.Ordinal));
+        }
+        if (keepLoaded != null && !ReferenceEquals(keepLoaded, OwnDoc()))
+        {
+            loaded = keepLoaded;
+            Rebind();
+        }
+        else UpdateButtons();
     }
 
     private void MoveCurrent()
@@ -954,6 +1065,8 @@ internal sealed class AiTab : Panel
     {
         using var dialog = new EnemyTypesForm(store.Brains.Select(b => b.Id));
         dialog.ShowDialog(FindForm());
+        // Types were added, changed or deleted: the unit list shows them.
+        FillUnits(true);
     }
 
     private void ExportCurrent()
@@ -1010,9 +1123,9 @@ internal sealed class AiTab : Panel
 internal sealed class AiEditorBridge : IEnemyAiEditor
 {
     private readonly AiStore store;
-    private readonly Action<string, JsonObject> open;
+    private readonly Action<string, JsonObject, Action, Action> open;
 
-    public AiEditorBridge(AiStore store, Action<string, JsonObject> open)
+    public AiEditorBridge(AiStore store, Action<string, JsonObject, Action, Action> open)
     {
         this.store = store;
         this.open = open;
@@ -1026,7 +1139,7 @@ internal sealed class AiEditorBridge : IEnemyAiEditor
 
     public void Edit(IWin32Window owner, string typeName, JsonObject unitType, Action beforeChange, Action afterChange)
     {
-        open(typeName, unitType);
+        open(typeName, unitType, beforeChange, afterChange);
     }
 
     public IEnumerable<string> Validate(string typeName, JsonObject unitType)

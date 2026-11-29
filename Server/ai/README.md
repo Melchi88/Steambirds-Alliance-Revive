@@ -14,7 +14,7 @@ ai\
   formations\<id>.json                who is born with a leader, where they sit, and the shield / death / heal links
 ```
 
-A **formation** is not an AI. The leader's AI names it with `"formation": "<id>"`. Pieces that are glued (chain, slot, ring) do not fly; their AI only shoots. A formation with `"bindToUnit": true` also attaches when the leader's AI is generic (the train, the Sergeant Pup, the Five Star). `"bindToUnit": false` waits until an AI names the file (the Ambassador body, the spirit vessel example). The Formation tab of the launcher edits these files. The old `formations.json` next to the server is still read; a file in this folder wins for the same leader unit.
+A **formation** is not an AI. The leader's AI names it with `"formation": "<id>"`. Pieces that are glued (chain, slot, ring) do not fly; their AI only shoots. A formation with `"bindToUnit": true` also attaches when the leader's AI is generic (the train, the Sergeant Pup, the Five Star). `"bindToUnit": false` waits until an AI names the file (the Ambassador body, the spirit vessel example). A member with `"summoned": true` is not born with the leader: a summon line of the leader's AI with the place `member:<id>` creates it later and it joins the formation (see *Summons*). A member `place` of kind `ring` with `count` 1, repeated at 30 degrees, is a clock face. The Formation tab of the launcher edits these files. The old `formations.json` next to the server is still read; a file in this folder wins for the same leader unit.
 
 An **AI** is a state machine whose states act like behaviors and change to each other. Its **origin** is the folder it lives in. The server and
 the launcher read every folder inside `brains\` (and `behaviors\`), so a file can be moved between them; the id (the file name) must be
@@ -25,7 +25,7 @@ unique across all of them (a second file with the same id is ignored and reporte
 - **Behaviors** live in two places: as files in `behaviors\` (any AI can pick them), or **embedded** in the AI file, in a
   `"behaviors": [ { "id": "...", "move": { ... } } ]` list: only that AI's states can pick an embedded behavior (it wins over a file with the same id). The launcher names an embedded behavior `<ai id>_<name>` (the prefix follows when the AI is renamed and goes away when the behavior is saved in `behaviors\`), and the library reports an error when an embedded behavior has the id of a behavior file.
 
-The **file name is the id** (lowercase letters, digits and `_`); an `"ai"` written as a path such as `"generic/generic_chase"` also works, only the file name counts. A unit type uses an AI with `"ai": "<id>"`, in
+The **file name is the id** (lowercase letters, digits and `_`) **and the only name** of an AI, a behavior or a formation: the `"name"` inside the file is always the same text (the launcher writes it on every save, rename, copy and import, and shows only the id; the server ignores it). Renaming a file in the launcher also changes every place that names it: the `ai` and `formation` of unit types (`enemies.json` and every map), the enemies of `world-enemies.json`, the formations and the AIs that summon it. An `"ai"` written as a path such as `"generic/generic_chase"` also works, only the file name counts. A unit type uses an AI with `"ai": "<id>"`, in
 `enemies.json` or in the `types` of a map (map editor: *Units → Enemy AI*). **Every unit runs an AI:** a type without `ai`
 (an old or community map) gets `generic_<behavior>` of its old `"behavior"` field (`generic_chase` when it has none). The maps and
 `enemies.json` shipped here already name their AI and no longer have the `behavior` field. The `generic_*` AIs (`generic_chase`, `generic_circle`, `generic_charge`, `generic_turret`, `generic_patrol`, `generic_escort`, `generic_idle`,
@@ -42,7 +42,7 @@ Files accept `//` comments and trailing commas. Unknown fields are ignored (and 
 {
   "format": 1,
   "id": "orbit_close",
-  "name": "Orbit close",
+  "name": "orbit_close",
   "author": "someone",
   "description": "Flies to a circle around the player and keeps going around it, shooting.",
   "move": { "mode": "orbit", "distance": 12, "deviation": 30, "speed": 0.7, "farSpeed": 1.0, "farFactor": 1.6 },
@@ -87,7 +87,7 @@ unit's own speed (1.2 = a fifth faster). The launcher's simulator only approxima
 {
   "format": 1,
   "id": "chaser",
-  "name": "Chaser",
+  "name": "chaser",
   "initial": "patrol",
   "states": [
     { "id": "patrol", "behavior": "patrol_home",
@@ -109,6 +109,7 @@ go on while it lasts.
 
 | field | what it does |
 |---|---|
+| `summons` (list) | one line per kind of unit: `unit`, `ai`, `role`, `place`, `count`, `every`, `max`, `distance`, `angle`. `place` is `behind`, `front`, `left`, `right`, `ring`, `around`, `point:<formation>/<point>` or `member:<id>`: the units take the next free places of a **summoned piece** of the unit's formation (`"summoned": true` on a member of the formation file) and belong to the formation from then on (shields, kill-all and heal links, the formation places them). With `member:` the `unit`, `ai` and `role` may be empty: the piece names them |
 | `summon` | unit type called when the state starts: a type of `enemies.json` or of the map the unit is in (a dungeon map's own `<map>/<type>` is tried first) |
 | `summonCount` | units each time, 1 to 10 (default 1), placed behind the summoner; they join its group and room |
 | `summonEvery` | seconds until it summons again while the state lasts (0 = only when the state starts; at least 0.5) |

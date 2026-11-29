@@ -139,6 +139,24 @@ public sealed class AiLibrary
         return specific.Select(id => (id, true)).Concat(generic.Select(id => (id, false))).ToList();
     }
 
+    // The one AI in brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for highmountainhunter).
+    // Null when none do, or when more than one does: the host picks among those in the launcher. The server and the launcher both
+    // use it to say which AI an open-world unit runs when nobody picked one.
+    public string? WorldAiMadeFor(string template)
+    {
+        string? found = null;
+        foreach (KeyValuePair<string, AiBrainFile> pair in BrainFiles.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!BrainOrigins.TryGetValue(pair.Key, out string? origin) ||
+                !string.Equals(origin, AiCatalog.WorldFolder, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!Brains.ContainsKey(pair.Key)) continue;
+            if (!Applies(false, pair.Value.Units, new[] { template })) continue;
+            if (found != null) return null;
+            found = pair.Key;
+        }
+        return found;
+    }
+
     // Changes when a file is added, removed or saved: the server compares it every few seconds.
     public static string Signature(string folder)
     {
@@ -263,7 +281,8 @@ public sealed class AiLibrary
         {
             foreach (AiSummonEntry line in state.Summons)
             {
-                if (line == null || string.IsNullOrWhiteSpace(line.Unit)) continue;
+                // A line with no unit summons nothing, unless it fills a piece of the formation ("member:<id>"): the piece names the unit.
+                if (line == null || (string.IsNullOrWhiteSpace(line.Unit) && !AiSummonEntry.IsMemberPlace(line.Place))) continue;
                 lines.Add(NormalizeSummon(line, problems, where));
             }
         }

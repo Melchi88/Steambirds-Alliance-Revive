@@ -4,8 +4,8 @@
   "id": "dungeon_eye",
   "name": "Crypt of Cathulhu",
   "terrain": "DungeonEye",
-  "note": "Templo antigo dos Deep Ones (T9, agua). Salas de olhos: Laser Eyes, ponteiros de laser fixos, lasers que giram, Gazers (laser de 5 tiros juntos), Scanners (muito dano de perto), Cat Eyes em orbita e Poppers. Dois Psychopus (minichefes) e o Cyclopus numa sala com lasers giratorios.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Ancient temple of the Deep Ones (T9, water). Eye rooms: Laser Eyes, fixed laser pointers, rotating lasers, Gazers (5-shot laser together), Scanners (a lot of damage up close), orbiting Cat Eyes and Poppers. Two Psychopus (minibosses) and the Cyclopus in a room with rotating lasers.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_eye",
   "portalItem": "dungeon_eye",
   "exit": {
@@ -26,7 +26,7 @@
     "drawing": {
       "siStart": -16,
       "sjStart": -36,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "----------------------------------------",
         "----------------------------------------",
@@ -125,60 +125,60 @@
       "u": 9.0,
       "v": 77.9,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -102.3,
       "maxV": -86.7
     },
-    "galeria_dos_olhos": {
+    "eyes_gallery": {
       "minU": -6.3,
       "maxU": 24.3,
       "minV": -75.3,
       "maxV": -50.7
     },
-    "salao_dos_gazers": {
+    "gazers_hall": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": -42.3,
       "maxV": -14.7
     },
-    "corredor_dos_lasers": {
+    "laser_corridor": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -9.3,
       "maxV": 21.3
     },
-    "atrio": {
+    "atrium": {
       "minU": -6.3,
       "maxU": 24.3,
       "minV": 26.7,
       "maxV": 51.3
     },
-    "salao_do_cyclopus": {
+    "cyclopus_hall": {
       "minU": -12.3,
       "maxU": 30.3,
       "minV": 62.7,
       "maxV": 105.3
     },
-    "camara_do_psychopus_1": {
+    "psychopus_chamber_1": {
       "minU": -39.3,
       "maxU": -14.7,
       "minV": 26.7,
       "maxV": 51.3
     },
-    "camara_do_psychopus_2": {
+    "psychopus_chamber_2": {
       "minU": 32.7,
       "maxU": 57.3,
       "minV": 26.7,
       "maxV": 51.3
     },
-    "tesouro": {
+    "treasure": {
       "minU": 31.2,
       "maxU": 46.8,
       "minV": -36.3,
@@ -186,57 +186,57 @@
     }
   },
   "lines": {
-    "entrada": -102.0,
-    "galeria_dos_olhos": -75.0,
-    "salao_dos_gazers": -42.0,
-    "corredor_dos_lasers": -9.0,
-    "atrio": 27.0,
-    "salao_do_cyclopus": 63.0,
-    "camara_do_psychopus_1": 27.0,
-    "camara_do_psychopus_2": 27.0,
-    "tesouro": -36.0
+    "entrance": -102.0,
+    "eyes_gallery": -75.0,
+    "gazers_hall": -42.0,
+    "laser_corridor": -9.0,
+    "atrium": 27.0,
+    "cyclopus_hall": 63.0,
+    "psychopus_chamber_1": 27.0,
+    "psychopus_chamber_2": 27.0,
+    "treasure": -36.0
   },
   "values": {
     "tier": 9
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -102.0,
       "u": 9.0,
       "v": -100.3,
       "rot": 315
     },
     {
-      "name": "galeria_dos_olhos",
+      "name": "eyes_gallery",
       "activeAtV": -75.0,
       "u": 9.0,
       "v": -72.6,
       "rot": 315
     },
     {
-      "name": "salao_dos_gazers",
+      "name": "gazers_hall",
       "activeAtV": -42.0,
       "u": 9.0,
       "v": -39.35,
       "rot": 315
     },
     {
-      "name": "corredor_dos_lasers",
+      "name": "laser_corridor",
       "activeAtV": -9.0,
       "u": 9.0,
       "v": -6.1,
       "rot": 315
     },
     {
-      "name": "atrio",
+      "name": "atrium",
       "activeAtV": 27.0,
       "u": 9.0,
       "v": 29.4,
       "rot": 315
     },
     {
-      "name": "salao_do_cyclopus",
+      "name": "cyclopus_hall",
       "activeAtV": 63.0,
       "u": 9.0,
       "v": 66.85,
@@ -245,34 +245,34 @@
   ],
   "gates": [
     {
-      "name": "barricada",
+      "name": "barricade",
       "type": "eyedungeondestroyablewall_barricade",
       "sj": -4,
       "siFrom": 2,
       "siTo": 3,
       "damageable": true,
-      "room": "corredor_dos_lasers"
+      "room": "laser_corridor"
     },
     {
-      "name": "portao do cyclopus",
+      "name": "cyclopus gate",
       "type": "eyedungeondestroyablewallstrong",
       "sj": 19,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:camara_do_psychopus_1+cleared:camara_do_psychopus_2",
-      "room": "salao_do_cyclopus"
+      "opensWhen": "cleared:psychopus_chamber_1+cleared:psychopus_chamber_2",
+      "room": "cyclopus_hall"
     }
   ],
   "sideGates": [
     {
-      "name": "parede do tesouro",
+      "name": "treasure wall",
       "type": "eyedungeondestroyablewall",
       "si": 9,
       "sjFrom": -11,
       "sjTo": -9,
       "damageable": true,
-      "room": "tesouro"
+      "room": "treasure"
     }
   ],
   "signs": [
@@ -484,10 +484,10 @@
   },
   "encounters": [
     {
-      "room": "galeria_dos_olhos",
-      "area": "galeria_dos_olhos",
+      "room": "eyes_gallery",
+      "area": "eyes_gallery",
       "wakes": "onEnter",
-      "line": "galeria_dos_olhos",
+      "line": "eyes_gallery",
       "enemies": [
         {
           "type": "lasereye",
@@ -552,10 +552,10 @@
       ]
     },
     {
-      "room": "salao_dos_gazers",
-      "area": "salao_dos_gazers",
+      "room": "gazers_hall",
+      "area": "gazers_hall",
       "wakes": "onEnter",
-      "line": "salao_dos_gazers",
+      "line": "gazers_hall",
       "enemies": [
         {
           "type": "triguardleader",
@@ -566,7 +566,7 @@
               "rot": 135
             }
           ],
-          "note": "Gazer lider"
+          "note": "Gazer leader"
         },
         {
           "type": "triguard",
@@ -627,15 +627,15 @@
               "rot": 315
             }
           ],
-          "note": "Cat Eyes (orbitam o orbitermaster)"
+          "note": "Cat Eyes (they orbit the orbitermaster)"
         }
       ]
     },
     {
-      "room": "tesouro",
-      "area": "tesouro",
+      "room": "treasure",
+      "area": "treasure",
       "wakes": "onEnter",
-      "line": "tesouro",
+      "line": "treasure",
       "enemies": [
         {
           "type": "eyedungeontreasure",
@@ -650,10 +650,10 @@
       ]
     },
     {
-      "room": "corredor_dos_lasers",
-      "area": "corredor_dos_lasers",
+      "room": "laser_corridor",
+      "area": "laser_corridor",
       "wakes": "onEnter",
-      "line": "corredor_dos_lasers",
+      "line": "laser_corridor",
       "enemies": [
         {
           "type": "laserspinner_CW_N",
@@ -693,10 +693,10 @@
       ]
     },
     {
-      "room": "atrio",
-      "area": "atrio",
+      "room": "atrium",
+      "area": "atrium",
       "wakes": "onEnter",
-      "line": "atrio",
+      "line": "atrium",
       "enemies": [
         {
           "type": "warper",
@@ -752,10 +752,10 @@
       ]
     },
     {
-      "room": "camara_do_psychopus_1",
-      "area": "camara_do_psychopus_1",
+      "room": "psychopus_chamber_1",
+      "area": "psychopus_chamber_1",
       "wakes": "onEnter",
-      "line": "camara_do_psychopus_1",
+      "line": "psychopus_chamber_1",
       "enemies": [
         {
           "type": "cyclopus",
@@ -792,10 +792,10 @@
       "miniboss": true
     },
     {
-      "room": "camara_do_psychopus_2",
-      "area": "camara_do_psychopus_2",
+      "room": "psychopus_chamber_2",
+      "area": "psychopus_chamber_2",
       "wakes": "onEnter",
-      "line": "camara_do_psychopus_2",
+      "line": "psychopus_chamber_2",
       "enemies": [
         {
           "type": "cyclopus2",
@@ -832,10 +832,10 @@
       "miniboss": true
     },
     {
-      "room": "salao_do_cyclopus",
-      "area": "salao_do_cyclopus",
+      "room": "cyclopus_hall",
+      "area": "cyclopus_hall",
       "wakes": "onEnter",
-      "line": "salao_do_cyclopus",
+      "line": "cyclopus_hall",
       "enemies": [
         {
           "type": "octopus",
@@ -856,7 +856,7 @@
               "rot": 135
             }
           ],
-          "note": "'pode nascer numa sala com lasers giratorios' (wiki)"
+          "note": "'can spawn in a room with rotating lasers' (wiki)"
         },
         {
           "type": "laserspinner_long_CCW_N",

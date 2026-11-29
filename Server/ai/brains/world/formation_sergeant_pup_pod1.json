@@ -1,0 +1,10 @@
+{
+  "name": "formation_sergeant_pup_pod1",
+  "author": "",
+  "description": "Created from the formation editor. It holds still and shoots; the formation places it.",
+  "initial": "main",
+  "units": ["pod"],
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "chase", "turnMult": 5, "topSpeed": 0.5}, "fire": {"enabled": true, "range": 20}}],
+  "format": 1,
+  "id": "formation_sergeant_pup_pod1"
+}

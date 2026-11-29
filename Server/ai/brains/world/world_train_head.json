@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "world_train_head",
-  "name": "Shield convoy",
+  "name": "world_train_head",
   "author": "Steambirds Revive",
   "description": "The head of the shield convoy. The cars and the tip come from the shield_convoy formation.",
   "initial": "main",
@@ -9,8 +9,9 @@
   "states": [
     {
       "id": "main",
-      "move": { "mode": "builtin", "builtin": "chase" },
-      "fire": { "enabled": true }
+      "move": {"mode": "orbit", "builtin": "chase", "distance": 15, "around": "player"},
+      "fire": {"enabled": true, "range": 5, "aimLead": 1},
+      "summonCount": 0
     }
   ],
   "units": ["trainA01"]

@@ -167,6 +167,23 @@ internal static class FormationFields
         return panel;
     }
 
+    // A field with a button on its right (the AI of a piece and the button that opens it in the Enemy AI tab).
+    public static Control Beside(Control box, Control button)
+    {
+        var row = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        box.Dock = DockStyle.Fill;
+        box.Margin = new Padding(0, 0, 6, 0);
+        button.Margin = new Padding(0);
+        row.Controls.Add(box, 0, 0);
+        row.Controls.Add(button, 1, 0);
+        return row;
+    }
+
+    // The AI a piece runs when its AI field is empty (what the server gives it: Server\Enemies.Formations.cs EnsureMemberType).
+    public const string DefaultMemberAi = "world_formation_turret";
+
     public static ThemedComboBox ListChoice(params string[] items)
     {
         var box = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
@@ -196,12 +213,13 @@ internal sealed class MemberEditor : UserControl
     private readonly ThemedComboBox ai;
     private readonly ThemedTextBox id = new ThemedTextBox();
     private readonly ThemedTextBox role = new ThemedTextBox();
+    private readonly ThemedComboBox born;
     private readonly ThemedComboBox kind;
     private readonly ThemedComboBox motion;
     private readonly NumberBox x = FormationFields.Number(0, -40, 40, 0.5m);
     private readonly NumberBox y = FormationFields.Number(-4, -40, 40, 0.5m);
     private readonly NumberBox radius = FormationFields.Number(8, 0, 40, 0.5m);
-    private readonly NumberBox spin = FormationFields.Number(0, -180, 180, 0.5m);
+    private readonly NumberBox spin = FormationFields.Number(0, -1440, 1440, 0.5m);
     private readonly NumberBox angle = FormationFields.Number(0, -360, 360, 1);
     private readonly NumberBox count = FormationFields.Number(1, 1, 30, 1);
     private readonly ThemedTextBox point = new ThemedTextBox();
@@ -211,11 +229,20 @@ internal sealed class MemberEditor : UserControl
     private FormationMember? member;
     private bool filling;
 
-    public MemberEditor(ToolTip tip)
+    // openAi: jumps to the Enemy AI tab on that AI file (null = no tab to jump to).
+    private readonly Action<string>? openAi;
+    private readonly ThemedButton openAiButton;
+
+    public MemberEditor(ToolTip tip, Action<string>? openAi = null)
     {
+        this.openAi = openAi;
+        openAiButton = Ui.Button(L.T("Open in Enemy AI"), (_, _) => OpenAi());
         Dock = DockStyle.Fill;
         AutoScroll = true;
         ai = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+        born = FormationFields.Choices(
+            new FormationFields.NamedChoice("birth", "With the leader", "Born together with the leader, when the formation is created."),
+            new FormationFields.NamedChoice("summoned", "When the leader's AI summons it", "Not born with the leader. A summon line of the leader's AI (Phase summons tab) with the place member:<this id> creates it, and from then on it is a piece of the formation: placed by its place, shielded and killed by the links. Count is how many places it has."));
         kind = FormationFields.Choices(
             new FormationFields.NamedChoice("chain", "Behind along the path", "Each copy follows the path the leader already flew, one Spacing apart (set on the Formation tab). Turning the leader does not swing it sideways."),
             new FormationFields.NamedChoice("slot", "Bolted to an offset", "Stuck at x (right of the leader) and y (in front; negative is behind), and it turns with the leader. A sudden 90 degree turn moves it there instantly."),
@@ -233,6 +260,7 @@ internal sealed class MemberEditor : UserControl
         Tip(id, "Name links use for this piece. It stays on even before a unit is chosen.");
         Tip(unit, "The game unit that is born. The list is the same as the Enemy AI unit picker. With no unit, this member is not spawned and the other fields stay gray.");
         Tip(ai, "AI file this piece runs. The list is the AIs made for this unit, then the generic ones. Empty uses the AI of the unit.");
+        Tip(openAiButton, "Opens the AI of this piece in the Enemy AI tab. With no AI picked it opens the one the server gives a piece without one (world_formation_turret).");
         Tip(role, "A name a link or a summonsAtMost condition can filter on, for example pod or outer.");
         Tip(kind, "Where this piece sits. chain follows behind (only Count is used; spacing is on the Formation tab). slot is bolted to x and y. follow uses the same x and y, but the piece flies toward an area around that point and may stop there. ring uses Count, Radius, Spin and Angle. points uses the polygon. free only uses Count.");
         Tip(count, "How many copies of this member are born. Used by chain, ring, free, and by points when Point is empty (each copy starts at the next vertex). A slot ignores it: the copies would sit on the same spot.");
@@ -250,8 +278,9 @@ internal sealed class MemberEditor : UserControl
         TableLayoutPanel grid = FormationFields.Grid();
         FormationFields.Add(grid, L.T("Id"), id);
         FormationFields.Add(grid, L.T("Unit"), unit);
-        FormationFields.Add(grid, L.T("AI"), ai);
+        FormationFields.Add(grid, L.T("AI"), FormationFields.Beside(ai, openAiButton));
         FormationFields.Add(grid, L.T("Role"), role);
+        FormationFields.Add(grid, L.T("Born"), FormationFields.Stack(born, tip));
         FormationFields.Add(grid, L.T("Place"), FormationFields.Stack(kind, tip));
         FormationFields.Add(grid, L.T("Count"), count, false);
         FormationFields.Add(grid, "x", x, false);
@@ -279,6 +308,7 @@ internal sealed class MemberEditor : UserControl
         ai.SelectedIndexChanged += (_, _) => Push();
         role.TextChanged += (_, _) => Push();
         point.TextChanged += (_, _) => { ApplyKind(); Push(); };
+        born.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         kind.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         motion.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         foreach (NumberBox box in new[] { x, y, radius, spin, angle, count, pause, speed, orbit })
@@ -299,6 +329,7 @@ internal sealed class MemberEditor : UserControl
         unit.Value = next?.Unit ?? "";
         AiFill.Apply(ai, next?.Unit ?? "", next?.Ai ?? "");
         role.Text = next?.Role ?? "";
+        FormationFields.SelectId(born, next?.Summoned == true ? "summoned" : "birth");
         FormationFields.SelectId(kind, place.Kind.Length == 0 ? "slot" : place.Kind);
         FormationFields.SelectId(motion, place.Motion.Length == 0 ? "patrol" : place.Motion);
         FormationFields.SetNumber(x, place.X);
@@ -315,10 +346,18 @@ internal sealed class MemberEditor : UserControl
         ApplyKind();
     }
 
+    private void OpenAi()
+    {
+        if (member == null || openAi == null) return;
+        string id = AiFill.Id(ai);
+        openAi(id.Length > 0 ? id : FormationFields.DefaultMemberAi);
+    }
+
     private void ApplyKind()
     {
         bool on = Enabled && member != null;
         bool hasUnit = on && unit.Value.Length > 0;
+        openAiButton.Enabled = hasUnit && openAi != null;
         string place = FormationFields.IdOf(kind);
         if (place.Length == 0) place = "slot";
         string move = FormationFields.IdOf(motion);
@@ -329,6 +368,7 @@ internal sealed class MemberEditor : UserControl
         FormationFields.SetLive(unit, on);
         FormationFields.SetLive(ai, hasUnit);
         FormationFields.SetLive(role, hasUnit);
+        FormationFields.SetLive(born, hasUnit);
         FormationFields.SetLive(kind, hasUnit);
         FormationFields.SetLive(count, hasUnit && (place is "chain" or "ring" or "free" || (points && !namedPoint)));
         FormationFields.SetLive(x, hasUnit && place is "slot" or "follow");
@@ -351,6 +391,7 @@ internal sealed class MemberEditor : UserControl
         member.Unit = unit.Value;
         member.Ai = AiFill.Id(ai);
         member.Role = role.Text.Trim();
+        member.Summoned = FormationFields.IdOf(born) == "summoned";
         member.Place ??= new FormationPlace();
         member.Place.Kind = FormationFields.IdOf(kind);
         if (member.Place.Kind.Length == 0) member.Place.Kind = "slot";
@@ -628,16 +669,25 @@ internal sealed class SummonEditor : UserControl
     private JsonObject? line;
     private bool filling;
 
-    public SummonEditor(ToolTip tip, FormationFile? points = null)
+    // The formation the leader brings: the summoned pieces it has are places a line can fill ("member:<id>").
+    private FormationFile? formation;
+    private readonly Action<string>? openAi;
+    private readonly ThemedButton openAiButton;
+
+    public SummonEditor(ToolTip tip, FormationFile? points = null, Action<string>? openAi = null)
     {
+        this.openAi = openAi;
+        formation = points;
+        openAiButton = Ui.Button(L.T("Open in Enemy AI"), (_, _) => OpenAi());
         Dock = DockStyle.Fill;
         AutoScroll = true;
         ai = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
         void Tip(Control box, string text) => tip.SetToolTip(box, L.T(text));
         Tip(unit, "The unit this line creates. Empty summons nothing, and the other fields stay gray. The list is the same as the Enemy AI unit picker.");
         Tip(ai, "AI the summoned units run. Made for this unit first, then the generic ones. Empty uses the AI of the unit. Gray when this line summons nothing.");
+        Tip(openAiButton, "Opens the AI the summoned units run in the Enemy AI tab. With no AI picked it opens the AI of the unit (its type in enemies.json, else generic_chase).");
         Tip(role, "Role name, so a summonsAtMost condition or a formation link can count only this kind. Pick one from the formations or type a new one.");
-        Tip(place, "behind, front, left, right, ring or around. A formation point is point:formation/id (x to the right, y in front). Empty means behind.");
+        Tip(place, "behind, front, left, right, ring or around. A formation point is point:formation/id (x to the right, y in front). member:id puts the units in the places of a summoned piece of the formation (see the Members tab). Empty means behind.");
         Tip(count, "How many appear each time. 0 summons nothing, and the other fields of this line stay gray. 1 to 30 summon that many.");
         Tip(every, "Seconds before this line summons again. 0 means only when the state starts.");
         Tip(max, "No new summons of this line while this many of them are alive. 0 means no limit.");
@@ -646,7 +696,7 @@ internal sealed class SummonEditor : UserControl
         Refill(place, UnitLists.Places(points));
         TableLayoutPanel grid = FormationFields.Grid();
         FormationFields.Add(grid, L.T("Unit"), unit);
-        FormationFields.Add(grid, L.T("AI"), ai);
+        FormationFields.Add(grid, L.T("AI"), FormationFields.Beside(ai, openAiButton));
         FormationFields.Add(grid, L.T("Role"), role);
         FormationFields.Add(grid, L.T("Place"), FormationFields.Stack(place, tip, SummonPlaceDetail));
         FormationFields.Add(grid, L.T("Count"), count, false);
@@ -666,7 +716,7 @@ internal sealed class SummonEditor : UserControl
         };
         ai.SelectedIndexChanged += (_, _) => Push();
         role.TextChanged += (_, _) => Push();
-        place.TextChanged += (_, _) => { ApplyUse(); Push(); };
+        place.TextChanged += (_, _) => { FillFromMember(); ApplyUse(); Push(); };
         count.ValueChanged += (_, _) => { ApplyUse(); Push(); };
         foreach (NumberBox box in new[] { every, max, distance, angle })
             box.ValueChanged += (_, _) => Push();
@@ -677,6 +727,7 @@ internal sealed class SummonEditor : UserControl
 
     public void UseLists(FormationFile? points)
     {
+        formation = points;
         filling = true;
         Refill(role, UnitLists.Roles());
         Refill(place, UnitLists.Places(points));
@@ -714,25 +765,71 @@ internal sealed class SummonEditor : UserControl
             return L.T("In a circle around the summoner. Distance is the radius and Angle is where the first one sits.");
         if (where.StartsWith("point:", StringComparison.Ordinal))
             return L.T("On that formation point (x to the right of the summoner, y in front). Distance and Angle are not used.");
+        if (AiSummonEntry.IsMemberPlace(where))
+            return MemberOfPlace() == null
+                ? L.T("In the places of a summoned piece of the formation, but this formation has no summoned piece with that id (mark one on the Members tab).")
+                : L.T("In the next free places of that summoned piece: they belong to the formation (shield, kill all, heal links) and its place decides where they fly. Distance and Angle are not used. Empty unit, AI and role come from the piece.");
         return L.T("A custom place. The usual names are behind, front, left, right, ring, around, or point:formation/id.");
     }
 
     private void ApplyUse()
     {
         bool on = Enabled && line != null;
-        bool live = on && unit.Value.Length > 0 && count.Value > 0;
         string where = place.Text.Trim();
+        // A line that fills a summoned piece of the formation needs no unit of its own: the piece names it.
+        bool memberPlace = AiSummonEntry.IsMemberPlace(where);
+        bool live = on && (unit.Value.Length > 0 || memberPlace) && count.Value > 0;
         bool pointPlace = where.StartsWith("point:", StringComparison.OrdinalIgnoreCase);
         bool ring = where.Equals("ring", StringComparison.OrdinalIgnoreCase) || where.Equals("around", StringComparison.OrdinalIgnoreCase);
         FormationFields.SetLive(unit, on);
         FormationFields.SetLive(count, on);
         FormationFields.SetLive(ai, live);
         FormationFields.SetLive(role, live);
-        FormationFields.SetLive(place, live);
+        // The place can be chosen first (a summoned piece), before the unit is known.
+        FormationFields.SetLive(place, on && count.Value > 0);
         FormationFields.SetLive(every, live);
         FormationFields.SetLive(max, live);
-        FormationFields.SetLive(distance, live && !pointPlace);
+        FormationFields.SetLive(distance, live && !pointPlace && !memberPlace);
         FormationFields.SetLive(angle, live && ring);
+        openAiButton.Enabled = live && openAi != null;
+    }
+
+    // The summoned piece this line fills (null when the place is not a member place or the formation has no such piece).
+    private FormationMember? MemberOfPlace()
+    {
+        string where = place.Text.Trim();
+        if (!AiSummonEntry.IsMemberPlace(where) || formation == null) return null;
+        string id = where.Substring(AiSummonEntry.MemberPrefix.Length).Trim();
+        return formation.Members.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Choosing a summoned piece as the place fills what the line leaves empty from the piece: unit, AI and role.
+    private void FillFromMember()
+    {
+        if (filling || line == null) return;
+        FormationMember? member = MemberOfPlace();
+        if (member == null) return;
+        filling = true;
+        if (unit.Value.Length == 0 && member.Unit.Length > 0) unit.Value = member.Unit;
+        if (role.Text.Trim().Length == 0) role.Text = member.Role.Length > 0 ? member.Role : member.Id;
+        AiFill.Apply(ai, unit.Value, AiFill.Id(ai).Length > 0 ? AiFill.Id(ai) : member.Ai);
+        filling = false;
+    }
+
+    // The AI to show: the one picked here, else the one the summoned piece names, else the AI the unit has (its type in enemies.json),
+    // else the generic chase the server gives a plain unit.
+    private void OpenAi()
+    {
+        if (openAi == null) return;
+        string picked = AiFill.Id(ai);
+        if (picked.Length == 0) picked = MemberOfPlace()?.Ai ?? "";
+        if (picked.Length == 0 && unit.Value.Length > 0)
+        {
+            AiUnitChoice? type = AiUnits.EnemyTypes(System.IO.Path.Combine(LauncherPaths.ServerFolder, "enemies.json"))
+                .FirstOrDefault(t => t.TypeId.Equals(unit.Value, StringComparison.OrdinalIgnoreCase));
+            if (type != null) picked = type.OwnAi;
+        }
+        openAi(picked.Length > 0 ? picked : "generic_chase");
     }
 
     private void Push()

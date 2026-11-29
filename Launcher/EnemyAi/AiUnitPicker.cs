@@ -4,7 +4,7 @@ using SteambirdsLauncher.UI;
 namespace SteambirdsLauncher.EnemyAi;
 
 // The unit tree shared by the Enemy AI tab (docked on the left) and by the drop-down picker other editors open.
-// Folders come from AiUnitOrigins: Dungeons > each dungeon, World > each biome, Generic, Without origin. A unit that
+// Folders come from AiUnitOrigins: Dungeons > each dungeon, World > each biome, Generic, All game units. A unit that
 // lives in several places is listed in each. A unit with no AI file is drawn in a different color. On the Enemy AI
 // tab, a unit that already has its own AI (not a generic one) is drawn green.
 internal sealed class AiUnitList : UserControl
@@ -60,6 +60,9 @@ internal sealed class AiUnitList : UserControl
     }
 
     public event Action<AiUnitChoice>? Chosen;
+
+    // The unit selected in the tree now (null when a folder is selected or nothing is).
+    public AiUnitChoice? Current => currentChoice;
 
     public void FocusFilter() => filter.Focus();
 
@@ -171,10 +174,13 @@ internal sealed class AiUnitList : UserControl
         foreach (AiUnitChoice unit in group.Units)
         {
             string shown = NodeText(unit);
+            // The filter also finds a type by the game unit it is made from (typing "clockboss" finds every type made from it).
             if (text.Length > 0 && shown.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0 &&
                 unit.Label.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0 &&
+                unit.UnitName.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0 &&
                 group.Title.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0) continue;
-            var leaf = new TreeNode(shown) { Tag = unit, ToolTipText = unit.Label };
+            string tip = unit.IsType && unit.UnitName.Length > 0 ? unit.Label + "  [" + L.T("game unit") + ": " + unit.UnitName + "]" : unit.Label;
+            var leaf = new TreeNode(shown) { Tag = unit, ToolTipText = tip };
             if (personal != null && personal(unit)) leaf.ForeColor = Theme.ColorOf(TextRole.Good);
             else if (!hasAi(unit)) leaf.ForeColor = Theme.ColorOf(TextRole.Warn);
             node.Nodes.Add(leaf);

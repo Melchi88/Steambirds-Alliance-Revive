@@ -168,7 +168,7 @@ public static partial class WorldServer
             return false;
         }
         int created = Enemies.SpawnFormationMembers(handle, id, now, log);
-        if (created == 0)
+        if (created == 0 && !Enemies.HasFormation(handle, id))
         {
         var attached = new List<int>();
         double offset = random.NextDouble() * Math.PI * 2.0;

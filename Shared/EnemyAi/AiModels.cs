@@ -169,13 +169,19 @@ public sealed class AiSummonEntry
     public string Unit { get; set; } = "";
     public string Ai { get; set; } = "";
     public string Role { get; set; } = "";
-    // behind, front, left, right, ring.
+    // behind, front, left, right, ring, around, point:<formation>/<point>, or member:<id> (the units take the places of a summoned piece
+    // of the leader's formation, see FormationMember.Summoned; the unit may then be left empty: the piece names it).
     public string Place { get; set; } = "behind";
     public int Count { get; set; } = 1;
     public float Every { get; set; }
     public int Max { get; set; }
     public float Distance { get; set; } = 5f;
     public float Angle { get; set; }
+
+    public const string MemberPrefix = "member:";
+
+    public static bool IsMemberPlace(string? place) =>
+        place != null && place.TrimStart().StartsWith(MemberPrefix, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class AiTransition

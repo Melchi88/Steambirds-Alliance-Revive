@@ -4,8 +4,8 @@
   "id": "dungeon_3brothers",
   "name": "The Three Brothers",
   "terrain": "Dungeon3Brothers",
-  "note": "Guarda de elite de Meowza, entre o Trono e o Santuario. Corredor com torretas (hallwayturretS), depois a arena: Golden Kai, Golden Jinn e Golden Rei, um de cada vez (falas 3brothers_intro1-3 e death1-3), com Duelist Protectors. No fim, o portal para o Inner Sanctum (3brothers_portalmaker) e o bau 3brothers_reward.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Meowza's elite guard, between the Throne and the Sanctum. A corridor with turrets (hallwayturretS), then the arena: Golden Kai, Golden Jinn and Golden Rei, one at a time (barks 3brothers_intro1-3 and death1-3), with Duelist Protectors. At the end, the portal to the Inner Sanctum (3brothers_portalmaker) and the chest 3brothers_reward.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "exit": {
     "point": "portal",
     "when": "death:thunderboss3B"
@@ -37,7 +37,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -20,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "######################--",
         "######################--",
@@ -104,24 +104,24 @@
       "u": 9.0,
       "v": 32.65,
       "rot": 0,
-      "note": "portal para o Inner Sanctum (dungeon_finalboss2)"
+      "note": "portal to the Inner Sanctum (dungeon_finalboss2)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -1.8,
       "maxU": 19.8,
       "minV": -54.3,
       "maxV": -35.7
     },
-    "corredor_sagrado": {
+    "sacred_corridor": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -30.3,
       "maxV": 9.3
     },
-    "arena_dos_irmaos": {
+    "brothers_arena": {
       "minU": -15.3,
       "maxU": 33.3,
       "minV": 17.7,
@@ -129,30 +129,30 @@
     }
   },
   "lines": {
-    "entrada": -54.0,
-    "corredor_sagrado": -30.0,
-    "arena_dos_irmaos": 18.0
+    "entrance": -54.0,
+    "sacred_corridor": -30.0,
+    "brothers_arena": 18.0
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -54.0,
       "u": 9.0,
       "v": -52.05,
       "rot": 315
     },
     {
-      "name": "corredor_sagrado",
+      "name": "sacred_corridor",
       "activeAtV": -30.0,
       "u": 9.0,
       "v": -26.4,
       "rot": 315
     },
     {
-      "name": "arena_dos_irmaos",
+      "name": "brothers_arena",
       "activeAtV": 18.0,
       "u": 9.0,
       "v": 22.35,
@@ -161,22 +161,22 @@
   ],
   "gates": [
     {
-      "name": "portao sagrado",
+      "name": "sacred gate",
       "type": "3brothers_gate",
       "sj": -11,
       "siFrom": 2,
       "siTo": 3,
       "damageable": true,
-      "room": "corredor_sagrado"
+      "room": "sacred_corridor"
     },
     {
-      "name": "parede da arena",
+      "name": "arena wall",
       "type": "3brothersdungeondestroyablewall",
       "sj": 4,
       "siFrom": 2,
       "siTo": 3,
       "damageable": true,
-      "room": "arena_dos_irmaos"
+      "room": "brothers_arena"
     }
   ],
   "sideGates": [],
@@ -283,10 +283,10 @@
   },
   "encounters": [
     {
-      "room": "corredor_sagrado",
-      "area": "corredor_sagrado",
+      "room": "sacred_corridor",
+      "area": "sacred_corridor",
       "wakes": "onEnter",
-      "line": "corredor_sagrado",
+      "line": "sacred_corridor",
       "enemies": [
         {
           "type": "hallwayturretS",
@@ -329,10 +329,10 @@
       ]
     },
     {
-      "room": "arena_dos_irmaos",
-      "area": "arena_dos_irmaos",
+      "room": "brothers_arena",
+      "area": "brothers_arena",
       "wakes": "onEnter",
-      "line": "arena_dos_irmaos",
+      "line": "brothers_arena",
       "boss": true,
       "closesOnEnter": true,
       "controllers": [

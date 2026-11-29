@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "berserker",
-  "name": "Berserker",
+  "name": "berserker",
   "author": "Steambirds Revive",
   "description": "Circles the player like a chaser. Under 40% health it gets angry: it dives and passes again and again and shoots 60% faster. Example of states with their own values (no behavior file).",
   "initial": "circle",

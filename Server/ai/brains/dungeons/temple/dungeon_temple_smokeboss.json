@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_temple_smokeboss",
-  "name": "High Priestess Tiffany (phases)",
+  "name": "dungeon_temple_smokeboss",
   "author": "Steambirds Revive",
   "description": "The phases of High Priestess Tiffany as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_temple.json).",
   "units": ["smokeboss"],

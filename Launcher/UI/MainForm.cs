@@ -183,11 +183,11 @@ internal sealed class MainForm : Form
 
     // "Load unit in the AI editor" of the map editor: the Enemy AI tab with this unit type of the map already in the simulator
     // (an empty name just goes to the tab).
-    private void OpenAiForType(string typeName, System.Text.Json.Nodes.JsonObject type)
+    private void OpenAiForType(string typeName, System.Text.Json.Nodes.JsonObject type, Action beforeChange, Action afterChange)
     {
         if (nav == null || nav.PageCount < 6) return;
         nav.Select(aiIndex);
-        if (typeName.Length > 0) aiTab?.OpenType(typeName, type);
+        if (typeName.Length > 0) aiTab?.OpenType(typeName, type, beforeChange, afterChange);
     }
 
     private Control BuildFormationTab()

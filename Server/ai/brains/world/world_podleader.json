@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "world_podleader",
-  "name": "Sergeant Pup",
+  "name": "world_podleader",
   "author": "Steambirds Revive",
   "description": "The Sergeant Pup: while its pods (the sergeant_pup formation) are alive it keeps its distance and shoots only the aimed gun. The formation shows the purple enemy shield (enemyShieldZone_1) until the last pod falls. Then it stays put, faces the player and shoots (behavior face_player).",
   "initial": "Escorted",
@@ -9,15 +9,20 @@
   "states": [
     {
       "id": "Escorted",
-      "move": {"mode": "builtin", "builtin": "chase"},
-      "fire": {"enabled": true, "guns": [1]},
+      "move": {"mode": "builtin", "builtin": "charge", "topSpeed": -0, "turnMult": 0.1},
+      "fire": {"enabled": true, "rateMult": 1, "guns": [1], "range": 15},
       "transitions": [
         {"to": "Alone", "when": [{"type": "summonsAtMost", "value": 0, "role": "pod"}]}
-      ]
+      ],
+      "summons": [],
+      "summonCount": 0,
+      "shield": false
     },
     {
       "id": "Alone",
-      "behavior": "face_player"
+      "move": {"mode": "orbit", "spinRate": 25, "face": false, "around": "player"},
+      "fire": {"range": 20, "guns": [0], "rateMult": 1},
+      "summonCount": 0
     }
   ],
   "units": ["podleader"]

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_obstacle_turbineking",
-  "name": "Lazer, the Victorious (phases)",
+  "name": "dungeon_obstacle_turbineking",
   "author": "Steambirds Revive",
   "description": "The phases of Lazer, the Victorious as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_obstacle.json).",
   "units": ["turbineking"],

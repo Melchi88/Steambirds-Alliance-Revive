@@ -1,41 +1,44 @@
-# Inimigos do servidor (`Server\Enemies*.cs`)
+# Server enemies (`Server\Enemies*.cs`)
 
-Referência técnica do sistema de inimigos, conferida no código decompilado (build 201219.1413). Revisada em 23/11/2026: o antigo `InimigosEsboco.cs` virou `Enemies.cs` e os arquivos `partial` `Enemies.Ai`, `.Allies`, `.Brains`, `.Encounters`, `.Files`, `.Guns`, `.Interest`, `.Messages`, `.Scripts`, `.Util`.
+Technical reference of the enemy system, checked against the decompiled code (build 201219.1413). Reviewed on 29/11/2026: the old `InimigosEsboco.cs` became `Enemies.cs`, and the `partial` files are `Enemies.Ai`, `.Allies`, `.Brains`, `.Encounters`, `.Files`, `.Formations`, `.Guns`, `.Interest`, `.Messages`, `.Scripts`, `.Util` and `.Wrecks`.
 
-## Por que o servidor faz a IA
-`AI.cs` e `ModalAI.cs` estão vazios no cliente: a IA original era só do servidor. O servidor pilota os inimigos.
+## Why the server does the AI
+`AI.cs` and `ModalAI.cs` are empty in the client: the original AI only lived on the server. The server flies the enemies.
 
-## Protocolo usado
-- **Nascer**: `SpawnUnitsBatch` (45862), prefab `GenericUnit` = 9, `templateHash` = `UnitConfig.hash`, time `aiTeam` = 2 (aliado: 1), autoridade = `server.UniqueIdentifier`, `unitOptions` nulo. Campos POS|VEL|ROT|HEALTH.
-- **Mover**: `UpdateUnitsBatch` (45864) 10x/s. FieldUpdate: pos/vel ×1024, rot ×32, vida ×512 (fração 0–1).
-- **Atirar**: `GunFire` (62326), `isPlayer` = false, `mountIndex` = índice em `UnitConfig.gunMounts`, `idCounter` += multiBullets. Com `targetShortId` a bala vira teleguiada (acerto garantido).
-- **Dano no jogador**: o cliente aplica sozinho (o avião dele é autoritativo). A "star rule" já está nesse caminho (`UnitScript.takeDamage`, build 201219.1413), só para balas no avião local (`isRateLimited`): uma janela rolante de 1 s guarda a idade de cada acerto (`m_hitsRecord`, envelhecida no `LateFixedUpdate`). Os 6 primeiros acertos dessa janela tiram vida; do 7º em diante (`Count > 5`) o dano vai a zero, o acerto não entra na lista, e o cliente toca `DodgedBulletFX` (sprite amarelo que sobe; o fade começa aos 0,5 s). O número de dano trata dano zero como escudo e mostra o texto `damage_shielded` ("shielded!"; some se repetir em menos de 3 s), e o tiro conta como `BulletHitResult.Shield` (faísca e som de escudo). Nuvens passam `isRateLimited: false` e não entram na regra. Outra regra, separada, no mesmo método: one-shot protection (`global` do configBinary) — com vida atual ≥ 75% da máxima, um único acerto fica limitado a 75% da vida máxima.
-- **Dano no inimigo**: `ServerReportBulletHit` → `(damage + effectDamage) × multiple`; `ServerReportUnitDamage` → effectDamage.
-- **Morte**: `KillUnitsBatch` (45863) com `DestroyedFromDamage` (10); remoção silenciosa com `Fizzled` (11).
+## Protocol used
+- **Spawn**: `SpawnUnitsBatch` (45862), prefab `GenericUnit` = 9, `templateHash` = `UnitConfig.hash`, team `aiTeam` = 2 (ally: 1), authority = `server.UniqueIdentifier`, `unitOptions` null. Fields POS|VEL|ROT|HEALTH.
+- **Move**: `UpdateUnitsBatch` (45864) 10x/s. FieldUpdate: pos/vel ×1024, rot ×32, health ×512 (fraction 0–1). Since 0.8.0 it also carries the unit flags (`FIELDMASK_FLAGS`): the enemy shield paint is the `shielded` flag.
+- **Shoot**: `GunFire` (62326), `isPlayer` = false, `mountIndex` = index in `UnitConfig.gunMounts`, `idCounter` += multiBullets. With `targetShortId` the bullet becomes homing (guaranteed hit).
+- **Damage to the player**: the client applies it by itself (their plane is authoritative). The "star rule" is already on that path (`UnitScript.takeDamage`, build 201219.1413), only for bullets on the local plane (`isRateLimited`): a rolling 1 s window keeps the age of every hit (`m_hitsRecord`, aged in `LateFixedUpdate`). The first 6 hits of that window take health; from the 7th on (`Count > 5`) the damage goes to zero, the hit does not enter the list, and the client plays `DodgedBulletFX` (a yellow sprite that rises; the fade starts at 0.5 s). The damage number treats zero damage as a shield and shows the text `damage_shielded` ("shielded!"; it disappears if repeated in under 3 s), and the shot counts as `BulletHitResult.Shield` (spark and shield sound). Clouds pass `isRateLimited: false` and are not in the rule. Another, separate rule in the same method: one-shot protection (`global` of the configBinary) — with current health ≥ 75% of the maximum, a single hit is limited to 75% of the maximum health.
+- **Damage to the enemy**: `ServerReportBulletHit` → `(damage + effectDamage) × multiple`; `ServerReportUnitDamage` → effectDamage.
+- **Death**: `KillUnitsBatch` (45863) with `DestroyedFromDamage` (10); silent removal with `Fizzled` (11). A unit with a `deathUnit` leaves a still wreck that plays instant effects (`ClientInstantEffect` 58535) before it is destroyed (`Enemies.Wrecks.cs`, `/wreck`).
 - **HUD**: `ClientSetNumBossesRemaining` (18380, int). Chat: `ClientReceiveText` (14789, string + byte 0).
-- **Comandos**: comandos de chat desconhecidos do cliente chegam como `SlashCommand` (29486, List<string>).
-- Convenção de ângulo: 0 = +Y, 90 = +X; direção = (sin r, cos r). `maxTurnRate` em graus/s.
+- **Commands**: chat commands unknown to the client arrive as `SlashCommand` (29486, List<string>).
+- Angle convention: 0 = +Y, 90 = +X; direction = (sin r, cos r). `maxTurnRate` in degrees/s.
 
-## IA em arquivos (22/11; pastas e fases em 24/11; mundo em 25/11)
-As IAs e os comportamentos vêm de arquivos (`Server/ai/brains`, pastas `generic`, `world` e `dungeons/<dungeon>`), feitos e simulados na aba Enemy AI do launcher; um tipo usa `"ai": "<id>"`. Desde a 0.7.0 não há `behavior` nem `phases` nos tipos: o voo antigo é uma IA genérica e uma fase de chefe é um estado com `healthBelow`. Formações de chefes do mundo (`formations.json`) e armas `anydir` estão em `docs/open-world.md` e `docs/update-notes-0.8.0.md`. Detalhes em `docs/enemy-ai.md`; formato em `Server/ai/README.md`.
+## AI in files (22/11; folders and phases on 24/11; world on 25/11)
+The AIs and behaviors come from files (`Server/ai/brains`, folders `generic`, `world` and `dungeons/<dungeon>`), made and simulated in the Enemy AI tab of the launcher; a type uses `"ai": "<id>"`. Since 0.7.0 there is no `behavior` or `phases` in the types: the old flight is a generic AI and a boss phase is a state with `healthBelow`. Boss formations (`Server\ai\formations`, edited in the Formation tab; the old `formations.json` is still read) and `anydir` weapons are in `docs/open-world.md`, `docs/enemy-ai.md` and `docs/update-notes-0.8.0.md`. Details in `docs/enemy-ai.md`; format in `Server/ai/README.md`.
 
-## Raio de visão (23/11)
-No mundo aberto cada cliente só recebe os inimigos dentro de `enemies.viewRadius` (`Enemies.Interest.cs`; padrão 90, 0 desliga), então o radar não aponta para inimigos distantes. Dungeons e tutorial mandam tudo. Ver `docs/open-world.md`.
+## Gun mounts (0.9.0)
+The pattern of each mount (bullet spread, sprinkler turning) and which mount follows which (`syncTo` / `syncOffset`) are read straight from the game's configBinary (`Shared\EnemyAi\AiGunConfig.cs`). With `mountSync` on in `enemies.json` (default), a mount starts its burst some seconds after the mount it follows reloads (`Enemies.TickMounts`; the simulator does the same). Off: every mount of a unit fires on its own clock.
 
-## Arquivos
-- `units_config.txt` — gravado pelo plugin Quieter (hash do Mono não dá para calcular no .NET 8) e copiado para `Server\data` pelo `SteambirdsGameFiles.exe`. Tem uma coluna nova no fim de cada linha `gun` desde a 0.5.0 (o tipo de tiro, que o editor de IA mostra).
-- `Server\enemies.json` — tipos (cada um com `"ai"`), encontros/ondas, `effects` (efeitos de tela) e `globalHealthMultiplier`. Relido ao mudar. Desde a 0.7.0 não há mais `phases` nem `behavior` neste arquivo: uma fase é um estado da IA (`healthBelow`), e o voo antigo é uma IA genérica (`generic_chase`, `generic_mine`, …). Tipos sem entrada no json podem vir do código (`RegisterDefaultType`, usado pelo tutorial e pelos mapas de dungeon).
+## View radius (23/11)
+In the open world each client only receives the enemies inside `enemies.viewRadius` (`Enemies.Interest.cs`; default 90, 0 turns it off), so the radar does not point at distant enemies. Dungeons and the tutorial send everything. See `docs/open-world.md`.
 
-## Roteiros (`Tutorial*.cs`)
-- Unidade num ponto fixo, com grupo (contagem de vivos) e área (retângulo de tiles da sala, girado 45°). A área prende o voo dentro da sala; sem área vale o quadrado `arena`.
-- Campos de tipo: `team` (2 inimigo, 1 aliado), `invulnerable`, `opensAfterHitSeconds` (baú: abre N s após o primeiro tiro), `freeRoam` (sem limite de área).
-- O campo `behavior` saiu dos mapas e do `enemies.json` na 0.7.0. O que ele fazia são as IAs genéricas: `generic_idle` (paredes, baús, destroços), `generic_escort` (aliado que segue o jogador ou vai até um destino), `generic_fixed` (torre que não gira), `generic_kamikaze` (bombas das dungeons que voam até o jogador), `generic_mine` (mina parada: explode quando o jogador entra no `contactRadius`; use `visualEffect` `detectionZone_1..3` para mostrar a área em vermelho), e `generic_chase`, `generic_circle`, `generic_charge`, `generic_turret`, `generic_patrol`, `generic_route`. Um tipo antigo sem `ai` ainda cai em `generic_<behavior>`. `generic_orbit_leader` (25/11) circula o líder do grupo.
-- No servidor de tutorial nenhum encontro começa sozinho; o encontro antigo virou `waves` (desligado, `/encounter waves`).
+## Files
+- `units_config.txt` — written by the Quieter plugin (the Mono hash cannot be computed on .NET 8) and copied to `Server\data` by `SteambirdsGameFiles.exe`. Since 0.5.0 it has a new column at the end of each `gun` line (the shot type, which the AI editor shows). The gun pattern columns (21 to 25) are optional since 0.9.0: the server and the launcher read the patterns from the configBinary.
+- `Server\enemies.json` — types (each with `"ai"`), encounters/waves, `effects` (screen effects), `chatWarnings`, `mountSync` and `globalHealthMultiplier`. Reread when it changes. Since 0.7.0 there are no `phases` or `behavior` in this file: a phase is an AI state (`healthBelow`), and the old flight is a generic AI (`generic_chase`, `generic_mine`, …). Types with no entry in the json can come from the code (`RegisterDefaultType`, used by the tutorial and the dungeon maps).
 
-## Comandos no chat
-`/enemies`, `/wave N`, `/next`, `/boss`, `/enemy TYPE [count]`, `/spawn TEMPLATE [count]`, `/clear`, `/reset`, `/encounter [name]`, `/types`, `/catalog [filter]`, `/brains`. No tutorial: `/step N`, `/portal`, `/restart`, `/tutorialhelp`. Lista completa em `Chat commands.md`.
+## Scripts (`Tutorial*.cs`)
+- A unit at a fixed point, with a group (count of the living) and an area (the tile rectangle of the room, rotated 45°). The area keeps the flight inside the room; without an area the `arena` square applies.
+- Type fields: `team` (2 enemy, 1 ally), `invulnerable`, `opensAfterHitSeconds` (chest: opens N s after the first shot), `freeRoam` (no area limit).
+- The `behavior` field left the maps and `enemies.json` in 0.7.0. What it did are the generic AIs: `generic_idle` (walls, chests, wrecks), `generic_escort` (an ally that follows the player or goes to a destination), `generic_fixed` (a turret that does not turn), `generic_kamikaze` (the dungeon bombs that fly at the player), `generic_mine` (a still mine: it explodes when the player enters the `contactRadius`; use `visualEffect` `detectionZone_1..3` to show the area in red), and `generic_chase`, `generic_circle`, `generic_charge`, `generic_turret`, `generic_patrol`, `generic_route`. An old type with no `ai` still falls into `generic_<behavior>`. `generic_orbit_leader` (25/11) circles the leader of the group.
+- On the tutorial server no encounter starts by itself; the old encounter became `waves` (off, `/encounter waves`).
 
-## Pendências conhecidas
-- A rotação visual das torretas existe desde 22/11 (`Enemies.Guns.cs`, `FIELDMASK_GUNS`: armas "Aimed" seguem o jogador, as de padrão mostram o ângulo do último tiro). Efeitos de tela em `ScreenEffects.cs` (opções em `enemies.json` `effects`).
-- Inimigos do servidor atravessam muros de chão (só ficam presos à área da sala).
-- A IA original de cada chefe (Apêndice C do checklist) não existe em nenhuma build. Desde a 0.7.0 cada chefe enviado tem um arquivo de IA (um estado por fase, transição `healthBelow`); o voo padrão é uma IA genérica. Os arquivos ficam em `Server\ai\brains\`.
+## Chat commands
+`/enemies`, `/wave N`, `/next`, `/boss`, `/enemy TYPE [count]`, `/spawn TEMPLATE [count]`, `/clear`, `/reset`, `/encounter [name]`, `/types`, `/catalog [filter]`, `/brains`, `/wreck UNIT [seconds] [effect|none] [state]`. In the tutorial: `/step N`, `/portal`, `/restart`, `/tutorialhelp`. Full list in `Chat commands.md`.
+
+## Known pending items
+- The visual rotation of the turrets exists since 22/11 (`Enemies.Guns.cs`, `FIELDMASK_GUNS`: "Aimed" weapons follow the player, pattern ones show the angle of the last shot). Screen effects are in `ScreenEffects.cs` (options in `enemies.json` `effects`).
+- Server enemies go through ground walls (they are only kept inside the room's area).
+- The original AI of each boss (Appendix C of the checklist) does not exist in any build. Since 0.7.0 every boss shipped has an AI file (one state per phase, a `healthBelow` transition); the default flight is a generic AI. The files are in `Server\ai\brains\`.

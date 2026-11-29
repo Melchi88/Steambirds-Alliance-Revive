@@ -4,8 +4,8 @@
   "id": "dungeon_finalboss",
   "name": "The Great Leader's Command Center",
   "terrain": "DungeonFinalBoss",
-  "note": "Trono de Meowza (Godleader Meowza, fase 1). Quest dungeon_finalboss_01/02: 'Defeat the Throne of Meowza'. Na entrada, The Viceroy manda sair da area de entrada e incinera em 60 s (falas meowzablocker_countdown_*); o portao de laser (meowzalasergateWE) liga quando a quest comeca. Meowza tem fases B, C e D com lasers, nukes e Spirit Vessels. Ao morrer abre o portal para os Three Brothers (meowzaDeath3BrothersPortal) alem da saida.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Meowza's Throne (Godleader Meowza, phase 1). Quest dungeon_finalboss_01/02: 'Defeat the Throne of Meowza'. At the entrance, The Viceroy orders you out of the entrance area and incinerates it in 60 s (barks meowzablocker_countdown_*); the laser gate (meowzalasergateWE) turns on when the quest starts. Meowza has phases B, C and D with lasers, nukes and Spirit Vessels. When she dies, the portal to the Three Brothers (meowzaDeath3BrothersPortal) opens besides the exit.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_finalboss",
   "portalItem": "dungeon_finalboss",
   "quest": "dungeon_finalboss_01",
@@ -40,7 +40,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -20,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "######################--",
         "######################--",
@@ -107,7 +107,7 @@
       "u": 9.0,
       "v": 30.55,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     },
     "portal_3brothers": {
       "u": -0.95,
@@ -118,19 +118,19 @@
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -1.8,
       "maxU": 19.8,
       "minV": -54.3,
       "maxV": -35.7
     },
-    "galeria_dos_fieis": {
+    "faithful_gallery": {
       "minU": -9.3,
       "maxU": 27.3,
       "minV": -27.3,
       "maxV": 3.3
     },
-    "salao_do_trono": {
+    "throne_hall": {
       "minU": -16.8,
       "maxU": 34.8,
       "minV": 14.7,
@@ -138,30 +138,30 @@
     }
   },
   "lines": {
-    "entrada": -54.0,
-    "galeria_dos_fieis": -27.0,
-    "salao_do_trono": 15.0
+    "entrance": -54.0,
+    "faithful_gallery": -27.0,
+    "throne_hall": 15.0
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -54.0,
       "u": 9.0,
       "v": -52.05,
       "rot": 315
     },
     {
-      "name": "galeria_dos_fieis",
+      "name": "faithful_gallery",
       "activeAtV": -27.0,
       "u": 9.0,
       "v": -24.1,
       "rot": 315
     },
     {
-      "name": "salao_do_trono",
+      "name": "throne_hall",
       "activeAtV": 15.0,
       "u": 9.0,
       "v": 19.6,
@@ -170,24 +170,24 @@
   ],
   "gates": [
     {
-      "name": "portao de laser",
+      "name": "laser gate",
       "type": "meowzalasergateWE",
       "sj": -11,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
       "opensWhen": "quest:dungeon_finalboss_01",
-      "room": "galeria_dos_fieis"
+      "room": "faithful_gallery"
     },
     {
-      "name": "porta do trono",
+      "name": "throne door",
       "type": "meowzadungeondestroyablewall",
       "sj": 3,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:galeria_dos_fieis",
-      "room": "salao_do_trono"
+      "opensWhen": "cleared:faithful_gallery",
+      "room": "throne_hall"
     }
   ],
   "sideGates": [],
@@ -215,7 +215,7 @@
       "barks": {
         "onWake": "meowza_playerkicker"
       },
-      "note": "conversa meowza1_warning_belowL30 para pilotos abaixo da patente 30"
+      "note": "conversation meowza1_warning_belowL30 for pilots below rank 30"
     },
     "meowza": {
       "name": "Godleader Meowza",
@@ -350,10 +350,10 @@
   },
   "encounters": [
     {
-      "room": "entrada",
-      "area": "entrada",
+      "room": "entrance",
+      "area": "entrance",
       "wakes": "onEnter",
-      "line": "entrada",
+      "line": "entrance",
       "enemies": [
         {
           "type": "meowzablocker",
@@ -364,7 +364,7 @@
               "rot": 135
             }
           ],
-          "note": "The Viceroy: contagem de incineracao da area de entrada"
+          "note": "The Viceroy: incineration countdown of the entrance area"
         },
         {
           "type": "meowza_playerkicker",
@@ -375,15 +375,15 @@
               "rot": 135
             }
           ],
-          "note": "Banishee: tira da dungeon pilotos fracos"
+          "note": "Banishee: removes weak pilots from the dungeon"
         }
       ]
     },
     {
-      "room": "galeria_dos_fieis",
-      "area": "galeria_dos_fieis",
+      "room": "faithful_gallery",
+      "area": "faithful_gallery",
       "wakes": "onEnter",
-      "line": "galeria_dos_fieis",
+      "line": "faithful_gallery",
       "enemies": [
         {
           "type": "meowzaturtle",
@@ -466,10 +466,10 @@
       ]
     },
     {
-      "room": "salao_do_trono",
-      "area": "salao_do_trono",
+      "room": "throne_hall",
+      "area": "throne_hall",
       "wakes": "onEnter",
-      "line": "salao_do_trono",
+      "line": "throne_hall",
       "enemies": [
         {
           "type": "meowza",

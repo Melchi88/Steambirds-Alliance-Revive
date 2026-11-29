@@ -1,16 +1,60 @@
 {
   "format": 1,
   "id": "ambassador_body",
-  "name": "Ambassador body",
+  "name": "ambassador_body",
   "author": "Steambirds Revive",
   "description": "Optional glued body: three saucers and six minis on rings. bindToUnit is false, so nothing uses it until an AI names it. The shipped Ambassador fight is the AI ambassador (phase summons, orbit lock), not this file. Do not point that AI at this formation or the cats are born twice.",
   "bindToUnit": false,
-  "leader": { "unit": "ufo", "ai": "" },
+  "leader": {
+    "unit": "ufo",
+    "ai": ""
+  },
+  "spacing": 1.7,
+  "points": [],
   "members": [
-    { "id": "inner", "unit": "ufosaucer", "ai": "world_formation_turret", "role": "inner", "place": { "kind": "ring", "count": 3, "radius": 4, "spin": 20 } },
-    { "id": "outer", "unit": "ufosaucermini", "ai": "world_formation_turret", "role": "outer", "place": { "kind": "ring", "count": 6, "radius": 8, "spin": -15, "angle": 30 } }
+    {
+      "id": "inner",
+      "unit": "ufosaucer",
+      "ai": "world_formation_turret",
+      "role": "inner",
+      "place": {
+        "kind": "ring",
+        "x": 0,
+        "y": 0,
+        "radius": 4,
+        "spin": 20,
+        "angle": 0,
+        "count": 3,
+        "motion": "",
+        "point": ""
+      }
+    },
+    {
+      "id": "outer",
+      "unit": "ufosaucermini",
+      "ai": "world_formation_turret",
+      "role": "outer",
+      "place": {
+        "kind": "ring",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": -15,
+        "angle": 30,
+        "count": 6,
+        "motion": "",
+        "point": ""
+      }
+    }
   ],
   "links": [
-    { "shield": ["role:inner"], "whileRole": "outer", "effect": "tankShield" }
-  ]
+    {
+      "shield": [
+        "role:inner"
+      ],
+      "whileRole": "outer",
+      "effect": "tankShield"
+    }
+  ],
+  "leaderAi": ""
 }

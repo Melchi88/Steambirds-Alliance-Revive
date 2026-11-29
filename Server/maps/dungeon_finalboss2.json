@@ -4,8 +4,8 @@
   "id": "dungeon_finalboss2",
   "name": "The Great Leader's Inner Sanctum",
   "terrain": "DungeonFinalBoss2",
-  "note": "Santuario de Meowza (Godleader Meowza, fase 2; musica music_meowza_intro_loop / main_loop). Meowza fica parada no centro (10000 de vida) com a Defense Grid N/S/L/O e invoca as almas dos generais mortos (falas meowza2_01..11): frost (Frozen Horror), firering (Phoenix), orochi (Poison God), lasereyegrid (Cyclopus), lightningspiral, infinity, claw, nukes e os Meowzaghasts.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Meowza's Sanctum (Godleader Meowza, phase 2; music music_meowza_intro_loop / main_loop). Meowza stands still in the center (10000 health) with the Defense Grid N/S/E/W and summons the souls of the dead generals (barks meowza2_01..11): frost (Frozen Horror), firering (Phoenix), orochi (Poison God), lasereyegrid (Cyclopus), lightningspiral, infinity, claw, nukes and the Meowzaghasts.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "exit": {
     "point": "portal",
     "when": "death:meowza2"
@@ -32,7 +32,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -16,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "######################--",
         "######################--",
@@ -87,18 +87,18 @@
       "u": 9.0,
       "v": 1.8,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -1.8,
       "maxU": 19.8,
       "minV": -42.3,
       "maxV": -23.7
     },
-    "santuario": {
+    "sanctum": {
       "minU": -18.3,
       "maxU": 36.3,
       "minV": -12.3,
@@ -106,22 +106,22 @@
     }
   },
   "lines": {
-    "entrada": -42.0,
-    "santuario": -12.0
+    "entrance": -42.0,
+    "sanctum": -12.0
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -42.0,
       "u": 9.0,
       "v": -40.05,
       "rot": 315
     },
     {
-      "name": "santuario",
+      "name": "sanctum",
       "activeAtV": -12.0,
       "u": 9.0,
       "v": -7.2,
@@ -249,10 +249,10 @@
   },
   "encounters": [
     {
-      "room": "santuario",
-      "area": "santuario",
+      "room": "sanctum",
+      "area": "sanctum",
       "wakes": "onEnter",
-      "line": "santuario",
+      "line": "sanctum",
       "enemies": [
         {
           "type": "meowza2",

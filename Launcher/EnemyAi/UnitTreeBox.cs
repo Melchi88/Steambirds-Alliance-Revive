@@ -63,6 +63,16 @@ internal static class UnitLists
         }
         foreach (FormationFile file in Files()) AddFile(file);
         AddFile(extra);
+        // The summoned pieces of the formation the leader brings: a summon line puts its units in their places ("member:<id>").
+        if (extra != null)
+        {
+            foreach (FormationMember member in extra.Members)
+            {
+                if (!member.Summoned || string.IsNullOrWhiteSpace(member.Id)) continue;
+                string id = AiSummonEntry.MemberPrefix + member.Id.Trim();
+                if (seen.Add(id)) list.Add(id);
+            }
+        }
         return list;
     }
 

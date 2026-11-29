@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "ambassador",
-  "name": "Ambassador",
+  "name": "ambassador",
   "author": "Steambirds Revive",
   "description": "World boss of the Imperial Palace (ufo). It never turns to face the player: its body turns slowly by itself (20 degrees a second), counter-clockwise in phase 1 and the other way at each phase change, and its cat representatives turn with it. Phase 1: shielded, 3 cats close around it (shielded for their first 5.5 s); when they are dead it drops its shield and slides along a small triangle. When it has lost a quarter of its health (or after 13-15 s) it shields again and calls 15 diplomats (5 a second, 3 waves); when they are dead it goes back to the triangle, calling diplomats again every 13-15 s. Under 30% health it goes back to its center, shielded, with 3 cats on an inner ring (shielded until the outer ring dies; their side guns fire through the boss, drawing a spiral) and 3 on an outer ring; when all 6 are dead it slides along a bigger triangle, faster and turning faster, without a shield, to the end. Reconstruction from a video: the original AI was on the server and is lost.",
   "units": ["ufo"],

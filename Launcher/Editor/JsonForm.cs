@@ -234,7 +234,7 @@ internal sealed class JsonForm : Panel
                 if (spec.Kind == FieldKind.Choice) combo.SelectedIndexChanged += (_, _) => CommitText(spec, ComboValue(combo));
                 else
                 {
-                    combo.SelectionChangeCommitted += (_, _) => CommitText(spec, ComboValue(combo));
+                    combo.SelectionChangeCommitted += (_, _) => CommitText(spec, ComboValue(combo, committed: true));
                     combo.Validated += (_, _) => CommitText(spec, ComboValue(combo));
                     combo.KeyDown += (_, e) => EnterCommits(e, () => CommitText(spec, ComboValue(combo)));
                 }
@@ -379,6 +379,8 @@ internal sealed class JsonForm : Panel
 
     private static void LoadCombo(ComboBox combo, FieldSpec spec, string current)
     {
+        // A list with labels shows "id  (made for this unit)": a value saved with that label (an older bug) still means the id.
+        if (spec.ChoiceLabel != null) current = SteambirdsAi.AiCatalog.IdOfReference(current);
         // Build the wanted list first (a set avoids the quadratic Items.Contains) and touch the combo only when it
         // differs: this runs on every change the canvas makes, and rebuilding long lists made painting freeze.
         var wanted = new List<string>();
@@ -425,12 +427,18 @@ internal sealed class JsonForm : Panel
         else combo.SelectedItem = current.Length > 0 || seen.Contains("") ? current : null;
     }
 
-    private static string ComboValue(ComboBox combo)
+    // The value a combo stands for: the id of the row, never its label ("generic_chase  (made for this unit)"). While a pick is
+    // being committed the text of the combo still shows the old choice, so the picked row is the value, not the text.
+    private static string ComboValue(ComboBox combo, bool committed = false)
     {
-        if (combo.SelectedItem is ChoiceRow row &&
-            (combo.DropDownStyle == ComboBoxStyle.DropDownList || string.Equals(combo.Text, row.Text, StringComparison.Ordinal)))
-            return row.Id;
-        return combo.Text.Trim();
+        if (combo.SelectedItem is ChoiceRow picked &&
+            (committed || combo.DropDownStyle == ComboBoxStyle.DropDownList || string.Equals(combo.Text, picked.Text, StringComparison.Ordinal)))
+            return picked.Id;
+        string text = combo.Text.Trim();
+        // Text that is the label of a row (typed, pasted or left from the last pick) stands for that row.
+        foreach (object item in combo.Items)
+            if (item is ChoiceRow row && string.Equals(row.Text, text, StringComparison.Ordinal)) return row.Id;
+        return text;
     }
 
     private sealed class ChoiceRow

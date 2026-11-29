@@ -4,8 +4,8 @@
   "id": "dungeon_rescue",
   "name": "The Dig",
   "terrain": "DungeonRescue",
-  "note": "Escavacao (T10). Missao 'Defend the Drill': a broca aliada (1000 de vida) cava por 3 tuneis; em cada marco um chefe (Deep Leviathan, Stone Worm, Buried Guardian). Repair Drones nos tuneis laterais curam a broca. Se a broca cair, perde-se o loot dali em diante; no fim, os Legendary Supplies. Os inimigos quase nunca miram a broca. Tem dificuldade dinamica no original.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "The Dig (T10). Mission 'Defend the Drill': the allied drill (1000 health) digs through 3 tunnels; at each milestone a boss (Deep Leviathan, Stone Worm, Buried Guardian). Repair Drones in the side tunnels heal the drill. If the drill falls, the loot from there on is lost; at the end, the Legendary Supplies. Enemies almost never aim at the drill. It has dynamic difficulty in the original.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_rescue",
   "portalItem": "dungeon_rescue",
   "quest": "dungeon_rescue_01",
@@ -25,7 +25,7 @@
     "drawing": {
       "siStart": -16,
       "sjStart": -56,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "----------##############------------",
         "----------##############------------",
@@ -151,19 +151,19 @@
     "rot": 315
   },
   "points": {
-    "broca": {
+    "drill": {
       "u": 3.0,
       "v": -151.3,
       "rot": 315,
-      "note": "ALLY: Tunneling Drill (escortmission) nasce aqui"
+      "note": "ALLY: Tunneling Drill (escortmission) spawns here"
     },
-    "marco_1": {
+    "milestone_1": {
       "u": 3.0,
       "v": -70.5,
       "rot": 135,
       "note": "escort_milestone1"
     },
-    "marco_2": {
+    "milestone_2": {
       "u": 3.0,
       "v": 19.5,
       "rot": 135,
@@ -178,9 +178,9 @@
       "u": 3.0,
       "v": 144.95,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     },
-    "marco_3": {
+    "milestone_3": {
       "u": 3.0,
       "v": 108.7,
       "rot": 135,
@@ -189,67 +189,67 @@
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -7.8,
       "maxU": 13.8,
       "minV": -162.3,
       "maxV": -143.7
     },
-    "tunel_1": {
+    "tunnel_1": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -138.3,
       "maxV": -92.7
     },
-    "caverna_do_leviata": {
+    "leviathan_cave": {
       "minU": -16.8,
       "maxU": 22.8,
       "minV": -87.3,
       "maxV": -53.7
     },
-    "tunel_2": {
+    "tunnel_2": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -48.3,
       "maxV": -2.7
     },
-    "caverna_do_verme": {
+    "worm_cave": {
       "minU": -16.8,
       "maxU": 22.8,
       "minV": 2.7,
       "maxV": 36.3
     },
-    "tunel_3": {
+    "tunnel_3": {
       "minU": -12.3,
       "maxU": 6.3,
       "minV": 41.7,
       "maxV": 87.3
     },
-    "camara_do_guardiao": {
+    "guardian_chamber": {
       "minU": -18.3,
       "maxU": 24.3,
       "minV": 92.7,
       "maxV": 132.3
     },
-    "destino": {
+    "destination": {
       "minU": -9.3,
       "maxU": 15.3,
       "minV": 140.7,
       "maxV": 159.3
     },
-    "galeria_lateral_1": {
+    "side_gallery_1": {
       "minU": -36.3,
       "maxU": -17.7,
       "minV": -127.8,
       "maxV": -112.2
     },
-    "galeria_lateral_2": {
+    "side_gallery_2": {
       "minU": 29.7,
       "maxU": 48.3,
       "minV": -28.8,
       "maxV": -13.2
     },
-    "galeria_lateral_3": {
+    "side_gallery_3": {
       "minU": -42.3,
       "maxU": -23.7,
       "minV": 56.7,
@@ -257,66 +257,66 @@
     }
   },
   "lines": {
-    "entrada": -162.0,
-    "tunel_1": -138.0,
-    "caverna_do_leviata": -87.0,
-    "tunel_2": -48.0,
-    "caverna_do_verme": 3.0,
-    "tunel_3": 42.0,
-    "camara_do_guardiao": 93.0,
-    "destino": 141.0,
-    "galeria_lateral_1": -127.5,
-    "galeria_lateral_2": -28.5,
-    "galeria_lateral_3": 57.0
+    "entrance": -162.0,
+    "tunnel_1": -138.0,
+    "leviathan_cave": -87.0,
+    "tunnel_2": -48.0,
+    "worm_cave": 3.0,
+    "tunnel_3": 42.0,
+    "guardian_chamber": 93.0,
+    "destination": 141.0,
+    "side_gallery_1": -127.5,
+    "side_gallery_2": -28.5,
+    "side_gallery_3": 57.0
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -162.0,
       "u": 3.0,
       "v": -160.05,
       "rot": 315
     },
     {
-      "name": "tunel_1",
+      "name": "tunnel_1",
       "activeAtV": -138.0,
       "u": 3.0,
       "v": -133.9,
       "rot": 315
     },
     {
-      "name": "caverna_do_leviata",
+      "name": "leviathan_cave",
       "activeAtV": -87.0,
       "u": 3.0,
       "v": -83.85,
       "rot": 315
     },
     {
-      "name": "tunel_2",
+      "name": "tunnel_2",
       "activeAtV": -48.0,
       "u": 9.0,
       "v": -43.9,
       "rot": 315
     },
     {
-      "name": "caverna_do_verme",
+      "name": "worm_cave",
       "activeAtV": 3.0,
       "u": 3.0,
       "v": 6.15,
       "rot": 315
     },
     {
-      "name": "tunel_3",
+      "name": "tunnel_3",
       "activeAtV": 42.0,
       "u": -3.0,
       "v": 46.1,
       "rot": 315
     },
     {
-      "name": "camara_do_guardiao",
+      "name": "guardian_chamber",
       "activeAtV": 93.0,
       "u": 3.0,
       "v": 96.6,
@@ -325,52 +325,52 @@
   ],
   "gates": [
     {
-      "name": "parede de pedra 1",
+      "name": "stone wall 1",
       "type": "escortdungeondestroyablewall",
       "sj": -30,
       "siFrom": 0,
       "siTo": 1,
       "damageable": true,
-      "room": "caverna_do_leviata"
+      "room": "leviathan_cave"
     },
     {
-      "name": "parede de pedra 2",
+      "name": "stone wall 2",
       "type": "escortdungeondestroyablewall",
       "sj": 0,
       "siFrom": 1,
       "siTo": 2,
       "damageable": true,
-      "room": "caverna_do_verme"
+      "room": "worm_cave"
     },
     {
-      "name": "parede de pedra 3",
+      "name": "stone wall 3",
       "type": "escortdungeondestroyablewall",
       "sj": 30,
       "siFrom": -1,
       "siTo": 0,
       "damageable": true,
-      "room": "camara_do_guardiao"
+      "room": "guardian_chamber"
     },
     {
-      "name": "porta do cofre antigo",
+      "name": "old vault door",
       "type": "escort_wallgate",
       "sj": 45,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
       "opensWhen": "death:escortevilorb",
-      "room": "destino"
+      "room": "destination"
     }
   ],
   "sideGates": [
     {
-      "name": "laser lateral 1",
+      "name": "side laser 1",
       "type": "escortdungeondestroyablewall",
       "si": -4,
       "sjFrom": -41,
       "sjTo": -40,
       "damageable": true,
-      "room": "galeria_lateral_1"
+      "room": "side_gallery_1"
     }
   ],
   "signs": [
@@ -390,7 +390,7 @@
     }
   ],
   "routes": {
-    "broca": [
+    "drill": [
       {
         "u": 3.0,
         "v": -153.0
@@ -467,7 +467,7 @@
         "end": "escortmission_4",
         "onDeath": "escortmissionDEATH"
       },
-      "note": "A broca so anda quando o tunel a frente esta limpo e para em cada marco ate o chefe cair."
+      "note": "The drill only moves when the tunnel ahead is clear, and it stops at each milestone until the boss falls."
     },
     "escorthealdrone": {
       "name": "ALLY: Repair Drone",
@@ -675,17 +675,17 @@
   },
   "encounters": [
     {
-      "room": "entrada",
-      "area": "entrada",
+      "room": "entrance",
+      "area": "entrance",
       "wakes": "onEnter",
-      "line": "entrada",
+      "line": "entrance",
       "enemies": []
     },
     {
-      "room": "tunel_1",
-      "area": "tunel_1",
+      "room": "tunnel_1",
+      "area": "tunnel_1",
       "wakes": "onEnter",
-      "line": "tunel_1",
+      "line": "tunnel_1",
       "enemies": [
         {
           "type": "escortgrunt1",
@@ -763,10 +763,10 @@
       ]
     },
     {
-      "room": "galeria_lateral_1",
-      "area": "galeria_lateral_1",
+      "room": "side_gallery_1",
+      "area": "side_gallery_1",
       "wakes": "onEnter",
-      "line": "galeria_lateral_1",
+      "line": "side_gallery_1",
       "enemies": [
         {
           "type": "escorthealdrone",
@@ -782,7 +782,7 @@
               "rot": 135
             }
           ],
-          "note": "Repair Drones: vao ate a broca e curam"
+          "note": "Repair Drones: they go to the drill and heal it"
         },
         {
           "type": "escortdungeontreasure",
@@ -797,10 +797,10 @@
       ]
     },
     {
-      "room": "tunel_2",
-      "area": "tunel_2",
+      "room": "tunnel_2",
+      "area": "tunnel_2",
       "wakes": "onEnter",
-      "line": "tunel_2",
+      "line": "tunnel_2",
       "enemies": [
         {
           "type": "escortgrunt1",
@@ -889,10 +889,10 @@
       ]
     },
     {
-      "room": "galeria_lateral_2",
-      "area": "galeria_lateral_2",
+      "room": "side_gallery_2",
+      "area": "side_gallery_2",
       "wakes": "onEnter",
-      "line": "galeria_lateral_2",
+      "line": "side_gallery_2",
       "enemies": [
         {
           "type": "escorthealdrone",
@@ -908,7 +908,7 @@
               "rot": 135
             }
           ],
-          "note": "Repair Drones: vao ate a broca e curam"
+          "note": "Repair Drones: they go to the drill and heal it"
         },
         {
           "type": "escortdungeontreasure",
@@ -923,10 +923,10 @@
       ]
     },
     {
-      "room": "tunel_3",
-      "area": "tunel_3",
+      "room": "tunnel_3",
+      "area": "tunnel_3",
       "wakes": "onEnter",
-      "line": "tunel_3",
+      "line": "tunnel_3",
       "enemies": [
         {
           "type": "escortgrunt1",
@@ -1015,10 +1015,10 @@
       ]
     },
     {
-      "room": "galeria_lateral_3",
-      "area": "galeria_lateral_3",
+      "room": "side_gallery_3",
+      "area": "side_gallery_3",
       "wakes": "onEnter",
-      "line": "galeria_lateral_3",
+      "line": "side_gallery_3",
       "enemies": [
         {
           "type": "escorthealdrone",
@@ -1034,7 +1034,7 @@
               "rot": 135
             }
           ],
-          "note": "Repair Drones: vao ate a broca e curam"
+          "note": "Repair Drones: they go to the drill and heal it"
         },
         {
           "type": "escortdungeontreasure2",
@@ -1049,10 +1049,10 @@
       ]
     },
     {
-      "room": "caverna_do_leviata",
-      "area": "caverna_do_leviata",
+      "room": "leviathan_cave",
+      "area": "leviathan_cave",
       "wakes": "drill",
-      "line": "caverna_do_leviata",
+      "line": "leviathan_cave",
       "enemies": [
         {
           "type": "escortgoliath",
@@ -1074,7 +1074,7 @@
               "rot": 135
             }
           ],
-          "note": "marco da missao (invisivel)"
+          "note": "mission milestone (invisible)"
         }
       ],
       "miniboss": true,
@@ -1085,10 +1085,10 @@
       ]
     },
     {
-      "room": "caverna_do_verme",
-      "area": "caverna_do_verme",
+      "room": "worm_cave",
+      "area": "worm_cave",
       "wakes": "drill",
-      "line": "caverna_do_verme",
+      "line": "worm_cave",
       "enemies": [
         {
           "type": "escorttrain1",
@@ -1110,7 +1110,7 @@
               "rot": 135
             }
           ],
-          "note": "marco da missao (invisivel)"
+          "note": "mission milestone (invisible)"
         }
       ],
       "miniboss": true,
@@ -1120,10 +1120,10 @@
       ]
     },
     {
-      "room": "camara_do_guardiao",
-      "area": "camara_do_guardiao",
+      "room": "guardian_chamber",
+      "area": "guardian_chamber",
       "wakes": "drill",
-      "line": "camara_do_guardiao",
+      "line": "guardian_chamber",
       "enemies": [
         {
           "type": "escortevilorb",
@@ -1144,7 +1144,7 @@
               "rot": 135
             }
           ],
-          "note": "marco 3 (invisivel)"
+          "note": "milestone 3 (invisible)"
         }
       ],
       "boss": true,
@@ -1155,10 +1155,10 @@
       ]
     },
     {
-      "room": "destino",
-      "area": "destino",
+      "room": "destination",
+      "area": "destination",
       "wakes": "drill",
-      "line": "destino",
+      "line": "destination",
       "enemies": [
         {
           "type": "escortmission_poop",
@@ -1169,7 +1169,7 @@
               "rot": 135
             }
           ],
-          "note": "destino da broca (objetivo 4)"
+          "note": "drill destination (objective 4)"
         },
         {
           "type": "escortdungeontreasure3",
@@ -1180,7 +1180,7 @@
               "rot": 135
             }
           ],
-          "note": "Legendary Supplies (objetivo 5)"
+          "note": "Legendary Supplies (objective 5)"
         },
         {
           "type": "escortexit",

@@ -6,7 +6,7 @@ using Lidgren.Network;
 //   - no Nexus visit: right after the login (and the welcome) the client is sent to the dungeon server with this map;
 //   - only this PC (HTTP and UDP listen on localhost), ports of their own (below) so the normal server can run at the same time;
 //   - the tutorial and the open world servers and the server search are not started;
-//   - the accounts live in "maptest\accounts" (never in "accounts"): a new one gets a walker with complete tier 10 equipment,
+//   - the accounts live in "maptest\accounts" (never in "accounts"): a new one gets a walker with strong equipment,
 //     the EULA and the privacy policy already accepted, and the tutorial counts as done, so there is nothing to set up; a plane that dies is replaced by a new one at the next arrival;
 //   - dungeons.json is ignored: the only dungeon is this map, whatever its terrain (the "terrain" of the map file).
 // The map file is read from the path given (not from the maps folder), and read again when it changes: save in the editor and
@@ -15,6 +15,7 @@ public static class MapTest
 {
     public const string Argument = "--test-map";
     public const string FolderName = "maptest";
+    private const string WalkerTopWeaponId = "machinegun_apache";
 
     // Ports of the test server (the launcher uses the same numbers: Launcher\Core\MapTestPorts.cs).
     public static readonly NetworkPorts Ports = new NetworkPorts
@@ -125,9 +126,8 @@ public static class MapTest
         }
     }
 
-    // Complete tier 10 equipment: main weapon, secondary attack, engine and armor, whatever the class can use. Items already at
-    // tier 10 stay; the rest is replaced (the hangar's starting items, or an older test set). The first engine whose id says "power"
-    // wins when the class has several (walker: engine_destruction_10, engine_power_10, engine_repair_10).
+    // Complete tier 10 equipment: main weapon, secondary attack, engine and armor, whatever the class can use. Items already
+    // equipped stay; the rest is replaced. For walker, the main weapon slot gets machinegun_apache when available.
     private const int EquipmentTier = 10;
 
     private static void EquipTierTen(Accounts.SavedPlane plane, Action<string, string> log)
@@ -135,14 +135,26 @@ public static class MapTest
         PlaneClassInfo? info = ItemCatalog.GetClass(plane.Class);
         if (info == null) return;
 
-        var chosen = new List<string>();
+        var chosenBySlot = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (int slot in ItemCatalog.EquipSlotsInWireOrder)
         {
             List<ItemDef> options = ItemCatalog.Bucket(slot, EquipmentTier)
                 .Where(d => !d.Obsolete && info.AllowsTag(d.Tag)).OrderBy(d => d.Id, StringComparer.Ordinal).ToList();
             ItemDef? pick = options.FirstOrDefault(d => d.Id.Contains("power", StringComparison.OrdinalIgnoreCase)) ?? options.FirstOrDefault();
-            if (pick != null) chosen.Add(pick.Id);
+            if (pick != null) chosenBySlot[pick.Slot] = pick.Id;
         }
+
+        if (string.Equals(plane.Class, "walker", StringComparison.OrdinalIgnoreCase))
+        {
+            ItemDef? apache = ItemCatalog.Get(WalkerTopWeaponId);
+            if (apache != null && !apache.Obsolete && info.AllowsTag(apache.Tag))
+            {
+                chosenBySlot[apache.Slot] = apache.Id;
+            }
+        }
+
+        var chosen = chosenBySlot.Values.ToList();
+        if (chosen.Count == 0) return;
 
         int changed = InventoryStore.Change(d =>
         {
@@ -160,6 +172,6 @@ public static class MapTest
             }
             return count;
         });
-        if (changed > 0) log("MAPTEST", plane.Class + " " + plane.CharacterId + ": tier " + EquipmentTier + " equipment (" + string.Join(", ", chosen) + ")");
+        if (changed > 0) log("MAPTEST", plane.Class + " " + plane.CharacterId + ": equipment (" + string.Join(", ", chosen) + ")");
     }
 }

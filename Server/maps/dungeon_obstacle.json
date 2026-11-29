@@ -4,8 +4,8 @@
   "id": "dungeon_obstacle",
   "name": "Laser Playground",
   "terrain": "DungeonObstacle",
-  "note": "Pista de obstaculos da nobreza felina (T3, depois T4): armadilhas de laser (Mincer, Grater, Dicer, Slicer), esteiras de balas, Bouncers e Harassers. Minichefe The Grinder; chefe Lazer, the Victorious, um apresentador de auditorio, numa arena com fileiras de esteiras de balas (o patch de 2019 tirou a fileira do meio).",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Feline nobility's obstacle course (T3, later T4): laser traps (Mincer, Grater, Dicer, Slicer), bullet conveyors, Bouncers and Harassers. Miniboss The Grinder; boss Lazer, the Victorious, an audience host, in an arena with rows of bullet conveyors (the 2019 patch removed the middle row).",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_obstacle",
   "portalItem": "dungeon_obstacle",
   "exit": {
@@ -25,7 +25,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -44,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "----##########----------",
         "----##########----------",
@@ -140,60 +140,60 @@
       "u": 3.0,
       "v": 91.85,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -126.3,
       "maxV": -110.7
     },
-    "moedor": {
+    "grinder": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": -99.3,
       "maxV": -74.7
     },
-    "raladores": {
+    "graters": {
       "minU": -9.3,
       "maxU": 15.3,
       "minV": -66.3,
       "maxV": -35.7
     },
-    "corredor_das_esteiras": {
+    "conveyor_corridor": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -30.3,
       "maxV": -2.7
     },
-    "fatiador": {
+    "slicer": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": 2.7,
       "maxV": 30.3
     },
-    "sala_do_grinder": {
+    "grinder_room": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": 38.7,
       "maxV": 66.3
     },
-    "palco_do_chefe": {
+    "boss_stage": {
       "minU": -18.3,
       "maxU": 24.3,
       "minV": 77.7,
       "maxV": 117.3
     },
-    "premio": {
+    "prize": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": 122.7,
       "maxV": 135.3
     },
-    "tesouro_lateral": {
+    "side_treasure": {
       "minU": 20.7,
       "maxU": 36.3,
       "minV": -58.8,
@@ -201,64 +201,64 @@
     }
   },
   "lines": {
-    "entrada": -126.0,
-    "moedor": -99.0,
-    "raladores": -66.0,
-    "corredor_das_esteiras": -30.0,
-    "fatiador": 3.0,
-    "sala_do_grinder": 39.0,
-    "palco_do_chefe": 78.0,
-    "premio": 123.0,
-    "tesouro_lateral": -58.5
+    "entrance": -126.0,
+    "grinder": -99.0,
+    "graters": -66.0,
+    "conveyor_corridor": -30.0,
+    "slicer": 3.0,
+    "grinder_room": 39.0,
+    "boss_stage": 78.0,
+    "prize": 123.0,
+    "side_treasure": -58.5
   },
   "values": {
     "tier": 3
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -126.0,
       "u": 3.0,
       "v": -124.3,
       "rot": 315
     },
     {
-      "name": "moedor",
+      "name": "grinder",
       "activeAtV": -99.0,
       "u": 3.0,
       "v": -96.6,
       "rot": 315
     },
     {
-      "name": "raladores",
+      "name": "graters",
       "activeAtV": -66.0,
       "u": 3.0,
       "v": -63.1,
       "rot": 315
     },
     {
-      "name": "corredor_das_esteiras",
+      "name": "conveyor_corridor",
       "activeAtV": -30.0,
       "u": 3.0,
       "v": -27.35,
       "rot": 315
     },
     {
-      "name": "fatiador",
+      "name": "slicer",
       "activeAtV": 3.0,
       "u": 3.0,
       "v": 5.65,
       "rot": 315
     },
     {
-      "name": "sala_do_grinder",
+      "name": "grinder_room",
       "activeAtV": 39.0,
       "u": 3.0,
       "v": 41.65,
       "rot": 315
     },
     {
-      "name": "palco_do_chefe",
+      "name": "boss_stage",
       "activeAtV": 78.0,
       "u": 3.0,
       "v": 81.6,
@@ -267,54 +267,54 @@
   ],
   "gates": [
     {
-      "name": "barricada",
+      "name": "barricade",
       "type": "obstacledungeondestroyablewall_barricade",
       "sj": -11,
       "siFrom": 0,
       "siTo": 1,
       "damageable": true,
-      "room": "corredor_das_esteiras"
+      "room": "conveyor_corridor"
     },
     {
-      "name": "portao do grinder",
+      "name": "grinder gate",
       "type": "obstacledungeondestroyablewallstrong",
       "sj": 11,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
-      "opensWhen": "cleared:fatiador",
-      "room": "sala_do_grinder"
+      "opensWhen": "cleared:slicer",
+      "room": "grinder_room"
     },
     {
-      "name": "portao do palco",
+      "name": "stage gate",
       "type": "obstacledungeondestroyablewallstrong",
       "sj": 24,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
-      "opensWhen": "cleared:sala_do_grinder",
-      "room": "palco_do_chefe"
+      "opensWhen": "cleared:grinder_room",
+      "room": "boss_stage"
     },
     {
-      "name": "portao do premio",
+      "name": "prize gate",
       "type": "obstacledungeondestroyablewallstrong",
       "sj": 40,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
       "opensWhen": "death:turbineking",
-      "room": "premio"
+      "room": "prize"
     }
   ],
   "sideGates": [
     {
-      "name": "parede do tesouro",
+      "name": "treasure wall",
       "type": "obstacledungeondestroyablewall",
       "si": 6,
       "sjFrom": -18,
       "sjTo": -17,
       "damageable": true,
-      "room": "tesouro_lateral"
+      "room": "side_treasure"
     }
   ],
   "signs": [
@@ -340,7 +340,7 @@
       "ai": "generic_turret",
       "aggroRadius": 30,
       "miniboss": true,
-      "note": "The Grinder: minichefe segundo a wiki (o loot dele nao tem 'miniboss')"
+      "note": "The Grinder: miniboss according to the wiki (its loot has no 'miniboss')"
     },
     "turbineking": {
       "name": "Lazer, the Victorious",
@@ -364,7 +364,7 @@
         "seconds": 25,
         "reward": "obstacledungeontreasureBIG_reward"
       },
-      "note": "Bau de DPS: comeca a contar no primeiro tiro; quebrar em 25 s troca por obstacledungeontreasureBIG_reward. Vida e tempo sao reconstrucao (ajuste 'vida' e 'bauDeDps.segundos' a vontade)."
+      "note": "DPS chest: it starts counting at the first shot; breaking it in 25 s swaps it for obstacledungeontreasureBIG_reward. Health and time are reconstructions (adjust 'health' and 'dpsChest.seconds' as you like)."
     },
     "bulletbeltchunkyE": {
       "name": "Bullet Belt",
@@ -534,10 +534,10 @@
   },
   "encounters": [
     {
-      "room": "moedor",
-      "area": "moedor",
+      "room": "grinder",
+      "area": "grinder",
       "wakes": "onEnter",
-      "line": "moedor",
+      "line": "grinder",
       "enemies": [
         {
           "type": "turbine",
@@ -548,7 +548,7 @@
               "rot": 135
             }
           ],
-          "note": "Mincer: gira e cospe lasers em volta"
+          "note": "Mincer: spins and spits lasers all around"
         },
         {
           "type": "buzzard",
@@ -573,10 +573,10 @@
       ]
     },
     {
-      "room": "raladores",
-      "area": "raladores",
+      "room": "graters",
+      "area": "graters",
       "wakes": "onEnter",
-      "line": "raladores",
+      "line": "graters",
       "enemies": [
         {
           "type": "wavemakerW",
@@ -621,10 +621,10 @@
       ]
     },
     {
-      "room": "corredor_das_esteiras",
-      "area": "corredor_das_esteiras",
+      "room": "conveyor_corridor",
+      "area": "conveyor_corridor",
       "wakes": "onEnter",
-      "line": "corredor_das_esteiras",
+      "line": "conveyor_corridor",
       "enemies": [
         {
           "type": "bulletbeltchunkyE",
@@ -669,10 +669,10 @@
       ]
     },
     {
-      "room": "fatiador",
-      "area": "fatiador",
+      "room": "slicer",
+      "area": "slicer",
       "wakes": "onEnter",
-      "line": "fatiador",
+      "line": "slicer",
       "enemies": [
         {
           "type": "giantgate",
@@ -729,10 +729,10 @@
       ]
     },
     {
-      "room": "sala_do_grinder",
-      "area": "sala_do_grinder",
+      "room": "grinder_room",
+      "area": "grinder_room",
       "wakes": "onEnter",
-      "line": "sala_do_grinder",
+      "line": "grinder_room",
       "enemies": [
         {
           "type": "wavemaster",
@@ -789,10 +789,10 @@
       "miniboss": true
     },
     {
-      "room": "palco_do_chefe",
-      "area": "palco_do_chefe",
+      "room": "boss_stage",
+      "area": "boss_stage",
       "wakes": "onEnter",
-      "line": "palco_do_chefe",
+      "line": "boss_stage",
       "enemies": [
         {
           "type": "turbineking",
@@ -874,10 +874,10 @@
       "closesOnEnter": true
     },
     {
-      "room": "premio",
-      "area": "premio",
+      "room": "prize",
+      "area": "prize",
       "wakes": "script",
-      "line": "premio",
+      "line": "prize",
       "enemies": [
         {
           "type": "obstacledungeontreasureBIG",
@@ -892,10 +892,10 @@
       ]
     },
     {
-      "room": "tesouro_lateral",
-      "area": "tesouro_lateral",
+      "room": "side_treasure",
+      "area": "side_treasure",
       "wakes": "onEnter",
-      "line": "tesouro_lateral",
+      "line": "side_treasure",
       "enemies": [
         {
           "type": "obstacledungeontreasure",

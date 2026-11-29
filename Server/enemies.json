@@ -18,6 +18,11 @@
 
   "chatWarnings": true,
 
+  // Gun mounts follow each other the way the game's config says (syncTo and syncOffset of each mount): a mount starts its burst some seconds
+  // after the mount it follows reloads (the Blizzard's seven mounts one after the other, a warning mount and then the attack). false = every
+  // mount of a unit fires on its own clock, all at once. A mount with a very long syncOffset (10000) is a spare that practically never fires.
+  "mountSync": true,
+
   // Small effects asked of the client (ScreenEffects.cs). damageSparks: spark where a player's turret hit an enemy.
   // remoteBulletKill: a player's bullet ends where it hit on the screens of the other players. missionAccomplished: the banner
   // when a dungeon is cleared. bossDeathShakeLevel / bossDeathShakeSeconds: camera shake when a boss dies and a dungeon is cleared (0 = off).

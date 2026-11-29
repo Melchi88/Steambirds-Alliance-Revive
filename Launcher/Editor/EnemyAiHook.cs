@@ -36,6 +36,12 @@ internal static class EnemyAiEditors
 
     public static bool Available => Current != null;
 
+    // Set by the map editor: the file of the map that is open in it, and a way to look at (apply false) or change the references to an
+    // AI or a formation inside that open map. The open map lives in memory with its unsaved changes, so renaming an AI or a formation
+    // must not rewrite its file: it changes the open map instead.
+    public static Func<string>? OpenMapFile { get; set; }
+    public static Func<SteambirdsLauncher.Core.JsonRefReplacer, bool, int>? OpenMapReplace { get; set; }
+
     // The game units a unit type is made from: its "template" without the "auto:" choices.
     public static List<string> UnitNamesOf(JsonObject? unitType)
     {

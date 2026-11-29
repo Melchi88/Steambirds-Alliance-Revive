@@ -231,6 +231,10 @@ public static partial class Enemies
         enemy.EffectId = enemy.BaseEffect;
         enemy.StatusFlags = StatusFlagsOf(type.StatusEffect);
 
+        // Shielded from the first instant when its first AI state asks for it (see HoldSpawnShield).
+        HoldSpawnShield(enemy, now);
+        if (enemy.ShieldUntil > now) enemy.StatusFlags |= FlagShielded;
+
         inst.Enemies[enemy.ShortId] = enemy;
         return enemy;
     }

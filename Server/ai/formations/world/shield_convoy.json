@@ -1,20 +1,107 @@
 {
   "format": 1,
   "id": "shield_convoy",
-  "name": "Shield convoy",
+  "name": "shield_convoy",
   "author": "Steambirds Revive",
-  "description": "Train: cars in a line behind the head. Everyone but the tip is shielded while the tip lives. No tankShield bubble. The tip's death destroys the convoy.",
+  "description": "Train: cars in a line behind the head. Everyone but the tip is shielded while the tip lives. No tankShield bubble. The tip\u0027s death destroys the convoy.",
   "bindToUnit": true,
+  "leader": {
+    "unit": "trainA01",
+    "ai": "world_train_head"
+  },
   "spacing": 1.7,
-  "leader": { "unit": "trainA01", "ai": "world_train_head" },
+  "points": [],
   "members": [
-    { "id": "car1", "unit": "tailtrain01", "ai": "world_formation_turret", "role": "car", "place": { "kind": "chain" } },
-    { "id": "car2", "unit": "tailtrain02", "ai": "world_formation_turret", "role": "car", "place": { "kind": "chain" } },
-    { "id": "car3", "unit": "tailtrain03", "ai": "world_formation_turret", "role": "car", "place": { "kind": "chain" } },
-    { "id": "tip", "unit": "trainA02", "ai": "world_formation_turret", "role": "tip", "place": { "kind": "chain" } }
+    {
+      "id": "car1",
+      "unit": "trainA02",
+      "ai": "world_formation_turret",
+      "role": "car",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "car2",
+      "unit": "tailtrain02",
+      "ai": "world_formation_turret",
+      "role": "car",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "car3",
+      "unit": "tailtrain02",
+      "ai": "world_formation_turret",
+      "role": "car",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "tip",
+      "unit": "tailtrain03",
+      "ai": "world_formation_turret",
+      "role": "tip",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
   ],
   "links": [
-    { "shield": ["leader", "car1", "car2", "car3"], "whileAlive": "tip" },
-    { "when": { "died": "tip" }, "do": "killAll" }
-  ]
+    {
+      "shield": [
+        "leader",
+        "car1",
+        "car2",
+        "car3"
+      ],
+      "whileAlive": "tip",
+      "effect": "EnemyEffect_chargeUp_small"
+    },
+    {
+      "when": {
+        "died": "tip"
+      },
+      "do": "killAll"
+    }
+  ],
+  "leaderAi": "world_train_head"
 }

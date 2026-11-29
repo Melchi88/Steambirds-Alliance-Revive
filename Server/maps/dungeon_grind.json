@@ -4,8 +4,8 @@
   "id": "dungeon_grind",
   "name": "Home for Special Children",
   "terrain": "DungeonGrind",
-  "note": "Orfanato-laboratorio radioativo do Dr. Geckelston (T6, raio). Bercario com Orphans que evoluem, enfermaria com Blood Nurses em trilhos, corredor de esteiras eletricas, ala radioativa, a creche das Nannies (minichefe N.A.N.A.) e o laboratorio do doutor.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Dr. Geckelston's radioactive orphanage-laboratory (T6, lightning). A nursery with Orphans that evolve, an infirmary with Blood Nurses on rails, an electric conveyor corridor, a radioactive wing, the Nannies' daycare (miniboss N.A.N.A.) and the doctor's laboratory.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_grind",
   "portalItem": "dungeon_grind",
   "exit": {
@@ -25,7 +25,7 @@
     "drawing": {
       "siStart": -16,
       "sjStart": -40,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "--------##################----------",
         "--------##################----------",
@@ -132,60 +132,60 @@
       "u": 3.0,
       "v": 100.85,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -114.3,
       "maxV": -98.7
     },
-    "bercario": {
+    "nursery": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": -87.3,
       "maxV": -62.7
     },
-    "enfermaria": {
+    "infirmary": {
       "minU": -15.3,
       "maxU": 21.3,
       "minV": -54.3,
       "maxV": -26.7
     },
-    "corredor_eletrico": {
+    "electric_corridor": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -21.3,
       "maxV": 9.3
     },
-    "ala_radioativa": {
+    "radioactive_wing": {
       "minU": -7.8,
       "maxU": 22.8,
       "minV": 14.7,
       "maxV": 39.3
     },
-    "creche": {
+    "daycare": {
       "minU": -13.8,
       "maxU": 19.8,
       "minV": 47.7,
       "maxV": 75.3
     },
-    "laboratorio": {
+    "laboratory": {
       "minU": -16.8,
       "maxU": 22.8,
       "minV": 86.7,
       "maxV": 126.3
     },
-    "quarto_dos_pacientes": {
+    "patients_ward": {
       "minU": -39.3,
       "maxU": -20.7,
       "minV": -48.3,
       "maxV": -32.7
     },
-    "deposito_de_amostras": {
+    "sample_depot": {
       "minU": 28.2,
       "maxU": 43.8,
       "minV": 19.2,
@@ -193,64 +193,64 @@
     }
   },
   "lines": {
-    "entrada": -114.0,
-    "bercario": -87.0,
-    "enfermaria": -54.0,
-    "corredor_eletrico": -21.0,
-    "ala_radioativa": 15.0,
-    "creche": 48.0,
-    "laboratorio": 87.0,
-    "quarto_dos_pacientes": -48.0,
-    "deposito_de_amostras": 19.5
+    "entrance": -114.0,
+    "nursery": -87.0,
+    "infirmary": -54.0,
+    "electric_corridor": -21.0,
+    "radioactive_wing": 15.0,
+    "daycare": 48.0,
+    "laboratory": 87.0,
+    "patients_ward": -48.0,
+    "sample_depot": 19.5
   },
   "values": {
     "tier": 6
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -114.0,
       "u": 3.0,
       "v": -112.3,
       "rot": 315
     },
     {
-      "name": "bercario",
+      "name": "nursery",
       "activeAtV": -87.0,
       "u": 3.0,
       "v": -84.6,
       "rot": 315
     },
     {
-      "name": "enfermaria",
+      "name": "infirmary",
       "activeAtV": -54.0,
       "u": 3.0,
       "v": -51.35,
       "rot": 315
     },
     {
-      "name": "corredor_eletrico",
+      "name": "electric_corridor",
       "activeAtV": -21.0,
       "u": 3.0,
       "v": -18.1,
       "rot": 315
     },
     {
-      "name": "ala_radioativa",
+      "name": "radioactive_wing",
       "activeAtV": 15.0,
       "u": 7.5,
       "v": 17.4,
       "rot": 315
     },
     {
-      "name": "creche",
+      "name": "daycare",
       "activeAtV": 48.0,
       "u": 3.0,
       "v": 50.65,
       "rot": 315
     },
     {
-      "name": "laboratorio",
+      "name": "laboratory",
       "activeAtV": 87.0,
       "u": 3.0,
       "v": 90.6,
@@ -259,44 +259,44 @@
   ],
   "gates": [
     {
-      "name": "parede",
+      "name": "wall",
       "type": "grindhousedungeondestroyablewall",
       "sj": -8,
       "siFrom": 0,
       "siTo": 1,
       "damageable": true,
-      "room": "corredor_eletrico"
+      "room": "electric_corridor"
     },
     {
-      "name": "portao da creche",
+      "name": "daycare gate",
       "type": "grindhousedungeondestroyablewallstrong",
       "sj": 14,
       "siFrom": 1,
       "siTo": 2,
       "damageable": false,
-      "opensWhen": "cleared:ala_radioativa",
-      "room": "creche"
+      "opensWhen": "cleared:radioactive_wing",
+      "room": "daycare"
     },
     {
-      "name": "portao do laboratorio",
+      "name": "laboratory gate",
       "type": "grindhousedungeondestroyablewallstrong",
       "sj": 27,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
-      "opensWhen": "cleared:creche",
-      "room": "laboratorio"
+      "opensWhen": "cleared:daycare",
+      "room": "laboratory"
     }
   ],
   "sideGates": [
     {
-      "name": "parede das amostras",
+      "name": "samples wall",
       "type": "grindhousedungeondestroyablewallstrong",
       "si": 8,
       "sjFrom": 8,
       "sjTo": 9,
       "damageable": true,
-      "room": "deposito_de_amostras"
+      "room": "sample_depot"
     }
   ],
   "signs": [
@@ -593,10 +593,10 @@
   },
   "encounters": [
     {
-      "room": "bercario",
-      "area": "bercario",
+      "room": "nursery",
+      "area": "nursery",
       "wakes": "onEnter",
-      "line": "bercario",
+      "line": "nursery",
       "enemies": [
         {
           "type": "evohatcher",
@@ -612,7 +612,7 @@
               "rot": 135
             }
           ],
-          "note": "Unstable Womb: choca Orphans"
+          "note": "Unstable Womb: hatches Orphans"
         },
         {
           "type": "evo",
@@ -652,10 +652,10 @@
       ]
     },
     {
-      "room": "enfermaria",
-      "area": "enfermaria",
+      "room": "infirmary",
+      "area": "infirmary",
       "wakes": "onEnter",
-      "line": "enfermaria",
+      "line": "infirmary",
       "enemies": [
         {
           "type": "raildocA",
@@ -716,10 +716,10 @@
       ]
     },
     {
-      "room": "quarto_dos_pacientes",
-      "area": "quarto_dos_pacientes",
+      "room": "patients_ward",
+      "area": "patients_ward",
       "wakes": "onEnter",
-      "line": "quarto_dos_pacientes",
+      "line": "patients_ward",
       "enemies": [
         {
           "type": "raildoc_patient",
@@ -740,7 +740,7 @@
               "rot": 135
             }
           ],
-          "note": "Patients (nao atacam)"
+          "note": "Patients (they do not attack)"
         },
         {
           "type": "dochatcher",
@@ -755,10 +755,10 @@
       ]
     },
     {
-      "room": "corredor_eletrico",
-      "area": "corredor_eletrico",
+      "room": "electric_corridor",
+      "area": "electric_corridor",
       "wakes": "onEnter",
-      "line": "corredor_eletrico",
+      "line": "electric_corridor",
       "enemies": [
         {
           "type": "electricbeltA_start_6",
@@ -804,10 +804,10 @@
       ]
     },
     {
-      "room": "ala_radioativa",
-      "area": "ala_radioativa",
+      "room": "radioactive_wing",
+      "area": "radioactive_wing",
       "wakes": "onEnter",
-      "line": "ala_radioativa",
+      "line": "radioactive_wing",
       "enemies": [
         {
           "type": "zombiehatcher",
@@ -879,10 +879,10 @@
       ]
     },
     {
-      "room": "deposito_de_amostras",
-      "area": "deposito_de_amostras",
+      "room": "sample_depot",
+      "area": "sample_depot",
       "wakes": "onEnter",
-      "line": "deposito_de_amostras",
+      "line": "sample_depot",
       "enemies": [
         {
           "type": "grindhousedungeontreasure",
@@ -897,10 +897,10 @@
       ]
     },
     {
-      "room": "creche",
-      "area": "creche",
+      "room": "daycare",
+      "area": "daycare",
       "wakes": "onEnter",
-      "line": "creche",
+      "line": "daycare",
       "enemies": [
         {
           "type": "cloudleaderbig",
@@ -958,10 +958,10 @@
       "miniboss": true
     },
     {
-      "room": "laboratorio",
-      "area": "laboratorio",
+      "room": "laboratory",
+      "area": "laboratory",
       "wakes": "onEnter",
-      "line": "laboratorio",
+      "line": "laboratory",
       "enemies": [
         {
           "type": "summonermaster",

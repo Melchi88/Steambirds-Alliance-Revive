@@ -1,18 +1,98 @@
 {
   "format": 1,
   "id": "sergeant_pup",
-  "name": "Sergeant Pup",
+  "name": "sergeant_pup",
   "author": "Steambirds Revive",
-  "description": "Four pods fly to a row behind the leader. They are not bolted on: a sudden turn makes them catch their point with their own turn and speed. The leader takes no damage until the last pod dies and shows enemyShieldZone_1, the small purple enemy bubble (tankShield is the player tank). The Alone state is the leader AI, not this file.",
+  "description": "Four pods locked in a row behind the leader. The leader takes no damage until the last pod dies and shows enemyShieldZone_1, the small purple enemy bubble (tankShield is the player tank). The Alone state is the leader AI, not this file.",
   "bindToUnit": true,
-  "leader": { "unit": "podleader", "ai": "world_podleader" },
+  "leader": {
+    "unit": "podleader",
+    "ai": "world_podleader"
+  },
+  "spacing": 1.7,
+  "points": [],
   "members": [
-    { "id": "pod1", "unit": "pod", "ai": "world_formation_turret", "role": "pod", "place": { "kind": "follow", "x": -3, "y": -4.5 } },
-    { "id": "pod2", "unit": "pod", "ai": "world_formation_turret", "role": "pod", "place": { "kind": "follow", "x": -1, "y": -4.5 } },
-    { "id": "pod3", "unit": "pod", "ai": "world_formation_turret", "role": "pod", "place": { "kind": "follow", "x": 1, "y": -4.5 } },
-    { "id": "pod4", "unit": "pod", "ai": "world_formation_turret", "role": "pod", "place": { "kind": "follow", "x": 3, "y": -4.5 } }
+    {
+      "id": "pod1",
+      "unit": "pod",
+      "ai": "formation_sergeant_pup_pod1",
+      "role": "pod",
+      "place": {
+        "kind": "follow",
+        "x": -3,
+        "y": -2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "pod2",
+      "unit": "pod",
+      "ai": "formation_sergeant_pup_pod1",
+      "role": "pod",
+      "place": {
+        "kind": "follow",
+        "x": -1,
+        "y": -2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "pod3",
+      "unit": "pod",
+      "ai": "formation_sergeant_pup_pod1",
+      "role": "pod",
+      "place": {
+        "kind": "follow",
+        "x": 1,
+        "y": -2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "pod4",
+      "unit": "pod",
+      "ai": "formation_sergeant_pup_pod1",
+      "role": "pod",
+      "place": {
+        "kind": "follow",
+        "x": 3,
+        "y": -2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
   ],
   "links": [
-    { "shield": ["leader"], "whileRole": "pod", "effect": "enemyShieldZone_1" }
-  ]
+    {
+      "shield": [
+        "leader"
+      ],
+      "whileRole": "pod",
+      "effect": "tankShield"
+    }
+  ],
+  "leaderAi": "world_podleader"
 }

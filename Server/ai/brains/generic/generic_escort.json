@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_escort",
-  "name": "Generic: Escort",
+  "name": "generic_escort",
   "author": "Steambirds Revive",
   "description": "Follows the player as an ally (the built-in \"escort\" flight).",
   "initial": "main",

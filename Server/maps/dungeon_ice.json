@@ -4,8 +4,8 @@
   "id": "dungeon_ice",
   "name": "Frozen Owl Monastery",
   "terrain": "DungeonIce",
-  "note": "Mosteiro das corujas congelado (T10, gelo). Saqueadores Husky (alguns congelados, que acordam), ninhos de Frost Serpents, salao da nevasca (Blizzard + Blizzard Generator + Ice Nodes), Cryosects, Snow Banshees e Frost Giants. Minichefe Husky Gang Leader; chefe The Frozen Horror, parado no centro com 6 nos de gelo em volta. A sala do chefe usava o territorio iceboss (72).",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Frozen Owl Monastery (T10, ice). Husky raiders (some frozen, who wake up), Frost Serpent nests, the blizzard hall (Blizzard + Blizzard Generator + Ice Nodes), Cryosects, Snow Banshees and Frost Giants. Miniboss Husky Gang Leader; boss The Frozen Horror, standing still in the center with 6 ice nodes around it. The boss room used the iceboss territory (72).",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_ice",
   "portalItem": "dungeon_ice",
   "exit": {
@@ -26,7 +26,7 @@
     "drawing": {
       "siStart": -12,
       "sjStart": -44,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "------##################----",
         "------##################----",
@@ -137,60 +137,60 @@
       "u": 9.0,
       "v": 95.9,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -126.3,
       "maxV": -110.7
     },
-    "claustro": {
+    "cloister": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": -99.3,
       "maxV": -71.7
     },
-    "ninhos": {
+    "nests": {
       "minU": -1.8,
       "maxU": 28.8,
       "minV": -63.3,
       "maxV": -38.7
     },
-    "salao_da_nevasca": {
+    "blizzard_hall": {
       "minU": -9.3,
       "maxU": 27.3,
       "minV": -30.3,
       "maxV": 0.3
     },
-    "biblioteca": {
+    "library": {
       "minU": -9.3,
       "maxU": 18.3,
       "minV": 8.7,
       "maxV": 33.3
     },
-    "acampamento_husky": {
+    "husky_camp": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": 41.7,
       "maxV": 69.3
     },
-    "camara_da_hibernacao": {
+    "hibernation_chamber": {
       "minU": -12.3,
       "maxU": 30.3,
       "minV": 80.7,
       "maxV": 123.3
     },
-    "cela_congelada": {
+    "frozen_cell": {
       "minU": -28.8,
       "maxU": -13.2,
       "minV": -93.3,
       "maxV": -77.7
     },
-    "relicario": {
+    "reliquary": {
       "minU": 23.7,
       "maxU": 39.3,
       "minV": 13.2,
@@ -198,15 +198,15 @@
     }
   },
   "lines": {
-    "entrada": -126.0,
-    "claustro": -99.0,
-    "ninhos": -63.0,
-    "salao_da_nevasca": -30.0,
-    "biblioteca": 9.0,
-    "acampamento_husky": 42.0,
-    "camara_da_hibernacao": 81.0,
-    "cela_congelada": -93.0,
-    "relicario": 13.5
+    "entrance": -126.0,
+    "cloister": -99.0,
+    "nests": -63.0,
+    "blizzard_hall": -30.0,
+    "library": 9.0,
+    "husky_camp": 42.0,
+    "hibernation_chamber": 81.0,
+    "frozen_cell": -93.0,
+    "reliquary": 13.5
   },
   "values": {
     "tier": 10,
@@ -214,49 +214,49 @@
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -126.0,
       "u": 9.0,
       "v": -124.3,
       "rot": 315
     },
     {
-      "name": "claustro",
+      "name": "cloister",
       "activeAtV": -99.0,
       "u": 9.0,
       "v": -96.35,
       "rot": 315
     },
     {
-      "name": "ninhos",
+      "name": "nests",
       "activeAtV": -63.0,
       "u": 13.5,
       "v": -60.6,
       "rot": 315
     },
     {
-      "name": "salao_da_nevasca",
+      "name": "blizzard_hall",
       "activeAtV": -30.0,
       "u": 9.0,
       "v": -27.1,
       "rot": 315
     },
     {
-      "name": "biblioteca",
+      "name": "library",
       "activeAtV": 9.0,
       "u": 4.5,
       "v": 11.4,
       "rot": 315
     },
     {
-      "name": "acampamento_husky",
+      "name": "husky_camp",
       "activeAtV": 42.0,
       "u": 9.0,
       "v": 44.65,
       "rot": 315
     },
     {
-      "name": "camara_da_hibernacao",
+      "name": "hibernation_chamber",
       "activeAtV": 81.0,
       "u": 9.0,
       "v": 84.85,
@@ -265,44 +265,44 @@
   ],
   "gates": [
     {
-      "name": "portao do acampamento",
+      "name": "camp gate",
       "type": "icedungeondestroyablewall",
       "sj": 12,
       "siFrom": 1,
       "siTo": 2,
       "damageable": false,
-      "opensWhen": "cleared:biblioteca",
-      "room": "acampamento_husky"
+      "opensWhen": "cleared:library",
+      "room": "husky_camp"
     },
     {
-      "name": "portao da camara",
+      "name": "chamber gate",
       "type": "icedungeondestroyablewall",
       "sj": 25,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:acampamento_husky",
-      "room": "camara_da_hibernacao"
+      "opensWhen": "cleared:husky_camp",
+      "room": "hibernation_chamber"
     }
   ],
   "sideGates": [
     {
-      "name": "parede da cela",
+      "name": "cell wall",
       "type": "icedungeondestroyablewall",
       "si": -4,
       "sjFrom": -30,
       "sjTo": -28,
       "damageable": true,
-      "room": "cela_congelada"
+      "room": "frozen_cell"
     },
     {
-      "name": "parede do relicario",
+      "name": "reliquary wall",
       "type": "icedungeondestroyablewall",
       "si": 7,
       "sjFrom": 6,
       "sjTo": 7,
       "damageable": true,
-      "room": "relicario"
+      "room": "reliquary"
     }
   ],
   "signs": [
@@ -548,10 +548,10 @@
   },
   "encounters": [
     {
-      "room": "claustro",
-      "area": "claustro",
+      "room": "cloister",
+      "area": "cloister",
       "wakes": "onEnter",
-      "line": "claustro",
+      "line": "cloister",
       "enemies": [
         {
           "type": "husky",
@@ -587,7 +587,7 @@
               "rot": 135
             }
           ],
-          "note": "Husky congelado"
+          "note": "Frozen Husky"
         },
         {
           "type": "mountaingruntleader",
@@ -623,10 +623,10 @@
       ]
     },
     {
-      "room": "cela_congelada",
-      "area": "cela_congelada",
+      "room": "frozen_cell",
+      "area": "frozen_cell",
       "wakes": "onEnter",
-      "line": "cela_congelada",
+      "line": "frozen_cell",
       "enemies": [
         {
           "type": "huskyfreezingminion",
@@ -656,10 +656,10 @@
       ]
     },
     {
-      "room": "ninhos",
-      "area": "ninhos",
+      "room": "nests",
+      "area": "nests",
       "wakes": "onEnter",
-      "line": "ninhos",
+      "line": "nests",
       "enemies": [
         {
           "type": "icesnakeegg",
@@ -724,10 +724,10 @@
       ]
     },
     {
-      "room": "salao_da_nevasca",
-      "area": "salao_da_nevasca",
+      "room": "blizzard_hall",
+      "area": "blizzard_hall",
       "wakes": "onEnter",
-      "line": "salao_da_nevasca",
+      "line": "blizzard_hall",
       "enemies": [
         {
           "type": "blizzardcore",
@@ -820,10 +820,10 @@
       ]
     },
     {
-      "room": "biblioteca",
-      "area": "biblioteca",
+      "room": "library",
+      "area": "library",
       "wakes": "onEnter",
-      "line": "biblioteca",
+      "line": "library",
       "enemies": [
         {
           "type": "mountainhunter",
@@ -874,10 +874,10 @@
       ]
     },
     {
-      "room": "relicario",
-      "area": "relicario",
+      "room": "reliquary",
+      "area": "reliquary",
       "wakes": "onEnter",
-      "line": "relicario",
+      "line": "reliquary",
       "enemies": [
         {
           "type": "icedungeontreasure",
@@ -892,10 +892,10 @@
       ]
     },
     {
-      "room": "acampamento_husky",
-      "area": "acampamento_husky",
+      "room": "husky_camp",
+      "area": "husky_camp",
       "wakes": "onEnter",
-      "line": "acampamento_husky",
+      "line": "husky_camp",
       "enemies": [
         {
           "type": "huskyleader",
@@ -952,10 +952,10 @@
       "miniboss": true
     },
     {
-      "room": "camara_da_hibernacao",
-      "area": "camara_da_hibernacao",
+      "room": "hibernation_chamber",
+      "area": "hibernation_chamber",
       "wakes": "onEnter",
-      "line": "camara_da_hibernacao",
+      "line": "hibernation_chamber",
       "enemies": [
         {
           "type": "iceboss",
@@ -1033,7 +1033,7 @@
       "controllers": [
         "icebossnodemaster"
       ],
-      "note": "6 nos de gelo em volta do chefe; o icebossnodemaster coordenava"
+      "note": "6 ice nodes around the boss; the icebossnodemaster used to coordinate them"
     }
   ],
   "scaled": 0.5

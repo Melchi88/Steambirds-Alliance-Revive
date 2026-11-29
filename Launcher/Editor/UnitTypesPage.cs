@@ -189,7 +189,8 @@ internal sealed class UnitTypesPage : EditorPage
     {
         JsonObject? type = CurrentType;
         string formation = type == null ? "" : Json.Str(type, "formation").Trim();
-        aiButton.Enabled = EnemyAiEditors.Available && type != null && formation.Length == 0;
+        // With a formation the button opens the AI of the formation's leader (when it names one).
+        aiButton.Enabled = EnemyAiEditors.Available && type != null && (formation.Length == 0 || LeaderAiOf(formation).Length > 0);
         if (type == null)
         {
             aiState.Text = "";
@@ -288,9 +289,31 @@ internal sealed class UnitTypesPage : EditorPage
         IEnemyAiEditor? editor = EnemyAiEditors.Current;
         ListItem? item = types.Current;
         if (editor == null || item == null) return;
-        editor.Edit(this, item.Key, item.Data, Session.Checkpoint, () =>
+        JsonObject real = item.Data;
+
+        // A type that brings a formation runs the AI saved on that formation (its leader's): that is the AI to open. The tab gets a copy
+        // of the type with that AI, and what it picks there is copied back (an AI and a formation are not both set, so a pick drops the formation).
+        string leaderAi = Json.Str(real, "formation").Trim().Length > 0 ? LeaderAiOf(Json.Str(real, "formation").Trim()) : "";
+        if (leaderAi.Length > 0)
         {
+            var copy = (JsonObject)real.DeepClone();
+            copy[EnemyAiEditors.AiField] = leaderAi;
+            editor.Edit(this, item.Key, copy, Session.Checkpoint, () =>
+            {
+                real[EnemyAiEditors.AiField] = Json.Str(copy, EnemyAiEditors.AiField);
+                if (Json.Str(copy, "formation").Trim().Length == 0) real.Remove("formation");
+                Session.Touch();
+                types.PropertyForm.RefreshValues();
+                UpdateAiState();
+            });
+            return;
+        }
+
+        editor.Edit(this, item.Key, real, Session.Checkpoint, () =>
+        {
+            // The AI tab can pick another AI for this type: the form shows the new value when the tab is back.
             Session.Touch();
+            types.PropertyForm.RefreshValues();
             UpdateAiState();
         });
     }

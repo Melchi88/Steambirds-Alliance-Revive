@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_finalboss2_meowza2",
-  "name": "Godleader Meowza (phases)",
+  "name": "dungeon_finalboss2_meowza2",
   "author": "Steambirds Revive",
   "description": "The phases of Godleader Meowza as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_finalboss2.json).",
   "units": ["meowza2"],

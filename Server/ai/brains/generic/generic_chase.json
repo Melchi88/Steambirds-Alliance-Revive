@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_chase",
-  "name": "Generic: Chase",
+  "name": "generic_chase",
   "author": "Steambirds Revive",
   "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
   "initial": "main",

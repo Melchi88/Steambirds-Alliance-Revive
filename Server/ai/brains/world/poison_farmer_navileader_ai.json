@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "id": "poison_farmer_navileader_ai",
+  "name": "poison_farmer_navileader_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "Aproach",
+  "states": [
+    {
+      "id": "Aproach",
+      "move": {"mode": "approach", "builtin": "chase", "speed": 1},
+      "fire": {"enabled": true, "range": 15, "rateMult": 0.9},
+      "transitions": [
+        {"to": "Spawn Flys", "when": [{"type": "summonsAtMost", "value": -0}, {"type": "playerWithin", "value": 10}, {"type": "timeInState", "value": 0.5}]}
+      ],
+      "graphX": -23,
+      "graphY": 8
+    },
+    {
+      "id": "Spawn Flys",
+      "move": {"mode": "orbit", "distance": 14, "speed": 0.7},
+      "fire": {"enabled": false, "range": 10},
+      "summon": "navi",
+      "summonAi": "new_navi_ai",
+      "summonRole": "Navi",
+      "summonPlace": "front",
+      "summonCount": 1,
+      "summonEvery": 2.5,
+      "summonMax": 4,
+      "summonDistance": 0.3,
+      "transitions": [
+        {
+          "to": "Aproach",
+          "when": [{"type": "summonsAtMost", "value": 3, "not": true}, {"type": "playerWithin", "value": 15}, {"type": "timeInState", "value": 0.5}]
+        },
+        {"to": "Spawn Flys2", "when": [{"type": "timeInState", "value": 1}]}
+      ]
+    },
+    {
+      "id": "Spawn Flys2",
+      "move": {"mode": "orbit", "distance": 14, "speed": 0.7},
+      "fire": {"enabled": false, "range": 10},
+      "summon": "navi",
+      "summonAi": "new_navi_ai",
+      "summonRole": "Navi",
+      "summonPlace": "front",
+      "summonCount": 1,
+      "summonEvery": 2.5,
+      "summonMax": 4,
+      "summonDistance": 0.3,
+      "transitions": [
+        {"to": "Spawn Flys", "when": [{"type": "timeInState", "value": 1}]}
+      ],
+      "graphX": 322,
+      "graphY": 155
+    }
+  ],
+  "units": ["navileader"]
+}

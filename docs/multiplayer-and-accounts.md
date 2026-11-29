@@ -1,97 +1,97 @@
-# Multiplayer, contas por jogador e launcher
+# Multiplayer, per-player accounts and the launcher
 
-Login, contas e relay abaixo. O launcher atual é o **0.8.1** (patch de 27/11/2026 sobre a 0.8.0; 0.9.0 em andamento); a seção de telas para na 0.5.0 e o que veio depois está em `Launcher/README.md` e nas notas `docs/update-notes-0.6.0.md` em diante. Servidor **v11** e launcher **0.3.0** (16/11/2026, testados em 22/11 com dois PCs), revisado em 23/11/2026 para o launcher **0.5.0**. O que existe: vários PCs entram no mesmo servidor, cada jogador com a própria conta, e os jogadores se veem no Nexus, no mundo aberto e nas dungeons (`PlayerRelay`; o tutorial segue privado). O que não existe: troca de servidor entre hosts diferentes, limite de jogadores por dungeon e fila. As partes de amigos e flocks estão em `docs/social.md`; o mundo aberto, em `docs/open-world.md`.
+Login, accounts and relay below. The current launcher is **0.8.1** (patch of 27/11/2026 on 0.8.0; 0.9.0 in progress); the section on screens stops at 0.5.0, and what came later is in `Launcher/README.md` and in the notes `docs/update-notes-0.6.0.md` onward. Server **v11** and launcher **0.3.0** (16/11/2026, tested on 22/11 with two PCs), reviewed on 29/11/2026. What exists: several PCs join the same server, each player with their own account, and the players see each other in the Nexus, the open world and the dungeons (`PlayerRelay`; the tutorial stays private). What does not exist: server switching between different hosts, a player limit per dungeon and a queue. Friends and flocks are in `docs/social.md`; the open world is in `docs/open-world.md`.
 
-## Fluxo de login
+## Login flow
 
-1. O launcher abre o jogo com `OZY_URL`:
-   - **este PC**: `http://localhost:<httpPort>/n/<nome em hex>/ozy` + `-connecttolocal` (e `-connecttolocalport <nexus>` se o Nexus não for 1111);
-   - **outro PC**: `http://<ip>:<httpPort>/n/<nome em hex>/ozy`, **sem** `-connecttolocal`. Sem esse argumento o cliente faz `LoginAndThenJoinNexus`: usa os `procs` do login e, com um Nexus só na lista, entra nele (`GameClient.PickPreferredNexus`).
-   - O prefixo `/n/<hex>` só vai quando o servidor diz `acceptsPlayerName` no `/revive/info` (servidores antigos não reconhecem o caminho).
-2. `POST /ozy/user/login` chega com `{"username":null,"steam_ticket":"<hex>_386010","session_guid":"<deviceUniqueIdentifier>"}`.
-   - **Conta**: o SteamID64 sai dos bytes 12–19 do ticket de sessão da Steam (bloco do GC token: uint32 20, uint64 token, uint64 SteamID, uint32 hora). Chave `steam_<SteamID64>`; sem ticket, `pc_<hash do session_guid>`; sem os dois, `ip_<ip>`. O ticket não é validado na Steam (precisaria de Web API key).
-   - **Nome**: o do caminho (`Network\PlayerNamePath.cs`), senão o salvo na conta, senão `Pilot <4 últimos dígitos>`.
-   - **Endereço do servidor para esse jogador**: o host do `OZY_URL` que ele usou (header `Host`): IP digitado, achado na busca ou `localhost`. Vai nos `procs` (ips) e em toda troca de servidor.
-   - Resposta: `userid` = accountId da conta, `sessid` = sessão nova (hex de 16 bytes), `procname` = nome do servidor, `players_connected`/`players_max` reais.
-3. UDP `ServerSetSessionTicket(sessid, versão, username)`: liga a conexão à sessão (`Network\PlayerSessions.cs`). Sessão desconhecida → último login do mesmo IP → senão conta pelo IP.
-4. `/ozy/user/self` e `/queue_check` acham a sessão pelo header `X-Session`.
+1. The launcher opens the game with `OZY_URL`:
+   - **this PC**: `http://localhost:<httpPort>/n/<name in hex>/ozy` + `-connecttolocal` (and `-connecttolocalport <nexus>` if the Nexus is not 1111);
+   - **another PC**: `http://<ip>:<httpPort>/n/<name in hex>/ozy`, **without** `-connecttolocal`. Without that argument the client does `LoginAndThenJoinNexus`: it uses the `procs` of the login and, with a single Nexus in the list, joins it (`GameClient.PickPreferredNexus`).
+   - The `/n/<hex>` prefix is only sent when the server says `acceptsPlayerName` in `/revive/info` (old servers do not recognize the path).
+2. `POST /ozy/user/login` arrives with `{"username":null,"steam_ticket":"<hex>_386010","session_guid":"<deviceUniqueIdentifier>"}`.
+   - **Account**: the SteamID64 comes from bytes 12–19 of the Steam session ticket (GC token block: uint32 20, uint64 token, uint64 SteamID, uint32 time). Key `steam_<SteamID64>`; without a ticket, `pc_<hash of the session_guid>`; without both, `ip_<ip>`. The ticket is not validated with Steam (it would need a Web API key).
+   - **Name**: the one in the path (`Network\PlayerNamePath.cs`), else the one saved in the account, else `Pilot <last 4 digits>`.
+   - **Server address for that player**: the host of the `OZY_URL` they used (header `Host`): typed IP, found in the search or `localhost`. It goes in the `procs` (ips) and in every server switch.
+   - Reply: `userid` = the account's accountId, `sessid` = new session (hex of 16 bytes), `procname` = server name, real `players_connected`/`players_max`.
+3. UDP `ServerSetSessionTicket(sessid, version, username)`: links the connection to the session (`Network\PlayerSessions.cs`). Unknown session → last login from the same IP → else account by IP.
+4. `/ozy/user/self` and `/queue_check` find the session through the `X-Session` header.
 
-## Contas (`Server\Accounts.cs`)
+## Accounts (`Server\Accounts.cs`)
 
-- Uma pasta por jogador: `accounts\<chave>\account.json` (com `Key`, `Name`, `SteamId`, `CreatedAt`, `LastAccess`), `inventory.json`, `acceptances.json` e, conforme o uso, `store.json` (compras, `docs/stores.md`) e `social.json` (amigos, `docs/social.md`). A pasta `accounts\` fica fora do git.
-- A conta única antiga (`account.json`, `inventory.json`, `acceptances.json` na raiz do servidor) **não é mais migrada** desde 22/11 (a camada de compatibilidade foi removida).
-- **Escopo de conta**: o resto do servidor chama `Accounts.X()` / `InventoryStore.Read/Change` sem dizer a conta. A conta é a do escopo atual (`AsyncLocal`):
-  - `Program.Udp.cs` abre o escopo com a conexão de cada mensagem; o welcome e a desconexão também;
-  - as trocas de servidor (`Program.Transfers.cs`), `PilotProgression.EnemyKilled/PlaneDestroyed`, `LootDrops.EnemyKilled`, `InventoryHandler.PlaneDestroyed`, `DungeonServer.LeaveToNexus/MarkFinished` e o tutorial abrem o próprio (são chamados também pelos laços de atualização).
-  - Sem escopo: a conta do único jogador online; com nenhum ou vários, uma conta temporária que não salva, e o log avisa uma vez qual método ficou sem escopo (`[ACCOUNT] WARNING: ...`). Esse aviso no log é o sinal de um caminho que precisa de escopo.
-- `PilotProgression.Start` agora só carrega dados; o que era por conta (patente inicial de piloto novo, níveis, desbloqueios) virou `PilotProgression.PrepareAccount()`, chamado uma vez por conta no login. O inventário de cada conta é lido no primeiro uso (`InventoryStore.Current`), já com os inventários dos aviões e o estado inicial.
+- One folder per player: `accounts\<key>\account.json` (with `Key`, `Name`, `SteamId`, `CreatedAt`, `LastAccess`), `inventory.json`, `acceptances.json` and, depending on use, `store.json` (purchases, `docs/stores.md`) and `social.json` (friends, `docs/social.md`). The `accounts\` folder stays out of git.
+- The old single account (`account.json`, `inventory.json`, `acceptances.json` in the server root) is **no longer migrated** since 22/11 (the compatibility layer was removed).
+- **Account scope**: the rest of the server calls `Accounts.X()` / `InventoryStore.Read/Change` without saying the account. The account is the one of the current scope (`AsyncLocal`):
+  - `Program.Udp.cs` opens the scope with the connection of each message; the welcome and the disconnection too;
+  - the server switches (`Program.Transfers.cs`), `PilotProgression.EnemyKilled/PlaneDestroyed`, `LootDrops.EnemyKilled`, `InventoryHandler.PlaneDestroyed`, `DungeonServer.LeaveToNexus/MarkFinished` and the tutorial open their own (they are also called by the update loops).
+  - Without a scope: the account of the only player online; with none or several, a temporary account that does not save, and the log warns once which method had no scope (`[ACCOUNT] WARNING: ...`). That warning in the log is the sign of a path that needs a scope.
+- `PilotProgression.Start` now only loads data; what was per account (starting rank of a new pilot, levels, unlocks) became `PilotProgression.PrepareAccount()`, called once per account at login. The inventory of each account is read on first use (`InventoryStore.Current`), already with the inventories of the planes and the initial state.
 
-## Rede (`network.json`, `Network\ServerNetworkSettings.cs`)
+## Network (`network.json`, `Network\ServerNetworkSettings.cs`)
 
-| Chave | Padrão | Observação |
+| Key | Default | Note |
 |---|---|---|
-| `serverName` | Steambirds server | lista dos launchers e `procname` |
-| `allowOtherPlayers` | true | HTTP em `http://*:<porta>`; false = `localhost` e o UDP recusa outros PCs. Muda ao reiniciar |
-| `showInServerSearch` | true | responde à busca dos launchers de outros PCs |
-| `maxPlayers` | 16 | conferido no `ServerSetSessionTicket` do Nexus (contas distintas online); quem passa leva `Disconnect("Server full")` |
-| `chatCommands` | everyone | `everyone`, `host` (só o jogo do PC do host) ou `none`; `/leave` e `/players` sempre |
-| `welcomeMessage` | "" | chat extra no Nexus |
-| `passwordLogin` | false | contas com usuário e senha (24/11, não testado no jogo): jogador novo da Steam recebe `user_missing` e o jogo abre a tela de registro (`/user/create`); `/user/login` com usuário e senha (sem ticket) entra na conta daquele usuário; `/user/change` troca a senha; `/passwd NOME SENHA` (host) redefine. Hash PBKDF2 com salt em `accounts\<chave>\login.json` (`Network\AccountLogins.cs`). Contas que já existem continuam entrando pela Steam |
-| `httpPort` / `nexusPort` / `tutorialPort` / `dungeonPort` / `worldPort` / `searchPort` | 6443 / 1111 / 1112 / 1113 / 1114 / 6444 | lidas ao iniciar; portas UDP repetidas voltam ao padrão |
+| `serverName` | Steambirds server | launcher list and `procname` |
+| `allowOtherPlayers` | true | HTTP on `http://*:<port>`; false = `localhost` and UDP refuses other PCs. Changes on restart |
+| `showInServerSearch` | true | answers the search of the launchers of other PCs |
+| `maxPlayers` | 16 | checked in the Nexus `ServerSetSessionTicket` (distinct accounts online); whoever goes over gets `Disconnect("Server full")` |
+| `chatCommands` | everyone | `everyone`, `host` (only the game on the host's PC) or `none`; `/leave` and `/players` always |
+| `welcomeMessage` | "" | extra chat in the Nexus |
+| `passwordLogin` | false | accounts with username and password (24/11, not tested in the game): a new Steam player gets `user_missing` and the game opens the registration screen (`/user/create`); `/user/login` with username and password (no ticket) enters that user's account; `/user/change` changes the password; `/passwd NAME PASSWORD` (host) resets it. PBKDF2 hash with salt in `accounts\<key>\login.json` (`Network\AccountLogins.cs`). Accounts that already exist keep entering through Steam |
+| `httpPort` / `nexusPort` / `tutorialPort` / `dungeonPort` / `worldPort` / `searchPort` | 6443 / 1111 / 1112 / 1113 / 1114 / 6444 | read at startup; repeated UDP ports go back to the default |
 
-- Endereços: o servidor guarda os próprios endpoints como `127.0.0.1:<porta>`; `PlayerSessions.AddressFor(conexão, destino)` troca pelo endereço da sessão do jogador nas trocas de servidor (`Program.Transfers.cs`) e nos portais (`WorldObjects.cs`).
-- Chat: "X entrou/saiu do servidor" para os outros do Nexus; `/players` lista quem está online. Textos em português ou inglês conforme o idioma do jogo de cada um.
+- Addresses: the server keeps its own endpoints as `127.0.0.1:<port>`; `PlayerSessions.AddressFor(connection, destination)` swaps it for the address of the player's session in the server switches (`Program.Transfers.cs`) and in the portals (`WorldObjects.cs`).
+- Chat: "X joined/left the server" for the others in the Nexus; `/players` lists who is online. The texts are in English.
 
-## Busca de servidores
+## Server search
 
-- Pergunta UDP para a porta 6444: `SBREVIVE?1 <nonce>`; resposta `SBREVIVE!1 {json}` com os mesmos campos do `GET /revive/info` (`game`, `name`, `build`, `protocol`, `players`, `maxPlayers`, `playerNames`, `httpPort`, `nexusPort`, `openToOtherPcs`, `acceptsPlayerName`, `accountsPerPlayer`) mais o `nonce` (`Network\LanDiscovery.cs`).
-- O launcher (`Core\ServerBrowser.cs`, `Core\LocalNetworks.cs`) abre um socket por adaptador IPv4 e manda: broadcast da rede, 255.255.255.255, cada IP da tabela ARP (`GetIpNetTable`) e, em redes ≤ /22 que não são VPN, cada endereço. Radmin (26.x/8) e Hamachi (25.x/8) vão por broadcast + ARP. IPs digitados antes também são perguntados direto.
-- Conectar por IP: `GET http://<ip>:<porta>/revive/info` (5 s); servidor antigo cai no `/ozy/alive`.
-- `GET /revive/info` (`infoVersion` 2) também traz `playerDetails`: uma entrada por jogador online com `name`, `plane` (id da classe), `planeLevel`, `pilotLevel`, `place` (`nexus`, `tutorial`, `world` ou `dungeon`) e `where` (nome do lugar), montada em `Network\PlayerStatus.cs`. É o que o launcher usa no Discord Rich Presence. A resposta UDP da busca **não** leva `playerDetails` (tem que caber num datagrama). Nenhum endereço, chave de conta ou Steam ID sai nesses dados.
+- UDP question to port 6444: `SBREVIVE?1 <nonce>`; reply `SBREVIVE!1 {json}` with the same fields as `GET /revive/info` (`game`, `name`, `build`, `protocol`, `players`, `maxPlayers`, `playerNames`, `httpPort`, `nexusPort`, `openToOtherPcs`, `acceptsPlayerName`, `accountsPerPlayer`) plus the `nonce` (`Network\LanDiscovery.cs`).
+- The launcher (`Core\ServerBrowser.cs`, `Core\LocalNetworks.cs`) opens one socket per IPv4 adapter and sends: the network broadcast, 255.255.255.255, each IP of the ARP table (`GetIpNetTable`) and, on networks ≤ /22 that are not VPNs, every address. Radmin (26.x/8) and Hamachi (25.x/8) go by broadcast + ARP. IPs typed before are also asked directly.
+- Connect by IP: `GET http://<ip>:<port>/revive/info` (5 s); an old server falls back to `/ozy/alive`.
+- `GET /revive/info` (`infoVersion` 2) also brings `playerDetails`: one entry per online player with `name`, `plane` (class id), `planeLevel`, `pilotLevel`, `place` (`nexus`, `tutorial`, `world` or `dungeon`) and `where` (name of the place), built in `Network\PlayerStatus.cs`. It is what the launcher uses for the Discord Rich Presence. The UDP reply of the search does **not** carry `playerDetails` (it has to fit in a datagram). No address, account key or Steam ID leaves in this data.
 
-## Launcher até a 0.5.0
+## Launcher up to 0.5.0
 
-O visual do launcher foi refeito na 0.5.0 (cabeçalho, abas agrupadas Client / Server | Map editor / Enemy AI | Settings, sub-abas). As telas de 0.6.0 em diante (chat do servidor, Play test, Discord, comandos de console, mapas do Nexus e do tutorial, abas do mundo) estão em `Launcher/README.md`. O que segue descreve o que cada parte fazia na 0.5.0.
+The launcher's look was redone in 0.5.0 (header, grouped tabs Client / Server | Map editor / Enemy AI | Settings, sub-tabs). The screens from 0.6.0 onward (server chat, Play test, Discord, console commands, Nexus and tutorial maps, world tabs) are in `Launcher/README.md`. What follows describes what each part did in 0.5.0.
 
-- **Client**: nome do jogador (vazio = nome da Steam, lido do `loginusers.vdf` e do registro `ActiveProcess\ActiveUser`), lista de servidores (este PC + achados + digitados), Conectar por IP, *Remove from list*, busca sozinha a cada minuto. Com outro PC escolhido, "Start the server of this PC with the game" fica desmarcado e acinzentado (a preferência salva volta quando "este PC" é escolhido).
-- **Download the game with Steam** (`UI\DepotDownloadForm.cs`, `Core\DepotDownload.cs`): copia o `download_depot`, abre `steam://open/console`, acompanha `Steam\logs\console_log.txt` (`Depot download complete` / `failed`) e o tamanho da pasta `depot_386011`; no fim usa a pasta e cria `steam_appid.txt` (386010). A Steam não aceita comandos de console de fora: o jogador cola e aperta Enter.
-- **Server → Network and multiplayer** (`UI\NetworkPage.cs`): endereços para passar (um por adaptador, VPNs em negrito), regra de firewall `Steambirds Alliance Revive server` para o `SteambirdsServer.exe` em todos os perfis (`netsh` com UAC, `Core\FirewallRule.cs`) e o `network.json` na tela genérica de configurações.
-- **Server → Players → Accounts**: lista de contas (uma por jogador), aviões da selecionada, editar (duplo clique) e remover (apaga a pasta da conta, com cópia em `_backup`); **New accounts** define o estado inicial de contas novas.
-- **Settings → Server**: porta da busca (6444).
-- `Build launcher.ps1`: a pasta `accounts` nunca é copiada para o dist (o dist guarda as próprias contas).
+- **Client**: player name (empty = Steam name, read from `loginusers.vdf` and from the registry `ActiveProcess\ActiveUser`), server list (this PC + found + typed), Connect by IP, *Remove from list*, automatic search every minute. With another PC chosen, "Start the server of this PC with the game" is unchecked and grayed out (the saved preference comes back when "this PC" is chosen).
+- **Download the game with Steam** (`UI\DepotDownloadForm.cs`, `Core\DepotDownload.cs`): copies the `download_depot`, opens `steam://open/console`, follows `Steam\logs\console_log.txt` (`Depot download complete` / `failed`) and the size of the `depot_386011` folder; at the end it uses the folder and creates `steam_appid.txt` (386010). Steam does not accept console commands from outside: the player pastes and presses Enter.
+- **Server → Network and multiplayer** (`UI\NetworkPage.cs`): addresses to hand out (one per adapter, VPNs in bold), the firewall rule `Steambirds Alliance Revive server` for `SteambirdsServer.exe` on all profiles (`netsh` with UAC, `Core\FirewallRule.cs`) and `network.json` in the generic settings screen.
+- **Server → Players → Accounts**: list of accounts (one per player), planes of the selected one, edit (double click) and remove (deletes the account folder, with a copy in `_backup`); **New accounts** sets the initial state of new accounts.
+- **Settings → Server**: search port (6444).
+- `Build launcher.ps1`: the `accounts` folder is never copied to dist (dist keeps its own accounts).
 
-## Relay de multiplayer (17/11/2026; testado com dois PCs em 19/11 e 22/11)
+## Multiplayer relay (17/11/2026; tested with two PCs on 19/11 and 22/11)
 
-`Server\Network\PlayerRelay.cs` repassa o que cada jogador faz para os outros da mesma "sala": todos do Nexus formam uma sala e cada instância de dungeon é outra (o tutorial continua privado):
+`Server\Network\PlayerRelay.cs` repeats what each player does to the others in the same "room": everyone in the Nexus forms one room and each dungeon instance is another (the tutorial stays private):
 
-- **Avião:** SpawnUnitsBatch com `playerAuthority` = PeerId do dono (o cliente só trata como avião local quando a autoridade é o próprio PeerId) e um shortId de relay (7.000.000+), igual para todos os observadores e novo a cada avião (o cliente descarta spawn de shortId vivo; também mantém os ids de bala únicos). Inclui velocidade (0, 0).
-- **Movimento:** `UpdateUnitsBatch` com posição, velocidade, rotação, mira e vida, com o tempo do servidor no fim.
-- **Tiros:** `GunFire` `62326` reescrito com o shortId de relay; alvo que é avião de jogador é zerado.
-- **Saída:** `KillUnitsBatch` na morte, na troca de avião (`ChangePlane`) e na desconexão.
-- **Chat:** `ServerProximityChat` `11732` vira `ClientProximityChat` `1612` para os outros (o cliente do remetente já mostra a própria fala).
-- **Dados do jogador:** `ServerRequestRemotePlayerData` de outra conta online recebe `ClientReceiveRemotePlayerData` com o shortId de relay.
+- **Plane:** SpawnUnitsBatch with `playerAuthority` = the owner's PeerId (the client only treats it as the local plane when the authority is its own PeerId) and a relay shortId (7,000,000+), the same for all observers and new for each plane (the client discards a spawn of a living shortId; it also keeps the bullet ids unique). It includes velocity (0, 0).
+- **Movement:** `UpdateUnitsBatch` with position, velocity, rotation, aim and health, with the server time at the end.
+- **Shots:** `GunFire` `62326` rewritten with the relay shortId; a target that is a player's plane is zeroed.
+- **Exit:** `KillUnitsBatch` on death, on plane change (`ChangePlane`) and on disconnection.
+- **Chat:** `ServerProximityChat` `11732` becomes `ClientProximityChat` `1612` for the others (the sender's client already shows their own line).
+- **Player data:** `ServerRequestRemotePlayerData` of another online account gets `ClientReceiveRemotePlayerData` with the relay shortId.
 
-### Ajustes depois do primeiro teste com dois PCs (19/11/2026; testados em 22/11)
+### Adjustments after the first test with two PCs (19/11/2026; tested on 22/11)
 
-O teste mostrou que aviões, animação de tiro, inimigos, portões e o reset da dungeon funcionavam, mas faltavam o nome, as balas e as skills em área dos outros, e a skill em área do Old Faithful não fazia nada:
+The test showed that planes, shot animation, enemies, gates and the dungeon reset worked, but the name, the bullets and the area skills of the others were missing, and the Old Faithful's area skill did nothing:
 
-- **Nome sobre o avião:** o cliente monta o rótulo (`RemotePlayerData.GetLabelWithFlair`) a partir do campo *name* (`1024`) do `FieldUpdate` do avião, não só do `ClientReceiveRemotePlayerData`. O relay agora manda o nome da conta no spawn e em cada atualização que o dono mande com o campo. O pedido de dados de outra conta já funcionava. A rajada de pedidos a cada 30 s é o cache do cliente expirando (ele repergunta a cada frame até chegar a resposta); no teste de 23/11 isso virou ~200 respostas por segundo (28 mil linhas no relatório). Desde então o servidor responde no máximo uma vez por segundo a cada par (jogador, conta) (`Game.Rpc.cs`, `OtherDataDue`) e ignora em silêncio o pedido com `accountId` vazio.
-- **Troca de servidor (23/11):** se o cliente não se desconectar sozinho em 6 s depois de `ClientSwitchToServer*` (pacote perdido em ligação ruim), o servidor fecha a conexão antiga (`Program.Transfers.cs`, `DisconnectIfStillHere`). Para jogadores de outros PCs, se em 20 s a conta não aparece no servidor de destino, o console mostra `WARNING: ... did not arrive` com a porta UDP (`WatchArrival`): quase sempre é a porta que não foi liberada no roteador.
-- **Amigos no radar (23/11):** a lista de amigos agora vai ao cliente ao entrar em cada servidor (`SocialHandler.PlayerIdentified`); antes só ia quando a janela de amigos abria, e o radar (setas e cores dos amigos) lê essa lista.
-- **Balas:** o `GunFire` leva `Time.fixedTime` do atirador (relógio local), e o cliente que observa só cria a bala quando o relógio do servidor chega nesse tempo. `ServerReceivePlayerInput` traz `clientFixedTime` e `clientChosenServerTime`; a diferença é o deslocamento do relógio do jogador (`PlayerRelay.ClockSample`) e o relay soma isso ao tempo do tiro antes de repassar. Sem amostra, usa o relógio do servidor.
-- **Estado do avião:** o relay também repassa estado (`128`), flags (`2048`), sinal das armas (`4096`, flash e recuo) e os dois efeitos (`8192`, `16384`).
-- **Nuvens para todos:** `Game.CreateCloud` manda o spawn da nuvem ao dono e aos outros jogadores da sala que veem o avião dele (`PlayerRelay.Observers`); dentro das opções da nuvem o dono vai com o id que o receptor conhece (próprio shortId ou id de relay). Quem entra depois da nuvem criada não a vê (dura segundos).
-- **Veneno (Old Faithful):** a nuvem de veneno só causa dano no cliente que é autoridade do alvo, e os inimigos são do servidor; `Skills\CloudDamage.cs` aplica `effect` de vida por segundo (configBinary `clouds`) aos inimigos dentro do raio, via `Enemies.DamageArea`. O multiplicador de dano do avião do original não é conhecido (`CloudDamage.DamageMultiplier = 1`).
+- **Name over the plane:** the client builds the label (`RemotePlayerData.GetLabelWithFlair`) from the *name* field (`1024`) of the plane's `FieldUpdate`, not only from `ClientReceiveRemotePlayerData`. The relay now sends the account name in the spawn and in each update the owner sends with the field. The request for another account's data already worked. The burst of requests every 30 s is the client cache expiring (it asks again every frame until the reply arrives); in the 23/11 test this became ~200 replies per second (28 thousand lines in the report). Since then the server answers at most once per second for each (player, account) pair (`Game.Rpc.cs`, `OtherDataDue`) and silently ignores a request with an empty `accountId`.
+- **Server switch (23/11):** if the client does not disconnect by itself within 6 s after `ClientSwitchToServer*` (a packet lost on a bad connection), the server closes the old connection (`Program.Transfers.cs`, `DisconnectIfStillHere`). For players on other PCs, if the account does not show up on the destination server within 20 s, the console shows `WARNING: ... did not arrive` with the UDP port (`WatchArrival`): it is almost always the port that was not opened on the router.
+- **Friends on the radar (23/11):** the friend list now goes to the client when entering each server (`SocialHandler.PlayerIdentified`); before, it only went when the friends window opened, and the radar (arrows and colors of friends) reads that list.
+- **Bullets:** `GunFire` carries the shooter's `Time.fixedTime` (local clock), and the observing client only creates the bullet when the server clock reaches that time. `ServerReceivePlayerInput` brings `clientFixedTime` and `clientChosenServerTime`; the difference is the player's clock offset (`PlayerRelay.ClockSample`) and the relay adds it to the shot time before repeating it. Without a sample, it uses the server clock.
+- **Plane state:** the relay also repeats state (`128`), flags (`2048`), weapon signal (`4096`, flash and recoil) and the two effects (`8192`, `16384`).
+- **Clouds for everyone:** `Game.CreateCloud` sends the cloud spawn to the owner and to the other players of the room who see their plane (`PlayerRelay.Observers`); inside the cloud options the owner goes with the id the receiver knows (own shortId or relay id). Whoever enters after the cloud was created does not see it (it lasts seconds).
+- **Poison (Old Faithful):** the poison cloud only causes damage on the client that is authority of the target, and the enemies belong to the server; `Skills\CloudDamage.cs` applies `effect` of health per second (configBinary `clouds`) to the enemies inside the radius, through `Enemies.DamageArea`. The original's plane damage multiplier is not known (`CloudDamage.DamageMultiplier = 1`).
 
-Repassado em 22/11: `TriggerOtherPlayerSkill` `65043` (`Game.SkillRelay.cs`: o gatilho vai para o dono da nuvem como `TriggerPlayerSkill` `65038`) e o fim das balas (`PlayerRelay.BulletHit` → `ClientKillBullet` `8267`: a bala de um jogador termina onde acertou na tela dos outros, com o id de relay do dono no `BulletId`). Ainda não repassa: `GunFireBatch` `62327`, `61257`/`26781` (o estado vem pelo `UpdateUnitsBatch`). O loot já é por jogador (cada membro sorteia o próprio).
+Repeated since 22/11: `TriggerOtherPlayerSkill` `65043` (`Game.SkillRelay.cs`: the trigger goes to the cloud's owner as `TriggerPlayerSkill` `65038`) and the end of bullets (`PlayerRelay.BulletHit` → `ClientKillBullet` `8267`: a player's bullet ends where it hit on the others' screens, with the owner's relay id in `BulletId`). Still not repeated: `GunFireBatch` `62327`, `61257`/`26781` (the state comes through `UpdateUnitsBatch`). Loot is already per player (each member rolls their own).
 
-## Dungeons compartilhadas (17/11/2026; testado com dois PCs em 22/11)
+## Shared dungeons (17/11/2026; tested with two PCs on 22/11)
 
-- **Entrada:** `DungeonServer.PrepareSession` procura uma instância em andamento do mesmo tipo (não terminada) e o jogador entra nela; senão cria uma nova. `Session.Members` tem os jogadores; `sessions` guarda a mesma instância uma vez por jogador.
-- **Estado:** quem chega depois recebe os inimigos, peças de portão e o contador de chefes que já existem (`Enemies.SendStateTo`), mais o chão do mapa como sempre.
-- **Inimigos:** a instância de `Enemies` também tem vários jogadores (`Instance.Members`); spawns, updates, tiros, mortes e falas vão para todos. Cada inimigo persegue e mira o jogador vivo mais próximo; tiros teleguiados usam o id que cada cliente conhece (o próprio avião ou o id de relay do outro).
-- **Progresso:** salas, portões, ondas e checkpoint são da instância (qualquer jogador vivo perto acorda uma sala). XP e loot de cada abate vão para todos os jogadores da instância, cada um com os próprios sacos.
-- **Comandos:** `/leave` tira só quem digitou; `/room` e `/boss` teleportam só quem digitou; `/restart` recomeça a dungeon para todos.
-- **Visão de inimigos:** no mundo aberto cada cliente só recebe os inimigos dentro de `enemies.viewRadius` (23/11, `Enemies.Interest.cs`); nas dungeons e no tutorial o servidor continua mandando tudo.
-- **Reset:** quando o último jogador sai (ou desconecta) a instância e o estado dos inimigos são descartados; a próxima entrada começa do zero. Uma dungeon já concluída não aceita novos jogadores.
-- **Ainda não:** limite de jogadores por dungeon (o `maxPlayers` do `dungeons.json` ainda não barra a entrada), fila, escalar a dificuldade pelo número de jogadores.
+- **Entry:** `DungeonServer.PrepareSession` looks for a running instance of the same type (not finished) and the player joins it; otherwise it creates a new one. `Session.Members` holds the players; `sessions` keeps the same instance once per player.
+- **State:** whoever arrives later receives the enemies, gate pieces and boss counter that already exist (`Enemies.SendStateTo`), plus the map floor as usual.
+- **Enemies:** the `Enemies` instance also has several players (`Instance.Members`); spawns, updates, shots, deaths and barks go to everyone. Each enemy chases and aims at the closest living player; homing shots use the id each client knows (their own plane or the other's relay id).
+- **Progress:** rooms, gates, waves and checkpoint belong to the instance (any living player nearby wakes a room). XP and loot of each kill go to all the players of the instance, each with their own bags.
+- **Commands:** `/leave` takes out only whoever typed it; `/room` and `/boss` teleport only whoever typed it; `/restart` restarts the dungeon for everyone.
+- **Enemy view:** in the open world each client only receives the enemies inside `enemies.viewRadius` (23/11, `Enemies.Interest.cs`); in the dungeons and the tutorial the server still sends everything.
+- **Reset:** when the last player leaves (or disconnects) the instance and the state of the enemies are discarded; the next entry starts from scratch. A dungeon that is already completed does not accept new players.
+- **Not yet:** a player limit per dungeon (the `maxPlayers` of `dungeons.json` does not block entry yet), a queue, scaling the difficulty by the number of players.

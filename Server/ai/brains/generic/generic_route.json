@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_route",
-  "name": "Generic: Route",
+  "name": "generic_route",
   "author": "Steambirds Revive",
   "description": "Follows the path of the map (the type's \"route\") forever, whether or not a player is close, shooting (the built-in \"route\" flight).",
   "initial": "main",

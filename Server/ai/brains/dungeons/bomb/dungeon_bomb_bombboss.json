@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_bomb_bombboss",
-  "name": "The Bomb Maker (phases)",
+  "name": "dungeon_bomb_bombboss",
   "author": "Steambirds Revive",
   "description": "The phases of The Bomb Maker as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_bomb.json).",
   "units": ["bombboss"],

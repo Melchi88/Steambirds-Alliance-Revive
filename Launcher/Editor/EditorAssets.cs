@@ -182,6 +182,22 @@ internal sealed class EditorAssets
     {
         UnitNames = config.UnitNames;
         EffectNames = config.EffectNames;
+        GunCatalog = config.Guns;
+        // Units already read (the game data can arrive later, after a change of the game folder) get the mounts' real data too.
+        Current.ApplyGunCatalog();
+    }
+
+    // How each mount of each unit spreads its bullets, turns as a sprinkler and follows other mounts, from the game's own config.
+    public static SteambirdsAi.GunConfigCatalog GunCatalog { get; private set; } = new SteambirdsAi.GunConfigCatalog();
+
+    // The game's config wins over the columns units_config.txt may have (an older export has none, and no export has the synchronization).
+    private void ApplyGunCatalog()
+    {
+        if (GunCatalog.UnitCount == 0) return;
+        foreach (GameUnit unit in units.Values)
+        {
+            foreach (SteambirdsAi.AiGunStats gun in unit.Guns) gun.Pattern = GunCatalog.Find(unit.Name, gun.Index) ?? gun.Pattern;
+        }
     }
 
     // The effects to pick from: the ones of the game and, without game data, the ones the shipped maps use.
@@ -206,6 +222,10 @@ internal sealed class EditorAssets
     public bool HasUnits => units.Count > 0;
     public IReadOnlyDictionary<int, string> GroundNames => groundNames;
     public IReadOnlyDictionary<string, GameUnit> Units => units;
+
+    // The units every list of the launcher offers (the Enemy AI tab, the unit pickers of the map editor and of the open world's
+    // enemies): all of the game's units, so the lists agree. The Enemy AI tab can still hide the ones with no guns.
+    public IEnumerable<GameUnit> ListedUnits => units.Values;
 
     public static string DefaultFolder => Path.Combine(LauncherPaths.BaseFolder, "editor-assets");
 
@@ -252,20 +272,38 @@ internal sealed class EditorAssets
         return name.Length == 0 ? null : GroundPicture(name);
     }
 
+    // Half the width, in world units, a picture gets when thumbs.json does not say (the units are about this big).
+    private const double DefaultHalf = 1.5;
+
     private void ReadThumbs()
     {
         try
         {
             string path = Path.Combine(Folder, "thumbs.json");
-            if (!File.Exists(path)) return;
-            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-            ReadHalves(document.RootElement, "ground", groundHalf);
-            ReadHalves(document.RootElement, "units", unitHalf);
-            HasPictures = groundHalf.Count > 0 || unitHalf.Count > 0;
+            if (File.Exists(path))
+            {
+                using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+                ReadHalves(document.RootElement, "ground", groundHalf);
+                ReadHalves(document.RootElement, "units", unitHalf);
+            }
+            HasPictures = groundHalf.Count > 0 || unitHalf.Count > 0 || HasPictureFiles("units") || HasPictureFiles("ground");
         }
         catch
         {
             // No pictures: flat colors.
+        }
+    }
+
+    private bool HasPictureFiles(string subfolder)
+    {
+        try
+        {
+            string folder = Path.Combine(Folder, subfolder);
+            return Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.png").Any();
+        }
+        catch (IOException)
+        {
+            return false;
         }
     }
 
@@ -353,7 +391,8 @@ internal sealed class EditorAssets
                             OffsetY = (float)ParseNumber(g[17]),
                             Group = (int)ParseNumber(g[18]),
                             BulletTurn = g.Length > 19 ? (float)ParseNumber(g[19]) : 0f,
-                            GunType = g.Length > 20 ? g[20] : ""
+                            GunType = g.Length > 20 ? g[20] : "",
+                            Pattern = SteambirdsAi.GunPattern.Parse(g)
                         });
                         continue;
                     }
@@ -375,7 +414,11 @@ internal sealed class EditorAssets
                         Art = f[19]
                     };
                 }
-                if (units.Count > 0) return;
+                if (units.Count > 0)
+                {
+                    ApplyGunCatalog();
+                    return;
+                }
             }
             catch
             {
@@ -421,11 +464,19 @@ internal sealed class EditorAssets
 
         AssetPicture? picture = null;
         string key = name.ToLowerInvariant();
-        if (halves.TryGetValue(key, out double half))
+        string file = Path.Combine(Folder, subfolder, key + ".png");
+        bool known = halves.TryGetValue(key, out double half);
+        // A picture thumbs.json does not mention (an older list, or none) still shows: the list only gives the size of each one.
+        if (!known && File.Exists(file))
+        {
+            half = DefaultHalf;
+            known = true;
+        }
+        if (known)
         {
             try
             {
-                string path = Path.Combine(Folder, subfolder, key + ".png");
+                string path = file;
                 if (File.Exists(path))
                 {
                     // Copy into a bitmap of our own so the file is not kept open.

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_turret",
-  "name": "Generic: Turret",
+  "name": "generic_turret",
   "author": "Steambirds Revive",
   "description": "Does not move; turns to look at the player and shoots (the built-in \"turret\" flight).",
   "initial": "main",

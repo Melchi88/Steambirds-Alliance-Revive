@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "return_home",
-  "name": "Return home",
+  "name": "return_home",
   "author": "Steambirds Revive",
   "description": "Goes back to the place where the unit was born and circles there. Does not shoot.",
   "move": {

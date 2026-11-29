@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "orbit_wide",
-  "name": "Orbit wide",
+  "name": "orbit_wide",
   "author": "Steambirds Revive",
   "description": "A wide circle: it shoots from far away and is hard to reach.",
   "move": {

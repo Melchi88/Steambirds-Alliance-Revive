@@ -15,6 +15,8 @@ public sealed class AiGunStats
     public float Duration;
     public float Range;
     public int Multi = 1;
+    // Spread of the bullets and sprinkler turning from the game's gun mount config. Null = data exported by an older plugin.
+    public GunPattern? Pattern;
 
     // Extra data of the mount for the launcher (not used by the simulation): turn speed of the mount, where it sits on the
     // art, the gun group of the client, the bullet's own turn rate and the name of the gun type (shot type) of the game.
@@ -50,6 +52,8 @@ public sealed class AiSimTuning
     public float ShotRange;
     public float FirstShotDelay = 1.5f;
     public bool FreeAim;
+    // The gun mounts follow each other as the game's config says (see MountSyncPlan); false = each one fires on its own clock.
+    public bool SyncMounts = true;
     // The "behavior" of the unit type (what a builtin move with no name runs on the server).
     public string Builtin = "chase";
 }
@@ -255,6 +259,8 @@ public sealed class AiSim
         formationFired.Clear();
         foreach (FormationSlot slot in file.Expand())
         {
+            // A summoned piece is born later, when a summon line of the leader's AI puts a unit in its place (SummonIntoFormation).
+            if (slot.Summoned) continue;
             AiSimSetup? setup = SummonResolver?.Invoke(slot.Unit);
             var unit = new AiSimUnit(this, AiSimUnit.RolePart, slot.Id)
             {
@@ -368,6 +374,11 @@ public sealed class AiSim
     // Creates "count" units the summoner asked for, behind it (they stay in the arena until they are destroyed).
     internal void Summon(AiSimUnit by, AiSummonOrder order)
     {
+        if (AiSummonEntry.IsMemberPlace(order.Place))
+        {
+            SummonIntoFormation(by, order);
+            return;
+        }
         if (order.Count <= 0 || string.IsNullOrWhiteSpace(order.Type)) return;
         AiSimSetup? setup = SummonResolver?.Invoke(order.Type);
         int count = Math.Min(30, order.Count);
@@ -393,6 +404,62 @@ public sealed class AiSim
             units.Add(unit);
             unit.Spawn(x, y);
         }
+    }
+
+    // A summon place "member:<id>": the units take the next free places of that summoned piece of the formation and belong to it from
+    // then on (the same rule as the server, Enemies.SummonIntoFormation). The line's unit, AI and role win over the piece's own.
+    private void SummonIntoFormation(AiSimUnit by, AiSummonOrder order)
+    {
+        FormationFile? file = Formation;
+        string memberId = (order.Place ?? "").Substring(AiSummonEntry.MemberPrefix.Length).Trim();
+        if (file == null)
+        {
+            Log("the AI summons into the formation piece '" + memberId + "', but there is no formation here (pick one on the leader)");
+            return;
+        }
+        List<FormationSlot> places = file.Expand()
+            .Where(s => s.Summoned && string.Equals(s.MemberId, memberId, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (places.Count == 0)
+        {
+            Log("the formation has no summoned piece called '" + memberId + "' (mark the piece as summoned on the Members tab)");
+            return;
+        }
+        int wanted = Math.Clamp(order.Count, 1, 30);
+        int made = 0;
+        foreach (FormationSlot place in places)
+        {
+            if (made >= wanted) break;
+            if (units.Any(u => u.Role == AiSimUnit.RolePart && !u.Dead && u.SlotId == place.Id)) continue;
+            FormationSlot slot = place.Copy();
+            if (!string.IsNullOrWhiteSpace(order.Type)) slot.Unit = order.Type;
+            if (!string.IsNullOrWhiteSpace(order.Ai)) slot.Ai = order.Ai;
+            if (!string.IsNullOrWhiteSpace(order.Role)) slot.Role = order.Role;
+            AiSimSetup? setup = SummonResolver?.Invoke(slot.Unit);
+            // The unit that fell in this place before no longer stands for it, and the rules may hear this one die again.
+            units.RemoveAll(u => u.Role == AiSimUnit.RolePart && u.Dead && u.SlotId == slot.Id);
+            formationSeen.Remove(slot.Id);
+            formationFired.RemoveWhere(k => k.EndsWith("|" + slot.Id, StringComparison.OrdinalIgnoreCase));
+            var unit = new AiSimUnit(this, AiSimUnit.RolePart, slot.Id)
+            {
+                Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
+                Tuning = setup?.Tuning ?? new AiSimTuning(),
+                Brain = setup?.Brain,
+                Summoner = by,
+                Leader = by,
+                Glued = slot.Glued,
+                SlotId = slot.Id,
+                SummonRole = slot.Role,
+                SummonUnit = slot.Unit,
+                Slot = slot
+            };
+            units.Add(unit);
+            FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, Main.Vel, file.Spacing,
+                formationTrail, file.Points, (float)Time);
+            unit.Spawn(pose.X, pose.Y);
+            unit.Rot = pose.Rot;
+            made++;
+        }
+        if (made > 0) Log(made + " summoned into the formation piece '" + memberId + "'");
     }
 
     private void SummonPoint(AiSimUnit by, AiSummonOrder order, int index, int count, out float x, out float y)
@@ -478,11 +545,13 @@ public sealed class AiSim
             FormationSlot slot = part.Slot;
             FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, Main.Vel, file.Spacing,
                 formationTrail, file.Points, (float)Time);
-            if (slot.FaceLocked)
+            float spin = part.Last == null ? 0f : AiMotion.ScaledSpin(part.Last.SpinRate, part.Last.TurnMult, Tuning.TurnMult);
+            part.SpinAngle = spin == 0f ? 0f : AiMath.NormalizeAngle(part.SpinAngle + spin * dt);
+            if (slot.Rigid)
             {
                 part.X = pose.X;
                 part.Y = pose.Y;
-                part.Rot = pose.Rot;
+                part.Rot = AiMath.NormalizeAngle(pose.Rot + part.SpinAngle);
                 part.Vel = pose.Speed;
             }
             else if (slot.Kind == "follow")
@@ -501,10 +570,11 @@ public sealed class AiSim
             {
                 float x = part.X, y = part.Y, rot = part.Rot, vel = part.Vel;
                 float speed = slot.TravelSpeed > 0.05f ? slot.TravelSpeed : Math.Max(1f, part.Unit.VelMax);
+                speed = Math.Max(speed, pose.Speed * 1.25f);
                 FormationMotion.StepToward(ref x, ref y, ref rot, ref vel, pose, speed, dt);
                 part.X = x;
                 part.Y = y;
-                part.Rot = rot;
+                part.Rot = AiMath.NormalizeAngle(rot + part.SpinAngle);
                 part.Vel = vel;
             }
         }

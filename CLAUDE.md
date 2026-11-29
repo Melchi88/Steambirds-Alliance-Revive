@@ -15,14 +15,14 @@ Maintained 100% by the community, with some additions and improvements.
   `download_depot 386010 386011 58813776496064724` ready to paste, places the files the game needs to log in
   through Steam, and then runs the game.
   - **Client tab:** player name, server list (LAN and VPNs such as Radmin and Hamachi), button to open the game.
-    The in-game server list should mirror the launcher list and let the player move between servers
-    (depends on the original architecture).
+    (A server list inside the game that mirrors the launcher's was dropped on 24/11/2026.)
   - **Server tab:** host a server that other players (or the host's own client) join; accounts saved on the host PC;
     XP, difficulty and other settings; accounts page (initial state of new accounts: level, items, unlocks; view,
     edit and delete accounts); choose the map file for the Nexus, the tutorial and each dungeon, with a preview;
     choose when each dungeon becomes available; world map with each player's position.
-  - **Map editor:** dungeons and the world map, built from the game's own assets, exporting files the server reads,
-    so the community creates many dungeon versions and hosts pick the ones they want.
+  - **Map editor:** dungeons, built from the game's own assets, exporting files the server reads, so the community
+    creates many dungeon versions and hosts pick the ones they want. (The open world is edited in the Server > World map
+    tab, not in the map editor: decided on 24/11/2026.) Beside it, the Enemy AI and Formation tabs make the enemies' brains.
 
 ## Where things stand
 
@@ -31,10 +31,11 @@ Maintained 100% by the community, with some additions and improvements.
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` and `docs/release-notes-0.8.0.md` (short, for GitHub; 0.8.0 is English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
 - **`CHECKLIST.md` (repo root) is the source of truth**: done / partial / missing per area, and the suggested MVP order.
-  Update it when a feature changes state (keep its Portuguese style) and recompute its summary table (a bullet counts as
-  done `- [x]`, partial `- [ ] 🟡` or missing `- [ ]`).
-- Design notes per area live in `docs/`. They are snapshots (most in Portuguese, the newest ones in English), reviewed
-  on 23/11/2026: when they disagree with the code or the checklist, trust the code and the checklist, and fix the note.
+  It holds the **state only**, one short line per item (details go to `docs\` or the update notes: do not grow the bullets
+  again, they were over 400 characters each before 29/11). It is in English since 29/11. Update it when a feature changes
+  state and recompute its summary table (a bullet counts as done `- [x]`, partial `- [ ] 🟡` or missing `- [ ]`).
+- Design notes per area live in `docs/` (all in English since 29/11). They are snapshots, reviewed on 29/11/2026: when they
+  disagree with the code or the checklist, trust the code and the checklist, and fix the note.
   Read only the one you need:
 
 | File | Topic |
@@ -66,7 +67,6 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.8.1.md` | patch 0.8.1 (27/11/2026): short log, English |
 | `docs/update-notes-0.9.0.md` | 0.9.0, open until release: every later change is written here (English and Portuguese) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
-| `docs/discord-server.md`, `docs/discord-start-here.md` | plan of the community Discord server and the ready-to-paste `#start-here` texts (not code) |
 
 ## Repository layout
 
@@ -100,8 +100,13 @@ Maintained 100% by the community, with some additions and improvements.
   choosing one turns the other cell off, and a formation overrides an AI picked for that unit. The formation list is only
   formations whose leader is that unit, and the AI list is the ones made for that unit plus the generic ones.
   Docs: `Launcher\README.md`, `Launcher\Editor\README.md`, `Launcher\lang\README.md`.
-- `Shared\EnemyAi\` — enemy AI core (file formats, runtime, flight, gun aim, simulator), compiled into **both** `Server` and `Launcher`
+- `Shared\EnemyAi\` — enemy AI core (file formats, runtime, flight, gun aim, simulator, formation files and motion, and the gun
+  config catalog `AiGunConfig.cs`: per-mount spread, sprinkler and sync data read from the game's configBinary, through the adapters
+  `Server\GameData\GunConfigNode.cs` and `Launcher\Core\GameData\GunConfigNode.cs`), compiled into **both** `Server` and `Launcher`
   (`<Compile Include="..\Shared\EnemyAi\*.cs">`). The AI files themselves live in `Server\ai\` (format: `Server\ai\README.md`).
+  The title of an AI, behavior or formation is its **file name** (the id): the `name` inside the file is rewritten to match, and Rename
+  (F2) in the Enemy AI and Formation tabs also rewrites every reference (maps, `world-enemies.json`, other AIs and formations:
+  `Launcher\EnemyAi\AiReferences.cs`, `Launcher\Core\JsonStringRefs.cs`).
 - `QuieterPlugin\` — BepInEx plugin for the game client (net46): diagnostics, data exports, client-side fixes, and the
   export mode (`GameFilesExport.cs`, env `STEAMBIRDS_EXPORT`) that draws the map editor pictures and closes the game.
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor
@@ -161,8 +166,9 @@ In-game testing is done by the user. When they report a test, read `server-repor
 ## Rules
 
 - Identifiers, comments and READMEs in English (Portuguese optional). There is no compatibility layer for the old
-  Portuguese names: files, folders, map fields and plugin data written by older versions are not read. Portuguese only
-  survives in most `docs\` snapshots, the launcher's translation (`Launcher\lang\pt-BR.json`), `CHECKLIST.md`, and the game's own data.
+  Portuguese names: files, folders, map fields and plugin data written by older versions are not read. The ids, names and
+  notes inside the shipped maps are English too (29/11). Portuguese only survives where it is meant to: the launcher's translation
+  (`Launcher\lang\pt-BR.json`) and the Portuguese half of each `docs\update-notes-*.md`.
   Every launcher text goes through `L.T(...)` / `L.F(...)` and needs its entry in `pt-BR.json` and `_template.json`.
 - Split different parts of the project into different files so each one can be maintained on its own. Don't grow big
   files (`Enemies.cs`, `Game.cs` and the like are split into `partial` files by topic): read only the ranges you need.
@@ -180,6 +186,9 @@ In-game testing is done by the user. When they report a test, read `server-repor
   the next one (`update-notes-<next>.md`) starts.
 - When a feature, file or command changes, update the docs in the same change: `CHECKLIST.md`, the matching `docs\` note, the
   READMEs and `Chat commands.md`. (A big part of the docs went stale between 16/11 and 23/11 because they were not.)
+- Changes to the launcher or the editors are checked in the real window too (run the apphost `SteambirdsLauncher.exe` from a scratch
+  copy, screenshot and click it), not only compiled; a rule that exists on the server and in the launcher (for example which AI an
+  open-world unit runs by default) lives once in `Shared\` so the two cannot disagree.
 
 ## Key facts
 

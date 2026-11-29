@@ -121,6 +121,9 @@ internal sealed class MapEditorTab : UserControl
         session.Replaced += OnSessionReplaced;
         context.GameFolderChanged += OnGameFolderChanged;
         context.GameDataChanged += OnGameDataChanged;
+        // Renaming an AI or a formation (in their tabs) also changes the map that is open here, in memory, with undo.
+        EnemyAiEditors.OpenMapFile = () => session.Document.FilePath ?? "";
+        EnemyAiEditors.OpenMapReplace = ReplaceReferencesInMap;
         split.SizeChanged += (_, _) => PlaceSplitter();
         canvas.SizeChanged += (_, _) =>
         {
@@ -148,6 +151,12 @@ internal sealed class MapEditorTab : UserControl
             session.Replaced -= OnSessionReplaced;
             context.GameFolderChanged -= OnGameFolderChanged;
             context.GameDataChanged -= OnGameDataChanged;
+            // A newer editor tab may already have taken the hooks (the tabs are rebuilt when the language changes).
+            if (ReferenceEquals(EnemyAiEditors.OpenMapReplace?.Target, this))
+            {
+                EnemyAiEditors.OpenMapFile = null;
+                EnemyAiEditors.OpenMapReplace = null;
+            }
         }
         base.Dispose(disposing);
     }
@@ -888,6 +897,19 @@ internal sealed class MapEditorTab : UserControl
         ReloadVisiblePage();
         RefreshChoices();
         UpdateFileLabel();
+    }
+
+    // The references to an AI or a formation inside the open map (see AiReferences). apply false only counts them.
+    private int ReplaceReferencesInMap(JsonRefReplacer replacer, bool apply)
+    {
+        if (!apply) return JsonStringRefs.Replace(session.Document.Root.DeepClone(), replacer);
+        session.Checkpoint();
+        int count = JsonStringRefs.Replace(session.Document.Root, replacer);
+        if (count == 0) return 0;
+        session.Touch();
+        foreach (EditorPage page in pageList) stalePages.Add(page);
+        ReloadVisiblePage();
+        return count;
     }
 
     // The game data was read again (in the background, after the game folder changed).

@@ -4,8 +4,8 @@
   "id": "dungeon_snake",
   "name": "Venom Compound",
   "terrain": "DungeonSnake",
-  "note": "Fabrica de veneno / Templo do Ovo corrompido (T10, veneno). Esteiras carregando ovos, barreiras de veneno, Cargo Snakes, Offering Shepherds e Scanner Drones. Minichefe Poison Convoy (cabeca, pescoco e vagoes). Chefe: comeca como Giant Egg e choca o Poison God, com motores e corpo.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Poison factory / corrupted Egg Temple (T10, poison). Conveyors carrying eggs, poison barriers, Cargo Snakes, Offering Shepherds and Scanner Drones. Miniboss Poison Convoy (head, neck and cars). Boss: starts as the Giant Egg and hatches the Poison God, with engines and body.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_snake",
   "portalItem": "dungeon_snake",
   "exit": {
@@ -25,7 +25,7 @@
     "drawing": {
       "siStart": -16,
       "sjStart": -40,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "------######################----",
         "------######################----",
@@ -128,54 +128,54 @@
       "u": 3.0,
       "v": 84.85,
       "rot": 0,
-      "note": "porta-avioes de saida"
+      "note": "exit carrier"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -114.3,
       "maxV": -98.7
     },
-    "esteiras": {
+    "conveyors": {
       "minU": -15.3,
       "maxU": 21.3,
       "minV": -87.3,
       "maxV": -59.7
     },
-    "barreiras": {
+    "barriers": {
       "minU": -9.3,
       "maxU": 15.3,
       "minV": -54.3,
       "maxV": -26.7
     },
-    "incubadora": {
+    "incubator": {
       "minU": -13.8,
       "maxU": 19.8,
       "minV": -18.3,
       "maxV": 9.3
     },
-    "linha_do_comboio": {
+    "convoy_line": {
       "minU": -7.8,
       "maxU": 13.8,
       "minV": 14.7,
       "maxV": 60.3
     },
-    "altar_do_ovo": {
+    "egg_altar": {
       "minU": -19.8,
       "maxU": 25.8,
       "minV": 71.7,
       "maxV": 114.3
     },
-    "deposito_de_carga": {
+    "cargo_depot": {
       "minU": 26.7,
       "maxU": 42.3,
       "minV": -81.3,
       "maxV": -65.7
     },
-    "camara_de_ovos": {
+    "egg_chamber": {
       "minU": -37.8,
       "maxU": -19.2,
       "minV": -13.8,
@@ -183,56 +183,56 @@
     }
   },
   "lines": {
-    "entrada": -114.0,
-    "esteiras": -87.0,
-    "barreiras": -54.0,
-    "incubadora": -18.0,
-    "linha_do_comboio": 15.0,
-    "altar_do_ovo": 72.0,
-    "deposito_de_carga": -81.0,
-    "camara_de_ovos": -13.5
+    "entrance": -114.0,
+    "conveyors": -87.0,
+    "barriers": -54.0,
+    "incubator": -18.0,
+    "convoy_line": 15.0,
+    "egg_altar": 72.0,
+    "cargo_depot": -81.0,
+    "egg_chamber": -13.5
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -114.0,
       "u": 3.0,
       "v": -112.3,
       "rot": 315
     },
     {
-      "name": "esteiras",
+      "name": "conveyors",
       "activeAtV": -87.0,
       "u": 3.0,
       "v": -84.35,
       "rot": 315
     },
     {
-      "name": "barreiras",
+      "name": "barriers",
       "activeAtV": -54.0,
       "u": 3.0,
       "v": -51.35,
       "rot": 315
     },
     {
-      "name": "incubadora",
+      "name": "incubator",
       "activeAtV": -18.0,
       "u": 3.0,
       "v": -15.35,
       "rot": 315
     },
     {
-      "name": "linha_do_comboio",
+      "name": "convoy_line",
       "activeAtV": 15.0,
       "u": 3.0,
       "v": 19.1,
       "rot": 315
     },
     {
-      "name": "altar_do_ovo",
+      "name": "egg_altar",
       "activeAtV": 72.0,
       "u": 3.0,
       "v": 75.85,
@@ -241,53 +241,53 @@
   ],
   "gates": [
     {
-      "name": "barricada",
+      "name": "barricade",
       "type": "snakedungeondestroyablewall_barricade",
       "sj": -19,
       "siFrom": 0,
       "siTo": 1,
       "damageable": true,
-      "room": "barreiras"
+      "room": "barriers"
     },
     {
-      "name": "parede da esteira",
+      "name": "conveyor wall",
       "type": "belt_start_wall",
       "sj": 4,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
-      "opensWhen": "cleared:incubadora",
-      "room": "linha_do_comboio"
+      "opensWhen": "cleared:incubator",
+      "room": "convoy_line"
     },
     {
-      "name": "portao do altar",
+      "name": "altar gate",
       "type": "belt_end_wall",
       "sj": 22,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
-      "opensWhen": "cleared:linha_do_comboio",
-      "room": "altar_do_ovo"
+      "opensWhen": "cleared:convoy_line",
+      "room": "egg_altar"
     }
   ],
   "sideGates": [
     {
-      "name": "parede do deposito",
+      "name": "depot wall",
       "type": "snakedungeondestroyablewall",
       "si": 8,
       "sjFrom": -26,
       "sjTo": -24,
       "damageable": true,
-      "room": "deposito_de_carga"
+      "room": "cargo_depot"
     },
     {
-      "name": "parede da camara",
+      "name": "chamber wall",
       "type": "snakedungeondestroyablewallstrong",
       "si": -6,
       "sjFrom": -3,
       "sjTo": -1,
       "damageable": true,
-      "room": "camara_de_ovos"
+      "room": "egg_chamber"
     }
   ],
   "signs": [
@@ -545,10 +545,10 @@
   },
   "encounters": [
     {
-      "room": "esteiras",
-      "area": "esteiras",
+      "room": "conveyors",
+      "area": "conveyors",
       "wakes": "onEnter",
-      "line": "esteiras",
+      "line": "conveyors",
       "enemies": [
         {
           "type": "conveyorbelt_straight_N_12",
@@ -564,7 +564,7 @@
               "rot": 315
             }
           ],
-          "note": "esteiras: levam ovos e torretas para cima"
+          "note": "conveyors: carry eggs and turrets upward"
         },
         {
           "type": "conveyorbelt_egg",
@@ -626,10 +626,10 @@
       ]
     },
     {
-      "room": "deposito_de_carga",
-      "area": "deposito_de_carga",
+      "room": "cargo_depot",
+      "area": "cargo_depot",
       "wakes": "onEnter",
-      "line": "deposito_de_carga",
+      "line": "cargo_depot",
       "enemies": [
         {
           "type": "snakedungeontreasure",
@@ -644,10 +644,10 @@
       ]
     },
     {
-      "room": "barreiras",
-      "area": "barreiras",
+      "room": "barriers",
+      "area": "barriers",
       "wakes": "onEnter",
-      "line": "barreiras",
+      "line": "barriers",
       "enemies": [
         {
           "type": "wallsnakeleader2",
@@ -725,10 +725,10 @@
       ]
     },
     {
-      "room": "incubadora",
-      "area": "incubadora",
+      "room": "incubator",
+      "area": "incubator",
       "wakes": "onEnter",
-      "line": "incubadora",
+      "line": "incubator",
       "enemies": [
         {
           "type": "speedsnakeleader",
@@ -799,10 +799,10 @@
       ]
     },
     {
-      "room": "camara_de_ovos",
-      "area": "camara_de_ovos",
+      "room": "egg_chamber",
+      "area": "egg_chamber",
       "wakes": "onEnter",
-      "line": "camara_de_ovos",
+      "line": "egg_chamber",
       "enemies": [
         {
           "type": "snakeegg2",
@@ -852,10 +852,10 @@
       ]
     },
     {
-      "room": "linha_do_comboio",
-      "area": "linha_do_comboio",
+      "room": "convoy_line",
+      "area": "convoy_line",
       "wakes": "onEnter",
-      "line": "linha_do_comboio",
+      "line": "convoy_line",
       "enemies": [
         {
           "type": "coilsnake01",
@@ -867,7 +867,7 @@
             }
           ],
           "miniboss": true,
-          "note": "Poison Convoy (cabeca)"
+          "note": "Poison Convoy (head)"
         },
         {
           "type": "coilsnake01neck",
@@ -939,10 +939,10 @@
       "miniboss": true
     },
     {
-      "room": "altar_do_ovo",
-      "area": "altar_do_ovo",
+      "room": "egg_altar",
+      "area": "egg_altar",
       "wakes": "onEnter",
-      "line": "altar_do_ovo",
+      "line": "egg_altar",
       "enemies": [
         {
           "type": "dragonsnakeegg",
@@ -953,7 +953,7 @@
               "rot": 135
             }
           ],
-          "note": "Giant Egg: ao quebrar nasce o Poison God"
+          "note": "Giant Egg: when broken, the Poison God hatches"
         },
         {
           "type": "conveyorbeltZ_N",

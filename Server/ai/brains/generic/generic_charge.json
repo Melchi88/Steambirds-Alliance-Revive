@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_charge",
-  "name": "Generic: Charge",
+  "name": "generic_charge",
   "author": "Steambirds Revive",
   "description": "Dives at the player, passes through, turns and dives again (the built-in \"charge\" flight).",
   "initial": "main",

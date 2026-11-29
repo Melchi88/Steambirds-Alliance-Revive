@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_temple_bansheeleader5",
-  "name": "Bast Statue (phases)",
+  "name": "dungeon_temple_bansheeleader5",
   "author": "Steambirds Revive",
   "description": "The phases of Bast Statue as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_temple.json).",
   "units": ["bansheeleader5"],

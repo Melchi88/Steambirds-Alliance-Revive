@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "generic_circle",
-  "name": "Generic: Circle",
+  "name": "generic_circle",
   "author": "Steambirds Revive",
   "description": "Goes around the player at the unit type's preferredDistance, shooting (the built-in \"circle\" flight).",
   "initial": "main",

@@ -1,28 +1,28 @@
-# Dungeons: inimigos sem arma, anéis de explosão e loot (v8c, 15/11/2026)
+# Dungeons: enemies without weapons, explosion rings and loot (v8c, 15/11/2026)
 
-Segue `docs/dungeon-server.md` (v8/v8b) e `docs/items-and-loot.md` (v9). Revisado em 26/11/2026. O relatório que originou isto (15/11) foi: Bomb Factory completa, sem nenhuma dungeon soltando item, bombas sem dano, "bichinhos" imóveis pequenos com tiros curtos e inimigos que só andavam erraticamente. Em 23/11 a Bomb Factory foi concluída de novo, com bombas teleguiadas e reação em cadeia. Desde a 0.7.0 os voos `kamikaze` e `mine` são as IAs `generic_kamikaze` e `generic_mine` (`docs/enemies.md`). As correções de tamanho de mapa e de tiros estão em `docs/dungeon-tuning.md`.
+Follows `docs/dungeon-server.md` (v8/v8b) and `docs/items-and-loot.md` (v9). Reviewed on 26/11/2026. The report that started this (15/11) was: Bomb Factory complete, no dungeon dropping any item, bombs without damage, small motionless "critters" with short shots and enemies that only wandered erratically. On 23/11 the Bomb Factory was completed again, with homing bombs and the chain reaction. Since 0.7.0 the `kamikaze` and `mine` flights are the AIs `generic_kamikaze` and `generic_mine` (`docs/enemies.md`). The map size and shot fixes are in `docs/dungeon-tuning.md`.
 
-## Causas achadas
+## Causes found
 
-- **Sem loot nas dungeons:** o loot das unidades de dungeon não existe no jogo (201219) e o servidor caía em `normal`/`boss` só quando a unidade não tinha tabela; os minichefes não são "chefe" e usavam `normal`. Agora há tabelas por unidade (abaixo).
-- **Bombas sem dano:** o dano ao jogador é aplicado pelo cliente a partir de balas; o servidor não tem dano por contato. `homingbomb`, `homingbomblayer`, `flakblimp`, `flakblimpbig`, `bomberjet`, `fatblimp` e `bombboss` não têm `gunMounts` no cliente, então nunca causavam dano. `bombfuse` também (tamanho 0,4 e alcance 1,5 da arma vêm do cliente; não dá para mudar no servidor).
-- **Movimento "errático":** `charge` mergulha e dá a volta; `chase`/`circle` orbitam em `preferredDistance`. Se ela é maior que o alcance da arma, a unidade gira em volta do jogador sem atirar (alcance da arma = velocidade × duração da bala; as minas-robô tinham alcance ≈3,3 e órbita de 7).
+- **No loot in the dungeons:** the loot of the dungeon units does not exist in the game (201219), and the server fell back to `normal`/`boss` only when the unit had no table; minibosses are not "boss" and used `normal`. There are now tables per unit (below).
+- **Bombs without damage:** the damage to the player is applied by the client from bullets; the server has no contact damage. `homingbomb`, `homingbomblayer`, `flakblimp`, `flakblimpbig`, `bomberjet`, `fatblimp` and `bombboss` have no `gunMounts` in the client, so they never caused damage. `bombfuse` too (the size 0.4 and the weapon range 1.5 come from the client; they cannot be changed on the server).
+- **"Erratic" movement:** `charge` dives and turns around; `chase`/`circle` orbit at `preferredDistance`. If it is larger than the weapon range, the unit circles the player without shooting (weapon range = speed × bullet duration; the robot mines had a range of about 3.3 and an orbit of 7).
 
-## O que mudou
+## What changed
 
-- Servidor (`Enemies.Ai.cs`, `Enemies.cs`): o voo que era `kamikaze` (desde a 0.7.0, a IA `generic_kamikaze`). Mira um pouco à frente do jogador, a 60% da velocidade máxima (dá para fugir ou derrubar), e **explode ao encostar** (`contactRadius`, padrão 1,4 u): a unidade some e solta o `onDeath` (anel de balas `bombbarrelboom`, 12 balas lentas, dano 1,5). Sem XP nem loot na explosão. `generic_mine` usa o mesmo gatilho (`contactRadius`), mas a unidade não se move nem atira (Iron Lair, 23/11). Desde a 0.7.0 a mina da Iron Lair não explode ao ser solta nem ao ser atingida: só arma quando os jogadores saem do anel.
-- `DungeonServer*.cs` / `DungeonMapData.cs`: `periodicSummon.countsForRoomClear` (padrão true); false = as bombas largadas por carregadores e dirigíveis não contam para limpar a sala.
-- Nos mapas (gerados em 15/11 pelos scripts que saíram do repositório; hoje o `.json` é a fonte): `preferredDistance` limitado ao alcance da arma (todas as dungeons com `chase`/`circle`/`charge`); bombas teleguiadas e jatos viram `kamikaze`; carregadores e dirigíveis largam bombas; `bombfuse` do depósito virou `bombturret`.
-- Loot: `loot_tables\dungeon_chest`, `dungeon_chest_big`, `dungeon_miniboss` (um item da classe um tier acima + extras, vida, sucata) e `dungeon_no_loot` (muros, barris, bombas, minas, destroços; um sorteio vazio, porque `rolls` vazio é rejeitado pelo carregador). Foram geradas por um script a partir dos mapas (o script saiu do repositório; os arquivos passam a ser editados à mão, ver `Server\loot_tables\README.md`). Chefes continuam em `boss.json`. Tabelas recarregam sozinhas a cada 2 s.
+- Server (`Enemies.Ai.cs`, `Enemies.cs`): the flight that was `kamikaze` (since 0.7.0, the AI `generic_kamikaze`). It aims a little ahead of the player, at 60% of its top speed (you can run away or shoot it down), and **explodes on contact** (`contactRadius`, default 1.4 u): the unit disappears and releases its `onDeath` (the `bombbarrelboom` ring of bullets, 12 slow bullets, damage 1.5). No XP or loot from the explosion. `generic_mine` uses the same trigger (`contactRadius`), but the unit neither moves nor shoots (Iron Lair, 23/11). Since 0.7.0 the Iron Lair mine does not explode when dropped or hit: it only arms once the players leave the ring.
+- `DungeonServer*.cs` / `DungeonMapData.cs`: `periodicSummon.countsForRoomClear` (default true); false = the bombs dropped by carriers and blimps do not count toward clearing the room.
+- In the maps (generated on 15/11 by the scripts that left the repository; today the `.json` is the source): `preferredDistance` limited to the weapon range (all dungeons with `chase`/`circle`/`charge`); homing bombs and jets became `kamikaze`; carriers and blimps drop bombs; the depot's `bombfuse` became `bombturret`.
+- Loot: `loot_tables\dungeon_chest`, `dungeon_chest_big`, `dungeon_miniboss` (a class item one tier above + extras, health, scrap) and `dungeon_no_loot` (walls, barrels, bombs, mines, wrecks; an empty roll, because an empty `rolls` is rejected by the loader). They were generated by a script from the maps (the script left the repository; the files are now edited by hand, see `Server\loot_tables\README.md`). Bosses stay in `boss.json`. Tables reload by themselves every 2 s.
 
-## Decisões e riscos
+## Decisions and risks
 
-- Dificuldade não foi escalada (os itens vão reequilibrar).
-- Comportamento de bombas, cadência e valores de loot são reconstrução.
-- A explosão também sai quando o jogador mata a bomba a tiros (aceito).
-- Mudar a órbita afeta também dungeons ainda fechadas (não testadas).
-- Campos de mapa e de tipo: `behavior: "kamikaze"`, `contactRadius`, `periodicSummon.countsForRoomClear` (documentados em `docs/map-format.md`).
+- Difficulty was not scaled (the items will rebalance it).
+- Bomb behavior, cadence and loot values are reconstructions.
+- The explosion also happens when the player shoots the bomb down (accepted).
+- Changing the orbit also affects dungeons that are still closed (not tested).
+- Map and type fields: `behavior: "kamikaze"` (now the AI `generic_kamikaze`), `contactRadius`, `periodicSummon.countsForRoomClear` (documented in `docs/map-format.md`).
 
-## Falta
+## To do
 
-Retestar a Bomb Factory (loot de baús/minichefes, bombas, minas, sala 2 e sala 4) e as demais dungeons ao abrir uma a uma; desde 27/11 os chefes e 8 minichefes usam as chances do meowzaDB (`loot_tables\meowzadb\`, `tools\import_meowzadb_drops.ps1`); o resto dos minichefes segue em `dungeon_miniboss`.
+Retest the Bomb Factory (chest/miniboss loot, bombs, mines, room 2 and room 4) and the other dungeons as they are opened one by one. Since 27/11 the bosses and 8 minibosses use the rates of meowzaDB (`loot_tables\meowzadb\`, `tools\import_meowzadb_drops.ps1`); the rest of the minibosses stay in `dungeon_miniboss`.

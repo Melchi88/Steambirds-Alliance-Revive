@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_rescue_escortevilorb",
-  "name": "Buried Guardian (phases)",
+  "name": "dungeon_rescue_escortevilorb",
   "author": "Steambirds Revive",
   "description": "The phases of Buried Guardian as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json).",
   "units": ["escortevilorb"],

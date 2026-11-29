@@ -22,7 +22,7 @@ internal static class EnemyTypeFile
     {
         var list = new List<Row>();
         if (!File.Exists(Path)) return list;
-        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path), new JsonDocumentOptions
+        using JsonDocument doc = JsonDocument.Parse(Core.TextFiles.ReadShared(Path), new JsonDocumentOptions
         {
             CommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true
@@ -45,28 +45,33 @@ internal static class EnemyTypeFile
         return list;
     }
 
+    // Saves one type. A type that is already in the file keeps every field the form does not show (behavior, health, effects, formation,
+    // death sequence...) and its comments: only name, template, ai, boss and deathUnit are changed in place.
     public static void Save(Row row)
     {
-        string text = File.ReadAllText(Path);
+        string text = Core.TextFiles.ReadKeepingBom(Path, out bool bom);
         if (!TryObject(text, "types", out int start, out int end))
             throw new FormatException("enemies.json has no types object.");
         string body = text.Substring(start, end - start);
-        string raw = Raw(row);
         if (TryProperty(body, row.Id, out _, out int valueStart, out int valueEnd))
-            body = body.Substring(0, valueStart) + raw + body.Substring(valueEnd);
+            body = body.Substring(0, valueStart) + Merge(body.Substring(valueStart, valueEnd - valueStart), row) + body.Substring(valueEnd);
         else
         {
             int close = body.LastIndexOf('}');
-            string head = body.Substring(0, close).TrimEnd();
-            if (head.Length > 0 && head[head.Length - 1] != '{' && head[head.Length - 1] != ',') head += ",";
-            body = head + "\r\n    \"" + Escape(row.Id) + "\": " + raw + "\r\n  }";
+            int lastEnd = LastValueEnd(body);
+            string raw = Merge("{ }", row);
+            string entry = "\"" + Escape(row.Id) + "\": " + raw;
+            // Added after the last type (ahead of a comment on its line), or inside an empty "types".
+            body = lastEnd >= 0
+                ? body.Substring(0, lastEnd) + ",\r\n    " + entry + body.Substring(lastEnd)
+                : body.Substring(0, close).TrimEnd() + "\r\n    " + entry + "\r\n  " + body.Substring(close);
         }
-        File.WriteAllText(Path, text.Substring(0, start) + body + text.Substring(end));
+        Core.TextFiles.WriteAtomic(Path, text.Substring(0, start) + body + text.Substring(end), bom);
     }
 
     public static void Delete(string id)
     {
-        string text = File.ReadAllText(Path);
+        string text = Core.TextFiles.ReadKeepingBom(Path, out bool bom);
         if (!TryObject(text, "types", out int start, out int end)) return;
         string body = text.Substring(start, end - start);
         if (!TryProperty(body, id, out int keyStart, out _, out int valueEnd)) return;
@@ -77,20 +82,71 @@ internal static class EnemyTypeFile
         int after = valueEnd;
         while (after < body.Length && (body[after] == ' ' || body[after] == '\t')) after++;
         if (after < body.Length && body[after] == ',') after++;
+        // A note at the end of the line goes with the type.
+        int note = after;
+        while (note < body.Length && (body[note] == ' ' || body[note] == '\t')) note++;
+        if (note + 1 < body.Length && body[note] == '/' && body[note + 1] == '/')
+        {
+            while (note < body.Length && body[note] != '\n' && body[note] != '\r') note++;
+            after = note;
+        }
         body = body.Substring(0, cut) + body.Substring(after);
-        File.WriteAllText(Path, text.Substring(0, start) + body + text.Substring(end));
+        Core.TextFiles.WriteAtomic(Path, text.Substring(0, start) + body + text.Substring(end), bom);
     }
 
-    private static string Raw(Row row)
+    // The type object with the five fields of the form set (the rest of the object is kept as it is). Name and template are always
+    // written; ai, boss and deathUnit only when they have a value or the object already has the field (so a cleared one is reset).
+    private static string Merge(string typeObject, Row row)
     {
-        var json = new StringBuilder();
-        json.Append("{ \"name\": \"").Append(Escape(row.Name.Length == 0 ? row.Id : row.Name)).Append("\"");
-        json.Append(", \"template\": \"").Append(Escape(row.Template.Length == 0 ? "auto:weak" : row.Template)).Append("\"");
-        if (row.Ai.Length > 0) json.Append(", \"ai\": \"").Append(Escape(row.Ai)).Append("\"");
-        if (row.Boss) json.Append(", \"boss\": true");
-        if (row.DeathUnit.Length > 0) json.Append(", \"deathUnit\": \"").Append(Escape(row.DeathUnit)).Append("\"");
-        json.Append(" }");
-        return json.ToString();
+        string text = SetProperty(typeObject, "name", Quote(row.Name.Length == 0 ? row.Id : row.Name), true);
+        text = SetProperty(text, "template", Quote(row.Template.Length == 0 ? "auto:weak" : row.Template), true);
+        text = SetProperty(text, "ai", Quote(row.Ai), row.Ai.Length > 0);
+        text = SetProperty(text, "boss", row.Boss ? "true" : "false", row.Boss);
+        text = SetProperty(text, "deathUnit", Quote(row.DeathUnit), row.DeathUnit.Length > 0);
+        return text;
+    }
+
+    private static string Quote(string text) => "\"" + Escape(text) + "\"";
+
+    // Sets a field of an object text: in place when the field is there, else added after the last field when addWhenMissing.
+    private static string SetProperty(string objectText, string key, string rawValue, bool addWhenMissing)
+    {
+        if (TryProperty(objectText, key, out _, out int valueStart, out int valueEnd))
+            return objectText.Substring(0, valueStart) + rawValue + objectText.Substring(valueEnd);
+        if (!addWhenMissing) return objectText;
+        int last = LastValueEnd(objectText);
+        if (last >= 0) return objectText.Substring(0, last) + ", \"" + key + "\": " + rawValue + objectText.Substring(last);
+        int open = objectText.IndexOf('{');
+        if (open < 0) return objectText;
+        return objectText.Substring(0, open + 1) + " \"" + key + "\": " + rawValue + objectText.Substring(open + 1);
+    }
+
+    // Where the last field of an object ends (-1 when it has none): the place to add one, ahead of a comment on that line.
+    private static int LastValueEnd(string objectText)
+    {
+        int i = 0;
+        int depth = 0;
+        int last = -1;
+        while (i < objectText.Length)
+        {
+            i = SkipTrivia(objectText, i);
+            if (i >= objectText.Length) break;
+            char c = objectText[i];
+            if (c == '{') { depth++; i++; continue; }
+            if (c == '}') { depth--; i++; continue; }
+            if (c == '[') { i = SkipValue(objectText, i); continue; }
+            if (c != '"') { i++; continue; }
+            int at = i;
+            ReadString(objectText, ref i);
+            int after = SkipTrivia(objectText, i);
+            if (after < objectText.Length && objectText[after] == ':')
+            {
+                i = SkipValue(objectText, SkipTrivia(objectText, after + 1));
+                if (depth == 1) last = i;
+            }
+            else i = at + 1;
+        }
+        return last;
     }
 
     private static string Text(JsonElement obj, string name) =>
@@ -217,7 +273,11 @@ internal static class EnemyTypeFile
             }
             return i;
         }
-        while (i < text.Length && text[i] != ',' && text[i] != '}' && text[i] != ']' && text[i] != '\n') i++;
+        // A number, true, false or null: up to a separator or a comment, without the spaces before it.
+        int start = i;
+        while (i < text.Length && text[i] != ',' && text[i] != '}' && text[i] != ']' && text[i] != '\n' &&
+               !(text[i] == '/' && i + 1 < text.Length && (text[i + 1] == '/' || text[i + 1] == '*'))) i++;
+        while (i > start && (text[i - 1] == ' ' || text[i - 1] == '\t' || text[i - 1] == '\r')) i--;
         return i;
     }
 }

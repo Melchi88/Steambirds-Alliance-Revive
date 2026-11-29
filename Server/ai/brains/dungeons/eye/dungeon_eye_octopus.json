@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_eye_octopus",
-  "name": "Cyclopus (phases)",
+  "name": "dungeon_eye_octopus",
   "author": "Steambirds Revive",
   "description": "The phases of Cyclopus as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_eye.json).",
   "units": ["octopus"],

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dive",
-  "name": "Dive at the player",
+  "name": "dive",
   "author": "Steambirds Revive",
   "description": "Flies straight at the player, aiming a little ahead of where the plane is going, and shoots on the way.",
   "move": {

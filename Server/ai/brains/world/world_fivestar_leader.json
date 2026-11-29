@@ -1,16 +1,11 @@
 {
   "format": 1,
   "id": "world_fivestar_leader",
-  "name": "Five Star",
+  "name": "world_fivestar_leader",
   "author": "Steambirds Revive",
   "description": "The Five Star leader. It ignores the player: it stays put, turns slowly and shoots at any distance (behavior spin_ignore). The five stars walk a pentagon from the five_star formation and keep walking it around the spot where the leader died.",
   "initial": "main",
   "formation": "five_star",
-  "states": [
-    {
-      "id": "main",
-      "behavior": "spin_ignore"
-    }
-  ],
+  "states": [{"id": "main", "move": {"mode": "hold", "face": false, "spinRate": 15}, "fire": {"range": 25}}],
   "units": ["fivestarleader"]
 }

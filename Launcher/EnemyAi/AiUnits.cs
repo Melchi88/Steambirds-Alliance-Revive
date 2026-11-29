@@ -59,7 +59,7 @@ internal static class AiUnits
         var list = new List<AiUnitChoice>();
         if (mapTypes != null) list.AddRange(mapTypes);
         list.AddRange(ReadTypes(System.IO.Path.Combine(serverFolder, "enemies.json")));
-        IEnumerable<GameUnit> units = EditorAssets.Current.Units.Values.Where(u => !u.Wall);
+        IEnumerable<GameUnit> units = EditorAssets.Current.ListedUnits;
         if (armedOnly) units = units.Where(u => u.Armed);
         foreach (GameUnit unit in units.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase))
             list.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });

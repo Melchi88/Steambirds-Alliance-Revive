@@ -244,7 +244,12 @@ public static partial class Enemies
     // per second and accelerates between the minimum and maximum speed. Rotation 0 = +Y, positive = clockwise.
     private static void Think(Instance inst, Enemy enemy, float dt, double now, Action<string, string> log)
     {
-        if (now < enemy.ActiveAt) return;
+        if (now < enemy.ActiveAt)
+        {
+            // The AI has not started: a shield its first state asks for already holds.
+            HoldSpawnShield(enemy, now);
+            return;
+        }
 
         // Walls, chests and wrecks: they do not move or turn. (A unit with an AI file decides by itself.)
         if (enemy.Behavior == "idle" && enemy.Ai == null)
@@ -444,18 +449,20 @@ public static partial class Enemies
 
         // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it.
         if (!slide)
-        foreach (Enemy outro in inst.Enemies.Values)
         {
-            if (outro == enemy) continue;
-            if (enemy.Formation != null && ReferenceEquals(outro.Formation, enemy.Formation)) continue;   // its own cars and pods
-            float ox = enemy.X - outro.X;
-            float oy = enemy.Y - outro.Y;
-            float d2 = ox * ox + oy * oy;
-            if (d2 >= 16f || d2 < 0.0001f) continue;
-            float d = MathF.Sqrt(d2);
-            float push = (4f - d) * 3f;
-            targetX += ox / d * push;
-            targetY += oy / d * push;
+            foreach (Enemy outro in inst.Enemies.Values)
+            {
+                if (outro == enemy) continue;
+                if (enemy.Formation != null && ReferenceEquals(outro.Formation, enemy.Formation)) continue;   // its own cars and pods
+                float ox = enemy.X - outro.X;
+                float oy = enemy.Y - outro.Y;
+                float d2 = ox * ox + oy * oy;
+                if (d2 >= 16f || d2 < 0.0001f) continue;
+                float d = MathF.Sqrt(d2);
+                float push = (4f - d) * 3f;
+                targetX += ox / d * push;
+                targetY += oy / d * push;
+            }
         }
 
         // Area: outside it, goes back to the center; the destination is never outside.
@@ -487,7 +494,7 @@ public static partial class Enemies
         // Turn toward the destination, or slide straight there while the body spins (Shared\EnemyAi\AiMath.cs).
         if (slide && enemy.Ai != null)
             AiMotion.Slide(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, out _, targetX, targetY,
-                brainHold ? 0f : targetVel, velMax, turnRate, enemy.Ai.Out.SpinRate, enemy.Ai.Out.FaceRot, dt);
+                brainHold ? 0f : targetVel, velMax, turnRate, SpinOf(enemy), enemy.Ai.Out.FaceRot, dt);
         else
             AiMotion.Steer(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, targetX, targetY, targetVel,
                 velMin, velMax, turnRate, mode == "turret" || brainHold, dt);
@@ -502,6 +509,15 @@ public static partial class Enemies
         float hard = limit + 4f;
         enemy.X = Math.Clamp(enemy.X, arena.CenterX - hard, arena.CenterX + hard);
         enemy.Y = Math.Clamp(enemy.Y, arena.CenterY - hard, arena.CenterY + hard);
+    }
+
+    // Degrees per second the body of the unit turns by itself in the state it is in (0 = it does not). The turn multipliers
+    // of the state and of the unit type scale it, like they scale how fast the unit may turn.
+    private static float SpinOf(Enemy enemy)
+    {
+        AiOutput? o = enemy.Ai?.Out;
+        if (o == null || o.SpinRate == 0f) return 0f;
+        return AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, enemy.Type.TurnMultiplier);
     }
 
     // Which flight code a behavior name runs: away from the player a unit patrols; a route needs its points; a unit that
@@ -555,6 +571,8 @@ public static partial class Enemies
         // Allies and idle objects do not shoot the player.
         if (enemy.Team != EnemyTeam || enemy.Behavior == "idle") return;
         if (now < enemy.ActiveAt + Math.Max(0f, enemy.Type.FirstShotDelay)) return;
+        // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
+        TickMounts(enemy, now);
         bool canAim = enemy.Aggro && inst.HasPlayer && inst.PlayerAlive;
         float fireRateMult = Positive(enemy.Type.FireRateMultiplier);
 
@@ -622,6 +640,56 @@ public static partial class Enemies
         }
     }
 
+    // Which mount follows which for this unit (null = none does, or "mountSync" is off in enemies.json). See SteambirdsAi.MountSyncPlan.
+    private static SteambirdsAi.MountSyncPlan? SyncPlanOf(Enemy enemy)
+    {
+        if (!config.MountSync) return null;
+        GameUnit model = enemy.Model;
+        if (!model.SyncPlanBuilt)
+        {
+            model.SyncPlanBuilt = true;
+            SteambirdsAi.MountSyncPlan plan = SteambirdsAi.MountSyncPlan.Build(
+                model.Guns.Select(g => g.Name).ToList(), model.Guns.Select(g => g.Pattern).ToList());
+            model.SyncPlan = plan.Any ? plan : null;
+        }
+        return model.SyncPlan;
+    }
+
+    // The mount clocks of the game (GunMountInfo.Sync / MaybeReload), for a unit whose mounts follow each other: when the unit wakes,
+    // every mount starts empty and reloads its syncOffset later; whenever a mount reloads, the mounts that follow it are emptied and reload
+    // their syncOffset later, so their bursts start in step with it. Units whose mounts follow nobody fire as before.
+    private static void TickMounts(Enemy enemy, double now)
+    {
+        if (enemy.Asleep) return;
+        SteambirdsAi.MountSyncPlan? plan = SyncPlanOf(enemy);
+        if (plan == null || plan.Parent.Length != enemy.Guns.Count) return;
+
+        if (!enemy.MountsSynced)
+        {
+            enemy.MountsSynced = true;
+            for (int i = 0; i < enemy.Guns.Count; i++)
+            {
+                GunState g = enemy.Guns[i];
+                g.Ammo = 0;
+                g.NextShot = now;
+                g.ReloadUntil = now + plan.Offset[i];
+            }
+        }
+        for (int i = 0; i < enemy.Guns.Count; i++)
+        {
+            GunState g = enemy.Guns[i];
+            if (g.Ammo > 0 || now < g.ReloadUntil) continue;
+            g.Ammo = Math.Max(1, g.Model.Burst);
+            foreach (int child in plan.Children[i])
+            {
+                GunState c = enemy.Guns[child];
+                c.Ammo = 0;
+                c.NextShot = now;
+                c.ReloadUntil = now + plan.Offset[child];
+            }
+        }
+    }
+
     // Dungeons only: the original units picked ONE gun pattern at a time with a state machine that is not in any client
     // build, while this server fires every gun of the template together (the Slicer has four guns and put out ~70 bullets
     // per second). Host settings (dungeons.json): "fireRateScale" multiplies every fire rate and "maxBulletsPerSecond" limits
@@ -659,8 +727,8 @@ public static partial class Enemies
     private static bool AimGun(GunState gun, bool freeAim, float relative, double now, out float rotation)
     {
         GameGun m = gun.Model;
-        return AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, freeAim, relative, now, out rotation,
-            AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name));
+        return AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, freeAim, relative, now, out rotation,
+            AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi);
     }
 
     private static float GunRange(GameGun m)

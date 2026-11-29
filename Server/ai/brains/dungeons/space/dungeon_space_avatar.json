@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "dungeon_space_avatar",
-  "name": "Doomsday Mechanism (phases)",
+  "name": "dungeon_space_avatar",
   "author": "Steambirds Revive",
   "description": "The phases of Doomsday Mechanism as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_space.json).",
   "units": ["avatar"],

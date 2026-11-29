@@ -172,9 +172,21 @@ internal sealed class GunMountList : FlowLayoutPanel
             perSecond *= charge / (charge + g.Reload);
         }
         text.AppendLine(L.F("About {0} bullets per second while it shoots, {1} damage per second if all hit.", Num(perSecond), Num(perSecond * g.Damage)));
-        text.Append(g.GunType.Length > 0
+        text.AppendLine(g.GunType.Length > 0
             ? L.F("Shot type (gun type of the game): {0}.", g.GunType)
             : L.T("Shot type: not in your units_config.txt yet (rebuild the plugin and export the game files again)."));
-        return text.ToString();
+        if (g.Pattern == null)
+        {
+            text.Append(L.T("Pattern: ESTIMATED. The game's config was not read (no configBinary next to the launcher or in the game folder), so the spread between the bullets of a shot and the turning of a sprinkler are guesses and can differ from the game."));
+            return text.ToString().TrimEnd();
+        }
+        if (g.Multi > 1) text.AppendLine(L.F("Bullets of one shot: {0} degrees apart (from the game).", Num(g.Pattern.MultiSpread)));
+        if (g.Pattern.SyncTo.Length > 0)
+        {
+            text.Append(g.Pattern.SyncOffset >= 1000f
+                ? L.F("Follows the mount \"{0}\", but {1} s after it reloads: a spare mount that practically never shoots.", g.Pattern.SyncTo, Num(g.Pattern.SyncOffset))
+                : L.F("Follows the mount \"{0}\": its bursts start {1} s after that mount reloads.", g.Pattern.SyncTo, Num(g.Pattern.SyncOffset)));
+        }
+        return text.ToString().TrimEnd();
     }
 }

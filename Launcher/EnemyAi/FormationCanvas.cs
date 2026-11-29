@@ -262,7 +262,8 @@ internal sealed class FormationCanvas : Control
                 body[slot.Id] = (target.X, target.Y, target.Rot, target.Speed);
                 continue;
             }
-            if (slot.FaceLocked)
+            // The same rule as the server: a slot, a chain and a ring are placed exactly on the spot (a fast ring does not lag behind).
+            if (slot.Rigid)
             {
                 body[slot.Id] = (target.X, target.Y, target.Rot, target.Speed);
                 continue;
@@ -419,6 +420,8 @@ internal sealed class FormationCanvas : Control
 
         var units = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["leader"] = file.Leader?.Unit ?? "" };
         foreach (FormationSlot slot in file.Expand()) units[slot.Id] = slot.Unit;
+        // The pieces the leader's AI summons later are drawn from the start (so their place and links can be seen), and marked.
+        var summonedIds = new HashSet<string>(file.Expand().Where(s => s.Summoned).Select(s => s.Id), StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, (float X, float Y, float Rot)> pair in poses)
         {
             Point p = ToScreen(pair.Value.X, pair.Value.Y);
@@ -430,7 +433,8 @@ internal sealed class FormationCanvas : Control
                 using var pen = new Pen(ring, 2f);
                 g.DrawEllipse(pen, p.X - 18, p.Y - 18, 36, 36);
             }
-            TextRenderer.DrawText(g, pair.Key, Font, new Point(p.X + 16, p.Y - 8), palette.Text);
+            TextRenderer.DrawText(g, pair.Key + (summonedIds.Contains(pair.Key) ? "  (" + L.T("summoned") + ")" : ""), Font, new Point(p.X + 16, p.Y - 8),
+                summonedIds.Contains(pair.Key) ? palette.Muted : palette.Text);
         }
         string hint = EditPoints
             ? L.T("Click the grid to add a point. Drag a point to move it. Right click a point to remove it.")

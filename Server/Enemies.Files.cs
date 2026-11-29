@@ -224,11 +224,13 @@ public static partial class Enemies
                         Speed = Real(p[12]),
                         Duration = Real(p[13]),
                         Range = Real(p[14]),
-                        Multi = Int(p[15], 1)
+                        Multi = Int(p[15], 1),
+                        Pattern = SteambirdsAi.GunPattern.Parse(p)
                     });
                 }
             }
 
+            ApplyGunConfig(fresh, log);
             catalog = fresh;
             catalogReadAt = modified;
             resolvedTemplates.Clear();
@@ -247,6 +249,28 @@ public static partial class Enemies
         {
             catalogReadAt = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
             log("ENEMY", "could not read " + path + ": " + e.GetType().Name + ": " + e.Message);
+        }
+    }
+
+    private static SteambirdsAi.GunConfigCatalog? gunConfig;
+    private static string gunConfigFor = "";
+
+    // The game's own config (configBinary) says how each mount spreads its bullets, turns as a sprinkler and follows other mounts. It
+    // wins over the columns units_config.txt may have (an older export has none, and no export has the synchronization).
+    private static void ApplyGunConfig(Dictionary<string, GameUnit> units, Action<string, string> log)
+    {
+        if (!ConfigBinary.Loaded) ConfigBinary.Load(log);
+        if (!ConfigBinary.Loaded) return;
+        if (gunConfig == null || gunConfigFor != ConfigBinary.LoadedPath)
+        {
+            gunConfig = GunConfigNode.ReadCatalog();
+            gunConfigFor = ConfigBinary.LoadedPath;
+            log("ENEMY", "gun mounts of " + (gunConfig?.UnitCount ?? 0) + " unit(s) read from the game's config (bullet spread, sprinklers, mount synchronization)");
+        }
+        if (gunConfig == null) return;
+        foreach (GameUnit unit in units.Values)
+        {
+            foreach (GameGun gun in unit.Guns) gun.Pattern = gunConfig.Find(unit.Name, gun.Index) ?? gun.Pattern;
         }
     }
 

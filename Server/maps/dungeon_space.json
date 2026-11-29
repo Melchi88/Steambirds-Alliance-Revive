@@ -4,8 +4,8 @@
   "id": "dungeon_space",
   "name": "Super Secret Base",
   "terrain": "DungeonSpace",
-  "note": "Base militar secreta (T10, gelo/raio). Sentinelas fixas, Defender Cannons, Winter Guards em plataformas, Concealed Turrets, a esquadrilha Omega e uma sala de emboscada (portoes fecham e inimigos surgem). Minichefe Mammoth-1; chefe Doomsday Mechanism, a super-arma, com canhao, torres de lancamento, 4 Mammoth-2 e a esquadrilha Omega.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "Secret military base (T10, ice/lightning). Fixed Sentinels, Defender Cannons, Winter Guards on platforms, Concealed Turrets, the Omega squadron and an ambush room (gates close and enemies appear). Miniboss Mammoth-1; boss Doomsday Mechanism, the super-weapon, with a cannon, launch towers, 4 Mammoth-2 and the Omega squadron.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_space",
   "portalItem": "dungeon_space",
   "exit": {
@@ -26,7 +26,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -44,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "######################------",
         "######################------",
@@ -141,54 +141,54 @@
       "u": 9.0,
       "v": 108.95,
       "rot": 0,
-      "note": "porta-avioes de saida (aparece quando o chefe morre)"
+      "note": "exit carrier (appears when the boss dies)"
     }
   },
   "groups": {},
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -0.3,
       "maxU": 18.3,
       "minV": -126.3,
       "maxV": -110.7
     },
-    "posto_de_controle": {
+    "control_post": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": -99.3,
       "maxV": -74.7
     },
-    "patio_de_inverno": {
+    "winter_courtyard": {
       "minU": -9.3,
       "maxU": 27.3,
       "minV": -66.3,
       "maxV": -35.7
     },
-    "sala_da_emboscada": {
+    "ambush_room": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": -27.3,
       "maxV": 6.3
     },
-    "pista_omega": {
+    "omega_runway": {
       "minU": -6.3,
       "maxU": 24.3,
       "minV": 14.7,
       "maxV": 42.3
     },
-    "hangar_do_mammoth": {
+    "mammoth_hangar": {
       "minU": -7.8,
       "maxU": 25.8,
       "minV": 50.7,
       "maxV": 81.3
     },
-    "silo_do_doomsday": {
+    "doomsday_silo": {
       "minU": -13.8,
       "maxU": 31.8,
       "minV": 92.7,
       "maxV": 138.3
     },
-    "almoxarifado": {
+    "storeroom": {
       "minU": 32.7,
       "maxU": 48.3,
       "minV": -58.8,
@@ -196,63 +196,63 @@
     }
   },
   "lines": {
-    "entrada": -126.0,
-    "posto_de_controle": -99.0,
-    "patio_de_inverno": -66.0,
-    "sala_da_emboscada": -27.0,
-    "pista_omega": 15.0,
-    "hangar_do_mammoth": 51.0,
-    "silo_do_doomsday": 93.0,
-    "almoxarifado": -58.5
+    "entrance": -126.0,
+    "control_post": -99.0,
+    "winter_courtyard": -66.0,
+    "ambush_room": -27.0,
+    "omega_runway": 15.0,
+    "mammoth_hangar": 51.0,
+    "doomsday_silo": 93.0,
+    "storeroom": -58.5
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -126.0,
       "u": 9.0,
       "v": -124.3,
       "rot": 315
     },
     {
-      "name": "posto_de_controle",
+      "name": "control_post",
       "activeAtV": -99.0,
       "u": 9.0,
       "v": -96.6,
       "rot": 315
     },
     {
-      "name": "patio_de_inverno",
+      "name": "winter_courtyard",
       "activeAtV": -66.0,
       "u": 9.0,
       "v": -63.1,
       "rot": 315
     },
     {
-      "name": "sala_da_emboscada",
+      "name": "ambush_room",
       "activeAtV": -27.0,
       "u": 9.0,
       "v": -23.85,
       "rot": 315
     },
     {
-      "name": "pista_omega",
+      "name": "omega_runway",
       "activeAtV": 15.0,
       "u": 9.0,
       "v": 17.65,
       "rot": 315
     },
     {
-      "name": "hangar_do_mammoth",
+      "name": "mammoth_hangar",
       "activeAtV": 51.0,
       "u": 9.0,
       "v": 53.9,
       "rot": 315
     },
     {
-      "name": "silo_do_doomsday",
+      "name": "doomsday_silo",
       "activeAtV": 93.0,
       "u": 9.0,
       "v": 97.1,
@@ -261,54 +261,54 @@
   ],
   "gates": [
     {
-      "name": "portao da emboscada (entrada)",
+      "name": "ambush gate (entrance)",
       "type": "ambushgate",
       "sj": -11,
       "siFrom": 2,
       "siTo": 3,
       "damageable": true,
-      "room": "sala_da_emboscada"
+      "room": "ambush_room"
     },
     {
-      "name": "portao da emboscada (saida)",
+      "name": "ambush gate (exit)",
       "type": "ambushgate",
       "sj": 3,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:sala_da_emboscada",
-      "room": "pista_omega"
+      "opensWhen": "cleared:ambush_room",
+      "room": "omega_runway"
     },
     {
-      "name": "portao do hangar",
+      "name": "hangar gate",
       "type": "spacedungeondestroyablewall",
       "sj": 15,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:pista_omega",
-      "room": "hangar_do_mammoth"
+      "opensWhen": "cleared:omega_runway",
+      "room": "mammoth_hangar"
     },
     {
-      "name": "portao do silo",
+      "name": "silo gate",
       "type": "spacedungeondestroyablewall",
       "sj": 29,
       "siFrom": 2,
       "siTo": 3,
       "damageable": false,
-      "opensWhen": "cleared:hangar_do_mammoth",
-      "room": "silo_do_doomsday"
+      "opensWhen": "cleared:mammoth_hangar",
+      "room": "doomsday_silo"
     }
   ],
   "sideGates": [
     {
-      "name": "parede do almoxarifado",
+      "name": "storeroom wall",
       "type": "spacedungeondestroyablewall",
       "si": 10,
       "sjFrom": -18,
       "sjTo": -17,
       "damageable": true,
-      "room": "almoxarifado"
+      "room": "storeroom"
     }
   ],
   "signs": [
@@ -551,10 +551,10 @@
   },
   "encounters": [
     {
-      "room": "posto_de_controle",
-      "area": "posto_de_controle",
+      "room": "control_post",
+      "area": "control_post",
       "wakes": "onEnter",
-      "line": "posto_de_controle",
+      "line": "control_post",
       "enemies": [
         {
           "type": "blocker0",
@@ -602,10 +602,10 @@
       ]
     },
     {
-      "room": "patio_de_inverno",
-      "area": "patio_de_inverno",
+      "room": "winter_courtyard",
+      "area": "winter_courtyard",
       "wakes": "onEnter",
-      "line": "patio_de_inverno",
+      "line": "winter_courtyard",
       "enemies": [
         {
           "type": "sunfoxleader",
@@ -674,10 +674,10 @@
       ]
     },
     {
-      "room": "almoxarifado",
-      "area": "almoxarifado",
+      "room": "storeroom",
+      "area": "storeroom",
       "wakes": "onEnter",
-      "line": "almoxarifado",
+      "line": "storeroom",
       "enemies": [
         {
           "type": "spacedungeontreasure",
@@ -692,10 +692,10 @@
       ]
     },
     {
-      "room": "sala_da_emboscada",
-      "area": "sala_da_emboscada",
+      "room": "ambush_room",
+      "area": "ambush_room",
       "wakes": "onEnter",
-      "line": "sala_da_emboscada",
+      "line": "ambush_room",
       "enemies": [
         {
           "type": "blocker3",
@@ -733,7 +733,7 @@
       "note": "Emboscada: os portoes fecham e as ondas surgem (spawners ambushenemyspawner_*).",
       "waves": [
         {
-          "name": "Torretas",
+          "name": "Turrets",
           "delayBeforeSeconds": 1,
           "groups": [
             {
@@ -765,7 +765,7 @@
           "message": "Emboscada!"
         },
         {
-          "name": "Sentinelas",
+          "name": "Sentinels",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -806,7 +806,7 @@
           ]
         },
         {
-          "name": "Canhao",
+          "name": "Cannon",
           "delayBeforeSeconds": 4,
           "groups": [
             {
@@ -880,10 +880,10 @@
       ]
     },
     {
-      "room": "pista_omega",
-      "area": "pista_omega",
+      "room": "omega_runway",
+      "area": "omega_runway",
       "wakes": "onEnter",
-      "line": "pista_omega",
+      "line": "omega_runway",
       "enemies": [
         {
           "type": "nova1",
@@ -894,7 +894,7 @@
               "rot": 135
             }
           ],
-          "note": "esquadrilha Omega (nova1 lider, nova2-6 em formacao)"
+          "note": "Omega squadron (nova1 leader, nova2-6 in formation)"
         },
         {
           "type": "nova2",
@@ -960,15 +960,15 @@
               "rot": 225
             }
           ],
-          "note": "Sentinel-2B deslizante"
+          "note": "Sentinel-2B (sliding)"
         }
       ]
     },
     {
-      "room": "hangar_do_mammoth",
-      "area": "hangar_do_mammoth",
+      "room": "mammoth_hangar",
+      "area": "mammoth_hangar",
       "wakes": "onEnter",
-      "line": "hangar_do_mammoth",
+      "line": "mammoth_hangar",
       "enemies": [
         {
           "type": "battlemech",
@@ -1018,10 +1018,10 @@
       "miniboss": true
     },
     {
-      "room": "silo_do_doomsday",
-      "area": "silo_do_doomsday",
+      "room": "doomsday_silo",
+      "area": "doomsday_silo",
       "wakes": "onEnter",
-      "line": "silo_do_doomsday",
+      "line": "doomsday_silo",
       "enemies": [
         {
           "type": "avatar",
@@ -1042,7 +1042,7 @@
               "rot": 135
             }
           ],
-          "note": "canhao do Doomsday"
+          "note": "Doomsday cannon"
         },
         {
           "type": "avatarlaunchtower",

@@ -4,8 +4,8 @@
   "id": "dungeon_thief",
   "name": "The Vaults",
   "terrain": "DungeonThief",
-  "note": "Os cofres do Imperio (T10, veneno). Missao 'Become Worthy of Treasure!': o Altar Estranho a Horus fica perto da entrada; passe pelas 3 Salas de Seguranca (Security Chief 001/002/003, placas 'Security Room: Level 00X'), pegue a Chave Dourada no fim, escolte a chave de volta ao altar enquanto Guard Dropships emboscam, toque a Essence of Worthiness e abra o tesouro. Lasers, grades de laser, X-Mines e carrinhos de entrega pelo caminho. Sem chefe final.",
-  "source": "Build 190828.2045: unidades, nomes, falas, placas, quests e territorio vem do configBinary; o arquivo Dungeons/dungeon_* dessa build e vazio, entao o formato das salas e a posicao dos inimigos foram recriados.",
+  "note": "The Empire's vaults (T10, poison). Mission 'Become Worthy of Treasure!': the Strange Altar to Horus is near the entrance; go through the 3 Security Rooms (Security Chief 001/002/003, signs 'Security Room: Level 00X'), take the Golden Key at the end, escort the key back to the altar while Guard Dropships ambush you, touch the Essence of Worthiness and open the treasure. Lasers, laser grids, X-Mines and delivery carts along the way. No final boss.",
+  "source": "Build 190828.2045: units, names, barks, signs, quests and territory come from the configBinary; the Dungeons/dungeon_* file of that build is empty, so the room layout and the position of the enemies were recreated.",
   "key": "key_thief",
   "portalItem": "dungeon_thief",
   "quest": "dungeon_thief_01",
@@ -26,7 +26,7 @@
     "drawing": {
       "siStart": -8,
       "sjStart": -52,
-      "legend": ". chao livre, # muro, - sem chao. Primeira linha = ultima fileira sj (o fundo).",
+      "legend": ". free floor, # wall, - no floor. First row = last sj row (the back).",
       "lines": [
         "--##############--------",
         "--##############--------",
@@ -148,17 +148,17 @@
       "u": 3.0,
       "v": -109.9,
       "rot": 135,
-      "note": "Strange Altar to Horus: recebe a chave e vira o tesouro"
+      "note": "Strange Altar to Horus: receives the key and becomes the treasure"
     },
     "portal": {
       "u": 3.0,
       "v": -117.65,
       "rot": 0,
-      "note": "porta-avioes de saida (depois do tesouro)"
+      "note": "exit carrier (after the treasure)"
     }
   },
   "groups": {
-    "emboscadas": [
+    "ambushes": [
       {
         "u": 3.0,
         "v": 67.5,
@@ -177,61 +177,61 @@
     ]
   },
   "areas": {
-    "entrada": {
+    "entrance": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -150.3,
       "maxV": -134.7
     },
-    "salao_do_altar": {
+    "altar_hall": {
       "minU": -13.8,
       "maxU": 19.8,
       "minV": -126.3,
       "maxV": -98.7
     },
-    "corredor_dos_lasers": {
+    "laser_corridor": {
       "minU": -6.3,
       "maxU": 12.3,
       "minV": -93.3,
       "maxV": -59.7
     },
-    "seguranca_001": {
+    "security_001": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": -54.3,
       "maxV": -26.7
     },
-    "trilhos": {
+    "rails": {
       "minU": -13.8,
       "maxU": 19.8,
       "minV": -18.3,
       "maxV": 9.3
     },
-    "seguranca_002": {
+    "security_002": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": 17.7,
       "maxV": 45.3
     },
-    "campo_minado": {
+    "minefield": {
       "minU": -13.8,
       "maxU": 19.8,
       "minV": 53.7,
       "maxV": 81.3
     },
-    "seguranca_003": {
+    "security_003": {
       "minU": -12.3,
       "maxU": 18.3,
       "minV": 89.7,
       "maxV": 117.3
     },
-    "camara_da_chave": {
+    "key_chamber": {
       "minU": -9.3,
       "maxU": 15.3,
       "minV": 125.7,
       "maxV": 147.3
     },
-    "cofre_lateral": {
+    "side_vault": {
       "minU": 25.2,
       "maxU": 40.8,
       "minV": -12.3,
@@ -239,79 +239,79 @@
     }
   },
   "lines": {
-    "entrada": -150.0,
-    "salao_do_altar": -126.0,
-    "corredor_dos_lasers": -93.0,
-    "seguranca_001": -54.0,
-    "trilhos": -18.0,
-    "seguranca_002": 18.0,
-    "campo_minado": 54.0,
-    "seguranca_003": 90.0,
-    "camara_da_chave": 126.0,
-    "cofre_lateral": -12.0
+    "entrance": -150.0,
+    "altar_hall": -126.0,
+    "laser_corridor": -93.0,
+    "security_001": -54.0,
+    "rails": -18.0,
+    "security_002": 18.0,
+    "minefield": 54.0,
+    "security_003": 90.0,
+    "key_chamber": 126.0,
+    "side_vault": -12.0
   },
   "values": {
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "entrada",
+      "name": "entrance",
       "activeAtV": -150.0,
       "u": 3.0,
       "v": -148.3,
       "rot": 315
     },
     {
-      "name": "salao_do_altar",
+      "name": "altar_hall",
       "activeAtV": -126.0,
       "u": 3.0,
       "v": -123.35,
       "rot": 315
     },
     {
-      "name": "corredor_dos_lasers",
+      "name": "laser_corridor",
       "activeAtV": -93.0,
       "u": 3.0,
       "v": -89.85,
       "rot": 315
     },
     {
-      "name": "seguranca_001",
+      "name": "security_001",
       "activeAtV": -54.0,
       "u": 3.0,
       "v": -51.35,
       "rot": 315
     },
     {
-      "name": "trilhos",
+      "name": "rails",
       "activeAtV": -18.0,
       "u": 3.0,
       "v": -15.35,
       "rot": 315
     },
     {
-      "name": "seguranca_002",
+      "name": "security_002",
       "activeAtV": 18.0,
       "u": 3.0,
       "v": 20.65,
       "rot": 315
     },
     {
-      "name": "campo_minado",
+      "name": "minefield",
       "activeAtV": 54.0,
       "u": 3.0,
       "v": 56.65,
       "rot": 315
     },
     {
-      "name": "seguranca_003",
+      "name": "security_003",
       "activeAtV": 90.0,
       "u": 3.0,
       "v": 92.65,
       "rot": 315
     },
     {
-      "name": "camara_da_chave",
+      "name": "key_chamber",
       "activeAtV": 126.0,
       "u": 3.0,
       "v": 128.2,
@@ -320,34 +320,34 @@
   ],
   "gates": [
     {
-      "name": "porta trancada 1",
+      "name": "locked door 1",
       "type": "thiefdungeonwallgate1",
       "sj": 4,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
       "opensWhen": "death:keylock",
-      "room": "seguranca_002"
+      "room": "security_002"
     },
     {
-      "name": "porta trancada 2",
+      "name": "locked door 2",
       "type": "thiefdungeonwallgate2",
       "sj": 28,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
       "opensWhen": "death:keylock2",
-      "room": "seguranca_003"
+      "room": "security_003"
     },
     {
-      "name": "porta trancada 3",
+      "name": "locked door 3",
       "type": "thiefdungeonwallgate3",
       "sj": 40,
       "siFrom": 0,
       "siTo": 1,
       "damageable": false,
       "opensWhen": "death:keylock3",
-      "room": "camara_da_chave"
+      "room": "key_chamber"
     }
   ],
   "sideGates": [],
@@ -448,7 +448,7 @@
       "invulnerable": true,
       "team": 2,
       "freeRoam": true,
-      "note": "Chave Dourada. Ao chegar perto do altar vira thiefkey_glow (Essence of Worthiness)"
+      "note": "Golden Key. Near the altar it becomes thiefkey_glow (Essence of Worthiness)"
     },
     "thiefkey_glow": {
       "name": "Essence of Worthiness",
@@ -615,10 +615,10 @@
   },
   "encounters": [
     {
-      "room": "salao_do_altar",
-      "area": "salao_do_altar",
+      "room": "altar_hall",
+      "area": "altar_hall",
       "wakes": "onEnter",
-      "line": "salao_do_altar",
+      "line": "altar_hall",
       "enemies": [
         {
           "type": "thiefchest",
@@ -629,7 +629,7 @@
               "rot": 135
             }
           ],
-          "note": "Strange Altar to Horus (falas thiefchest_pray, _0.._4)"
+          "note": "Strange Altar to Horus (barks thiefchest_pray, _0.._4)"
         },
         {
           "type": "thieftrooper",
@@ -650,10 +650,10 @@
       ]
     },
     {
-      "room": "corredor_dos_lasers",
-      "area": "corredor_dos_lasers",
+      "room": "laser_corridor",
+      "area": "laser_corridor",
       "wakes": "onEnter",
-      "line": "corredor_dos_lasers",
+      "line": "laser_corridor",
       "enemies": [
         {
           "type": "lasergateWE",
@@ -693,10 +693,10 @@
       ]
     },
     {
-      "room": "seguranca_001",
-      "area": "seguranca_001",
+      "room": "security_001",
+      "area": "security_001",
       "wakes": "onEnter",
-      "line": "seguranca_001",
+      "line": "security_001",
       "enemies": [
         {
           "type": "keylock",
@@ -740,16 +740,16 @@
               "rot": 135
             }
           ],
-          "note": "idolo (Horus, Geb, Thoth): acorda quando o chefe cai"
+          "note": "idol (Horus, Geb, Thoth): wakes when the boss falls"
         }
       ],
       "miniboss": true
     },
     {
-      "room": "seguranca_002",
-      "area": "seguranca_002",
+      "room": "security_002",
+      "area": "security_002",
       "wakes": "onEnter",
-      "line": "seguranca_002",
+      "line": "security_002",
       "enemies": [
         {
           "type": "keylock2",
@@ -793,16 +793,16 @@
               "rot": 135
             }
           ],
-          "note": "idolo (Horus, Geb, Thoth): acorda quando o chefe cai"
+          "note": "idol (Horus, Geb, Thoth): wakes when the boss falls"
         }
       ],
       "miniboss": true
     },
     {
-      "room": "seguranca_003",
-      "area": "seguranca_003",
+      "room": "security_003",
+      "area": "security_003",
       "wakes": "onEnter",
-      "line": "seguranca_003",
+      "line": "security_003",
       "enemies": [
         {
           "type": "keylock3",
@@ -846,16 +846,16 @@
               "rot": 135
             }
           ],
-          "note": "idolo (Horus, Geb, Thoth): acorda quando o chefe cai"
+          "note": "idol (Horus, Geb, Thoth): wakes when the boss falls"
         }
       ],
       "miniboss": true
     },
     {
-      "room": "trilhos",
-      "area": "trilhos",
+      "room": "rails",
+      "area": "rails",
       "wakes": "onEnter",
-      "line": "trilhos",
+      "line": "rails",
       "enemies": [
         {
           "type": "cart",
@@ -871,7 +871,7 @@
               "rot": 135
             }
           ],
-          "note": "Delivery Drones nos trilhos (cartspawner N/S)"
+          "note": "Delivery Drones on the rails (cartspawner N/S)"
         },
         {
           "type": "thieffenceleader",
@@ -933,10 +933,10 @@
       ]
     },
     {
-      "room": "cofre_lateral",
-      "area": "cofre_lateral",
+      "room": "side_vault",
+      "area": "side_vault",
       "wakes": "onEnter",
-      "line": "cofre_lateral",
+      "line": "side_vault",
       "enemies": [
         {
           "type": "thiefdungeontreasure",
@@ -967,10 +967,10 @@
       ]
     },
     {
-      "room": "campo_minado",
-      "area": "campo_minado",
+      "room": "minefield",
+      "area": "minefield",
       "wakes": "onEnter",
-      "line": "campo_minado",
+      "line": "minefield",
       "enemies": [
         {
           "type": "trapmine",
@@ -1042,10 +1042,10 @@
       ]
     },
     {
-      "room": "camara_da_chave",
-      "area": "camara_da_chave",
+      "room": "key_chamber",
+      "area": "key_chamber",
       "wakes": "onEnter",
-      "line": "camara_da_chave",
+      "line": "key_chamber",
       "enemies": [
         {
           "type": "thiefguard",
@@ -1072,13 +1072,13 @@
               "rot": 135
             }
           ],
-          "note": "Golden Key: segue o jogador ate o altar"
+          "note": "Golden Key: follows the player to the altar"
         }
       ],
-      "note": "Ao pegar a chave, Guard Dropships (thieftrooperleader) aparecem nos pontos do grupo 'emboscadas' de tempos em tempos ate a chave chegar ao altar.",
+      "note": "When the key is picked up, Guard Dropships (thieftrooperleader) appear at the points of the group 'ambushes' from time to time until the key reaches the altar.",
       "ambush": {
         "type": "thieftrooperleader",
-        "grupo": "emboscadas",
+        "grupo": "ambushes",
         "intervalSeconds": 20
       }
     }
