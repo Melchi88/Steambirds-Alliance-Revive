@@ -21,6 +21,9 @@ public sealed class ItemSettings
     // a file in loot_tables with that id (or a "replaces" pattern) takes their place.
     public bool UseGameUnitLoot { get; set; } = true;
 
+    // Roll the "extra" tables of loot_tables on every kill, on top of the unit's own loot (the crafting copper and catalysts in loot_tables\ingredients). false: only the unit's loot.
+    public bool ExtraLootTables { get; set; } = true;
+
     // Dungeon difficulty for loot entries named "..._normal", "..._difficult" and "..._lethal".
     public string DungeonDifficulty { get; set; } = "normal";
 
@@ -174,6 +177,10 @@ public static class ItemSettingsFile
   // drop). The tables by name (lootTableId) only existed on the original server: a file in loot_tables with that
   // id (or a pattern in ""replaces"") takes their place.
   ""useGameUnitLoot"": true,
+
+  // Also rolls the ""extra"" tables of loot_tables on every kill, on top of the unit's own loot: the crafting copper and
+  // catalysts (loot_tables\ingredients). false: enemies only drop their own loot.
+  ""extraLootTables"": true,
 
   // Dungeon difficulty for loot entries ""..._normal"", ""..._difficult"" and ""..._lethal"".
   ""dungeonDifficulty"": ""normal"",

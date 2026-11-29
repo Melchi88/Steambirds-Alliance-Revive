@@ -116,7 +116,8 @@ Remontagem do Rebel City do Open Beta (cliente 201219.1413). Criado em 14/11/202
 ## Atracar nos prédios
 - Pub (QuestGiverBuilding, giverId `tavern`) e Oficina (Workshop, `crafter`):
   - Ao atracar, o cliente manda `ServerEnterQuestGiver` e só abre a janela quando chega `ClientReceiveGiverQuests` desse giverId (54192: string giverId + Int32 quantidade + entradas).
-  - O `Game.Rpc.cs` responde `ServerRequestGiverQuests` (54191) e `ServerEnterQuestGiver` (54195) com o dicionário vazio (quests ainda não existem; `CHECKLIST.md`, seção 9). Fechar a janela solta o avião.
+  - Pub: o `Game.Rpc.cs` responde `ServerRequestGiverQuests` (54191) e `ServerEnterQuestGiver` (54195) com o dicionário vazio (as quests do Pub ainda não existem; `CHECKLIST.md`, seção 9). Fechar a janela solta o avião.
+  - Oficina: desde 28/11 o `Server\Crafting\CraftingHandler.cs` responde com as receitas de crafting do jogo (`docs/crafting.md`).
 - Armazém:
   - `UGUIStorage` sempre lê a vaga 0 do cargo do avião e do armazém (`InventoryPosition.FirstIn(Cargo)` é sempre válida).
   - Desde a 4.1 o welcome (`PlayerData.cs`) manda as vagas do armazém: base 16 (`GlobalConfig.baseNumStorageSlots`) mais as compradas na loja `store_storage`. O cargo do avião tem 12 (mais as vagas compradas).
@@ -141,6 +142,6 @@ Remontagem do Rebel City do Open Beta (cliente 201219.1413). Criado em 14/11/202
 - Confirmar no jogo: pontas da pista (4.3), Flock Hall sem os letreiros "HANGAR" (plugin 1.19.0), a cidade em volta do Flock Hall (4.4) e a v5 (mapa em arquivo) igual à 4.4.
 - Talvez: heliponto com "H" no prédio elevado perto da Store, como no vídeo (14:40).
 - Colisões do Nexus (22/11) e Mission Transport: sem teste no jogo.
-- Falta no servidor: quests do Pub e da Oficina (listas vazias), missões de verdade no porta-aviões (hoje só dungeons) e o Combat Sim. Lojas, armazém, Pilot School e Flock Hall existem no servidor e faltam testes no jogo (`CHECKLIST.md`, seções 6 e 10).
+- Falta no servidor: quests do Pub (lista vazia; o crafting da Oficina existe desde 28/11, sem teste no jogo), missões de verdade no porta-aviões (hoje só dungeons) e o Combat Sim. Lojas, armazém, Pilot School e Flock Hall existem no servidor e faltam testes no jogo (`CHECKLIST.md`, seções 6 e 10).
 
 - O arquivo do mapa é escolhido pelo `nexusMap` do `dungeons.json` (padrão `nexus`; 24/11, tela "Maps and dungeons" do launcher). Nome sem arquivo volta ao `nexus`.

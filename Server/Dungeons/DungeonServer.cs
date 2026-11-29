@@ -417,6 +417,8 @@ public static partial class DungeonServer
             }
             type = s.Entry.Type;
         }
+        // Quests that ask for this dungeon ("Special Mission: The Dig", the Throne of Meowza bounty): every finish counts.
+        QuestHandler.DungeonFinished(connection, type);
         bool added = Accounts.MarkDungeonFinished(type);
         // Two messages report the same exit (SendMarkDungeonFinished, then ServerSendMeThroughPortal): only the first one says something.
         if (added) log("DUNGEON", "[dungeon] " + type + " marked as finished in the account");

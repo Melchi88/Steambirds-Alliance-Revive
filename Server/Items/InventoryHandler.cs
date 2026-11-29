@@ -52,6 +52,10 @@ public static partial class InventoryHandler
         ItemCatalog.Load(log);
         InventoryStore.Start(log);
         LootTables.Start(log);
+        // Workshop crafting (crafting.json and the game's recipes): needs the item catalog.
+        CraftingHandler.Start(log);
+        // Pub quests (quests.json and the game's quests): needs the item catalog and the loot tables (rewards).
+        QuestHandler.Start(log);
         if (ItemSettingsFile.Current.ExportItemCatalog) ItemCatalogExport.ExportIfChanged(log);
         // The inventory of each account (and of its planes) is read at its first use: InventoryStore.Current.
     }

@@ -1,0 +1,207 @@
+﻿// Dungeon catalysts: one per dungeon ("Found in Bomb Factory", "Found in The Vaults"...: Texts/en-US/ingredient).
+// catalyst_D_<x> drops in the terrain Dungeon<X> (DungeonSky, Apex Military Academy, has no map yet).
+// Reconstruction: the original drop rates of the crafting ingredients are not in the client. See docs\crafting.md.
+// "extra": true = rolled on every kill on top of the unit's own loot (items.json "extraLootTables"). One roll = one bag at most.
+// Regular enemy 4% for 1; boss (and miniboss with the boss flag) 3 or 5. Recipes take 10 at a time.
+{
+  "id": "ingredients_dungeon_catalysts",
+  "extra": true,
+  "rolls": [
+    {
+      "conditions": [ { "dungeon": "DungeonBomb" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_bomb_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonBomb" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_bomb_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_bomb_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonObstacle" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_obstacle_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonObstacle" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_obstacle_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_obstacle_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonArena1" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_arena1_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonArena1" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_arena1_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_arena1_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonGrind" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_grind_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonGrind" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_grind_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_grind_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonSky" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_sky_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonSky" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_sky_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_sky_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonEye" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_eye_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonEye" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_eye_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_eye_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonIce" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_ice_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonIce" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_ice_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_ice_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonFire" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_fire_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonFire" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_fire_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_fire_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonSnake" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_snake_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonSnake" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_snake_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_snake_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonThief" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_thief_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonThief" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_thief_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_thief_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonArena2" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_arena2_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonArena2" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_arena2_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_arena2_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonSpace" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_space_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonSpace" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_space_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_space_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonTemple" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_temple_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonTemple" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_temple_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_temple_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonRescue" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 96 },
+        { "weight": 4, "items": [ { "id": "ingredient_catalyst_D_rescue_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "dungeon": "DungeonRescue" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 70, "items": [ { "id": "ingredient_catalyst_D_rescue_x3_ingpickup" } ] },
+        { "weight": 30, "items": [ { "id": "ingredient_catalyst_D_rescue_x5_ingpickup" } ] }
+      ]
+    }
+  ]
+}

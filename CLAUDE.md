@@ -53,6 +53,8 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/enemies.md` | enemy AI protocol, scripted enemies, chat commands |
 | `docs/enemy-ai.md` | Enemy AI editor: AI/behavior files (`Server\ai`), shared core `Shared\EnemyAi`, launcher tab and simulator (English) |
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |
+| `docs/quests.md` | quests: what the game data has (Pub quests, world-boss quests, bounties, daily reward, missions), the quest messages, the Pub quests (`Server\Quests\`, `quests.json`) and the plan for the rest (English) |
+| `docs/crafting.md` | Workshop crafting: recipes are quests (`Quests/quests_crafting`), rebuilt outputs, quest messages, ingredients and where they dropped, `crafting.json` (English) |
 | `docs/open-world.md` | open world (`Basic`, port 1114): map generator, regions, enemy spawn sites, carriers, `world.json` (English) |
 | `docs/social.md` | friends, flocks (Flock Hall), whispers, flock chat, teleport and "Join Server", `social.json`, `flocks.json` (English) |
 | `docs/admin-tools.md` | admin and debug tools: debug settings, sounds, screenshots, server stats, inventory audit, password accounts (English) |
@@ -70,14 +72,14 @@ Maintained 100% by the community, with some additions and improvements.
 
 - `Server\` — the server (.NET 8: ASP.NET for the HTTP "Ozy" API, Lidgren UDP for "Copper"). Project `SteambirdsServer.csproj`.
   - Folders by topic: `GameData`, `Progression`, `Items`, `Dungeons`, `World` (open world), `Network`, `Planes`, `Skills`,
-    `Social` (friends, flocks, teleport), `Stores`, `Scripting` (map script engine), `Admin` (debug settings, sounds, screenshots, server stats, inventory audit).
+    `Social` (friends, flocks, teleport), `Stores`, `Crafting` (Workshop recipes), `Quests` (Pilot's Pub quests; `PlayerQuests.cs` is the only sender of `ClientReceivePlayerQuests`), `Scripting` (map script engine), `Admin` (debug settings, sounds, screenshots, server stats, inventory audit).
     Top-level files: `Program*.cs` (`Program.cs` startup and `Main`, `Program.Transfers.cs` server switches and plane spawn,
     `Program.Messages.cs` host messages, `Program.Udp.cs` network loop, `Program.Http.cs` login), `Game*.cs` (client messages,
     split by topic), `Enemies*.cs` (AI, waves, view radius, guns), `Tutorial*.cs` (walker tutorial session; its script is in the map file), `Maps.cs` (map files), `Scripting\` (map script engine: `MapScript.cs` format + check, `MapScriptRunner*.cs` runner),
     `Accounts.cs`, `PlayerData.cs`, `Ground.cs`, `MapInfo.cs`, `Nexus.cs`, `WorldObjects.cs`, `PlaneSpawn.cs`, `ScreenEffects.cs`,
     `CopperReader.cs`, `MessageCatalog.cs`, `MessageLog.cs`.
   - Host configs (`Server\*.json`, with comments, reread when they change): `progression.json`, `items.json`, `enemies.json`,
-    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json` (created with defaults on first start).
+    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json` (created with defaults on first start).
     `flocks.json`, `world-map.json` and `world-live.json` are written by the server (gitignored).
   - Maps: `maps\*.json` (format: `docs/map-format.md`, all field names in English). Loot: `loot_tables\`. Enemy AI: `ai\`
     (`brains\`, `behaviors\`, `formations\`). Brains and formations use the same folders: `generic`, `world` (the formation list

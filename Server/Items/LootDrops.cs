@@ -49,6 +49,13 @@ public static class LootDrops
         if (connection.Status != NetConnectionStatus.Connected) return;
 
         LootContext ctx = InventoryHandler.BuildLootContext(connection);
+        // Where the kill happened, for the conditions of the "extra" tables (crafting ingredients and catalysts).
+        ctx.Place = role;
+        ctx.Unit = templateName;
+        ctx.Tier = tier;
+        ctx.Boss = boss;
+        if (role == DungeonServer.Role) ctx.Dungeon = DungeonServer.TerrainOf(connection) ?? "";
+        if (role == WorldServer.Role) ctx.Region = WorldServer.RegionNameAt(connection, x, y) ?? "";
         DrawnLoot drawn = LootTables.RollForKill(templateName, tier, boss, ctx, settings);
         if (drawn.IsEmpty) return;
 

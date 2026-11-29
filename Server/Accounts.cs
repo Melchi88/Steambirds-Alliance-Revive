@@ -79,6 +79,8 @@ public static class Accounts
         public List<SavedPlane> Planes { get; set; } = new List<SavedPlane>();
         public List<string> FinishedDungeons { get; set; } = new List<string>();
         public PilotSave Pilot { get; set; } = new PilotSave();
+        // Pub quests taken and finished (Quests\QuestHandler.cs).
+        public QuestSave Quests { get; set; } = new QuestSave();
     }
 
     // One account loaded in memory.
@@ -540,6 +542,8 @@ public static class Accounts
         AccountData data = read ?? new AccountData();
         data.Planes ??= new List<SavedPlane>();
         data.FinishedDungeons ??= new List<string>();
+        data.Quests ??= new QuestSave();
+        data.Quests.Normalize();
         data.Name ??= "";
         data.SteamId ??= "";
         data.Key ??= "";

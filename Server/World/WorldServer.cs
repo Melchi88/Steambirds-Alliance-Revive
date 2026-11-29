@@ -192,6 +192,18 @@ public static partial class WorldServer
         }
     }
 
+    // Region of the world under a point ("lowlands2"), for this connection's world. Null over water or outside the world.
+    public static string? RegionNameAt(NetConnection? connection, float x, float y)
+    {
+        if (connection == null) return null;
+        lock (Game.Lock)
+        {
+            Session? s = session;
+            if (s?.Map == null || !s.Members.Contains(connection)) return null;
+            return s.Map.RegionOfPoint(x, y)?.Name;
+        }
+    }
+
     // Group of the players of the world (PlayerRelay).
     public static string? RoomKey(NetConnection? connection)
     {

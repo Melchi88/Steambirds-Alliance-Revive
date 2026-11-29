@@ -632,8 +632,12 @@ public static partial class Enemies
                         // Loot (Items/LootDrops.cs and the loot_tables folder): bags where the enemy fell.
                         // A boss only drops loot for players who did at least the minimum share of the damage.
                         if (lootAllowed)
+                        {
                             LootDrops.EnemyKilled(inst.Server, member, inst.Role.Trim('[', ']'), enemy.Model.Name, enemy.Model.Tier,
                                 enemy.Boss || enemy.Model.Boss, enemy.X, enemy.Y, now, log);
+                            // Pub quests (Quests/QuestHandler.cs): kill goals and the items of collect goals.
+                            QuestHandler.EnemyKilled(inst.Server, member, enemy.Model.Name, enemy.X, enemy.Y, now, inst.Members);
+                        }
                     }
                 }
                 // The tip of a train takes the rest of the train with it.

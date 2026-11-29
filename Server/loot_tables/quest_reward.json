@@ -1,0 +1,16 @@
+// Item reward of the Pub quests ("Hunt" and "Collect", quests.json "rewards.itemTable"), drawn at the tier of the quest:
+// tier 1 = the quest's tier, 2 = one above. A reconstruction: the original rewards lived on the server (docs\quests.md).
+{
+  "id": "quest_reward",
+  "description": "Pub quests: often a piece of equipment of the quest tier that the player's class can use.",
+  "rolls": [
+    {
+      "usableChance": 100,
+      "lootTable": [
+        { "weight": 40 },
+        { "weight": 45, "items": [ { "tier": 1 } ] },
+        { "weight": 15, "items": [ { "tier": 2 } ] }
+      ]
+    }
+  ]
+}

@@ -149,6 +149,7 @@ public static class InventoryStore
         d.Planes ??= new Dictionary<string, StoredInventory>(StringComparer.Ordinal);
         d.Currencies ??= new Dictionary<string, int>(StringComparer.Ordinal);
         d.Ingredients ??= new Dictionary<string, int>(StringComparer.Ordinal);
+        d.CraftingProgress ??= new Dictionary<string, List<float>>(StringComparer.Ordinal);
         if (d.NextAuditId < 1) d.NextAuditId = 1;
         if (PlayerData.FromBase64Url(d.StorageCharacterId) == null)
             d.StorageCharacterId = PlayerData.ToBase64Url(PlayerData.NewId(IdTypeCharacter));

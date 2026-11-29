@@ -29,6 +29,14 @@ public sealed class LootContext
     public string Difficulty = "normal";
     public HashSet<string> Buffs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> FinishedQuests = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // The kill (server extension, for the conditions place, dungeon, region, unit, boss and tier of the "extra" tables).
+    public string Place = "";             // nexus, tutorial, dungeon, world
+    public string Dungeon = "";           // dungeon terrain ("DungeonBomb") in a dungeon
+    public string Region = "";            // open-world region under the enemy ("lowlands2"); "" over water or elsewhere
+    public string Unit = "";              // templateName of the enemy
+    public int Tier;
+    public bool Boss;
 }
 
 // InstantLoot: rewards delivered right away, without a bag.
@@ -86,7 +94,15 @@ public sealed class LootConditionDef
     public bool? IsTestEnv;
     public bool? IsAlways;
     public string Difficulty = "";        // server extension: "normal", "difficult" or "lethal"
-    public bool UnsupportedField;         // combat sim and flock conditions (always false here)
+    // Server extensions about the kill (patterns accept "*"): place, dungeon terrain, world region, unit, boss, tier range.
+    public string Place = "";
+    public string Dungeon = "";
+    public string Region = "";
+    public string Unit = "";
+    public bool? Boss;
+    public int? TierAboveOrEq;
+    public int? TierBelowOrEq;
+    public bool UnsupportedField;        // combat sim and flock conditions (always false here)
     public List<LootConditionDef>? Or;
     public List<LootConditionDef>? Not;
     public List<LootConditionDef>? And;
@@ -109,6 +125,9 @@ public sealed class LootTableFile
     public List<string> Replaces = new List<string>();
     public List<string> Units = new List<string>();
     public List<LootDef> Rolls = new List<LootDef>();
+    // "extra": true = rolled on every kill ON TOP of the unit's own loot (ingredients, catalysts); never picked by
+    // "units", "replaces" or as the normal/boss table. Its rolls use the kill conditions to say where they count.
+    public bool Extra;
 }
 
 // Result of a draw: item ids and instant rewards.
@@ -233,6 +252,7 @@ public static class LootTables
         if (table.Id.Length == 0) table.Id = Path.GetFileNameWithoutExtension(file);
         table.Replaces = StrList(root, "replaces");
         table.Units = StrList(root, "units");
+        table.Extra = Bool(root, "extra") ?? false;
         if (Prop(root, "rolls") is JsonElement rolls && rolls.ValueKind == JsonValueKind.Array)
         {
             foreach (JsonElement roll in rolls.EnumerateArray()) table.Rolls.Add(ParseDef(roll));
@@ -391,6 +411,13 @@ public static class LootTables
                 IsTestEnv = Bool(c, "isTestEnv"),
                 IsAlways = Bool(c, "isAlways"),
                 Difficulty = Str(c, "difficulty"),
+                Place = Str(c, "place"),
+                Dungeon = Str(c, "dungeon"),
+                Region = Str(c, "region"),
+                Unit = Str(c, "unit"),
+                Boss = Bool(c, "boss"),
+                TierAboveOrEq = (int?)Num(c, "tierAboveOrEq"),
+                TierBelowOrEq = (int?)Num(c, "tierBelowOrEq"),
                 Or = ParseConditions(Prop(c, "or")),
                 Not = ParseConditions(Prop(c, "not")),
                 And = ParseConditions(Prop(c, "and"))
@@ -531,7 +558,7 @@ public static class LootTables
     public static LootTableFile? ForLootTableId(string lootTableId)
     {
         IReadOnlyDictionary<string, LootTableFile> all = All;
-        if (all.TryGetValue(lootTableId, out LootTableFile? same)) return same;
+        if (all.TryGetValue(lootTableId, out LootTableFile? same) && !same.Extra) return same;
         return BestMatch(all.Values, t => t.Replaces, lootTableId);
     }
 
@@ -545,7 +572,7 @@ public static class LootTables
     {
         LootTableFile? best = null;
         int bestScore = -1;
-        foreach (LootTableFile table in tables.OrderBy(t => t.Id, StringComparer.OrdinalIgnoreCase))
+        foreach (LootTableFile table in tables.Where(t => !t.Extra).OrderBy(t => t.Id, StringComparer.OrdinalIgnoreCase))
         {
             foreach (string pattern in patterns(table))
             {
@@ -568,6 +595,13 @@ public static class LootTables
         var drawn = new DrawnLoot();
         int rolls = Math.Max(0, settings.LootRolls);
         for (int r = 0; r < rolls; r++) RollOnce(templateName, tier, boss, ctx, settings, drawn);
+
+        // "extra" tables (crafting ingredients and catalysts): once per kill, on top of the unit's loot, whatever table it used.
+        if (rolls > 0 && settings.ExtraLootTables)
+        {
+            foreach (LootTableFile extra in All.Values.Where(t => t.Extra).OrderBy(t => t.Id, StringComparer.OrdinalIgnoreCase))
+                DrawTable(extra, tier, ctx, drawn, "extra table '" + extra.Id + "'");
+        }
         return drawn;
     }
 
@@ -609,7 +643,7 @@ public static class LootTables
         {
             string fallback = boss ? settings.BossLootTable : settings.NormalLootTable;
             LootTableFile? table = Get(fallback);
-            if (table != null) DrawTable(table, tier, ctx, drawn, "table '" + table.Id + "' (" + (boss ? "boss" : "regular enemy") + ")");
+            if (table != null && !table.Extra) DrawTable(table, tier, ctx, drawn, "table '" + table.Id + "' (" + (boss ? "boss" : "regular enemy") + ")");
         }
     }
 
@@ -753,6 +787,13 @@ public static class LootTables
             if (c.IsTestEnv.HasValue) checks.Add(!c.IsTestEnv.Value);
             if (c.IsAlways.HasValue) checks.Add(c.IsAlways.Value);
             if (c.Difficulty.Length > 0) checks.Add(string.Equals(ctx.Difficulty, c.Difficulty, StringComparison.OrdinalIgnoreCase));
+            if (c.Place.Length > 0) checks.Add(Matches(c.Place, ctx.Place));
+            if (c.Dungeon.Length > 0) checks.Add(ctx.Dungeon.Length > 0 && Matches(c.Dungeon, ctx.Dungeon));
+            if (c.Region.Length > 0) checks.Add(ctx.Region.Length > 0 && Matches(c.Region, ctx.Region));
+            if (c.Unit.Length > 0) checks.Add(ctx.Unit.Length > 0 && Matches(c.Unit, ctx.Unit));
+            if (c.Boss.HasValue) checks.Add(ctx.Boss == c.Boss.Value);
+            if (c.TierAboveOrEq.HasValue) checks.Add(ctx.Tier >= c.TierAboveOrEq.Value);
+            if (c.TierBelowOrEq.HasValue) checks.Add(ctx.Tier <= c.TierBelowOrEq.Value);
             if (c.UnsupportedField) checks.Add(false);
 
             foreach (bool ok in checks)

@@ -1,0 +1,14 @@
+// Item reward of the world-boss quests of the Pub ("Bounty: Big Dog"..., quests.json "rewards.bossItemTable"), drawn at the tier
+// of the quest. A reconstruction: the original rewards lived on the server (docs\quests.md).
+{
+  "id": "quest_reward_boss",
+  "description": "World-boss quests: a guaranteed piece of equipment one tier above that the class can use.",
+  "rolls": [
+    {
+      "usableChance": 100,
+      "lootTable": [
+        { "weight": 1, "items": [ { "tier": 2 } ] }
+      ]
+    }
+  ]
+}

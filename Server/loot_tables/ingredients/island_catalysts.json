@@ -1,0 +1,156 @@
+﻿// Island catalysts: one per zone of The Island ("Found on Island in Graveyard area"...: Texts/en-US/ingredient).
+// Zone -> region of the world map (Server\World\WorldZones.cs): Mecha Hunting Grounds lowlands, Local Guard Post lowlands2, Poison Farms lowlands3,
+// Dog Base midlands, Graveyard midlands2, Fishing Zone midlands3, Robot Factory highlands, Hospital Area highlands2, Egyptian Dig highlands3,
+// Noble Estates mountains, Imperial Palace highmountains. The region is the one under the enemy when it dies.
+// Reconstruction: the original drop rates of the crafting ingredients are not in the client. See docs\crafting.md.
+// "extra": true = rolled on every kill on top of the unit's own loot (items.json "extraLootTables"). One roll = one bag at most.
+// Regular enemy 5% for 1; boss 3.
+{
+  "id": "ingredients_island_catalysts",
+  "extra": true,
+  "rolls": [
+    {
+      "conditions": [ { "place": "world" }, { "region": "lowlands" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_11LOW_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "lowlands" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_11LOW_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "lowlands2" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_12LOW_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "lowlands2" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_12LOW_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "lowlands3" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_13LOW_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "lowlands3" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_13LOW_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "midlands" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_21MID_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "midlands" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_21MID_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "midlands2" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_22MID_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "midlands2" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_22MID_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "midlands3" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_23MID_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "midlands3" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_23MID_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highlands" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_31HGH_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highlands" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_31HGH_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highlands2" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_32HGH_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highlands2" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_32HGH_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highlands3" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_33HGH_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highlands3" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_33HGH_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "mountains" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_41MNT_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "mountains" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_41MNT_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highmountains" }, { "boss": false } ],
+      "lootTable": [
+        { "weight": 95 },
+        { "weight": 5, "items": [ { "id": "ingredient_catalyst_O_51HMT_x1_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "region": "highmountains" }, { "boss": true } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_O_51HMT_x3_ingpickup" } ] }
+      ]
+    }
+  ]
+}

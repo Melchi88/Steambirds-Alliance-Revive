@@ -135,6 +135,10 @@ public sealed class InventorySaveData
 
     // true once the starting currencies, ingredients and storage items of items.json were given.
     public bool StartingStateGiven { get; set; }
+
+    // Crafting recipes paid in part (goals with partialCompletionAllowed, like the nanites): recipe id -> amount already
+    // paid per goal (PlayerQuestData.goalProgress). A recipe leaves the list when it is crafted (Crafting\CraftingHandler.cs).
+    public Dictionary<string, List<float>> CraftingProgress { get; set; } = new Dictionary<string, List<float>>(StringComparer.Ordinal);
 }
 
 // InventoryPosition: location (Cargo 0, Equipped 1, Permanent 2, Equipped_Alternative 3), slot and index.

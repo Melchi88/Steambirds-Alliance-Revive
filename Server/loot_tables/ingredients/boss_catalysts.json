@@ -1,0 +1,51 @@
+﻿// Boss catalysts.
+// B1/B2/B3 were "Found in L1-L12 / L13-L19 / L20 Boss Arena Missions" (_1: one boss or a miniboss, _2: two bosses, _3: three bosses).
+// There are no Boss Arena missions on this server: every boss drops them instead, B1 for tier 6 or less, B2 for 7-8, B3 for 9-10,
+// and the _1/_2/_3 kind at random (45/35/20).
+// Soul Crystal (catalyst_E, "Event Boss Missions"): half of the bosses of the open world. Meowzanium (catalyst_M, "Final Boss Missions"):
+// the bosses of the Command Center, the Inner Sanctum and The Three Brothers.
+// Reconstruction: the original drop rates of the crafting ingredients are not in the client. See docs\crafting.md.
+// "extra": true = rolled on every kill on top of the unit's own loot (items.json "extraLootTables"). One roll = one bag at most.
+{
+  "id": "ingredients_boss_catalysts",
+  "extra": true,
+  "rolls": [
+    {
+      "conditions": [ { "boss": true }, { "tierAboveOrEq": 0 }, { "tierBelowOrEq": 6 }, { "not": [ { "place": "tutorial" } ] } ],
+      "lootTable": [
+        { "weight": 45, "items": [ { "id": "ingredient_catalyst_B1_1_x3_ingpickup" } ] },
+        { "weight": 35, "items": [ { "id": "ingredient_catalyst_B1_2_x3_ingpickup" } ] },
+        { "weight": 20, "items": [ { "id": "ingredient_catalyst_B1_3_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "boss": true }, { "tierAboveOrEq": 7 }, { "tierBelowOrEq": 8 }, { "not": [ { "place": "tutorial" } ] } ],
+      "lootTable": [
+        { "weight": 45, "items": [ { "id": "ingredient_catalyst_B2_1_x3_ingpickup" } ] },
+        { "weight": 35, "items": [ { "id": "ingredient_catalyst_B2_2_x3_ingpickup" } ] },
+        { "weight": 20, "items": [ { "id": "ingredient_catalyst_B2_3_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "boss": true }, { "tierAboveOrEq": 9 }, { "tierBelowOrEq": 10 }, { "not": [ { "place": "tutorial" } ] } ],
+      "lootTable": [
+        { "weight": 45, "items": [ { "id": "ingredient_catalyst_B3_1_x3_ingpickup" } ] },
+        { "weight": 35, "items": [ { "id": "ingredient_catalyst_B3_2_x3_ingpickup" } ] },
+        { "weight": 20, "items": [ { "id": "ingredient_catalyst_B3_3_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "boss": true }, { "place": "world" } ],
+      "lootTable": [
+        { "weight": 50 },
+        { "weight": 50, "items": [ { "id": "ingredient_catalyst_E_x2_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "boss": true }, { "or": [ { "dungeon": "DungeonFinalBoss*" }, { "dungeon": "Dungeon3Brothers" } ] } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_catalyst_M_x3_ingpickup" } ] }
+      ]
+    }
+  ]
+}

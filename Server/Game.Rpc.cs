@@ -17,11 +17,12 @@ public static partial class Game
 
     // ------------------------------------------------------------------ pub and workshop (quest givers)
 
-    // QuestGiverBuilding (Pilot's Pub, giverId "tavern") and Workshop ("crafter"): when docking, the client sends
-    // ServerEnterQuestGiver and only opens the window when ClientReceiveGiverQuests of that giverId arrives
-    // (QuestManager.QuestGiverUpdated). Without an answer the plane stayed stuck inside the building, docked
-    // forever. The answer goes with an empty dictionary (Int32 0 = no quest): the window opens, and closing
-    // the window releases the plane. ServerRequestGiverQuests (sent when the building appears) gets the same.
+    // QuestGiverBuilding (Pilot's Pub, giverId "tavern"): when docking, the client sends ServerEnterQuestGiver and only
+    // opens the window when ClientReceiveGiverQuests of that giverId arrives (QuestManager.QuestGiverUpdated). Without an
+    // answer the plane stayed stuck inside the building, docked forever. The answer goes with an empty dictionary (Int32 0 =
+    // no quest): the window opens, and closing the window releases the plane. ServerRequestGiverQuests (sent when the building
+    // appears) gets the same. The Workshop ("crafter") and, while quests.json has quests on, the Pub are answered before this
+    // (Crafting\CraftingHandler.cs, Quests\QuestHandler.cs): this empty answer is what is left for any other giver.
     private static void HandleQuestGiver(NetServer server, Player j, NetIncomingMessage msg, bool docked,
         Action<string, string> log)
     {

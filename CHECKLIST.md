@@ -23,11 +23,11 @@
 | 2 | Avião, classes e hangar | 10 | 5 | 0 |
 | 3 | Piloto, permadeath e progressão | 2 | 11 | 0 |
 | 4 | Combate e inimigos | 10 | 7 | 1 |
-| 5 | Itens, inventário e loot | 8 | 9 | 0 |
+| 5 | Itens, inventário e loot | 8 | 11 | 0 |
 | 6 | Rebel City (Nexus) e prédios | 4 | 5 | 4 |
 | 7 | Mundo aberto (ilhas) | 5 | 5 | 3 |
 | 8 | Dungeons e tutoriais | 8 | 13 | 5 |
-| 9 | Quests, missões e conversas | 0 | 3 | 6 |
+| 9 | Quests, missões e conversas | 0 | 8 | 3 |
 | 10 | Social: chat, amigos, flocks e troca | 2 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
 | 12 | Troca de servidores | 2 | 1 | 2 |
@@ -37,7 +37,7 @@
 | 16 | Launcher — aba Server | 5 | 13 | 0 |
 | 17 | Launcher standalone (objetivo final) | 4 | 3 | 0 |
 | 18 | Editor de mapas | 7 | 7 | 0 |
-| | **Total** | **106** | **92** | **30** |
+| | **Total** | **106** | **99** | **27** |
 
 Os apêndices (classes, terrenos e chefes) e as observações abaixo ficam fora da conta.
 
@@ -177,6 +177,8 @@ Código em `Server\Items` (v9). No teste de 23/11 o loot, as trocas, o armazém 
 - [ ] 🟡 Respostas de inventário: `ClientUpdateInventoryItem` `37467`, `ClientRemoveInventoryItem` `37468`, `ClientReplaceInventory` `16147` e as respostas de RPC (id de auditoria; `ServerAuditInvAction` `61999` agora é conferido em `Admin\InventoryAudit.cs`, com `ClientOnAuditChange` `23009`)
 - [x] Mover itens entre o avião e o armazém (mesmo `ServerInvSwapItems`, com o characterId do armazém). Testado em 23/11 (24 trocas seguidas do cargo para o armazém)
 - [ ] 🟡 Ingredientes e reforja na Oficina: `ServerReforgeItemFromIngredients` `12157` com o custo da config `reforging` (itens e moedas), `ClientReforgeSucceeded` `12155`/`ClientReforgeFailed` `12156`, `ClientUpdateIngredients` `61591` (carteira no login e na coleta)
+- [ ] 🟡 Crafting na Oficina (28/11, compilado, sem teste no jogo; `Server\Crafting\`, `crafting.json`, `docs\crafting.md`): as receitas são as quests de `Quests/quests_crafting` do configBinary (398 ativas: upgrade de tier com cobre T1–T8, SPEC e ELEM T8–T10, armas únicas T10, rastros de chefe, nanites, pacotes de ingredientes, conversões, Pain Idol). O que cada receita faz só existia no servidor original: reconstruído pelo nome da receita (`NEW_fusion_laser_8` → `laser_8`; os 350 nomes conferem com itens do jogo) e o resto em `crafting.json` (`outputs`). Lista da Oficina (`ClientReceiveGiverQuests` `54192`), "Crafts into:" (`ClientReceiveQuestRewards` `54198`), craft (`ServerAcceptQuestAtGiver[WithLocatedItems]` `54194`/`54188` e `ServerCheckQuestAtGiver[...]` `54193`/`54189`): paga ingredientes, moedas e itens (os escolhidos, depois o cargo e o armazém), dá o item limpo e manda `ClientReceiveQuestCompletionInfo` `54196` e `ClientReceivePlayerQuests` `54090`. Nanites aceitam pagamento em partes (guardado em `inventory.json` `craftingProgress`). Formato das mensagens lido do IL do cliente. Falta testar no jogo e a tela no launcher
+- [ ] 🟡 Drops de cobre, aços e catalisadores (28/11, compilado e simulado com 10 mil mortes por caso, sem teste no jogo): tabelas `extra` em `loot_tables\ingredients\` (sorteadas em toda morte além do loot da unidade; condições novas do servidor `place`, `dungeon`, `region`, `unit`, `boss`, `tierAboveOrEq`/`tierBelowOrEq`; `items.json` `extraLootTables`). Cobre no mundo aberto e nas dungeons, `D_*` na dungeon de cada um, `O_*` pela região do mundo, `B*`/`E`/`M` dos chefes. Chances reconstruídas (`docs\crafting.md`); os aços vêm das bounties do Pub (seção 9); a fonte original dos `B*` (Boss Arena) não existe
 - [x] Reciclagem de itens: lixo dá a moeda da config `mulching` (`newscrap`) pelo tier e pelas tags do item; moedas no PlayerData e no `ClientUpdatePlayer`. Testado em 23/11 (62 reciclagens, de +0 a +50 de newscrap)
 - [ ] 🟡 Condição, desgaste, soulbound e supercharged: guardados por item; desgaste na queda (itens salvos), reforja volta a 0, supercarga (tier 9+) sorteia stats de `SuperchargeNewStatProbabilities`; itens com prazo (`decaysInSeconds`) somem no login
 - [ ] 🟡 Loot da caixa de suprimentos do tutorial: os quatro motores de tier 1 (a placa manda escolher o motor antes do chefe)
@@ -209,7 +211,7 @@ Código em `Server\Items` (v9). No teste de 23/11 o loot, as trocas, o armazém 
   - [ ] 14b. Launcher, aba Server > **Store** (compilar com `Build launcher.ps1`): Geral (compras, modo de preço, desconto), Preços e produtos (tabela dos 294 produtos com preço, desconto, estoque, limite e o preço "agora"; edição em lote dos produtos filtrados), Prateleiras (lojas e seções, incluir/excluir com seletor de produtos). Salvar e ver o jogo reagir sem reiniciar o servidor; os comentários do `stores.json` ficam
   - [ ] 14c. Launcher, aba Server > **Accounts**: "Starting money of new accounts" (ouro, ferro...) grava `startingCurrencies` do `items.json`; conta nova recebe o valor. o dinheiro de uma conta que já existe é editado na janela "Edit account..." (aba Currencies and ingredients; servidor parado; cópia em `server\_backup`); o painel "Money of the selected account" foi removido (22/11)
   - [ ] 15. Dois jogadores: cada conta guarda as próprias compras em `accounts\<chave>\store.json`; o estoque (`stock`) é do servidor todo
-- [ ] 🟡 Pilot's Pub e Oficina: abrem com lista de quests vazia (ver seção 9)
+- [ ] 🟡 Pilot's Pub e Oficina: o Pub oferece as quests do jogo (seção 9) e a Oficina lista as receitas de crafting (seção 5); os dois sem teste no jogo
 - [ ] Hangar: troca de avião (seção 2)
 - [ ] Pilot School: tutoriais das outras classes (seção 8)
 - [ ] 🟡 Flock Hall: flocks feitas no servidor (seção 10); em 23/11 o Flock Hall abriu e dois jogadores entraram na flock padrão; falta criar e gerenciar flocks
@@ -275,10 +277,12 @@ Doc das dungeons recriadas: `docs/dungeons-190828.md`. Servidor de dungeon: `doc
 
 ## 9. Quests, missões e conversas
 
-- [ ] 🟡 Quest givers (Pub `tavern`, Oficina `crafter`): respondem lista vazia
-- [ ] Aceitar, conferir e entregar quests (`54188`–`54199`)
-- [ ] Quest ativa e lista de quests (`ServerSetPlayerActiveQuest` `54190`, `ClientReceivePlayerQuests` `54090`, `ClientReceivePlayerActiveQuest` `54091`)
-- [ ] Recompensas de quest (`ServerRequestQuestRewards` `54197` / `ClientReceiveQuestRewards` `54198`)
+- [ ] 🟡 Quest givers: o Pub (`tavern`) oferece quests do jogo (abaixo); a Oficina (`crafter`) responde as receitas de crafting (seção 5)
+- [ ] 🟡 Quests do Pub (28/11, compilado e conferido fora do jogo, sem teste no jogo; `Server\Quests\`, `quests.json`, `docs\quests.md`): as 112 de `quests_basic` (caçar 5 de uma unidade, coletar 3 itens de quest que uma unidade solta) e as 14 de `quests_bosses` (chefes do mundo). Por dia, cada jogador recebe 4 + 1 ofertas sorteadas entre as que o nível do avião aceita (conjunto fixo do dia; até 6 aceitas, cada uma vale até a próxima virada de dia ou o fim do evento da bounty, extraHoursToFinish) (id `Q-<config>-i-<dia>`); aceitar, contar mortes, soltar os itens de coleta, entregar no Pub e receber recompensa. Tutorial terminado conta como `tut_complete` no histórico. Recompensas reconstruídas (XP do avião pelas mortes da quest, XP de piloto, newscrap e item das tabelas `quest_reward`), salvas em `account.json` (`quests`)
+- [ ] 🟡 Aceitar, conferir e entregar quests (`54188`–`54199`): feito para as receitas da Oficina, as quests do Pub, as bounties e a recompensa diária; faltam as missões
+- [ ] 🟡 Quest ativa e lista de quests (`ServerSetPlayerActiveQuest` `54190`, `ClientReceivePlayerQuests` `54090`, `ClientReceivePlayerActiveQuest` `54091`): o `54090` leva as quests do Pub, as receitas pagas em parte e o histórico (`Quests\PlayerQuests.cs`); quest ativa não
+- [ ] 🟡 Recompensas de quest (`ServerRequestQuestRewards` `54197` / `ClientReceiveQuestRewards` `54198`): respondidas para as receitas de crafting e as quests do Pub; as outras quests recebem lista vazia
+- [ ] 🟡 Bounties de chefe e de esquadrão e recompensa diária (28/11, compilado e conferido fora do jogo, sem teste no jogo; `docs\quests.md`): o Pub oferece as de `quests_daily` enquanto o evento delas roda no calendário `events` do jogo (`Quests\QuestEvents.cs`, UTC). Bounty de chefe: matar o chefe na dungeon dele; Throne of Meowza e "Special Mission: The Dig / The Vaults" contam ao terminar a dungeon. Bounty de esquadrão: cada morte com 2 outros jogadores perto (`squadPlayersOverride` para servidor pequeno). Pagam o aço que o texto diz (20; `quests.json` `bountyRewards`; esquadrão por dia da semana, Dark Steel no fim de semana); recompensa diária uma vez por dia. A tabela substituta `steels.json` saiu
 - [ ] Diálogos de quest e seta de guia (`ClientShowQuestDialogueOnEvent` `7334`, `ClientChooseGuidanceTarget` `54088`, `ServerRequestQuestGoalSourceInfo` `12007`)
 - [ ] 🟡 Missões do porta-aviões: `ServerListMissions` lista as dungeons abertas (17 em 23/11); faltam `ServerMissionJoin` `12001`, `ClientMissionsChanged` `12002`, `ClientMissionsPickFollowUpMission` `12003` e a agenda (MissionScheduleConfig)
 - [ ] Squads de missão (`13500`–`13505`)

@@ -1,0 +1,98 @@
+// Quests of the Pilot's Pub (Rebel City). Save the file and the server reloads it by itself.
+// The quests are the game's own (Quests/quests_basic: "Hunt" and "Collect" by region and tier; Quests/quests_bosses: one per
+// world boss; Quests/quests_daily: the boss and squad bounties of the game's event calendar and the daily reward). Which quests
+// the Pub offered and what they paid only existed on the original server: everything below is a reconstruction. See docs\quests.md.
+{
+  "questsEnabled": true,
+
+  // Quest files of the configBinary the Pub offers from.
+  "pubQuestFiles": ["quests_basic", "quests_bosses", "quests_daily"],
+
+  // Quests offered each day (for each player, among the ones the plane level of their plane can take) and world-boss quests.
+  "offersPerDay": 4,
+  "bossOffersPerDay": 1,
+
+  // UTC hour when the offers change (the game's daily events start at 8:00).
+  "dayStartsAtUtcHour": 8,
+
+  // Most quests a player can have taken at once.
+  "maxActive": 6,
+
+  // A quest taken ends when its offer ends (the next day change, or the bounty's event end) plus these hours; then it is
+  // dropped as failed. 0 = finish it the same day.
+  "extraHoursToFinish": 0,
+
+  // Multiplier of the chance that a unit of a collect goal drops the quest item (the game's value is 1 = always).
+  "collectDropChanceMultiplier": 1,
+
+  "rewards": {
+    // Plane XP = the kill XP of the quest's units times the goal amount, times this (at least minimumPlaneXp).
+    "planeXpFactor": 3,
+    // Same for the world-boss quests and the bounties (their kills already give a lot of XP: 1 = the quest pays them once more).
+    "bossPlaneXpFactor": 1,
+    "minimumPlaneXp": 25,
+    // Pilot XP and currency for each tier of the quest.
+    "pilotXpPerTier": 40,
+    "currencyId": "newscrap",
+    "currencyPerTier": 30,
+    // Loot tables (loot_tables folder) of the item reward, drawn at the quest tier. "" = no item.
+    "itemTable": "quest_reward",
+    "bossItemTable": "quest_reward_boss",
+    // World-boss quests and bounties pay this many times more pilot XP and currency.
+    "bossMultiplier": 2
+  },
+
+  // Squad bounties ("Team up with 2 other Steambirds"): a kill counts with that many other players this close. -1 = the game's
+  // number (2); 0 = alone is fine (small servers).
+  "squadNearbyRadius": 60,
+  "squadPlayersOverride": -1,
+
+  // What each bounty pays on top of XP and currency (quest id; the "_week5" copies use the same entry). The boss bounties' own
+  // texts name their steel; the amounts and the squad bounties' steel are a reconstruction (Dark Steel came from the weekend ones).
+  "bountyRewards": {
+    "bounty_iceboss": [{ "type": "Ingredient", "id": "ingredient_whitesteel", "amount": 20 }],
+    "bounty_avatar": [{ "type": "Ingredient", "id": "ingredient_whitesteel", "amount": 20 }],
+    "bounty_summonermaster": [{ "type": "Ingredient", "id": "ingredient_yellowsteel", "amount": 20 }],
+    "bounty_thunderboss": [{ "type": "Ingredient", "id": "ingredient_yellowsteel", "amount": 20 }],
+    "bounty_smokeboss": [{ "type": "Ingredient", "id": "ingredient_bluesteel", "amount": 20 }],
+    "bounty_kaiju": [{ "type": "Ingredient", "id": "ingredient_bluesteel", "amount": 20 }],
+    "bounty_spiderboss": [{ "type": "Ingredient", "id": "ingredient_purplesteel", "amount": 20 }],
+    "bounty_dragonsnake01": [{ "type": "Ingredient", "id": "ingredient_purplesteel", "amount": 20 }],
+    "bounty_raijin": [{ "type": "Ingredient", "id": "ingredient_redsteel", "amount": 20 }],
+    "bounty_phoenix5": [{ "type": "Ingredient", "id": "ingredient_redsteel", "amount": 20 }],
+    "bounty_meowza": [{ "type": "Ingredient", "id": "ingredient_darksteel", "amount": 20 }],
+    "bounty_sneezy": [{ "type": "Ingredient", "id": "ingredient_darksteel", "amount": 20 }],
+    // "Special Mission: The Dig / The Vaults ... receive Elemental Steels": some of each.
+    "bounty_dungeon_rescue": [
+      { "type": "Ingredient", "id": "ingredient_redsteel", "amount": 5 }, { "type": "Ingredient", "id": "ingredient_bluesteel", "amount": 5 },
+      { "type": "Ingredient", "id": "ingredient_yellowsteel", "amount": 5 }, { "type": "Ingredient", "id": "ingredient_whitesteel", "amount": 5 },
+      { "type": "Ingredient", "id": "ingredient_purplesteel", "amount": 5 } ],
+    "bounty_dungeon_thief": [
+      { "type": "Ingredient", "id": "ingredient_redsteel", "amount": 5 }, { "type": "Ingredient", "id": "ingredient_bluesteel", "amount": 5 },
+      { "type": "Ingredient", "id": "ingredient_yellowsteel", "amount": 5 }, { "type": "Ingredient", "id": "ingredient_whitesteel", "amount": 5 },
+      { "type": "Ingredient", "id": "ingredient_purplesteel", "amount": 5 } ],
+    "bounty2_monday1": [{ "type": "Ingredient", "id": "ingredient_redsteel", "amount": 20 }],
+    "bounty2_monday2": [{ "type": "Ingredient", "id": "ingredient_redsteel", "amount": 20 }],
+    "bounty2_tuesday1": [{ "type": "Ingredient", "id": "ingredient_bluesteel", "amount": 20 }],
+    "bounty2_tuesday2": [{ "type": "Ingredient", "id": "ingredient_bluesteel", "amount": 20 }],
+    "bounty2_wednesday1": [{ "type": "Ingredient", "id": "ingredient_yellowsteel", "amount": 20 }],
+    "bounty2_wednesday2": [{ "type": "Ingredient", "id": "ingredient_yellowsteel", "amount": 20 }],
+    "bounty2_thursday1": [{ "type": "Ingredient", "id": "ingredient_whitesteel", "amount": 20 }],
+    "bounty2_thursday2": [{ "type": "Ingredient", "id": "ingredient_whitesteel", "amount": 20 }],
+    "bounty2_friday1": [{ "type": "Ingredient", "id": "ingredient_purplesteel", "amount": 20 }],
+    "bounty2_friday2": [{ "type": "Ingredient", "id": "ingredient_purplesteel", "amount": 20 }],
+    "bounty2_saturday1": [{ "type": "Ingredient", "id": "ingredient_darksteel", "amount": 20 }],
+    "bounty2_saturday2": [{ "type": "Ingredient", "id": "ingredient_darksteel", "amount": 20 }],
+    "bounty2_sunday1": [{ "type": "Ingredient", "id": "ingredient_darksteel", "amount": 20 }],
+    "bounty2_sunday2": [{ "type": "Ingredient", "id": "ingredient_darksteel", "amount": 20 }]
+  },
+
+  // The daily reward ("Daily Reward: Monday"...), claimed at the Pub once a day.
+  "dailyReward": {
+    "pilotXp": 100,
+    "currencyId": "newscrap",
+    "currency": 150,
+    // Loot table of the item, drawn at half the plane level (at least tier 1). "" = no item.
+    "itemTable": "quest_reward"
+  }
+}

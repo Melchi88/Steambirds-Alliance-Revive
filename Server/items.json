@@ -16,6 +16,10 @@
   // id (or a pattern in "replaces") takes their place.
   "useGameUnitLoot": true,
 
+  // Also rolls the "extra" tables of loot_tables on every kill, on top of the unit's own loot: the crafting copper and
+  // catalysts (loot_tables\ingredients). false: enemies only drop their own loot.
+  "extraLootTables": true,
+
   // Dungeon difficulty for loot entries "..._normal", "..._difficult" and "..._lethal".
   "dungeonDifficulty": "normal",
 

@@ -11,7 +11,7 @@ Situação em 26/11: o inventário, o loot, a oficina, a reciclagem e os consum�
 - `ItemActions.cs`: o cliente executa as ações do item no próprio avião antes de pedir o consumo; o servidor entrega desbloqueio, variante, moeda, buff de conta e ingrediente. `deco`, `dungeon` e `planexpboost` passaram a ser tratados em 22/11 (ver "Consumíveis novos"); se não puderem ser usados, o servidor recusa e o item fica.
 - `LootTables.cs`: tabelas em arquivo no formato `LootTableDef` do jogo; sorteio igual a `SteambirdsLootTable.DrawLoot` (tier relativo ao inimigo, `usableChance`, `ensureUsableSlots`, condições). Ordem: `units` → loot do jogo da unidade (embutido + `lootTableId` pelo `replaces` mais específico) → `normal`/`boss`.
 - `LootDrops.cs`: sacos (prefab 8 `lootbag`, um item por saco, shortIds 5.000.000+), um por jogador; `KillUnitsBatch` `LootBagDestroyed` na coleta e `Fizzled` no fim do tempo. Chamado em `Enemies` na morte (time da IA) e na abertura de baús; vale no tutorial e nas dungeons.
-- `Workshop.cs`: reforja (condição < 0 → 0) e supercarga (tier 9+, condição 1 e stats de `SuperchargeNewStatProbabilities`), custos pelas chaves de `InventoryItem.GenerateItemConditionLookupKeys`.
+- `Workshop.cs`: reforja (condição < 0 → 0) e supercarga (tier 9+, condição 1 e stats de `SuperchargeNewStatProbabilities`), custos pelas chaves de `InventoryItem.GenerateItemConditionLookupKeys`. As receitas de crafting da Oficina ficam em `Server\Crafting\` (28/11, `docs/crafting.md`); o progresso das receitas pagas em parte vai no `inventory.json` (`craftingProgress`).
 - `ItemCatalogExport.cs`: grava o catálogo quando a build muda.
 
 ## Correções

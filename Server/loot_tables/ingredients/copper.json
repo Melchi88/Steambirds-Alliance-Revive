@@ -1,0 +1,92 @@
+﻿// Copper (crafting ingredient): "Material used for upgrading basic equipment. Found in Island Missions."
+// Patch notes of the crafting update: "Most enemies in the game now drop varying amounts of copper."
+// Reconstruction: the original drop rates of the crafting ingredients are not in the client. See docs\crafting.md.
+// "extra": true = rolled on every kill on top of the unit's own loot (items.json "extraLootTables"). One roll = one bag at most.
+// Open world: 35% for a regular enemy, dungeons 15%; the pile grows with the enemy tier (1, 3, 5, 10). Bosses: 15 (tier 6 or less) or 25.
+// The copper path T1 -> T8 costs 674 copper in all (1, 3, 5, 15, 25, 75, 175, 375).
+{
+  "id": "ingredients_copper",
+  "extra": true,
+  "rolls": [
+    {
+      "conditions": [ { "place": "world" }, { "boss": false }, { "tierAboveOrEq": 0 }, { "tierBelowOrEq": 3 } ],
+      "lootTable": [
+        { "weight": 65 },
+        { "weight": 35, "items": [ { "id": "ingredient_copper_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "boss": false }, { "tierAboveOrEq": 4 }, { "tierBelowOrEq": 6 } ],
+      "lootTable": [
+        { "weight": 65 },
+        { "weight": 35, "items": [ { "id": "ingredient_copper_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "boss": false }, { "tierAboveOrEq": 7 }, { "tierBelowOrEq": 8 } ],
+      "lootTable": [
+        { "weight": 65 },
+        { "weight": 35, "items": [ { "id": "ingredient_copper_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "boss": false }, { "tierAboveOrEq": 9 }, { "tierBelowOrEq": 10 } ],
+      "lootTable": [
+        { "weight": 65 },
+        { "weight": 35, "items": [ { "id": "ingredient_copper_x10_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "boss": true }, { "tierBelowOrEq": 6 } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_copper_x15_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "world" }, { "boss": true }, { "tierAboveOrEq": 7 } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_copper_x25_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "dungeon" }, { "boss": false }, { "tierAboveOrEq": 0 }, { "tierBelowOrEq": 3 } ],
+      "lootTable": [
+        { "weight": 85 },
+        { "weight": 15, "items": [ { "id": "ingredient_copper_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "dungeon" }, { "boss": false }, { "tierAboveOrEq": 4 }, { "tierBelowOrEq": 6 } ],
+      "lootTable": [
+        { "weight": 85 },
+        { "weight": 15, "items": [ { "id": "ingredient_copper_x3_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "dungeon" }, { "boss": false }, { "tierAboveOrEq": 7 }, { "tierBelowOrEq": 8 } ],
+      "lootTable": [
+        { "weight": 85 },
+        { "weight": 15, "items": [ { "id": "ingredient_copper_x5_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "dungeon" }, { "boss": false }, { "tierAboveOrEq": 9 }, { "tierBelowOrEq": 10 } ],
+      "lootTable": [
+        { "weight": 85 },
+        { "weight": 15, "items": [ { "id": "ingredient_copper_x10_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "dungeon" }, { "boss": true }, { "tierBelowOrEq": 6 } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_copper_x15_ingpickup" } ] }
+      ]
+    },
+    {
+      "conditions": [ { "place": "dungeon" }, { "boss": true }, { "tierAboveOrEq": 7 } ],
+      "lootTable": [
+        { "weight": 1, "items": [ { "id": "ingredient_copper_x25_ingpickup" } ] }
+      ]
+    }
+  ]
+}

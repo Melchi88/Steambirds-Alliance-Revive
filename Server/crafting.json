@@ -1,0 +1,32 @@
+// Crafting at the Workshop (Rebel City). Save the file and the server reloads it by itself.
+// The recipes (what each one costs) are the game's own (Quests/quests_crafting in the configBinary). What each recipe MAKES
+// only existed on the original server: the server takes it from the recipe name ("NEW_fusion_laser_8" makes "laser_8",
+// "NEW_craft_trail_boss_avatar" makes "trail_boss_avatar"), and a recipe that takes an ingredient pickup item gives
+// that ingredient. The list below covers the rest; it can also change any recipe. See docs\crafting.md.
+{
+  // false: the Workshop shows no recipe (reforge and supercharge stay: items.json "reforgeEnabled").
+  "craftingEnabled": true,
+
+  // Recipe ids the Workshop leaves out. Example: ["NEW_fusion_laser_8", "craft_summon_orbitroid"]
+  "disabledRecipes": [],
+
+  // What a recipe makes. "type": "Item" (an item id), "Ingredient" (an ingredient id) or "Currency" (a currency id).
+  "outputs": {
+    // Ingredient bundles: 10 ingredients into one item that can be traded and used to put them back.
+    "craft_catalyst_O_11LOW_x10": { "type": "Item", "id": "ingredient_catalyst_O_11LOW_x10_trade", "amount": 1 },
+    "craft_catalyst_O_12LOW_x10": { "type": "Item", "id": "ingredient_catalyst_O_12LOW_x10_trade", "amount": 1 },
+    "craft_catalyst_O_13LOW_x10": { "type": "Item", "id": "ingredient_catalyst_O_13LOW_x10_trade", "amount": 1 },
+    "craft_catalyst_O_21MID_x10": { "type": "Item", "id": "ingredient_catalyst_O_21MID_x10_trade", "amount": 1 },
+    "craft_catalyst_O_22MID_x10": { "type": "Item", "id": "ingredient_catalyst_O_22MID_x10_trade", "amount": 1 },
+    "craft_catalyst_O_23MID_x10": { "type": "Item", "id": "ingredient_catalyst_O_23MID_x10_trade", "amount": 1 },
+    "craft_catalyst_D_bomb_x10": { "type": "Item", "id": "ingredient_catalyst_D_bomb_x10_trade", "amount": 1 },
+    "craft_catalyst_D_obstacle_x10": { "type": "Item", "id": "ingredient_catalyst_D_obstacle_x10_trade", "amount": 1 },
+    "craft_catalyst_D_arena1_x10": { "type": "Item", "id": "ingredient_catalyst_D_arena1_x10_trade", "amount": 1 },
+    // "Craft: Wake Trail" (Serene Gems of the Urchin's Sea).
+    "craft_trail_orbitroid_wake": { "type": "Item", "id": "trail_wake", "amount": 1 },
+    // "Craft: Pain Idol": the item that summons the Orbitroid at a T10 Boss Arena.
+    "craft_summon_orbitroid": { "type": "Item", "id": "summon_orbitroid", "amount": 1 },
+    // Special event "Deposit Feathers Here!": 10000 feathers for a Flock Founder Token.
+    "craft_token_of_note": { "type": "Item", "id": "create_flock_token", "amount": 1 }
+  }
+}

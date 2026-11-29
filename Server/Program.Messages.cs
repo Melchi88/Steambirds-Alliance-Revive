@@ -174,6 +174,9 @@ public static partial class Program
             PilotProgression.PlayerIdentified(server, connection, RoleName(role), Clock.Elapsed.TotalSeconds);
             // Ingredient wallet (ClientUpdateIngredients); the items already went in the PlayerData of the welcome.
             InventoryHandler.PlayerIdentified(server, connection, RoleName(role));
+            // Quests of the player (the PlayerData of the welcome carries none): Pub quests, recipes paid in part and the history
+            // the quest requirements read (tutorial done, quests finished).
+            PlayerQuests.Send(server, connection, null);
 
             // Floor: in the tutorial, the script's plan (rooms, corridors and gates); in the Nexus, the Rebel City.
             // Goes after the welcome, on the same reliable channel (guaranteed order).
@@ -484,6 +487,14 @@ public static partial class Program
 
         // Items: inventory (move, equip, drop, recycle, consume, sort), loot pickup and the Workshop (reforge).
         if (InventoryHandler.Handle(server, msg, msgId, RoleName(role), Clock.Elapsed.TotalSeconds, Log))
+            return;
+
+        // Crafting at the Workshop: recipe list, "Crafts into:" and the craft itself (Crafting\).
+        if (CraftingHandler.Handle(server, msg, msgId, RoleName(role)))
+            return;
+
+        // Quests of the Pilot's Pub: offers, accept, hand in and rewards (Quests\).
+        if (QuestHandler.Handle(server, msg, msgId, RoleName(role)))
             return;
 
         // Debug and admin messages of the client (debug settings, ServerWatchAI, ServerQuery).
