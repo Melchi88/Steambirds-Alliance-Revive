@@ -9,6 +9,10 @@ using Lidgren.Network;
 // nothing. Here the server does it: every poison cloud becomes a zone and, a few times per second, the enemies inside
 // it lose "effect" health per second (effect = "clouds" > name > effect of the configBinary).
 //
+// Damage numbers: the client never hurt those enemies, so it had no number to show. The server adds up the damage of each enemy and
+// sends it to the owner of the cloud twice per second with ClientCloudEffect (poison), a message of the game: the client shows the
+// number and the "poisonHit" effect. The plain client shows one every 3 seconds per enemy; with the plugin all of them show.
+//
 // Reconstruction: the damage multiplier of the owner's plane (damageMultiplier of the original cloud) is not known on
 // the server, so DamageMultiplier is a plain number (1 = the damage written in the cloud config). The host can change it.
 public static class CloudDamage
@@ -18,6 +22,21 @@ public static class CloudDamage
 
     // How often the zones hurt the enemies (seconds).
     private const double TickInterval = 0.2;
+
+    // How often the damage number of one enemy goes out (seconds).
+    private const double NumberInterval = 0.5;
+
+    // Damage of one enemy not shown yet.
+    private sealed class PendingNumber
+    {
+        public float Damage;
+        public double SendAt;
+        public float X;
+        public float Y;
+    }
+
+    private static readonly Dictionary<(NetConnection Owner, int Enemy), PendingNumber> numbers =
+        new Dictionary<(NetConnection, int), PendingNumber>();
 
     private sealed class Zone
     {
@@ -102,7 +121,43 @@ public static class CloudDamage
 
         // Outside the lock of this class: Enemies takes its own lock (Game.Lock) to look at and hurt the enemies.
         foreach (var hit in due)
-            Enemies.DamageArea(hit.Owner, hit.X, hit.Y, hit.Radius, hit.Damage, now, log);
+            Enemies.DamageArea(hit.Owner, hit.X, hit.Y, hit.Radius, hit.Damage, now, log,
+                (enemy, x, y, dies) => AddNumber(hit.Owner, enemy, x, y, hit.Damage, dies, now));
+
+        SendNumbers(now);
+    }
+
+    // Adds damage to the next number of this enemy. One that is about to die shows it right away: after its death there is no unit
+    // left to show a number on.
+    private static void AddNumber(NetConnection owner, int enemy, float x, float y, float damage, bool dies, double now)
+    {
+        lock (gate)
+        {
+            if (!numbers.TryGetValue((owner, enemy), out PendingNumber? n))
+            {
+                n = new PendingNumber { SendAt = now + NumberInterval };
+                numbers[(owner, enemy)] = n;
+            }
+            n.Damage += damage;
+            n.X = x;
+            n.Y = y;
+            if (!dies) return;
+            numbers.Remove((owner, enemy));
+            CloudEffectMessage.Send(owner, CloudEffectMessage.TypePoison, n.Damage, enemy, n.X, n.Y, 0f);
+        }
+    }
+
+    private static void SendNumbers(double now)
+    {
+        lock (gate)
+        {
+            if (numbers.Count == 0) return;
+            foreach (var (key, n) in numbers.Where(p => p.Value.SendAt <= now).ToList())
+            {
+                numbers.Remove(key);
+                CloudEffectMessage.Send(key.Owner, CloudEffectMessage.TypePoison, n.Damage, key.Enemy, n.X, n.Y, 0f);
+            }
+        }
     }
 
     public static void Forget(NetConnection connection)
@@ -110,6 +165,7 @@ public static class CloudDamage
         lock (gate)
         {
             zones.RemoveAll(z => z.Owner == connection);
+            foreach (var key in numbers.Keys.Where(k => k.Owner == connection).ToList()) numbers.Remove(key);
         }
     }
 }

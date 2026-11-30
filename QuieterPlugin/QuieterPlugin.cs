@@ -8,10 +8,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.22.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.23.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.22.0";
+    private const string Version = "1.23.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> swallowPlaylistError;
@@ -30,7 +30,9 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> showFlockHallArt;
     private ConfigEntry<bool> exportPortraits;
     private ConfigEntry<bool> fixDeathScreen;
+    private ConfigEntry<bool> fixClassAbilities;
 
+    // 1.23.0: class ability fixes (CloudEffectFixes.cs): damage boost, yellow numbers, poison numbers and bash damage.
     // 1.22.0: English names. The BepInEx config sections and keys (Diagnostics, Fixes, ExportUnits...), the record words of
     // the .txt files (unit, gun, cloud, maneuver, part) and every log line are in English now. The server and the launcher
     // only read the English words: rewrite the .txt files with this plugin (SteambirdsGameFiles.exe).
@@ -124,6 +126,8 @@ public class QuieterPlugin : BaseUnityPlugin
             "Writes BepInEx\\portraits_config.txt with the pilot portrait pieces (PortraitParts pool: id, slot, species and excluded slot). The server picks the pilot's portrait with them.");
         fixDeathScreen = Config.Bind("Fixes", "FixDeathScreen", true,
             "From the second death on, the client shows the numbers of the previous death in the death window (DeathWrapupStateMachine does not forget the data). Turns on a patch that forgets the old numbers while waiting for the new ones.");
+        fixClassAbilities = Config.Bind("Fixes", "FixClassAbilities", true,
+            "Applies the damage boost of the clouds to the plane (stronger shots, sparkle, yellow numbers) and the shield of the dagger knight and the resistance of the shieldmaiden, shows every damage number of the poison clouds and reports the damage of the bash of the assault to the server.");
 
         spawnLogFile = Path.Combine(Paths.BepInExRootPath, "spawn_log.txt");
         dispatchLogFile = Path.Combine(Paths.BepInExRootPath, "dispatch_log.txt");
@@ -283,6 +287,9 @@ public class QuieterPlugin : BaseUnityPlugin
                 Logger.LogWarning("DeathWrapupStateMachine.EnterWaitingForStats or hasDeathStats not found.");
             }
         }
+
+        if (fixClassAbilities.Value)
+            CloudEffectFixes.Apply(harmony, Logger);
 
         if (exportAsciiMaps.Value)
         {

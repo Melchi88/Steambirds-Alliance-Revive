@@ -180,6 +180,7 @@ public static partial class Game
         }
         if (c.Has(4u)) j.Rotation = c.Rotation;
         if (c.Has(64u)) j.Aim = c.Aim;
+        if (c.Has(2048u)) j.Flags = c.Flags;
         if (c.Has(8u))
         {
             j.Health = c.Health;
