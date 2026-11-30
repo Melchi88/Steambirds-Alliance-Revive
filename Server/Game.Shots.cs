@@ -59,8 +59,8 @@ public static partial class Game
         float totalDamage = (damage + Math.Max(0f, elementalDamage)) * Math.Max(1, multiple);
 
         // Damage boost of damage clouds/blasts (walker Attack Area): kept by the server, see Skills\DamageBoost.cs.
-        //         // Only hits of the player's own plane (owner = shortId of the plane), like the main gun boost of the client.
-        float bonus = owner == j.PlaneShortId ? DamageBoost.Multiplier(j.Peer, j.Role, j.HasPosition, j.X, j.Y, now) : 1f;
+        // Only hits of the player's own plane (owner = shortId of the plane), like the main gun boost of the client.
+        float bonus = owner == j.PlaneShortId ? DamageBoost.Multiplier(j.Peer, BoostRoom(msg.SenderConnection, j.Role), j.HasPosition, j.X, j.Y, now) : 1f;
         float damageWithoutBonus = totalDamage;
         totalDamage *= bonus;
 
@@ -114,31 +114,50 @@ public static partial class Game
     }
 
     // ServerReportUnitDamage(int damageSourceId, int targetId, int maneuverID, EffectType effect,
-    // float effectAmount, float effectTime, float effectDamage, Vector3 pos): maneuver/skill damage.
-    // If the target is a server enemy, the effectDamage comes off its health. At the end the read goes back to the start
-    // of the arguments, so the generic log decodes the whole message.
-    private static void HandleManeuverDamage(NetIncomingMessage msg, double now, Action<string, string> log)
+    // float effectAmount, float effectTime, float effectDamage, Vector3 pos): maneuver damage (assault "bash").
+    // The original client always sends effectDamage 0 (BashColliderScript): it only shows the number, the original server worked
+    // the damage out. So: effectDamage when the plugin filled it with the number shown on the screen (CloudEffectFixes.cs, 1.23.0),
+    // else the damage of the maneuver in the game data. Reconstruction: the pilot skills that change it (bashDamageMod,
+    // gunDamageMod) live on the client and are not in that second number.
+    // At the end the read goes back to the start of the arguments, so the generic log decodes the whole message.
+    private static void HandleManeuverDamage(Player j, NetIncomingMessage msg, double now, Action<string, string> log)
     {
         var start = msg.Position;
         try
         {
-            msg.ReadInt32();                 // damageSourceId
+            int source = msg.ReadInt32();      // damageSourceId
             int target = msg.ReadInt32();
-            msg.ReadInt32();                 // maneuverID
-            msg.ReadByte();                  // effect
-            msg.ReadSingle();                // effectAmount
-            msg.ReadSingle();                // effectTime
+            int maneuver = msg.ReadInt32();
+            int effect = msg.ReadByte();
+            float effectAmount = msg.ReadSingle();
+            float effectTime = msg.ReadSingle();
             float damage = msg.ReadSingle();   // effectDamage
-            if (damage > 0f)
-            {
-                string? onEnemy = Enemies.TakeDamage(msg.SenderConnection, target, damage, now, log);
-                if (onEnemy != null) log("SKILL", "maneuver damage " + CopperReader.Num(damage) + " | " + onEnemy);
-            }
+            if (source != j.PlaneShortId || !float.IsFinite(damage)) return;
+
+            bool fromClient = damage > 0f;
+            if (!fromClient) damage = ManeuverDamage(maneuver, log);
+            if (damage <= 0f) return;
+
+            string? onEnemy = Enemies.TakeDamage(msg.SenderConnection, target, damage, now, log);
+            if (effect != 0) Enemies.ApplyHitEffect(msg.SenderConnection, target, effect, effectAmount, effectTime, now, log);
+            if (onEnemy == null) return;
+            j.Damage += damage;
+            log("SKILL", j.Role + " maneuver damage " + CopperReader.Num(damage) + (fromClient ? "" : " (game data)") + " | " + onEnemy);
         }
         finally
         {
             msg.Position = start;
         }
+    }
+
+    // Damage of a maneuver in the game data ("maneuvers" > damage). 0 for the ones that do not hurt.
+    private static float ManeuverDamage(int hash, Action<string, string> log)
+    {
+        LoadActions(log);
+        if (!maneuvers.TryGetValue(hash, out string? name) || !ConfigBinary.Loaded) return 0f;
+        foreach (ConfigNode node in ConfigBinary.Get("maneuvers").Items)
+            if (node["name"].AsString("") == name) return node["damage"].AsFloat(0f);
+        return 0f;
     }
 
     // SlashCommand(List<string> pieces): a chat command the client does not know and sends to the server
@@ -309,14 +328,14 @@ public static partial class Game
         j.Units[shortId] = new Unit { ShortId = shortId, Prefab = cloud.PrefabIndex, X = x, Y = y, Rotation = rotation };
 
         // Damage clouds/blasts: damage boost for the allies inside (Skills\DamageBoost.cs).
-        DamageBoost.CloudCreated(server, connection, j.Peer, j.Role, ownerShortId, name, x, y, cloud.FinalRadius, duration, now, log,
+        DamageBoost.CloudCreated(j.Peer, BoostRoom(connection, j.Role), j.Role, name, x, y, cloud.FinalRadius, duration, now, log,
             cloud.AttachedToOwner);
 
         // Poison clouds hurt the server enemies (Skills\CloudDamage.cs): on the client the cloud never reaches them.
         CloudDamage.CloudCreated(connection, name, x, y, cloud.FinalRadius, duration, now, log);
 
         // Heal and shield clouds: the server heals and gives back shielded damage (Game.CloudEffects.cs).
-        CloudEffectCreated(j, cloud, name, x, y, duration, now, log);
+        CloudEffectCreated(j, BoostRoom(connection, j.Role), cloud, name, x, y, duration, now, log);
 
         log("SKILL", j.Role + " cloud skill '" + name + "' used by the unit " + ownerShortId + where +
             " -> created the unit " + shortId + " (prefab " + cloud.PrefabIndex + " " + cloud.Prefab +

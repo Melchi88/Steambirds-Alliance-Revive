@@ -26,7 +26,7 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.9.0** (released 29/11/2026; notes `docs/update-notes-0.9.0.md`, GitHub text `docs/release-notes-0.9.0.md`), plugin Steambirds Quieter **1.22.0**, client build
+- Version: launcher **0.9.0** (released 29/11/2026; notes `docs/update-notes-0.9.0.md`, GitHub text `docs/release-notes-0.9.0.md`), plugin Steambirds Quieter **1.23.0**, client build
   **201219.1413**. **0.10.0 is in progress** (`docs/update-notes-0.10.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md` and `docs/release-notes-0.9.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.

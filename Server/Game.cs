@@ -142,6 +142,7 @@ public static partial class Game
 
         public int PlaneShortId;
         public bool PlaneAlive;
+        public uint Flags;         // Entity._flags of the plane, as the client last sent it
         public bool HasPosition;
         public float X;
         public float Y;
@@ -237,6 +238,7 @@ public static partial class Game
 
             SendDueDeaths(now, log);
             TickCloudEffects(server, role, now, log);
+            TickDamageBoosts(server, role, now);
             CloseSequences(j, now, log);
             Summarize(j, now, log);
 
@@ -285,7 +287,7 @@ public static partial class Game
 
                 case MsgReportUnitDamage:
                     // Maneuver or skill damage on an enemy; then it falls through to the generic log below.
-                    HandleManeuverDamage(msg, now, log);
+                    HandleManeuverDamage(j, msg, now, log);
                     break;
 
                 case MsgReportDamageBoost:
@@ -394,6 +396,7 @@ public static partial class Game
             j.Class = planeClass;
             j.PlaneShortId = shortId;
             j.PlaneAlive = true;
+            j.Flags = 0;
             j.HasPosition = true;
             j.X = x;
             j.Y = y;

@@ -664,30 +664,32 @@ public static partial class Enemies
 
     // Area damage of a skill cloud (Skills/CloudDamage.cs): every enemy of the instance of this player whose body touches
     // the circle loses "damage" health. Returns how many enemies were hit. The kill, XP and loot go through TakeDamage.
+    // beforeHit(enemy id, x, y, dies) comes before the damage of each enemy that takes it (not the shielded ones).
     public static int DamageArea(NetConnection? connection, float x, float y, float radius, float damage, double now,
-        Action<string, string> log)
+        Action<string, string> log, Action<int, float, float, bool>? beforeHit = null)
     {
         if (connection == null || damage <= 0f) return 0;
 
-        List<int> targets;
+        List<(int Id, float X, float Y, bool Takes, bool Dies)> targets;
         lock (Game.Lock)
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
-            targets = new List<int>();
+            targets = new List<(int, float, float, bool, bool)>();
             foreach (Enemy enemy in inst.Enemies.Values)
             {
                 if (enemy.Team != EnemyTeam || enemy.Invulnerable || enemy.Type.OpensAfterHitSeconds > 0f) continue;   // chests do not open by poison
                 float dx = enemy.X - x;
                 float dy = enemy.Y - y;
                 float reach = radius + Math.Max(0f, enemy.Model.Radius);
-                if (dx * dx + dy * dy <= reach * reach) targets.Add(enemy.ShortId);
+                if (dx * dx + dy * dy <= reach * reach) targets.Add((enemy.ShortId, enemy.X, enemy.Y, now >= enemy.ShieldUntil, enemy.Health <= damage));
             }
         }
 
         int hit = 0;
-        foreach (int target in targets)
+        foreach (var target in targets)
         {
-            if (TakeDamage(connection, target, damage, now, log) != null) hit++;
+            if (target.Takes) beforeHit?.Invoke(target.Id, target.X, target.Y, target.Dies);
+            if (TakeDamage(connection, target.Id, damage, now, log) != null) hit++;
         }
         return hit;
     }

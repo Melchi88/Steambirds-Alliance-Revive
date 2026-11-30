@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 29/11/2026** — launcher **0.9.0**, Steambirds Quieter plugin **1.22.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.10.0 is in progress** (`docs\update-notes-0.10.0.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 29/11/2026** — launcher **0.9.0**, Steambirds Quieter plugin **1.23.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.10.0 is in progress** (`docs\update-notes-0.10.0.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -91,7 +91,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [ ] 🟡 Equipment saved on death (`deathSalvageRandomEquipment` in `items.json`; default 0, like the original)
 - [ ] 🟡 Pilot XP and rank (`pilotXpTargets`, `pilotScore`); the rank rises in real time
 - [ ] 🟡 Skill loadouts (`65042`, `65044`, `12152`; store `store_skill_loadouts`)
-- [ ] 🟡 Damage bonus of clouds and blasts (`Skills\DamageBoost.cs`)
+- [ ] 🟡 Damage bonus of clouds and blasts (`Skills\DamageBoost.cs`; shown by plugin 1.23.0); needs to be played
 - [ ] 🟡 Skill triggers (`65038` OnKill and the reports)
 - [ ] 🟡 Career rewards (`12159`–`12162`): the client only has ids and icons; the list is in `progression.json`
 - [ ] 🟡 Portrait rolled by the server with the plugin 1.20.0+ pieces (`12150`/`12151`)
@@ -109,12 +109,12 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] AI in files (`Server\ai`: behaviors, state AIs and formations; every unit runs an AI; reread when it changes); `docs/enemy-ai.md`
 - [ ] 🟡 Weapons read from the `configBinary` (spread, sprinkler, sync between weapons, `mountSync`; 0.9.0); needs to be played
 - [ ] 🟡 Original AI of each enemy: generic ones for the armed units; Ambassador, Inquisitor, train, Sergeant Pup, Five Star and the dungeon bosses were recreated by hand (Appendix C)
-- [ ] 🟡 Damage of the poison clouds to enemies (`Skills\CloudDamage.cs`)
-- [ ] 🟡 Class abilities on the server (medic heal, dagger knight shield, turrets and mines); the heal was tested on 23/11
+- [ ] 🟡 Damage of the poison clouds (with numbers) and of the bash to enemies; needs to be played (`Skills\CloudDamage.cs`)
+- [ ] 🟡 Class abilities on the server (medic heal, dagger knight shield shown by plugin 1.23.0, turrets and mines); the heal was tested on 23/11
 - [ ] 🟡 Visual rotation of the turrets (`FIELDMASK_GUNS`); needs to be played
 - [ ] 🟡 Enemies go through walls (they are only kept inside the room's area)
 - [ ] 🟡 Allies: `ServerSpawnGreenTeamAlly` `23584` is only registered
-- [ ] 🟡 Effects: wrecks use `ClientInstantEffect` `58535`; `ClientCloudEffect` `32571` and `ServerReportCloudEffect` `27911` are missing
+- [ ] 🟡 Effects: wrecks use `ClientInstantEffect` `58535`; `ClientCloudEffect` `32571` goes out for poison, damage boost and shields; `ServerReportCloudEffect` `27911` is missing
 - [ ] 🟡 Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`); needs to be played
 
 ## 5. Items, inventory and loot
