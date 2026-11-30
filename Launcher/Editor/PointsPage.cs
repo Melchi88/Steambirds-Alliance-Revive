@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.UI;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
@@ -162,7 +163,7 @@ internal sealed class PointsPage : EditorPage
         ["Checkpoints"] = "Where the plane comes back after it falls. A checkpoint works once the plane crosses its line, a height (v) or a column (u); select one to see its line on the map.",
         ["Signs"] = "A text written on the floor, shown when a plane comes near.",
         ["Decoration"] = "Pictures of the game placed on the map for looks only. They do not change the floor or the walls.",
-        ["Buildings"] = "The buildings of Rebel City, the Nexus: hangar, storage, tavern, store, crafter, pilot school, flock hall, combat sim. A plane flies into one to use it. They only make sense in the Nexus map: in a dungeon leave this empty. Prefab says which building it is; Store id says which shelves (stores.json) a store building sells.",
+        ["Buildings"] = "The buildings of Rebel City, the Nexus: hangar, storage, tavern, store, crafter, pilot school, flock hall, combat sim. A plane flies into one to use it. Prefab says which building it is; Store id says which shelves (stores.json) a store building sells. In a dungeon only the storage carrier (prefab 21, placed with the Storage carrier tool) works: the players dock to open their storage; it can leave after some seconds or when a condition is true.",
         ["Floor pieces"] = "Single pieces of floor placed one by one, with their own picture and rotation. They are drawn over the floor you paint with the Floor tool.",
     };
 
@@ -406,19 +407,38 @@ internal sealed class PointsPage : EditorPage
         yield return Rotation("rot", 45);
     }
 
-    private static IEnumerable<FieldSpec> BuildingFields()
+    private IEnumerable<FieldSpec> BuildingFields()
     {
         yield return new FieldSpec("prefab", "Prefab index", FieldKind.Int)
         {
             Min = 0,
             Max = 999,
-            Help = "Index in prefab_table.txt: 12 Hangar, 14 Storage, 23 Tavern, 24 Store, 26 Crafter, 27 Pilot School, 28 Flock Hall, 29 Combat Sim, 30 Mega Carrier."
+            Help = "Index in prefab_table.txt: 12 Hangar, 14 Storage, 21 Storage carrier, 23 Tavern, 24 Store, 26 Crafter, 27 Pilot School, 28 Flock Hall, 29 Combat Sim, 30 Mega Carrier. In a dungeon only 21 works."
         };
         yield return new FieldSpec("name", "Name", FieldKind.Text) { Help = "Name of the building, only to tell it apart." };
         yield return Coordinate("u", "u");
         yield return Coordinate("v", "v");
         yield return Rotation("rot", MapCoords.FacePlusV);
         yield return new FieldSpec("store", "Store id", FieldKind.Text) { Help = "Only for the store building." };
+        yield return new FieldSpec("leavesAfter", "Leaves after (s)", FieldKind.OptionalNumber)
+        {
+            Min = 0,
+            Max = 100000,
+            Increment = 5,
+            EnabledWhen = IsStorageCarrierData,
+            Help = "Storage carrier: how many seconds after the dungeon starts it flies away. Empty = it does not leave because of time."
+        };
+        yield return new FieldSpec("leavesWhen", "Leaves when", FieldKind.Condition)
+        {
+            Condition = Context.EndConditions,
+            EnabledWhen = IsStorageCarrierData,
+            Help = "Storage carrier: what makes it leave (a room is cleared, a unit type dies, a quest is done). With several conditions all of them must be true. Empty = it does not leave because of a condition. With neither this nor the time it stays until the dungeon ends."
+        };
+    }
+
+    private static bool IsStorageCarrierData(JsonObject data)
+    {
+        return Json.Int(data, "prefab") == DungeonBuildings.StorageCarrier;
     }
 
     private static IEnumerable<FieldSpec> PieceFields()

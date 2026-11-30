@@ -18,7 +18,7 @@
       {"p": -2, "q": 1, "id": 37329, "name": "RebelCity_Runway_StraightB", "rot": 0},
       {"p": -1, "q": 1, "id": 64914, "name": "RebelCity_Runway_StraightA2", "rot": 0},
       {"p": 0, "q": 1, "id": 64914, "name": "RebelCity_Runway_StraightA2", "rot": 0},
-      {"p": 1, "q": 1, "id": 29470, "name": "RebelCity_Runway_FunnelA", "rot": 0, "note": "cruzamento"},
+      {"p": 1, "q": 1, "id": 29470, "name": "RebelCity_Runway_FunnelA", "rot": 0, "note": "crossing"},
       {
         "p": 2,
         "q": 1,
@@ -230,9 +230,9 @@
       "rot": 45,
       "note": "city: behind the Flock Hall (the tallest, 10 u)"
     },
-    {"id": 47411, "name": "RebelCity_LowerRock01", "u": -7, "v": 36, "z": 0.5, "rot": 45, "note": "morro"},
-    {"id": 47411, "name": "RebelCity_LowerRock01", "u": 11, "v": 47, "z": 0.5, "rot": 45, "note": "morro"},
-    {"id": 47411, "name": "RebelCity_LowerRock01", "u": 37, "v": 27.5, "z": 0.5, "rot": 45, "note": "morro"},
+    {"id": 47411, "name": "RebelCity_LowerRock01", "u": -7, "v": 36, "z": 0.5, "rot": 45, "note": "hill"},
+    {"id": 47411, "name": "RebelCity_LowerRock01", "u": 11, "v": 47, "z": 0.5, "rot": 45, "note": "hill"},
+    {"id": 47411, "name": "RebelCity_LowerRock01", "u": 37, "v": 27.5, "z": 0.5, "rot": 45, "note": "hill"},
     {
       "id": 58266,
       "name": "RebelCity_Prop_Houses01",
@@ -352,17 +352,17 @@
     }
   ],
   "buildings": [
-    {"prefab": 24, "name": "Loja (Store)", "u": 3, "v": 15, "rot": 315, "store": "store_general"},
-    {"prefab": 14, "name": "Armazem (Storage)", "u": 15, "v": 15, "rot": 315},
+    {"prefab": 24, "name": "Store", "u": 3, "v": 15, "rot": 315, "store": "store_general"},
+    {"prefab": 14, "name": "Storage", "u": 15, "v": 15, "rot": 315},
     {"prefab": 23, "name": "Pilot's Pub", "u": -9, "v": 15, "rot": 315},
-    {"prefab": 26, "name": "Oficina (Workshop)", "u": 27, "v": 15, "rot": 315},
+    {"prefab": 26, "name": "Workshop", "u": 27, "v": 15, "rot": 315},
     {"prefab": 28, "name": "Flock Hall", "u": 9, "v": 27, "rot": 315},
     {"prefab": 12, "name": "Hangar", "u": 15, "v": 3, "rot": 45},
     {"prefab": 27, "name": "Pilot School", "u": 27, "v": 3, "rot": 45},
     {"prefab": 29, "name": "Combat Sim", "u": -9, "v": 3, "rot": 225},
-    {"prefab": 30, "name": "Porta-avioes das missoes", "u": 42, "v": 9, "rot": 45}
+    {"prefab": 30, "name": "Mission Transport", "u": 42, "v": 9, "rot": 45}
   ],
-  "spawn": {"u": 3, "v": 3, "rot": 45, "note": "em cima da aguia, de frente para o cruzamento"},
+  "spawn": {"u": 3, "v": 3, "rot": 45, "note": "on top of the eagle, facing the crossing"},
   "points": {},
   "groups": {},
   "areas": {},

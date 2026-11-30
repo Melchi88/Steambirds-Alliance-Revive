@@ -42,4 +42,9 @@
     <Compile Include="..\Shared\Defaults\*.cs" LinkBase="Shared\Defaults" />
   </ItemGroup>
 
+  <!-- Which buildings a dungeon map may place (the storage carrier), shared with the server. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Maps\*.cs" LinkBase="Shared\Maps" />
+  </ItemGroup>
+
 </Project>

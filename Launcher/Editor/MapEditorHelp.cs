@@ -90,6 +90,10 @@ internal static class MapEditorHelp
             "Click to place a respawn point: the place where a plane comes back after it dies. Checkpoints between the hard rooms make a dungeon fairer. A checkpoint works once a plane crosses its line, a height (v) or a column (u): select it to see the line on the map and change it in the Points tab.",
             "## Gate",
             "Drag along a row (or a column) of cells to place a gate. It is made of boxes of the unit type chosen in the options; one box is put in each free cell. In the game the gate closes the way: a barricade that can be shot down, or an invulnerable gate that opens when a condition is true (cleared:<room>, death:<unit type>). Edit it in the Gates tab.",
+            "## Shielded boxes",
+            "The easy way to put boxes with a shield, like the pink boxes in the room before Meowza. Drag along a row (or a column) to place them; a click makes one tile. They are invulnerable boxes that close the way, and they stay closed until you say when they open: in the Gates tab, Opens when (a room is cleared, a unit type dies, a quest is done). A gate with no Opens when never opens. You do not have to make a unit type first: the map gets the type \"shielded_box\" (the box unit of Meowza's Command Center) by itself the first time. To make a barricade the players can shoot down instead, turn Destructible barricade on in the Gates tab.",
+            "## Storage carrier",
+            "Click to place the storage carrier: a small carrier full of crates where the players dock to open their storage and swap gear, like the one in the room before the boss in the original game. It is the only building that works in a dungeon, and it appears when the dungeon starts. Select it to see it in the Points tab, Buildings, where you can make it leave after some seconds or when a condition is true (a room is cleared, a unit type dies, a quest is done); with neither it stays until the dungeon ends. Drag it to move it, Q and E turn it.",
             "## Enemy",
             "Needs a unit type (Units tab) and a room (Rooms tab, which needs an area); without them the tool is greyed out. Click to place an enemy of the unit type and the room chosen in the options. The right button removes one. In the game the enemies of a room are born when the room wakes up."),
 
@@ -197,7 +201,7 @@ internal static class MapEditorHelp
             "- Checkpoints: respawn points. Works when the plane passes chooses a line at v (a height) or at u (a column); the line is drawn on the map when the checkpoint is selected.",
             "- Signs: a lore text key, a place and a radius.",
             "- Decoration: ground assets scattered on the map (id, name, u, v, height z and rotation). The list shows the picture of each one. Picking a name fills the id. The height 0.5 is the floor level; smaller is higher.",
-            "- Buildings: the buildings of the Nexus (Rebel City): prefab index, name, place, rotation and, for the store, the store id.",
+            "- Buildings: the buildings of the Nexus (Rebel City): prefab index, name, place, rotation and, for the store, the store id. In a dungeon only the storage carrier (prefab 21, the Storage carrier tool) works; it also has Leaves after (seconds) and Leaves when (a condition).",
             "- Floor pieces: single pieces of ground at a slot (p, q) of 6 units, with their id and rotation. The list shows the picture of each one."),
 
         new HelpTopic("Coordinates and units",
@@ -213,7 +217,7 @@ internal static class MapEditorHelp
             "- Rooms without a name or area; groups or gates pointing to a unit type, room or area that does not exist.",
             "- Bad conditions (cleared:, death:, quest:) and empty terrain.",
             "## Warnings (it works, but look at it)",
-            "- The entrance or the exit is off the floor, rooms without units, gates that never open, no checkpoints, a unit outside the area of its room.",
+            "- The entrance or the exit is off the floor, rooms without units, gates that never open, no checkpoints, a unit outside the area of its room, a building that does not work in a dungeon (only the storage carrier does).",
             "- A unit type that uses an AI that is not in the ai folder: the server will use the normal behavior of the type."),
     };
 }

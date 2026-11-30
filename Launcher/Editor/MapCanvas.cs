@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.UI;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
@@ -18,6 +19,8 @@ internal enum EditorTool
     Area,
     Line,
     Gate,
+    ShieldBoxes,
+    StorageCarrier,
     Unit,
     Route
 }
@@ -560,6 +563,7 @@ internal sealed partial class MapCanvas : Control
                 drag = DragMode.Area;
                 break;
             case EditorTool.Gate:
+            case EditorTool.ShieldBoxes:
                 drag = DragMode.GateLine;
                 break;
             default:
@@ -624,7 +628,7 @@ internal sealed partial class MapCanvas : Control
                 CreateArea(dragStartU, dragStartV, u, v);
                 break;
             case DragMode.GateLine:
-                CreateGate(dragStartU, dragStartV, u, v);
+                CreateGate(dragStartU, dragStartV, u, v, tool == EditorTool.ShieldBoxes);
                 break;
             case DragMode.Resize:
                 NormalizeSelectedArea();
@@ -802,6 +806,14 @@ internal sealed partial class MapCanvas : Control
         double dx = at.X - ScreenX(u);
         double dy = at.Y - ScreenY(v);
         if (dx * dx + dy * dy <= 10 * 10) return true;
+        if (IsStorageCarrier(item))
+        {
+            // Hit on the whole carrier: a rectangle turned like it is drawn.
+            double carrierAngle = -MapCoords.CanvasAngle(item.Rotation) * Math.PI / 180.0;
+            double cx = dx * Math.Cos(carrierAngle) - dy * Math.Sin(carrierAngle);
+            double cy = dx * Math.Sin(carrierAngle) + dy * Math.Cos(carrierAngle);
+            return Math.Abs(cx) <= Math.Max(5.0, CarrierWidth / 2 * scale) && Math.Abs(cy) <= Math.Max(7.0, CarrierLength / 2 * scale);
+        }
         AssetPicture? picture = UsePictures ? EditorAssets.Current.GroundPicture(item.Name) : null;
         if (picture == null) return false;
         double half = picture.Half * scale;
@@ -1014,6 +1026,19 @@ internal sealed partial class MapCanvas : Control
                 created = Objects().FirstOrDefault(o => o.Kind == ObjectKind.Line && o.Name == name);
                 break;
             }
+            case EditorTool.StorageCarrier:
+            {
+                // A building of the map: the dungeon server sends it when the dungeon starts (prefab 21, DungeonBuildings).
+                session.Checkpoint();
+                JsonArray list = Json.Arr(root, "buildings");
+                string name = Json.UniqueName(Json.Objects(list).Select(b => Json.Str(b, "name")), DungeonBuildings.StorageCarrierName);
+                var building = new JsonObject { ["prefab"] = DungeonBuildings.StorageCarrier, ["name"] = name };
+                Json.SetPoint(building, u, v, MapCoords.FacePlusV);
+                list.Add(building);
+                objects = null;
+                created = FindData(building);
+                break;
+            }
             case EditorTool.Unit:
                 created = PlaceUnit(u, v);
                 break;
@@ -1109,13 +1134,17 @@ internal sealed partial class MapCanvas : Control
     }
 
     // A drag along u makes a gate in a row of sub-cells ("gates"), a drag along v a gate in a column ("sideGates").
-    // A click makes a gate one tile wide in a row.
-    private void CreateGate(double u0, double v0, double u1, double v1)
+    // A click makes a gate one tile wide in a row. "shielded" (the Shielded boxes tool): boxes with a shield, invulnerable, of the
+    // map's own box type (made here when the map has none), that stay closed until the gate's "opens when" is true.
+    private void CreateGate(double u0, double v0, double u1, double v1, bool shielded = false)
     {
         double du = Math.Abs(u1 - u0);
         double dv = Math.Abs(v1 - v0);
         bool column = dv > du && dv >= MapCoords.Sub;
-        string type = GateType.Length > 0 ? GateType : FirstGateType();
+
+        session.Checkpoint();
+        string type = shielded ? EnsureShieldBoxType() : GateType.Length > 0 ? GateType : FirstGateType();
+        string baseName = shielded ? "shielded boxes" : "gate";
 
         var gate = new JsonObject();
         JsonArray list;
@@ -1125,7 +1154,7 @@ internal sealed partial class MapCanvas : Control
             int first = MapCoords.SubOf(Math.Min(v0, v1));
             int last = MapCoords.SubOf(Math.Max(v0, v1));
             list = Json.Arr(Doc.Root, "sideGates");
-            gate["name"] = Json.UniqueName(GateNames(), "gate");
+            gate["name"] = Json.UniqueName(GateNames(), baseName);
             gate["type"] = type;
             gate["si"] = si;
             gate["sjFrom"] = first;
@@ -1146,21 +1175,37 @@ internal sealed partial class MapCanvas : Control
                 last = first + MapCoords.SubsPerTile - 1;
             }
             list = Json.Arr(Doc.Root, "gates");
-            gate["name"] = Json.UniqueName(GateNames(), "gate");
+            gate["name"] = Json.UniqueName(GateNames(), baseName);
             gate["type"] = type;
             gate["sj"] = sj;
             gate["siFrom"] = first;
             gate["siTo"] = last;
         }
-        gate["damageable"] = true;
+        gate["damageable"] = !shielded;
 
-        session.Checkpoint();
         list.Add(gate);
         objects = null;
         SetSelected(FindData(gate));
         session.Touch();
         StructureChanged?.Invoke();
         Tool = EditorTool.Select;
+    }
+
+    // Unit that makes the boxes with a shield of Meowza's Command Center (art "!EnemyWallGate"): the pink boxes of the entrance
+    // room. Its own game unit has no AI, so the type is idle. The shield comes from the gate being invulnerable.
+    private const string ShieldBoxTemplate = "meowzadungeondestroyablewall";
+
+    // The unit type the Shielded boxes tool builds with: a type of this map that already uses the box unit, else a new one.
+    private string EnsureShieldBoxType()
+    {
+        JsonObject types = Json.Obj(Doc.Root, "types");
+        foreach (KeyValuePair<string, JsonObject> pair in Json.ObjectProperties(types))
+        {
+            if (string.Equals(Json.Str(pair.Value, "template"), ShieldBoxTemplate, StringComparison.OrdinalIgnoreCase)) return pair.Key;
+        }
+        string name = Json.UniqueName(types.Select(p => p.Key), "shielded_box");
+        types[name] = new JsonObject { ["name"] = "Shielded box", ["template"] = ShieldBoxTemplate, ["ai"] = "generic_idle" };
+        return name;
     }
 
     private IEnumerable<string> GateNames()

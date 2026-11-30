@@ -6,6 +6,7 @@ using System.Text.Json;
 //     barks, durationSeconds, periodicSummon, dpsChest, miniboss);
 //   - "encounters": one per room (units with positions, or waves);
 //   - "gates" again (for "opensWhen" and "room", which Maps does not keep) and "sideGates";
+//   - "buildings" again (the storage carrier of a dungeon and its "leavesWhen" / "leavesAfter", which Maps does not keep);
 //   - "routes", "exit", "nextDungeon" and the metadata (key, portalItem, quest).
 // The format is described in maps\README.md.
 //
@@ -29,6 +30,7 @@ public static class DungeonMapData
         public Dictionary<string, float>? Values { get; set; }
         public List<GateDef>? Gates { get; set; }
         public List<GateDef>? SideGates { get; set; }
+        public List<BuildingDef>? Buildings { get; set; }
         public Dictionary<string, List<RoutePoint>>? Routes { get; set; }
         public Dictionary<string, JsonElement>? Types { get; set; }
         public List<EncounterDef>? Encounters { get; set; }
@@ -62,6 +64,20 @@ public static class DungeonMapData
         public string OpensWhen { get; set; } = "";
         // Room the gate leads into (used by "closesOnEnter").
         public string Room { get; set; } = "";
+    }
+
+    // A building of the dungeon ("buildings" of the map file): only the storage carrier (prefab 21, SteambirdsShared.DungeonBuildings).
+    // It appears when the dungeon starts. "leavesWhen" (a condition, like the "opensWhen" of a gate) and "leavesAfter" (seconds
+    // after the dungeon starts, 0 = never) make it go away; with neither it stays until the dungeon ends.
+    public sealed class BuildingDef
+    {
+        public int Prefab { get; set; }
+        public string Name { get; set; } = "";
+        public float U { get; set; }
+        public float V { get; set; }
+        public float Rot { get; set; }
+        public string LeavesWhen { get; set; } = "";
+        public float LeavesAfter { get; set; }
     }
 
     public sealed class RoutePoint
@@ -337,6 +353,12 @@ public static class DungeonMapData
         foreach (GateDef g in (file.Gates ?? new List<GateDef>()).Concat(file.SideGates ?? new List<GateDef>()))
         {
             if (!data.HasType(g.Type)) data.Warnings.Add("gate '" + g.Name + "': type '" + g.Type + "' is not in \"types\"");
+        }
+        foreach (BuildingDef b in file.Buildings ?? new List<BuildingDef>())
+        {
+            if (SteambirdsShared.DungeonBuildings.IsAllowed(b.Prefab)) continue;
+            data.Warnings.Add("building '" + (string.IsNullOrWhiteSpace(b.Name) ? "?" : b.Name) + "': prefab " + b.Prefab +
+                " does not work in a dungeon, only " + SteambirdsShared.DungeonBuildings.StorageCarrier + " (the storage carrier); it is ignored");
         }
 
         Register(data);

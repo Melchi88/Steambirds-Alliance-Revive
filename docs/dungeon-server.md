@@ -44,6 +44,12 @@ Written on 15/11/2026 (v8) and updated on 29/11/2026. Tested in the game on 15/1
 
 `SteambirdsServer.exe --test-map "<map.json>"` starts only the Nexus (login port) and the dungeon server, with that map as the only dungeon: used by the **Play test** button of the map editor. Details in `docs/map-format.md` ("Map test") and `Server\Dungeons\MapTest.cs`.
 
+## Storage carrier before a boss (30/11)
+
+The original game put a small carrier with crates in the room before a boss (Meowza's entrance): a plane that docks on it gets the window of its storage and nothing else. In the client it is the prefab `StorageCarrier` (21 of `prefab_table.txt`): a `StorageBuilding` (the script of the Nexus storage) with the art `StorageCarrierPrefab`, a dock collider of radius 1.3 (the Nexus storage has 2.1) and no building music, so it was made to be used outside the Nexus. Nothing in the `configBinary` of this build or of the five older ones mentions it: the original server spawned it by prefab id, so where and for how long it stayed is a reconstruction.
+
+A dungeon map lists it in `buildings` (`prefab` 21, `u`, `v`, `rot`, and optionally `leavesAfter` seconds and `leavesWhen` condition; format in `docs/map-format.md`). `DungeonServer.Buildings.cs` sends it with `WorldObjects.SendBuilding` when the dungeon starts and to a player that joins later, removes it with `SendRemoval` when it has to leave (chat line "<name> has left."), and keeps its id in `Session.Objects` so `/restart` removes it. Only prefab 21 is accepted in a dungeon (`Shared\Maps\DungeonBuildings.cs`, shared with the map editor); another prefab is ignored and warned. The storage window needs nothing else on the server: the dock is done by the client (`Building.OnTriggerEnter2D`, `StorageBuilding.OnDock` -> `PlayerHud.OpenStorage`) and `InventoryHandler.Handle` answers the swap, move and sort messages whatever the role of the server is. The map editor places it with the *Storage carrier* tool. **Not tested in the game:** docking inside a dungeon, the window opening there, and the carrier leaving while a plane is docked. No shipped map has one yet (Meowza's entrance in `dungeon_finalboss.json` is the place of the original).
+
 ## To do
 
 - Retest the Bomb Factory after the 22/11 fixes and play it to the end; test the other dungeons one by one and turn them on in `dungeons.json`.

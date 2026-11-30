@@ -3,6 +3,7 @@ using System.Drawing.Text;
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.UI;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
@@ -342,7 +343,7 @@ internal sealed partial class MapCanvas
             }
         }
 
-        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate))
+        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate || tool == EditorTool.ShieldBoxes))
         {
             using var fine = new Pen(Color.FromArgb(Theme.Dark ? 22 : 28, Theme.Dark ? Color.White : Color.Black), 1f);
             for (double u = Math.Ceiling(u0 / MapCoords.Sub) * MapCoords.Sub; u <= u1; u += MapCoords.Sub)
@@ -502,8 +503,58 @@ internal sealed partial class MapCanvas
         return Json.Int(gate.Data, gate.Vertical ? columnKey : rowKey);
     }
 
+    // The storage carrier is a building of the map ("buildings", prefab 21) that has no picture in editor-assets: it is drawn
+    // here at its real size (about 5 x 7 u, measured on the game's art), the long side along where it faces.
+    private const double CarrierWidth = 5.0;
+    private const double CarrierLength = 7.0;
+
+    private static bool IsStorageCarrier(MapObject item)
+    {
+        return Json.Has(item.Data, "prefab") && Json.Int(item.Data, "prefab") == DungeonBuildings.StorageCarrier;
+    }
+
+    private void DrawStorageCarrier(Graphics g, MapObject item, float x, float y)
+    {
+        float halfW = Math.Max(5f, (float)(CarrierWidth / 2 * scale));
+        float halfL = Math.Max(7f, (float)(CarrierLength / 2 * scale));
+        GraphicsState state = g.Save();
+        g.TranslateTransform(x, y);
+        g.RotateTransform((float)MapCoords.CanvasAngle(item.Rotation));
+        var hull = new RectangleF(-halfW, -halfL, halfW * 2, halfL * 2);
+        using (var fill = new SolidBrush(Color.FromArgb(215, 62, 84, 96))) g.FillRectangle(fill, hull);
+
+        // The crates: two columns of three, in the middle of the deck.
+        using (var crate = new SolidBrush(Color.FromArgb(240, 214, 118, 58)))
+        using (var edge = new Pen(Color.FromArgb(120, 70, 35, 15), 1f))
+        {
+            float cw = halfW * 0.62f, ch = halfL * 0.40f, gap = Math.Max(1f, halfW * 0.08f);
+            for (int column = 0; column < 2; column++)
+            {
+                for (int row = 0; row < 3; row++)
+                {
+                    float cx = column == 0 ? -cw - gap / 2 : gap / 2;
+                    float cy = -ch * 1.5f - gap + row * (ch + gap) + gap / 2;
+                    g.FillRectangle(crate, cx, cy, cw, ch);
+                    g.DrawRectangle(edge, cx, cy, cw, ch);
+                }
+            }
+        }
+
+        using (var outline = new Pen(Color.FromArgb(255, 245, 160, 40), 2f)) g.DrawRectangle(outline, hull.X, hull.Y, hull.Width, hull.Height);
+        // The front, so the rotation can be seen.
+        var front = new[] { new PointF(-halfW * 0.5f, -halfL), new PointF(0, -halfL - Math.Max(4f, halfW * 0.5f)), new PointF(halfW * 0.5f, -halfL) };
+        using (var arrow = new SolidBrush(Color.FromArgb(255, 245, 160, 40))) g.FillPolygon(arrow, front);
+        g.Restore(state);
+    }
+
     private void DrawDecor(Graphics g, Theme.Palette p, MapObject item, float x, float y)
     {
+        if (IsStorageCarrier(item))
+        {
+            DrawStorageCarrier(g, item, x, y);
+            if (scale >= 2) DrawLabel(g, p, item.Name, x + (float)(CarrierWidth / 2 * scale) + 4, y - 6, Color.FromArgb(245, 170, 80));
+            return;
+        }
         AssetPicture? picture = UsePictures ? EditorAssets.Current.GroundPicture(item.Name) : null;
         // Same rotation as the units: degrees clockwise in the world, turned to the canvas.
         GraphicsState state = g.Save();

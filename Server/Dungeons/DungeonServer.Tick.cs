@@ -29,6 +29,7 @@ public static partial class DungeonServer
         UpdateWaves(s, now, log);
         UpdateClears(s, now, log);
         UpdateGates(s, now, log);
+        UpdateBuildings(s, now, log);
         UpdateDeferred(s, now, log);
         s.Script?.Update(now);
         CheckExit(s, now, log);

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
@@ -136,6 +137,7 @@ internal static class MapValidator
             Exit();
             Rooms();
             Gates();
+            Buildings();
             Checkpoints();
             Types();
             Areas();
@@ -273,6 +275,28 @@ internal static class MapValidator
                 if (opens.Length > 0) CheckCondition(where, opens);
                 else if (!Json.Bool(gate, "damageable"))
                     Warn(where, L.T("The gate is locked and has no \"opens when\" condition: it will never open."));
+            }
+        }
+
+        // Buildings of a dungeon: only the storage carrier works (the server ignores the others). Its "leaves when" is a condition
+        // like the "opens when" of a gate.
+        private void Buildings()
+        {
+            foreach (JsonObject building in Json.Objects(Json.ArrOrNull(root, "buildings")))
+            {
+                string name = Json.Str(building, "name");
+                string where = L.F("Building {0}", name.Length > 0 ? name : "?");
+                int prefab = Json.Int(building, "prefab");
+                if (!DungeonBuildings.IsAllowed(prefab))
+                {
+                    Warn(where, L.F("Prefab {0} does not work in a dungeon, so the server ignores it. Only {1}, the storage carrier, does.",
+                        prefab, DungeonBuildings.StorageCarrier));
+                    continue;
+                }
+                if (!document.Floor.HasFloorAt(Json.Num(building, "u"), Json.Num(building, "v")))
+                    Warn(where, L.T("The storage carrier is not on the floor."));
+                string leaves = Json.Str(building, "leavesWhen");
+                if (leaves.Length > 0) CheckCondition(where, leaves);
             }
         }
 

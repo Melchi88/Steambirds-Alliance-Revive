@@ -21,4 +21,9 @@
     <Compile Include="..\Shared\Defaults\*.cs" LinkBase="Shared\Defaults" />
   </ItemGroup>
 
+  <!-- Which buildings a dungeon map may place (the storage carrier), shared with the launcher's map editor. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Maps\*.cs" LinkBase="Shared\Maps" />
+  </ItemGroup>
+
 </Project>

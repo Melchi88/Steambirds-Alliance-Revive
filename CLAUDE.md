@@ -1,7 +1,8 @@
 # Steambirds Alliance Revive — CLAUDE.md
 
 > Talk to the user (Vithor) in **Brazilian Portuguese**.
-> Code identifiers, comments and READMEs in **English** (a Portuguese version is optional).
+> Code identifiers, comments, READMEs, docs, update notes and maps in **English only**. The one Portuguese text of the project is the
+> launcher translation (`Launcher\lang\pt-BR.json`).
 
 ## What this project is
 
@@ -66,7 +67,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.8.0.md`, `docs/release-notes-0.8.0.md` | 0.8.0, released 27/11/2026: full log (English and Portuguese) and the English GitHub text |
 | `docs/update-notes-0.8.1.md` | patch 0.8.1 (27/11/2026): short log, English |
 | `docs/update-notes-0.9.0.md`, `docs/release-notes-0.9.0.md` | 0.9.0, released 29/11/2026: full log (English and Portuguese) and the English GitHub text |
-| `docs/update-notes-0.10.0.md` | 0.10.0, open until release: every later change is written here (English and Portuguese) |
+| `docs/update-notes-0.10.0.md` | 0.10.0, open until release: every later change is written here (English only) |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
 
@@ -111,6 +112,7 @@ Maintained 100% by the community, with some additions and improvements.
   `Launcher\EnemyAi\AiReferences.cs`, `Launcher\Core\JsonStringRefs.cs`).
 - `Shared\Defaults\` — `SettingsDefaults.cs`, compiled into `Server`, `Launcher` and `GameFiles` too: copies `server\defaults\*.json` (the release
   zip's host settings) to `server\` only when the file is missing, so an update never replaces the host's values.
+- `Shared\Maps\` — `DungeonBuildings.cs`: which buildings a dungeon map may place (only the storage carrier, prefab 21), compiled into `Server` (it sends the carrier) and `Launcher` (the map editor places and checks it), so the two cannot disagree.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.
 - `QuieterPlugin\` — BepInEx plugin for the game client (net46): diagnostics, data exports, client-side fixes, and the
@@ -173,10 +175,10 @@ In-game testing is done by the user. When they report a test, read `server-repor
 
 ## Rules
 
-- Identifiers, comments and READMEs in English (Portuguese optional). There is no compatibility layer for the old
-  Portuguese names: files, folders, map fields and plugin data written by older versions are not read. The ids, names and
-  notes inside the shipped maps are English too (29/11). Portuguese only survives where it is meant to: the launcher's translation
-  (`Launcher\lang\pt-BR.json`) and the Portuguese half of each `docs\update-notes-*.md`.
+- **English only** for identifiers, comments, logs, READMEs, `docs\`, update notes and maps (the ids, names and notes inside them too).
+  The one Portuguese text of the project is the launcher's translation (`Launcher\lang\pt-BR.json`). The update notes of
+  0.5.0 to 0.9.0 keep the Portuguese half they were released with; from 0.10.0 on they are English only. There is no
+  compatibility layer for the old Portuguese names: files, folders, map fields and plugin data written by older versions are not read.
   Every launcher text goes through `L.T(...)` / `L.F(...)` and needs its entry in `pt-BR.json` and `_template.json`.
 - Split different parts of the project into different files so each one can be maintained on its own. Don't grow big
   files (`Enemies.cs`, `Game.cs` and the like are split into `partial` files by topic): read only the ranges you need.
@@ -190,7 +192,7 @@ In-game testing is done by the user. When they report a test, read `server-repor
   Commit / push only when the user asks.
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
 - **0.10.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
-  `docs/update-notes-0.10.0.md` (English and Portuguese, in the right section), in the same change. At the release the file is closed and
+  `docs/update-notes-0.10.0.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
   every update (so host-edited files never go in it: see `server\defaults\`), and the project must not update itself.

@@ -236,6 +236,8 @@ internal sealed class MapEditorTab : UserControl
         Tool(EditorTool.Exit, "Exit", "Click to place the point where the exit carrier appears.");
         Tool(EditorTool.Checkpoint, "Checkpoint", "Click to place a respawn point.");
         Tool(EditorTool.Gate, "Gate", "Drag along a row (or a column) of cells to place a gate. The type is chosen below.");
+        Tool(EditorTool.ShieldBoxes, "Shielded boxes", "Drag along a row (or a column) to place boxes with a shield: invulnerable boxes that close the way. A click makes one tile. No unit type has to be made first (the map gets one by itself). They stay closed until you say when they open, in the Gates tab (Opens when).");
+        Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Points tab, Buildings, says when it leaves.");
         Tool(EditorTool.Unit, "Enemy", "Click to place an enemy of the chosen type in the chosen room. Right button removes one.");
 
         Heading("Markers");
@@ -372,7 +374,7 @@ internal sealed class MapEditorTab : UserControl
     {
         EditorTool tool = canvas.Tool;
         bool places = tool is EditorTool.Select or EditorTool.Entrance or EditorTool.Exit or EditorTool.Checkpoint or EditorTool.Point or
-            EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route;
+            EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route or EditorTool.StorageCarrier;
         var visible = new Dictionary<string, bool>
         {
             ["type"] = tool == EditorTool.Unit,

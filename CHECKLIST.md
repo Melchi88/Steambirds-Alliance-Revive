@@ -21,7 +21,7 @@
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
 | 7 | Open world (islands) | 5 | 4 | 3 |
-| 8 | Dungeons and tutorials | 4 | 11 | 4 |
+| 8 | Dungeons and tutorials | 4 | 12 | 4 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 6 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
-| 18 | Editors: maps, AI and formations | 5 | 6 | 0 |
-| | **Total** | **78** | **92** | **24** |
+| 18 | Editors: maps, AI and formations | 6 | 6 | 0 |
+| | **Total** | **79** | **93** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -187,6 +187,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 Enemies without a weapon in the client (bombs, mines, jets): `generic_kamikaze` and `generic_mine`; only the Bomb Factory was checked
 - [ ] 🟡 Mission Transport (`12000`/`12001`): lists the open dungeons as missions; needs to be played
 - [ ] 🟡 Nexus collision (`collisions` of the map) and the ClientMapInfo of the dungeon terrains; needs to be played
+- [ ] 🟡 Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it; no shipped map has one yet and docking in a dungeon was not played
 - [ ] 🟡 Entering a dungeon: carriers of the Nexus and the world (used on 23/11); `key_*` keys and `/dungeon NAME` not played
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
 - [ ] Check the other armed invisible units of the dungeons still closed
@@ -252,10 +253,10 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 
 - [x] Repository on GitHub (`Vithor14/Steambirds-Alliance-Revive`) and `Push to GitHub.ps1` (only `main`)
 - [x] Server split by topic; big files in `partial`
-- [x] Identifiers, comments, logs and READMEs in English; map fields in English (format `steambirds-map`); the ids and notes inside the shipped maps in English too (29/11); no compatibility layer for the Portuguese names
+- [x] Identifiers, comments, logs, READMEs, docs, update notes and maps in English; the one Portuguese text is the launcher translation (`pt-BR.json`); map fields in English (format `steambirds-map`); the ids and notes inside the shipped maps in English too (29/11, `nexus.json` finished on 30/11); no compatibility layer for the Portuguese names
 - [x] Installation `README.md` and `CONTRIBUTING.md`
 - [x] Server published as an executable (`Build launcher.ps1`) and launcher release (`Build launcher release.ps1`); the flow on a PC without the project still needs to be tested. Since 29/11 the zip carries `recomplauncher.json` at the top and the host settings in `server\defaults\` (copied to `server\` only when missing), so an update never replaces them; a new host settings file has to be added to `$hostSettingFiles` and a new data folder to `$releaseFolders`
-- [x] Update notes of each version in `docs\`, in English and Portuguese (0.5.0 to 0.9.0)
+- [x] Update notes of each version in `docs\`: English and Portuguese for 0.5.0 to 0.9.0, English only from 0.10.0
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [ ] 🟡 Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy; the full flow on a clean PC is missing
 
@@ -303,6 +304,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Editor pictures taken from the game itself (`SteambirdsGameFiles.exe` with the plugin in export mode)
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
+- [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
 - [ ] 🟡 Map editor: rotation of decorations and buildings (not checked against the game); enemies and encounters per map (`types`, `encounters`); no tab to edit the `script`
 - [ ] 🟡 Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects; the last three need to be played
 - [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): starts a server with only the map; tested only with a test client

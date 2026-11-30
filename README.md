@@ -71,7 +71,7 @@ zip for GitHub Releases (launcher, server, `SteambirdsGameFiles.exe` and plugin,
 | `QuieterPlugin\` | BepInEx plugin for the game client (data exports and client-side fixes) |
 | `GameFiles\` | `SteambirdsGameFiles.exe`: gets the needed files from your own game copy |
 | `recomplauncher.json` | Manifest for [RecompLauncher](https://recomplauncher.com): shipped at the top of every release zip |
-| `docs\` | Design notes (a few in English, most in Portuguese), release notes and the Discord plan |
+| `docs\` | Design notes, update notes and release notes (English) and the Discord plan |
 | `Server\maps\`, `Server\ai\`, `Server\loot_tables\` | Maps, enemy AI and loot tables: data files you can edit and share |
 
 ## Contributing

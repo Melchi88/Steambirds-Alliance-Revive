@@ -96,6 +96,19 @@ public static partial class DungeonServer
         public float B => Side ? (Def.SjFrom + Def.SjTo + 1) * 0.5f / Ground.WallsPerCell : (Def.Sj + 0.5f) / Ground.WallsPerCell;
     }
 
+    // A building of the map that exists in the instance (the storage carrier): see DungeonServer.Buildings.cs.
+    private sealed class BuildingState
+    {
+        public DungeonMapData.BuildingDef Def = null!;
+        public int Id;
+        public float X;
+        public float Y;
+        public float Rotation;
+        public bool Gone;
+
+        public string Label => string.IsNullOrWhiteSpace(Def.Name) ? SteambirdsShared.DungeonBuildings.StorageCarrierName : Def.Name;
+    }
+
     private sealed class Tracked
     {
         public int Id;
@@ -142,6 +155,7 @@ public static partial class DungeonServer
         public readonly List<RoomState> Rooms = new List<RoomState>();
         public readonly Dictionary<string, RoomState> RoomsByName = new Dictionary<string, RoomState>(StringComparer.OrdinalIgnoreCase);
         public readonly List<GateState> Gates = new List<GateState>();
+        public readonly List<BuildingState> Buildings = new List<BuildingState>();
         public readonly Dictionary<int, Tracked> Units = new Dictionary<int, Tracked>();
         public readonly HashSet<string> DeadTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<(RoomState Room, DungeonMapData.PlacedUnits Units)> Deferred = new List<(RoomState, DungeonMapData.PlacedUnits)>();
@@ -316,6 +330,7 @@ public static partial class DungeonServer
             if (s.Synced.Add(connection.RemoteUniqueIdentifier))
             {
                 Enemies.SendStateTo(connection, now);
+                SendBuildingsTo(s, connection, now);
                 log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " received the state of the running " + s.Entry.Label);
             }
             string checkpoint = s.Map.Checkpoints.Count > 0

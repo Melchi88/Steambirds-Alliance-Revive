@@ -14,9 +14,9 @@ the next person and keep the game's files out of the repository. To talk to the 
 
 - **Never commit game files**: assets, DLLs, `configBinary`, decompiled code, `Server\data\`, accounts, logs. The
   `.gitignore` covers the usual ones; check `git status` before committing.
-- **English everywhere in the code**: identifiers, file and folder names, comments, log messages, map and settings field
-  names and README/CONTRIBUTING files. Portuguese is fine in the `docs\` design notes (several of them) and in the
-  launcher's `lang\pt-BR.json`. There is no compatibility layer for the old Portuguese names.
+- **English everywhere**: identifiers, file and folder names, comments, log messages, map and settings field names, the
+  ids and notes inside maps, README/CONTRIBUTING files, `docs\` and the update notes. The only Portuguese text of the
+  project is the launcher's translation, `lang\pt-BR.json`. There is no compatibility layer for the old Portuguese names.
 - **Data, not code**: maps, enemies, dungeons, loot and settings live in files that the server reads and reloads. Do not
   hardcode content in C# when it can be a file the host or the community can edit.
 - **Stay close to the original game.** Anything rebuilt without original data must be marked as a reconstruction (in the
@@ -73,9 +73,8 @@ files, which hold Steam IDs.
 ## Documentation
 
 - Update [CHECKLIST.md](CHECKLIST.md) when the state of an area changes (done, partial, missing). Keep its style.
-- Design notes in `docs\` are snapshots (most are in Portuguese; `stores`, `open-world`, `social`, `enemy-ai` and
-  `dungeon-tuning` are in English): when they disagree with the code, the code and the checklist are right. Fix the
-  note when you notice it is wrong.
+- Design notes in `docs\` are snapshots (all in English): when they disagree with the code, the code and the checklist
+  are right. Fix the note when you notice it is wrong.
 - Update the README when a command, a path or a requirement changes.
 
 ## Commits and pull requests
