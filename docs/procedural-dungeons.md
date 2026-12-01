@@ -7,7 +7,7 @@ Everything here is in English; the launcher texts are translated in `Launcher\la
 Code: `Shared\Procedural\` (compiled into the server and the launcher: room files, generator, assembler), `Server\Dungeons\DungeonServer.Procedural.cs`
 (the layout of an instance), `DungeonServer.Reveal.cs` (fog of war); the tools of the launcher: `Launcher\UI\MapsPage.Procedural.cs` and
 `ProceduralHostPanel.cs` (Server), `RoomEditorTab.cs`, `RoomSheetPanel.cs`, `DungeonAssetsPanel.cs` (Room editor), `ProceduralPreviewPanel.cs` (both),
-`RoomEditorForm.cs` (the room editor window).
+`Launcher\Editor\RoomDocument.cs`, `RoomSettingsPage.cs`, `RoomDoors.cs`, `MapCanvas.Room.cs` (room mode of the Map editor).
 
 ## The folder of a dungeon
 
@@ -84,8 +84,7 @@ In the dungeon: `/room`, `/room 3b2`, `/boss`, `/seed`, `/restart`, `/restart ne
 
 Two places, kept apart, because most people who run a server never make assets (the launcher opens on a welcome page with nothing loaded: PLAY builds the
 Client and Server tabs, CREATE builds the editors, among them the Room editor). Nothing in the Server tab makes a room or a dungeon; nothing in the Room
-editor starts a server. No step of this is a window: everything is a tab, a sub-tab or a drop-down (only the room editor of one room, *Edit...*, is still a
-window; see *Not done*).
+editor starts a server. No step of this is a window: everything is a tab, a sub-tab or a drop-down, and the room itself is edited in the Map editor tab.
 
 ### Server > Maps and dungeons (using a dungeon)
 
@@ -112,17 +111,39 @@ A drop-down at the top picks the dungeon (a folder of `server\procedural_dungeon
 
 | page | what it does |
 |---|---|
-| Rooms | the **sheet** of the rooms: one row per type (start, common, loot, miniboss, boss, trophy), every room drawn at the same scale with its doors, a red or yellow dot when the server leaves it out or warns, and at the end of each row an empty frame *+ New <type> room* (a click makes one); click selects, double-click edits, *List* shows the table, a filter by type. *New room...* opens a panel in the page (type, name, size from 2 x 2 to 6 x 6 tiles, the sides with a door) and makes the room; *Copy from a map...* (an area of a fixed dungeon's map becomes a room: its floor, its enemies, and the unit types they use copied into `_dungeonassets.json` after a question); *Edit...*, *Duplicate*, *Delete* |
+| Rooms | the **sheet** of the rooms: one row per type (start, common, loot, miniboss, boss, trophy), every room drawn at the same scale with its doors, a red or yellow dot when the server leaves it out or warns, and at the end of each row an empty frame *+ New <type> room* (a click makes one); click selects, double-click edits, *List* shows the table, a filter by type. *New room...* opens a panel in the page (type, name, size from 2 x 2 to 6 x 6 tiles, the sides with a door) and makes the room; *Copy from a map...* (an area of a fixed dungeon's map becomes a room: its floor, its enemies, and the unit types they use copied into `_dungeonassets.json` after a question); *Edit...* (or a double-click; the room opens in the Map editor tab), *Duplicate*, *Delete* |
 | Dungeon | the creator's file (`_dungeonassets.json`, its own *Save*): *Look* (name, terrain, territory, key item, the unit that closes a gate), *Limits* (room and layout sizes, corridor shapes, the search limits) and *Unit types* (the base types the rooms may name: id, name, game unit, add and remove; below the table, as text, every field of the type except the host's) |
 | Check | reads the folder as the server does, makes 300 layouts, assembles each map and runs the map editor's checks on it, lists the rooms that never come out |
 | Preview | the same preview as the Server tab's, for the files as they are saved |
 | New dungeon | makes a folder: its two settings files (terrain, territory and floor taken from a dungeon of the game) and one 3 x 3 room of each type, or a copy of another procedural dungeon |
 
-The room editor (*Edit...*): the shape in whole tiles (the wall ring closes by itself), the doors, the enemies, name, type, weight, wall thickness; checked
-after every change by the server's own parser; **the neighbors**: for a door of the room, every room of the folder the generator could hang there (turned,
-touching or through a straight, L or Z corridor, with the same gaps), drawn translucent next to the room, with arrows to go through them (none = the door
-could never open); *Edit as text...* (the whole file: waves, gates, script, decoration, notes); *Play test this room* (the game on a map made of this room
-alone: doors closed, you start in the middle, a boss room has its exit).
+### Room mode of the Map editor (editing one room)
+
+*Edit...*, a double-click, *New room* and *Copy from a map* of the Rooms page open the room in the **Map editor** tab, in *room mode*: the editor that makes
+maps edits the room, so it has everything the Map editor has (floor and wall painting, decoration, buildings, enemies and their groups, areas, points, routes,
+gates, the script as text, undo and redo, the pictures of the game). `File > Back to the Room editor` goes back to the Rooms page, which reads the files again.
+
+How a room becomes a document (`Editor\RoomDocument.cs`): the room is opened as a map-format tree. Its own content is the same sections a map has, and what the
+dungeon decides is put in to be drawn: the terrain and the territory (the textures of the floor and the walls), the floor art (`drawingPieces`) and the unit
+types (the dungeon's types, with the host's fields, and what the room changes on top of them: `typeOverrides`). Saving takes them out again: the types become
+`typeOverrides` again (only the fields that differ from the dungeon's type, objects field by field, and never `template` or the host's fields), the floor
+keeps its drawing and pieces, and the room is moved so its lowest tile is 0, 0 (the doors, points, enemies and everything that has a place go with it).
+`doors`, `weight`, `unique`, `author`, `note`, the script and everything else of the file stay in the tree, so undo and redo carry them too. The area `hall`
+and the point `center` follow the floor while they were the size of it when the room was opened; a room that had no encounter gets an empty one (area
+`hall`) so the Enemy tool has a room, and it is not written while it is empty. All 20 pilot rooms open and save back the same, also when moved on the map.
+
+What is different from a map:
+
+| | |
+|---|---|
+| Tabs | **Room** instead of Map (name, type, weight, `unique`, author, note, the exit of a boss room, the wall thickness, the table of doors with the wall and the gate of each, and the neighbors); *Encounters* instead of Rooms (the encounters of the room); Units, Gates and Points as in a map, without the lines, values, checkpoints and signs |
+| Tools | **Door** (new): a click on the outer wall of the floor puts a door marker there or takes it away. No Entrance (the middle of the start room is it), Checkpoint, Line, Sign or Shielded boxes (the dungeon decides them, or they need a unit type the room has not); Exit only in a boss room |
+| Units | the types are the dungeon's: nothing is added, copied, deleted or renamed; the game unit and the host's fields (AI, formation, what a unit leaves when it dies, what it summons) are locked; any other field is the room's to change |
+| Check | *Tools > Check room* and the first line of the Room tab are the server's own parser (`RoomFile.Parse`): the room is closed by its wall ring, whole tiles, 2 x 2 to 6 x 6, every part at least 2 tiles wide, a door only on a tile on the outside with wall to open and floor behind. The text says why a room is left out of the draw |
+| Save | writes `procedural_dungeons\<dungeon>\<type>\<id>.json` (the type is the folder: changing it in the Room tab moves the file); with errors it asks first and writes it anyway if the user wants to go on later; no *Save as* |
+| Neighbors | *Show a neighbor on a door* draws, translucent next to the room, a room of the folder the generator could hang on the chosen door, with the corridor that joins them (touching, straight, L or Z), and the arrows go through them all; none = the door could never open |
+| Play test | the game on a map made of this room alone: its doors closed, you start in the middle, a boss room has its exit (`Core\RoomPlayTest.cs`) |
+| Edit the file text | the room file as it would be saved, with waves, gates, script and everything the forms do not draw |
 
 ## Release
 
@@ -134,5 +155,5 @@ shipped dungeon in `saves`, and the release script warns when one is missing. A 
 ## Not done
 
 The room editor does not draw inner walls (a room that has them keeps its drawing), and waves, gates and scripts are edited as text (*Edit as text...*), not drawn.
-Rooms with several encounters are edited with the mouse only on their first one. The room editor of one room is still a window of the launcher, not a
-mode of the Map editor tab (the plan is to open a room there, with its tools). Nothing here has been played in the game yet.
+Rooms with several encounters are edited with the mouse only on their first one. The room is edited in the Map editor tab, so the limits of that editor apply: a wave or a script is drawn only as far as the
+Map editor draws it (the rest is text). Nothing here has been played in the game yet.

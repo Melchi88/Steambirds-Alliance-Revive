@@ -18,6 +18,10 @@ The **Map editor** tab of the launcher creates, opens, edits and saves the map f
 - **Checkpoints** work once a plane passes a line: a height (`activeAtV`, the default) or a column (`activeAtU`; when it is there the server uses it instead of `activeAtV`). Select a checkpoint to see its line drawn across the map; the *Works when the plane passes* field switches between the two.
 - **Fields that depend on something**: a field that does not apply is greyed out (the line of a checkpoint that is not used, the *Next dungeon* fields until the server uses them). `FieldSpec.EnabledWhen` and `FieldSpec.Disabled` do it; `Reader` / `Writer` make a field that is not stored under its own key.
 
+## Room mode
+
+The Map editor also edits one **room** of a procedural dungeon (`docs/procedural-dungeons.md`, "Room mode of the Map editor"). The Room editor tab opens a room here (*Edit...*, *New room*, *Copy from a map*); `RoomDocument.cs` turns the room file into a map-format document (the room's own sections, plus the terrain, the territory, the floor art and the unit types of its dungeon, with the room's `typeOverrides` on top) and back (`ToText`: the types become `typeOverrides`, the floor keeps its drawing and pieces, the room is moved so its lowest tile is 0, 0). `MapDocument.Room` is not null in that mode and `MapEditorTab.ApplyMode` follows it: the **Room** tab (`RoomSettingsPage.cs`) replaces *Map*, *Rooms* is called *Encounters*, the Points page leaves out lines, values, checkpoints and signs, the tools that a room has no use for are hidden (Entrance, Checkpoint, Line, Sign, Shielded boxes; Exit outside a boss room) and the **Door** tool (`RoomDoors.cs`, drawn by `MapCanvas.Room.cs`) puts and takes away door markers. The Units tab locks the game unit and the host's fields (`JsonForm.Locked`) and the list of types (`CollectionPanel.ListLocked`). *Save* writes the room in its folder after the server's own parser (`RoomFile.Parse`) says what is wrong (*Tools > Check room*); *Play test* opens the game on the room alone (`Core\RoomPlayTest.cs`). The file label shows `dungeon\type\id.json`, and *File > Back to the Room editor* goes back.
+
 ## Saving
 
 Saving checks the map first (**Tools → Check map** shows the same list):
@@ -54,6 +58,7 @@ How a unit moves, when it shoots, which guns it uses and when it blows up belong
 | `EditorAssets.cs` | the pictures and name lists of `editor-assets` |
 | `JsonForm.cs`, `CollectionPanel.cs`, `ItemSources.cs`, `EditorContext.cs` | table-driven forms: a page lists its fields (`FieldSpec`) and the form edits the JSON directly |
 | `MapSettingsPage.cs`, `RoomsPage.cs`, `UnitTypesPage.cs`, `GatesPage.cs`, `PointsPage.cs` | the tabs on the right |
+| `RoomDocument.cs`, `RoomSettingsPage.cs`, `RoomDoors.cs`, `MapCanvas.Room.cs` | room mode: a room of a procedural dungeon as a document, its tab, the door markers and the neighbors drawn on the canvas |
 | `MapEditorHelp.cs` | the topics of the Help window |
 | `EditorDialogs.cs`, `EditorTheme.cs`, `Json.cs`, `EnemyAiHook.cs` | dialogs, light/dark theme of the menu and buttons, JSON helpers, the AI slot |
 

@@ -167,10 +167,11 @@ public sealed class AiLibrary
             foreach (string sub in new[] { BehaviorsPath(folder), BrainsPath(folder), Path.Combine(folder, AiCatalog.FormationsFolder) })
             {
                 if (!Directory.Exists(sub)) continue;
-                foreach (string file in Directory.EnumerateFiles(sub, "*.json", SearchOption.AllDirectories))
+                // The size and the date come with the listing of the folder (one pass: no call per file), and the server and the launcher ask for this often.
+                foreach (FileInfo file in new DirectoryInfo(sub).EnumerateFiles("*.json", SearchOption.AllDirectories))
                 {
                     count++;
-                    sum += File.GetLastWriteTimeUtc(file).Ticks / 10000 + new FileInfo(file).Length;
+                    sum += file.LastWriteTimeUtc.Ticks / 10000 + file.Length;
                 }
             }
         }

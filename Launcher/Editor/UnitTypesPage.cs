@@ -185,8 +185,38 @@ internal sealed class UnitTypesPage : EditorPage
         UpdateAiState();
     }
 
+    private bool roomMode;
+
+    // Room mode (the document is a room of a procedural dungeon): the types are the dungeon's and the room only changes some of their fields. Nothing is added,
+    // copied, deleted or renamed; the game unit and what the host decides (the AI, the formation, what the unit leaves when it dies, what it summons) are locked.
+    public void SetRoomMode(bool on)
+    {
+        roomMode = on;
+        Func<FieldSpec, bool>? locked = on
+            ? spec =>
+            {
+                string top = spec.Key.Split('.')[0];
+                return top == "template" || SteambirdsProcedural.DungeonFiles.IsHostTypeKey(top);
+            }
+            : null;
+        foreach (JsonForm form in new[] { types.PropertyForm, combatForm, deathForm, aiForm })
+        {
+            form.Locked = locked;
+            form.RefreshValues();
+        }
+        types.ListLocked = on;
+        UpdateAiState();
+    }
+
     private void UpdateAiState()
     {
+        if (roomMode)
+        {
+            aiButton.Enabled = false;
+            formationButton.Enabled = false;
+            aiState.Text = L.T("The AI of a unit is chosen once per dungeon, by the host (Server > Maps and dungeons > Procedural). A room changes the rest of the type.");
+            return;
+        }
         JsonObject? type = CurrentType;
         string formation = type == null ? "" : Json.Str(type, "formation").Trim();
         // With a formation the button opens the AI of the formation's leader (when it names one).

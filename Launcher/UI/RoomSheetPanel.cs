@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.Editor;
 using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.UI;
@@ -7,23 +8,14 @@ namespace SteambirdsLauncher.UI;
 // "Rooms" page of the Room editor tab: the rooms of a procedural dungeon (procedural_dungeons\<dungeon>\<type>\*.json) in one sheet or list: type, name,
 // size, doors, enemies and what the server's own check says about each (a room with an error is left out of the draw, so it shows here in red). The room
 // selected is drawn at the right; New room, Copy from a map (both open a panel inside this page, not a window), Edit (or a double-click), Duplicate and
-// Delete work on the files. The details of a room (the shape, the doors, the enemies) are edited in the room editor, which still opens in a window of its own
-// for now (it moves into the Map editor tab in a later step of 0.10.0).
+// Delete work on the files. The details of a room (the floor, the walls, the doors, the enemies, the decoration) are edited in the Map editor tab, in room mode
+// (Editor/RoomDocument.cs): Edit, a double-click, New room and Copy from a map open the room there.
 internal sealed class RoomSheetPanel : UserControl
 {
-    private sealed class Entry
-    {
-        public string Path = "";
-        public RoomType Type;
-        public RoomModel? Model;
-        public string Problem = "";       // why the room is out of the draw ("" = it is in)
-        public string Warning = "";
-    }
-
     private readonly LauncherContext context;
     private string dungeon = "";
     private readonly DataGridView grid;
-    private readonly RoomCanvas preview;
+    private readonly RoomPreview preview;
     private readonly Label detail;
     private readonly Label summary;
     private readonly ThemedButton editButton;
@@ -38,7 +30,7 @@ internal sealed class RoomSheetPanel : UserControl
     private readonly NewRoomPanel newRoomPanel;
     private readonly CopyRegionPanel copyPanel;
     private bool syncing;
-    private readonly List<Entry> entries = new List<Entry>();
+    private List<RoomSummary> entries = new List<RoomSummary>();
     private RoomLimits limits = new RoomLimits();
 
     // Something was saved, copied or deleted (the preview and the check of the dungeon are out of date).
@@ -70,14 +62,14 @@ internal sealed class RoomSheetPanel : UserControl
         grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) EditSelected(); };
 
         sheet = new RoomSheetView { Dock = DockStyle.Fill };
-        sheet.SelectionChanged += item => SelectEntry(item?.Tag as Entry);
-        sheet.EditRequested += item => { SelectEntry(item.Tag as Entry); EditSelected(); };
+        sheet.SelectionChanged += item => SelectEntry(item?.Tag as RoomSummary);
+        sheet.EditRequested += item => { SelectEntry(item.Tag as RoomSummary); EditSelected(); };
         sheet.NewRequested += type => NewRoom(type);
         gridCard = Ui.Framed(grid);
         sheetCard = Ui.Framed(sheet);
         gridCard.Visible = false;
 
-        preview = new RoomCanvas { Dock = DockStyle.Fill, ReadOnly = true };
+        preview = new RoomPreview { Dock = DockStyle.Fill };
         detail = Ui.Wrapping("", 480, gray: true);
         detail.Dock = DockStyle.Bottom;
         detail.Padding = new Padding(6, 4, 6, 6);
@@ -107,7 +99,7 @@ internal sealed class RoomSheetPanel : UserControl
         typeFilter.SelectedIndexChanged += (_, _) => sheet.Filter = typeFilter.SelectedIndex <= 0 ? null : (RoomType)(typeFilter.SelectedIndex - 1);
         summary = Ui.Note("");
         var toolbar = Ui.WrapFlow(newButton, copyButton, editButton, duplicateButton, deleteButton, reload, view, typeFilter, summary,
-            Ui.Help(L.T("The rooms of the folder, by type. The generator draws from the rooms in the list that have no error (a room in red is left out until it is fixed). New room asks for the type, the size and the doors; Edit opens the room: the shape in whole tiles, the doors and the enemies. A room is a file: copy a whole folder to make another dungeon."),
+            Ui.Help(L.T("The rooms of the folder, by type. The generator draws from the rooms in the list that have no error (a room in red is left out until it is fixed). New room asks for the type, the size and the doors; New room and Edit open the room in the Map editor tab (floor, walls, doors, enemies, decoration). A room is a file: copy a whole folder to make another dungeon."),
                 L.T("Rooms of a procedural dungeon")));
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(4);
@@ -116,7 +108,7 @@ internal sealed class RoomSheetPanel : UserControl
         newRoomPanel.RoomRequested += NewRoomCreated;
         newRoomPanel.Cancelled += HideActions;
         copyPanel = new CopyRegionPanel { Dock = DockStyle.Top, Visible = false };
-        copyPanel.Copied += model => { HideActions(); OpenRoom(model, null); };
+        copyPanel.Copied += model => { HideActions(); OpenNewRoom(model); };
         copyPanel.Cancelled += HideActions;
 
         var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -157,72 +149,41 @@ internal sealed class RoomSheetPanel : UserControl
 
     public void Reload()
     {
-        entries.Clear();
         limits = ReadLimits();
-        string root = Path.Combine(LauncherPaths.ProceduralFolder, dungeon);
-        if (dungeon.Length > 0 && Directory.Exists(root))
-        {
-            foreach (string typeFolder in Directory.GetDirectories(root).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
-            {
-                if (!ProceduralRules.TryParseType(Path.GetFileName(typeFolder), out RoomType type)) continue;
-                foreach (string file in Directory.GetFiles(typeFolder, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-                {
-                    var entry = new Entry { Path = file, Type = type };
-                    try
-                    {
-                        entry.Model = RoomModel.Load(file, type);
-                        RoomParse result = entry.Model.Validate(limits);
-                        entry.Problem = string.Join("; ", result.Errors);
-                        entry.Warning = string.Join("; ", result.Warnings);
-                    }
-                    catch (Exception e)
-                    {
-                        entry.Problem = e.Message;
-                    }
-                    entries.Add(entry);
-                }
-            }
-        }
-        // by type in the order of the generator (start, common, loot, miniboss, boss, trophy), then by name
-        entries.Sort((x, y) => x.Type != y.Type ? x.Type.CompareTo(y.Type) : string.Compare(x.Model?.Name ?? x.Path, y.Model?.Name ?? y.Path, StringComparison.OrdinalIgnoreCase));
+        entries = ReadRooms();
 
-        string keep = (grid.CurrentRow?.Tag as Entry)?.Path ?? "";
+        string keep = (grid.CurrentRow?.Tag as RoomSummary)?.Path ?? "";
+        grid.SuspendLayout();
         grid.Rows.Clear();
-        foreach (Entry entry in entries)
+        foreach (RoomSummary entry in entries)
         {
-            RoomModel? m = entry.Model;
-            int index = grid.Rows.Add(ProceduralRules.FolderName(entry.Type), m != null && m.Name.Length > 0 ? m.Name : System.IO.Path.GetFileNameWithoutExtension(entry.Path),
-                m != null && m.Tiles.Count > 0 ? (m.Tiles.Max(t => t.A) - m.Tiles.Min(t => t.A) + 1) + " x " + (m.Tiles.Max(t => t.B) - m.Tiles.Min(t => t.B) + 1) : "",
-                m?.Doors.Count.ToString() ?? "", m?.Enemies.Count.ToString() ?? "",
+            int index = grid.Rows.Add(ProceduralRules.FolderName(entry.Type), entry.Title, entry.Size, entry.Room == null ? "" : entry.DoorCount.ToString(),
+                entry.Room == null ? "" : entry.Enemies.Count.ToString(),
                 entry.Problem.Length > 0 ? L.T("error") : entry.Warning.Length > 0 ? L.T("warning") : L.T("fine"));
             DataGridViewRow row = grid.Rows[index];
             row.Tag = entry;
             if (entry.Problem.Length > 0) row.DefaultCellStyle.ForeColor = Theme.ColorOf(TextRole.Bad);
             else if (entry.Warning.Length > 0) row.DefaultCellStyle.ForeColor = Theme.ColorOf(TextRole.Warn);
         }
+        grid.ResumeLayout();
         foreach (DataGridViewRow row in grid.Rows)
         {
-            if ((row.Tag as Entry)?.Path != keep) continue;
+            if ((row.Tag as RoomSummary)?.Path != keep) continue;
             grid.CurrentCell = row.Cells["name"];
             break;
         }
-        sheet.SetItems(entries.Select(entry =>
+        sheet.SetItems(entries.Select(entry => new RoomSheetItem
         {
-            RoomModel? m = entry.Model;
-            string size = m != null && m.Tiles.Count > 0 ? (m.Tiles.Max(t => t.A) - m.Tiles.Min(t => t.A) + 1) + " x " + (m.Tiles.Max(t => t.B) - m.Tiles.Min(t => t.B) + 1) : "";
-            return new RoomSheetItem
-            {
-                Tag = entry,
-                Type = entry.Type,
-                Model = m,
-                Title = m != null && m.Name.Length > 0 ? m.Name : System.IO.Path.GetFileNameWithoutExtension(entry.Path),
-                Subtitle = m == null ? "" : L.F("{0} tiles, {1} doors", size, m.Doors.Count),
-                Extra = m == null ? "" : L.F("{0} enemy(ies)", m.Enemies.Count),
-                Problem = entry.Problem,
-                Warning = entry.Warning
-            };
+            Tag = entry,
+            Type = entry.Type,
+            Summary = entry,
+            Title = entry.Title,
+            Subtitle = entry.Room == null ? "" : L.F("{0} tiles, {1} doors", entry.Size, entry.DoorCount),
+            Extra = entry.Room == null ? "" : L.F("{0} enemy(ies)", entry.Enemies.Count),
+            Problem = entry.Problem,
+            Warning = entry.Warning
         }));
-        Entry? kept = entries.FirstOrDefault(e => e.Path == keep) ?? entries.FirstOrDefault();
+        RoomSummary? kept = entries.FirstOrDefault(e => e.Path == keep) ?? entries.FirstOrDefault();
         sheet.Select(kept, notify: false);
         SelectEntry(kept);
         int bad = entries.Count(e => e.Problem.Length > 0);
@@ -231,11 +192,30 @@ internal sealed class RoomSheetPanel : UserControl
         ShowSelected();
     }
 
+    // Every room file of the dungeon, read and checked once (in parallel: a big dungeon has many), by type in the order of the generator (start, common, loot,
+    // miniboss, boss, trophy), then by name.
+    private List<RoomSummary> ReadRooms()
+    {
+        string root = Path.Combine(LauncherPaths.ProceduralFolder, dungeon);
+        var files = new List<(string File, RoomType Type)>();
+        if (dungeon.Length > 0 && Directory.Exists(root))
+        {
+            foreach (string typeFolder in Directory.GetDirectories(root))
+            {
+                if (!ProceduralRules.TryParseType(Path.GetFileName(typeFolder), out RoomType type)) continue;
+                foreach (string file in Directory.GetFiles(typeFolder, "*.json")) files.Add((file, type));
+            }
+        }
+        RoomLimits used = limits;
+        return files.AsParallel().Select(f => RoomSummary.Load(f.File, f.Type, used))
+            .OrderBy(r => r.Type).ThenBy(r => r.Title, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     private void ShowSelected()
     {
-        var entry = grid.CurrentRow?.Tag as Entry;
+        var entry = grid.CurrentRow?.Tag as RoomSummary;
         editButton.Enabled = duplicateButton.Enabled = deleteButton.Enabled = entry != null;
-        preview.Model = entry?.Model;
+        preview.Room = entry;
         if (!syncing) sheet.Select(entry, notify: false);
         if (entry == null)
         {
@@ -266,27 +246,45 @@ internal sealed class RoomSheetPanel : UserControl
 
     // ------------------------------------------------------------------ the buttons
 
-    // The room editor (still a window): the room is a file once it is saved there. `path` is null for a room that does not exist yet.
-    private void OpenRoom(RoomModel model, string? path)
+    // The room opens in the Map editor tab, in room mode (Editor\RoomDocument.cs): the room is a file once it is saved there. `path` is null for a room that
+    // does not exist yet. The list is read again when this tab is shown again.
+    private void OpenRoom(RoomType type, string id, string text, string? path)
     {
-        using var editor = new RoomEditorForm(dungeon, model, path, context);
-        if (editor.ShowDialog(FindForm()) == DialogResult.OK) Changed?.Invoke();
-        Reload();
+        if (context.OpenRoomInMapEditor == null)
+        {
+            Ui.ShowError(FindForm(), L.T("The Map editor tab is not available."));
+            return;
+        }
+        try
+        {
+            context.OpenRoomInMapEditor(RoomDocument.Open(dungeon, type, id, text, path));
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(FindForm(), L.F("The room cannot be opened: {0}", e.Message));
+        }
     }
+
+    private void OpenNewRoom(RoomModel model) => OpenRoom(model.Type, model.Id, model.ToJson(), null);
 
     private void EditSelected()
     {
-        if (grid.CurrentRow?.Tag is not Entry entry) return;
-        if (entry.Model == null)
+        if (grid.CurrentRow?.Tag is not RoomSummary entry) return;
+        string text;
+        try
         {
-            Ui.ShowError(FindForm(), L.F("The room cannot be opened: {0}", entry.Problem));
+            text = TextFiles.ReadKeepingBom(entry.Path, out _);
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Ui.ShowError(FindForm(), L.F("The room cannot be opened: {0}", e.Message));
             return;
         }
-        OpenRoom(entry.Model, entry.Path);
+        OpenRoom(entry.Type, entry.Id, text, entry.Path);
     }
 
     // The row of the list (and the card of the sheet) of a room.
-    private void SelectEntry(Entry? entry)
+    private void SelectEntry(RoomSummary? entry)
     {
         if (entry == null || syncing) return;
         syncing = true;
@@ -328,19 +326,20 @@ internal sealed class RoomSheetPanel : UserControl
         string roomName = name.Length > 0 ? name : L.T("New room");
         string id = UniqueId(ProceduralRules.FolderName(type) + "_" + Slug(roomName), type);
         HideActions();
-        OpenRoom(NewRoomPanel.Build(type, id, roomName, width, height, doorSides), null);
+        OpenNewRoom(NewRoomPanel.Build(type, id, roomName, width, height, doorSides));
     }
 
+    // A copy of the file with another id and name (the rest of the text is the room's own and is not read back into anything).
     private void DuplicateSelected()
     {
-        if (grid.CurrentRow?.Tag is not Entry entry || entry.Model == null) return;
-        string id = UniqueId(System.IO.Path.GetFileNameWithoutExtension(entry.Path) + "_copy", entry.Type);
+        if (grid.CurrentRow?.Tag is not RoomSummary entry || entry.Room == null) return;
+        string id = UniqueId(entry.Id + "_copy", entry.Type);
         try
         {
-            RoomModel copy = RoomModel.Load(entry.Path, entry.Type);
-            copy.Id = id;
-            copy.Name = (copy.Name.Length > 0 ? copy.Name : id) + " " + L.T("(copy)");
-            copy.Save(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(entry.Path)!, id + ".json"));
+            if (JsonNode.Parse(TextFiles.ReadKeepingBom(entry.Path, out _), null, JsoncFile.ParseOptions) is not JsonObject copy) throw new FormatException(L.T("The file is not a JSON object."));
+            copy["id"] = id;
+            copy["name"] = entry.Title + " " + L.T("(copy)");
+            TextFiles.WriteAtomic(Path.Combine(Path.GetDirectoryName(entry.Path)!, id + ".json"), CompactJson.Write(copy), false);
             Changed?.Invoke();
         }
         catch (Exception e)
@@ -352,8 +351,8 @@ internal sealed class RoomSheetPanel : UserControl
 
     private void DeleteSelected()
     {
-        if (grid.CurrentRow?.Tag is not Entry entry) return;
-        if (!Ui.Confirm(FindForm(), L.F("Delete the room file {0}? This cannot be undone.", System.IO.Path.GetFileName(entry.Path)))) return;
+        if (grid.CurrentRow?.Tag is not RoomSummary entry) return;
+        if (!Ui.Confirm(FindForm(), L.F("Delete the room file {0}? This cannot be undone.", Path.GetFileName(entry.Path)))) return;
         try
         {
             File.Delete(entry.Path);
@@ -368,9 +367,9 @@ internal sealed class RoomSheetPanel : UserControl
 
     private string UniqueId(string wanted, RoomType type)
     {
-        string directory = System.IO.Path.Combine(LauncherPaths.ProceduralFolder, dungeon, ProceduralRules.FolderName(type));
+        string directory = Path.Combine(LauncherPaths.ProceduralFolder, dungeon, ProceduralRules.FolderName(type));
         string id = wanted;
-        for (int n = 2; File.Exists(System.IO.Path.Combine(directory, id + ".json")); n++) id = wanted + n;
+        for (int n = 2; File.Exists(Path.Combine(directory, id + ".json")); n++) id = wanted + n;
         return id;
     }
 

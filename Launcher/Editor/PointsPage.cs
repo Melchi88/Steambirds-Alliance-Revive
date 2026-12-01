@@ -129,7 +129,7 @@ internal sealed class PointsPage : EditorPage
 
         picker = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 3, 3, 6) };
         foreach (Section section in sections) picker.Items.Add(section.Title);
-        picker.SelectedIndexChanged += (_, _) => ShowSection(picker.SelectedIndex);
+        picker.SelectedIndexChanged += (_, _) => ShowSection(picker.SelectedItem as string);
 
         host = new Panel { Dock = DockStyle.Fill };
         foreach (Section section in sections)
@@ -167,10 +167,27 @@ internal sealed class PointsPage : EditorPage
         ["Floor pieces"] = "Single pieces of floor placed one by one, with their own picture and rotation. They are drawn over the floor you paint with the Floor tool.",
     };
 
-    private void ShowSection(int index)
+    private void ShowSection(string? title)
     {
-        if (index >= 0 && index < sections.Count) aboutLabel.Text = sections[index].About;
-        for (int i = 0; i < sections.Count; i++) sections[i].Panel.Visible = i == index;
+        Section? chosen = sections.FirstOrDefault(s => s.Title == title);
+        aboutLabel.Text = chosen?.About ?? "";
+        foreach (Section section in sections) section.Panel.Visible = ReferenceEquals(section, chosen);
+    }
+
+    // The kinds of data a room file does not have: the dungeon decides the lines, the values and the checkpoints, and a room has no signs.
+    private static readonly string[] NotInARoom = { "Lines (v)", "Values", "Checkpoints", "Signs" };
+
+    // Room mode: the list leaves out what a room does not have.
+    public void SetRoomMode(bool on)
+    {
+        string keep = picker.SelectedItem as string ?? "";
+        picker.Items.Clear();
+        foreach (Section section in sections)
+        {
+            if (!on || !NotInARoom.Select(L.T).Contains(section.Title)) picker.Items.Add(section.Title);
+        }
+        int index = picker.Items.IndexOf(keep);
+        picker.SelectedIndex = index >= 0 ? index : 0;
     }
 
     public override void Reload()
@@ -258,7 +275,9 @@ internal sealed class PointsPage : EditorPage
     {
         int index = sections.FindIndex(s => ReferenceEquals(s.Panel, panel));
         if (index < 0) return false;
-        if (picker.SelectedIndex != index) picker.SelectedIndex = index;
+        int shownIndex = picker.Items.IndexOf(sections[index].Title);
+        if (shownIndex < 0) return false;                  // a section room mode does not show
+        if (picker.SelectedIndex != shownIndex) picker.SelectedIndex = shownIndex;
         select(panel);
         return true;
     }

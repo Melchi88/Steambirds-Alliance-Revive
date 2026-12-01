@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.UI;
+using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.Editor;
 
@@ -26,6 +27,20 @@ internal sealed class MapEditorTab : UserControl
     private readonly Dictionary<EditorTool, string> toolHelp = new Dictionary<EditorTool, string>();
     private readonly Dictionary<TabPage, string> tabTips = new Dictionary<TabPage, string>();
     private TabPage? roomsTab;
+    private readonly TabPage mapTab;
+    private readonly TabPage roomTab;
+    private readonly TabPage unitsTab;
+    private readonly TabPage gatesTab;
+    private readonly TabPage pointsTab;
+    private readonly PointsPage pointsPage;
+    private readonly UnitTypesPage typesPage;
+    private readonly RoomSettingsPage roomPage;
+    private ToolStripMenuItem? saveAsItem;
+    private ToolStripMenuItem? centerItem;
+    private ToolStripMenuItem? backToRoomsItem;
+    private ToolStripMenuItem? checkItem;
+    private bool roomMode;
+    private bool modeApplied;
     private readonly ComboBox unitTypeBox;
     private readonly ComboBox roomBox;
     private readonly ComboBox gateTypeBox;
@@ -54,20 +69,22 @@ internal sealed class MapEditorTab : UserControl
         canvas = new MapCanvas(session) { Dock = DockStyle.Fill };
         editor = new EditorContext(session, canvas, context.ToolTip) { OpenFormation = id => context.OpenFormationTab?.Invoke(id) };
 
-        // ---- pages (right side)
         var mapPage = new MapSettingsPage(editor);
+        roomPage = new RoomSettingsPage(editor);
         var roomsPage = new RoomsPage(editor);
-        var typesPage = new UnitTypesPage(editor);
+        typesPage = new UnitTypesPage(editor);
         var gatesPage = new GatesPage(editor);
-        var pointsPage = new PointsPage(editor);
-        pageList.AddRange(new EditorPage[] { pointsPage, gatesPage, roomsPage, typesPage, mapPage });
+        pointsPage = new PointsPage(editor);
+        pageList.AddRange(new EditorPage[] { pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage });
 
+        // The tabs of a map and the tabs of a room (room mode) differ only in the first, "Map" or "Room", and in the title of the second: ApplyMode puts them in.
         pages = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(8, 4) };
-        AddPage(L.T("Map"), mapPage, "Name, terrain, territory, entrance, exit and floor of the map, and the settings of a dungeon.");
-        roomsTab = AddPage(L.T("Rooms"), roomsPage, "The rooms of the dungeon: each one has an area, wakes up by a rule and holds groups of enemies and waves.");
-        AddPage(L.T("Units"), typesPage, "The unit types of this map: a game unit plus what the map changes (health, AI, what it leaves when it dies).");
-        AddPage(L.T("Gates"), gatesPage, "Gates that close the way until a condition is true.");
-        AddPage(L.T("Points"), pointsPage, "Points, groups, areas, lines, values, routes, checkpoints, signs, decoration, buildings and single floor pieces.");
+        mapTab = MakeTab(L.T("Map"), mapPage, "Name, terrain, territory, entrance, exit and floor of the map, and the settings of a dungeon.");
+        roomTab = MakeTab(L.T("Room"), roomPage, "The room: its name, type and weight, the wall, the doors and the neighbors the generator could hang on a door.");
+        roomsTab = MakeTab(L.T("Rooms"), roomsPage, "The rooms of the dungeon: each one has an area, wakes up by a rule and holds groups of enemies and waves.");
+        unitsTab = MakeTab(L.T("Units"), typesPage, "The unit types of this map: a game unit plus what the map changes (health, AI, what it leaves when it dies).");
+        gatesTab = MakeTab(L.T("Gates"), gatesPage, "Gates that close the way until a condition is true.");
+        pointsTab = MakeTab(L.T("Points"), pointsPage, "Points, groups, areas, lines, values, routes, checkpoints, signs, decoration, buildings and single floor pieces.");
         pages.SelectedIndexChanged += (_, _) => ReloadStalePage();
 
         // ---- left palette
@@ -127,6 +144,7 @@ internal sealed class MapEditorTab : UserControl
         // The unit pickers list the folder of the dungeon open here first.
         EnemyAi.UnitLists.OpenDungeon = () =>
         {
+            if (session.Document.Room != null) return Core.UnitOriginsFile.DungeonIdOfMap(session.Document.Room.Dungeon);
             string name = session.Document.FilePath != null ? Path.GetFileNameWithoutExtension(session.Document.FilePath) : "";
             return name.StartsWith("dungeon_", StringComparison.OrdinalIgnoreCase) ? Core.UnitOriginsFile.DungeonIdOfMap(name) : null;
         };
@@ -139,6 +157,7 @@ internal sealed class MapEditorTab : UserControl
             canvas.FitToMap();
         };
 
+        ApplyMode();
         RefreshChoices();
         UpdateToolButtons();
         UpdateFileLabel();
@@ -188,14 +207,61 @@ internal sealed class MapEditorTab : UserControl
         }
     }
 
-    private TabPage AddPage(string title, EditorPage page, string tip)
+    private TabPage MakeTab(string title, EditorPage page, string tip)
     {
         var tab = new TabPage(title) { Padding = new Padding(4), ToolTipText = L.T(tip) };
         tab.Controls.Add(page);
-        pages.TabPages.Add(tab);
-        allTabs.Add(tab);
         tabTips[tab] = tab.ToolTipText;
         return tab;
+    }
+
+    // ------------------------------------------------------------------ room mode
+
+    // Room mode: the document is a room of a procedural dungeon (RoomDocument.cs), not a map file. The tabs, the tools and the menu follow it.
+    private bool InRoomMode => session.Document.Room != null;
+
+    private RoomType RoomTypeNow => InRoomMode ? RoomDocument.TypeOf(session.Document) : RoomType.Common;
+
+    // Puts the tabs, the tools and the menu of the mode of the document that is open now. Runs again whenever the document is replaced.
+    private void ApplyMode()
+    {
+        bool room = InRoomMode;
+        if (modeApplied && room == roomMode) return;
+        modeApplied = true;
+        roomMode = room;
+
+        TabPage? keep = pages.SelectedTab;
+        allTabs.Clear();
+        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, gatesTab, pointsTab });
+        roomsTab!.Text = room ? L.T("Encounters") : L.T("Rooms");
+        roomsTab.ToolTipText = room
+            ? L.T("The encounters of the room: the place its enemies stay in (the area), when they wake up, and the groups of enemies and waves of each.")
+            : tabTips[roomsTab];
+        pointsPage.SetRoomMode(room);
+        typesPage.SetRoomMode(room);
+
+        if (saveAsItem != null) saveAsItem.Enabled = !room;
+        if (centerItem != null) centerItem.Enabled = !room;
+        if (backToRoomsItem != null) backToRoomsItem.Visible = room;
+        if (checkItem != null) checkItem.Text = room ? L.T("Check room...") : L.T("Check map...");
+
+        TabPage? select = keep != null && allTabs.Contains(keep) ? keep : allTabs[0];
+        ShowTabs(allTabs, room ? roomTab : select);
+        UpdateToolAvailability();
+        UpdateFileLabel();
+    }
+
+    // Opens a room (RoomDocument.Open) in the editor. False = the user kept the document that was open.
+    public bool OpenRoom(MapDocument document)
+    {
+        if (document.Room == null || !ConfirmDiscard()) return false;
+        session.SetDocument(document, dirty: document.Room.Path == null);
+        canvas.FitToMap();
+        issuesLabel.Text = "";
+        statusLabel.Text = document.Room.Path == null
+            ? L.T("New room. Draw its floor and walls, put its doors with the Door tool and its enemies with the Enemy tool, then save it.")
+            : L.F("Opened the room {0}.", document.Room.Id);
+        return true;
     }
 
     // ------------------------------------------------------------------ palette
@@ -245,6 +311,7 @@ internal sealed class MapEditorTab : UserControl
         Tool(EditorTool.ShieldBoxes, "Shielded boxes", "Drag along a row (or a column) to place boxes with a shield: invulnerable boxes that close the way. A click makes one tile. No unit type has to be made first (the map gets one by itself). They stay closed until you say when they open, in the Gates tab (Opens when).");
         Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Points tab, Buildings, says when it leaves.");
         Tool(EditorTool.Unit, "Enemy", "Click to place an enemy of the chosen type in the chosen room. Right button removes one.");
+        Tool(EditorTool.Door, "Door", "Room mode. Click the outer wall of the room to put a door there, or to take the door that is there away. The generator joins a door to another room or to a corridor.");
 
         Heading("Markers");
         Tool(EditorTool.Point, "Point", "A named place the script or the server looks up.");
@@ -351,13 +418,25 @@ internal sealed class MapEditorTab : UserControl
             EditorTool.Unit when !rooms => L.T("Needs a room: make one in the Rooms tab first (that tab needs an area)."),
             _ => null
         };
+        // A room has no entrance (the middle of the start room is it), no checkpoint, line or sign (the dungeon decides them), and it brings its own unit types:
+        // the gate of shielded boxes would need a type it has not. Only the boss room has the exit. Only a room has doors.
+        bool room = InRoomMode;
+        RoomType roomType = RoomTypeNow;
+        bool Wanted(EditorTool tool) => tool switch
+        {
+            EditorTool.Door => room,
+            EditorTool.Entrance or EditorTool.Checkpoint or EditorTool.Line or EditorTool.Sign or EditorTool.ShieldBoxes => !room,
+            EditorTool.Exit => !room || roomType == RoomType.Boss,
+            _ => true
+        };
         foreach (KeyValuePair<EditorTool, ToolButton> pair in toolButtons)
         {
             string? reason = Missing(pair.Key);
             pair.Value.Available = reason == null;
+            pair.Value.Visible = Wanted(pair.Key);
             context.ToolTip.SetToolTip(pair.Value, reason == null ? toolHelp[pair.Key] : toolHelp[pair.Key] + "\n" + reason);
         }
-        if (toolButtons.TryGetValue(canvas.Tool, out ToolButton? current) && !current.Available) canvas.Tool = EditorTool.Select;
+        if (toolButtons.TryGetValue(canvas.Tool, out ToolButton? current) && (!current.Available || !current.Visible)) canvas.Tool = EditorTool.Select;
 
         // The Rooms tab needs an area: a room is a place on the map.
         if (roomsTab != null)
@@ -468,7 +547,11 @@ internal sealed class MapEditorTab : UserControl
         file.DropDownItems.Add(openServerMenu);
         file.DropDownItems.Add(new ToolStripSeparator());
         file.DropDownItems.Add(Item(L.T("Save"), () => Save(false), "Ctrl+S"));
-        file.DropDownItems.Add(Item(L.T("Save as..."), () => Save(true)));
+        saveAsItem = Item(L.T("Save as..."), () => Save(true));
+        file.DropDownItems.Add(saveAsItem);
+        backToRoomsItem = Item(L.T("Back to the Room editor"), () => context.OpenRoomEditor?.Invoke(session.Document.Room?.Dungeon ?? ""));
+        backToRoomsItem.Visible = false;
+        file.DropDownItems.Add(backToRoomsItem);
         file.DropDownItems.Add(new ToolStripSeparator());
         file.DropDownItems.Add(Item(L.T("Show the maps folder"), () => Ui.OpenFolder(this, LauncherPaths.MapsFolder)));
 
@@ -504,8 +587,10 @@ internal sealed class MapEditorTab : UserControl
         view.DropDownItems.Add(Item(L.T("Zoom out"), () => canvas.ZoomBy(0.8)));
 
         var tools = new ToolStripMenuItem(L.T("Tools"));
-        tools.DropDownItems.Add(Item(L.T("Check map..."), CheckMap));
-        tools.DropDownItems.Add(Item(L.T("Center the map on the grid"), CenterMap));
+        checkItem = Item(L.T("Check map..."), CheckMap);
+        tools.DropDownItems.Add(checkItem);
+        centerItem = Item(L.T("Center the map on the grid"), CenterMap);
+        tools.DropDownItems.Add(centerItem);
         tools.DropDownItems.Add(Item(L.T("Edit the file text..."), EditText));
         tools.DropDownItems.Add(new ToolStripSeparator());
         tools.DropDownItems.Add(Item(L.T("Play test"), PlayTest, "F5"));
@@ -565,11 +650,14 @@ internal sealed class MapEditorTab : UserControl
     // ------------------------------------------------------------------ files
 
     private string DisplayName =>
-        session.Document.FilePath != null ? Path.GetFileName(session.Document.FilePath) : session.Document.Id + ".json";
+        session.Document.Room is RoomInfo room
+            ? room.Dungeon + "\\" + ProceduralRules.FolderName(RoomDocument.TypeOf(session.Document)) + "\\" + room.Id + ".json"
+            : session.Document.FilePath != null ? Path.GetFileName(session.Document.FilePath) : session.Document.Id + ".json";
 
     private void UpdateFileLabel()
     {
-        fileLabel.Text = DisplayName + (session.Dirty ? " *" : "") + (session.Document.FilePath == null ? "  (" + L.T("not saved yet") + ")" : "");
+        bool saved = session.Document.Room is RoomInfo room ? room.Path != null : session.Document.FilePath != null;
+        fileLabel.Text = DisplayName + (session.Dirty ? " *" : "") + (!saved ? "  (" + L.T("not saved yet") + ")" : "");
     }
 
     // Asks what to do with the changes that were not saved. False = the user cancelled.
@@ -664,6 +752,7 @@ internal sealed class MapEditorTab : UserControl
     // Saves the map. A map with errors is only saved as a draft ("draft": true), when the user agrees.
     public bool Save(bool saveAs)
     {
+        if (InRoomMode) return SaveRoom();
         MapDocument document = session.Document;
         string? path = document.FilePath;
         if (saveAs || path == null)
@@ -713,13 +802,59 @@ internal sealed class MapEditorTab : UserControl
         return true;
     }
 
+    // Saves the room in its file of the dungeon (procedural_dungeons\<dungeon>\<type>\<id>.json). A room with errors is left out of the draw by the server,
+    // so the user is asked first; the file is written anyway when they agree, so the work is not lost.
+    private bool SaveRoom()
+    {
+        MapDocument document = session.Document;
+        RoomInfo info = document.Room!;
+        RoomType type = RoomDocument.TypeOf(document);
+        List<MapIssue> issues = RoomDocument.Issues(document);
+        int errors = issues.Count(i => i.Level == IssueLevel.Error);
+        int warnings = issues.Count - errors;
+        if (errors > 0)
+        {
+            using var dialog = new ValidationDialog(issues, CheckMode.BlockedRoomSave);
+            if (dialog.ShowDialog(this) != DialogResult.Yes) return false;
+        }
+
+        string directory = Path.Combine(LauncherPaths.ProceduralFolder, info.Dungeon, ProceduralRules.FolderName(type));
+        string path = Path.Combine(directory, info.Id + ".json");
+        bool sameFile = info.Path != null && string.Equals(Path.GetFullPath(info.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+        if (!sameFile && File.Exists(path))
+        {
+            Ui.ShowError(this, L.F("There is already a room {0} in the folder {1}. Pick another type for this room, or another name for it.", info.Id, ProceduralRules.FolderName(type)));
+            return false;
+        }
+        try
+        {
+            Directory.CreateDirectory(directory);
+            BackupOnce(path, "rooms");
+            TextFiles.WriteAtomic(path, RoomDocument.ToText(document), withBom: false);
+            // a room moved to another type: the old file goes
+            if (info.Path != null && !sameFile && File.Exists(info.Path)) File.Delete(info.Path);
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(this, L.F("Could not save the room:\n{0}", e.Message));
+            return false;
+        }
+        info.Path = path;
+        info.OriginalType = ProceduralRules.FolderName(type);
+        session.MarkSaved();
+        UpdateFileLabel();
+        issuesLabel.Text = errors > 0 ? L.F("{0} error(s): Tools > Check room", errors) : warnings > 0 ? L.F("{0} warning(s): Tools > Check room", warnings) : "";
+        statusLabel.Text = L.F("Saved {0}.", path) + (errors > 0 ? " " + L.T("The server leaves it out of the draw until the errors are fixed.") : "");
+        return true;
+    }
+
     // The first time a file of the maps folder is overwritten in this session, the old one is copied to server\_backup.
-    private void BackupOnce(string path)
+    private void BackupOnce(string path, string kind = "maps")
     {
         if (!File.Exists(path) || !backedUp.Add(path)) return;
         try
         {
-            string folder = LauncherPaths.NewBackupFolder("maps");
+            string folder = LauncherPaths.NewBackupFolder(kind);
             File.Copy(path, Path.Combine(folder, Path.GetFileName(path)), true);
         }
         catch
@@ -736,6 +871,11 @@ internal sealed class MapEditorTab : UserControl
     private async void PlayTest()
     {
         if (testing) return;
+        if (InRoomMode)
+        {
+            await PlayTestRoom();
+            return;
+        }
         testing = true;
         try
         {
@@ -764,12 +904,53 @@ internal sealed class MapEditorTab : UserControl
         }
     }
 
+    // "Play test" in room mode: the room as it is now (not the file), alone in a map made by the same assembler the server uses, in the game through the map test server.
+    private async Task PlayTestRoom()
+    {
+        RoomInfo info = session.Document.Room!;
+        RoomParse parsed;
+        try
+        {
+            parsed = RoomDocument.Parse(session.Document);
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(this, e.Message);
+            return;
+        }
+        if (parsed.Room == null || parsed.Errors.Count > 0)
+        {
+            Ui.ShowError(this, L.T("The room has errors: fix them first (Tools > Check room says which)."));
+            return;
+        }
+        testing = true;
+        try
+        {
+            string path = RoomPlayTest.FileOf(info.Dungeon, info.Id);
+            File.WriteAllText(path, RoomPlayTest.MapText(info.Dungeon, parsed.Room), new System.Text.UTF8Encoding(false));
+            statusLabel.Text = L.T("Starting the test server and the game...");
+            bool opened = await MapTestRunner.RunAsync(context, this, path);
+            statusLabel.Text = opened
+                ? L.T("The game is on this room. After changing it, press Play test again, or type /restart in the game's chat.")
+                : L.T("The test did not start.");
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(this, L.F("Could not start the test: {0}", e.Message));
+        }
+        finally
+        {
+            testing = false;
+        }
+    }
+
     private void CheckMap()
     {
-        List<MapIssue> issues = MapValidator.Validate(session.Document);
+        bool room = InRoomMode;
+        List<MapIssue> issues = room ? RoomDocument.Issues(session.Document) : MapValidator.Validate(session.Document);
         int errors = issues.Count(i => i.Level == IssueLevel.Error);
         issuesLabel.Text = issues.Count == 0 ? "" : L.F("{0} error(s), {1} warning(s)", errors, issues.Count - errors);
-        using var dialog = new ValidationDialog(issues, CheckMode.Report);
+        using var dialog = new ValidationDialog(issues, room ? CheckMode.ReportRoom : CheckMode.Report);
         dialog.ShowDialog(this);
     }
 
@@ -788,14 +969,36 @@ internal sealed class MapEditorTab : UserControl
 
     private void EditText()
     {
-        string before = session.Document.Serialize();
+        // In room mode the text is the room file as it would be saved (the unit types are the dungeon's, with `typeOverrides` for what this room changes).
+        bool room = InRoomMode;
+        string before;
+        try
+        {
+            before = room ? RoomDocument.ToText(session.Document) : session.Document.Serialize();
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(this, e.Message);
+            return;
+        }
         using var dialog = new RawJsonDialog(before);
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         string text = dialog.EditedText.Replace("\r\n", "\n");
         if (text == before.Replace("\r\n", "\n")) return;
         try
         {
-            session.ReplaceText(text);
+            if (room)
+            {
+                // the text is a room file: it becomes the document again (the room keeps its place in the dungeon; the id and the type follow the text)
+                RoomInfo info = session.Document.Room!;
+                RoomType type = ProceduralRules.TryParseType(Json.Str(session.Document.Root, "type"), out RoomType now) ? now : RoomType.Common;
+                MapDocument edited = RoomDocument.Open(info.Dungeon, type, info.Id, text, info.Path);
+                session.ReplaceText(edited.Serialize());
+                // the floor art and the flags of the new document stay as the dungeon gives them
+                session.Document.Room!.HallFollowsFloor = edited.Room!.HallFollowsFloor;
+                session.Document.Room.SynthesizedHall = edited.Room.SynthesizedHall;
+            }
+            else session.ReplaceText(text);
         }
         catch (Exception e)
         {
@@ -902,6 +1105,7 @@ internal sealed class MapEditorTab : UserControl
     private void OnSessionReplaced()
     {
         foreach (EditorPage page in pageList) stalePages.Add(page);
+        ApplyMode();
         ReloadVisiblePage();
         RefreshChoices();
         UpdateFileLabel();

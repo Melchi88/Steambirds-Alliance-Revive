@@ -429,21 +429,32 @@ public sealed class RoomFile
         return doors;
     }
 
-    // The outermost tile of the room along the line of a door.
-    private static bool ResolveBoundary(HashSet<(int A, int B)> tiles, Side side, int tile, out int a, out int b)
+    // The outermost tile of the room along the line of a door (one pass over the tiles; false when the line has none). The launcher draws and edits the
+    // door markers with the same rule.
+    public static bool ResolveBoundary(IEnumerable<(int A, int B)> tiles, Side side, int tile, out int a, out int b)
     {
         a = 0;
         b = 0;
-        IEnumerable<(int A, int B)> line = Sides.AlongU(side) ? tiles.Where(t => t.B == tile) : tiles.Where(t => t.A == tile);
-        var list = line.ToList();
-        if (list.Count == 0) return false;
-        switch (side)
+        bool found = false;
+        bool alongU = Sides.AlongU(side);
+        foreach ((int ta, int tb) in tiles)
         {
-            case Side.PlusU: a = list.Max(t => t.A); b = tile; break;
-            case Side.MinusU: a = list.Min(t => t.A); b = tile; break;
-            case Side.PlusV: a = tile; b = list.Max(t => t.B); break;
-            default: a = tile; b = list.Min(t => t.B); break;
+            if (alongU ? tb != tile : ta != tile) continue;
+            if (!found)
+            {
+                (a, b) = (ta, tb);
+                found = true;
+                continue;
+            }
+            bool further = side switch
+            {
+                Side.PlusU => ta > a,
+                Side.MinusU => ta < a,
+                Side.PlusV => tb > b,
+                _ => tb < b
+            };
+            if (further) (a, b) = (ta, tb);
         }
-        return true;
+        return found;
     }
 }

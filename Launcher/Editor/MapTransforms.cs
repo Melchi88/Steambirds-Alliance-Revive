@@ -93,6 +93,13 @@ internal static class MapTransforms
             }
         }
 
+        // the door markers of a room: the tile along the side moves (b for a door on a +u / -u side, a for a +v / -v side)
+        foreach (JsonObject door in Json.Objects(root["doors"] as JsonArray))
+        {
+            bool alongU = Json.Str(door, "side") is "+u" or "-u";
+            AddInt(door, "tile", alongU ? db : da);
+        }
+
         foreach (JsonObject room in Json.Objects(root["encounters"] as JsonArray))
         {
             foreach (JsonObject group in Json.Objects(room["enemies"] as JsonArray)) MoveGroup(group, du, dv);

@@ -9,8 +9,8 @@ namespace SteambirdsLauncher.UI;
 //   Check        the server's own check of the whole dungeon
 //   Preview      a layout made by the generator, with Play test
 //   New dungeon  the folder of a new dungeon
-// Everything is a page of this tab (the project's rule: workflows are tabs, sub-tabs and drop-downs, not windows). The details of a room are still edited in the
-// room editor window, which moves into the Map editor tab in a later step.
+// Everything is a page of this tab (the project's rule: workflows are tabs, sub-tabs and drop-downs, not windows). The details of a room are edited in the Map editor tab,
+// in room mode (Editor/RoomDocument.cs); "Back to the Room editor" in its File menu comes back here.
 internal sealed class RoomEditorTab : UserControl
 {
     private readonly LauncherContext context;
@@ -76,7 +76,17 @@ internal sealed class RoomEditorTab : UserControl
         Controls.Add(top);
         Padding = new Padding(0, 0, 0, 4);
         FillDungeons("");
-        VisibleChanged += (_, _) => { if (Visible) FillDungeons(folder); };
+        // Back from the Map editor (a room was saved there) or from the Server tab: the folders and the rooms are read again.
+        VisibleChanged += (_, _) =>
+        {
+            if (!Visible) return;
+            FillDungeons(folder);
+            if (folder.Length > 0)
+            {
+                rooms.Reload();
+                previewStale = checkStale = true;
+            }
+        };
     }
 
     private static TabPage Page(string title, Control content)

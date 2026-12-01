@@ -141,11 +141,17 @@ internal sealed class JsonForm : Panel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         Controls.Add(table);
 
+        // one layout pass for all the rows, not one per row (the table is laid out again every time a row is added: 3 ms a row in a form of thirty)
+        table.SuspendLayout();
         foreach (FieldSpec spec in fields) AddRow(spec);
+        table.ResumeLayout(true);
         SetEnabled(false);
     }
 
     public JsonObject? Data { get; private set; }
+
+    // Fields this says are locked stay off whatever the data is (room mode: the fields that are the dungeon's or the host's). Call RefreshValues after changing it.
+    public Func<FieldSpec, bool>? Locked { get; set; }
 
     protected override void Dispose(bool disposing)
     {
@@ -348,7 +354,7 @@ internal sealed class JsonForm : Panel
         foreach (Row row in rows)
         {
             FieldSpec spec = row.Spec;
-            bool off = spec.Disabled || (Data != null && spec.EnabledWhen != null && !spec.EnabledWhen(Data));
+            bool off = spec.Disabled || (Locked?.Invoke(spec) ?? false) || (Data != null && spec.EnabledWhen != null && !spec.EnabledWhen(Data));
             if (off) row.Editor.Enabled = false;
             if (row.Caption != null) Ui.SetRole(row.Caption, off ? TextRole.Muted : TextRole.Normal);
         }

@@ -232,6 +232,7 @@ internal sealed partial class MapCanvas
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
         if (ShowGrid) DrawGrid(g, p, u0, u1, v0, v1);
+        DrawGhost(g);
 
         List<MapObject> list = Objects();
         DrawRoutes(g, list);
@@ -240,6 +241,7 @@ internal sealed partial class MapCanvas
             if (!IsKindVisible(item.Kind)) continue;
             DrawObject(g, p, item);
         }
+        DrawDoors(g);
         if (selected != null && IsKindVisible(selected.Kind)) DrawSelection(g, selected);
 
         DrawToolPreview(g, p);

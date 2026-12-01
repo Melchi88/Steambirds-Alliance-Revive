@@ -142,20 +142,28 @@ public sealed class WorldEnemyFiles
     // The AI a unit of the open world runs when the host picked none. The same rule as the server (WorldServer.Sites EnsureType): the leader
     // AI of the formation bound to the unit (the train, the Sergeant Pup), else the one AI of ai\brains\world made for it (the Ambassador,
     // the Inquisitor), else the default AI of the open world.
-    public static string DefaultAiOf(string unit)
+    public static string DefaultAiOf(string unit) => DefaultAiResolver()(unit);
+
+    // The same rule for many units at once (a list of every unit of a biome): the AI files are looked at once, not once per unit.
+    public static Func<string, string> DefaultAiResolver()
     {
+        AiLibrary brains;
+        FormationLibrary formations;
         try
         {
-            (AiLibrary brains, FormationLibrary formations) = DefaultSources();
-            string ai = formations.ForUnit(unit)?.LeaderAi ?? "";
-            if (ai.Trim().Length > 0) return ai.Trim();
-            return brains.WorldAiMadeFor(unit) ?? DefaultAi;
+            (brains, formations) = DefaultSources();
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Text.Json.JsonException)
         {
             // Files being written right now: the default AI until the next read.
-            return DefaultAi;
+            return _ => DefaultAi;
         }
+        return unit =>
+        {
+            string ai = formations.ForUnit(unit)?.LeaderAi ?? "";
+            if (ai.Trim().Length > 0) return ai.Trim();
+            return brains.WorldAiMadeFor(unit) ?? DefaultAi;
+        };
     }
 
     // The AI files and the formations, read again when one is added, removed or saved (AiLibrary.Signature covers both folders).

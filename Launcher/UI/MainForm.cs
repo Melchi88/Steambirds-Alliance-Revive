@@ -279,12 +279,14 @@ internal sealed class MainForm : Form
             editorTab = new MapEditorTab(context, editorSession) { Dock = DockStyle.Fill };
             editorSession = editorTab.Session;
             context.OpenMapInEditor = OpenMapInEditor;
+            context.OpenRoomInMapEditor = OpenRoomInMapEditor;
             return editorTab;
         }
         catch (Exception error)
         {
             editorTab = null;
             context.OpenMapInEditor = null;
+            context.OpenRoomInMapEditor = null;
             CrashLog.Report(error, showDialog: false);
             return new Label
             {
@@ -326,6 +328,15 @@ internal sealed class MainForm : Form
         if (nav == null || roomEditorTab == null || !nav.Has("room")) return;
         roomEditorTab.OpenDungeon(dungeonFolder);
         nav.Select("room");
+    }
+
+    // "Edit..." and "New room" of the Room editor: the room opens in the Map editor tab, in room mode (it first asks about the changes the editor has not saved).
+    private bool OpenRoomInMapEditor(Editor.MapDocument room)
+    {
+        if (nav == null || editorTab == null || !nav.Has("map")) return false;
+        if (!editorTab.OpenRoom(room)) return false;
+        nav.Select("map");
+        return true;
     }
 
     // "Open in the editor" of the Maps and dungeons page: the map editor tab with this map of the server loaded

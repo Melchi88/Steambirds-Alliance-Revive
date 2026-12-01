@@ -79,11 +79,17 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     // ------------------------------------------------------------------ pages
 
+    // A page is put in the control only when it is shown for the first time (EnsureAttached): adding it makes Windows Forms lay out everything in it at the size of
+    // the window, which takes half a second for a big editor, and the tabs of a group the user may never open would pay for it when the group is built.
     private void Attach(Control page)
     {
         page.Dock = DockStyle.Fill;
         page.Visible = false;
-        Controls.Add(page);
+    }
+
+    private void EnsureAttached(Control page)
+    {
+        if (!ReferenceEquals(page.Parent, this)) Controls.Add(page);
     }
 
     public void AddPage(string key, string title, Control page, Side side = Side.Left, bool dividerBefore = false, string icon = "")
@@ -182,6 +188,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         if (next.Page == null || ReferenceEquals(next, current)) return;
         if (current?.Page != null) current.Page.Visible = false;
         current = next;
+        EnsureAttached(next.Page);
         next.Page.Visible = true;
         Invalidate();
         SelectedPageChanged?.Invoke(this, EventArgs.Empty);
@@ -530,7 +537,15 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) emblem?.Dispose();
+        if (disposing)
+        {
+            emblem?.Dispose();
+            // the pages that were never shown are not children of this control: they are disposed here (they hold timers and events of the launcher)
+            foreach (Item item in items)
+            {
+                if (item.Page != null && item.Page.Parent == null) item.Page.Dispose();
+            }
+        }
         base.Dispose(disposing);
     }
 }

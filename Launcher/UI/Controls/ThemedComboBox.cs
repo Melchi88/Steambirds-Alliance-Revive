@@ -77,9 +77,8 @@ internal sealed class ThemedComboBox : ComboBox
 
     public ThemedComboBox()
     {
-        DrawMode = DrawMode.OwnerDrawFixed;
         FlatStyle = FlatStyle.Flat;
-        ItemHeight = LogicalToDeviceUnits(20);
+        SetRowHeight(LogicalToDeviceUnits(20));
         SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
     }
 
@@ -91,8 +90,23 @@ internal sealed class ThemedComboBox : ComboBox
         set
         {
             itemImage = value;
-            ItemHeight = LogicalToDeviceUnits(value == null ? 20 : 30);
+            SetRowHeight(LogicalToDeviceUnits(value == null ? 20 : 30));
         }
+    }
+
+    // The height of a row, with the rows drawn by this control. Setting ItemHeight on a combo box that is already owner-drawn makes Windows Forms create its
+    // window at once (about 10 ms each, and a form has dozens of them), so it is set while the drawing is still the default one, which costs nothing.
+    private void SetRowHeight(int height)
+    {
+        if (IsHandleCreated)
+        {
+            DrawMode = DrawMode.OwnerDrawFixed;
+            ItemHeight = height;
+            return;
+        }
+        DrawMode = DrawMode.Normal;
+        ItemHeight = height;
+        DrawMode = DrawMode.OwnerDrawFixed;
     }
 
     private int ImageSize => Dpi.Px(this, 24);

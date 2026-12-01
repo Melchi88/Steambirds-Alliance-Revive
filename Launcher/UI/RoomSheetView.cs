@@ -12,7 +12,7 @@ internal sealed class RoomSheetItem
     public string Subtitle = "";
     public string Extra = "";          // more for the tooltip (the enemies)
     public RoomType Type;
-    public RoomModel? Model;
+    public RoomSummary? Summary;
     public string Problem = "";        // why the room is out of the draw ("" = it is in)
     public string Warning = "";
 }
@@ -177,7 +177,7 @@ internal sealed class RoomSheetView : Panel
             g.DrawPath(border, path);
         }
 
-        if (item.Model != null) DrawRoom(g, item.Model, frame);
+        if (item.Summary?.Room != null) DrawRoom(g, item.Summary, frame);
 
         // the dot: red = out of the draw, yellow = a warning
         if (item.Problem.Length > 0 || item.Warning.Length > 0)
@@ -197,12 +197,12 @@ internal sealed class RoomSheetView : Panel
     private static TextFormatFlags TextFlagsWrap() => TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.Top;
 
     // The room's floor at the sheet's scale, in the middle of its frame, with a mark where each door is.
-    private static void DrawRoom(Graphics g, RoomModel model, Rectangle frame)
+    private static void DrawRoom(Graphics g, RoomSummary summary, Rectangle frame)
     {
-        if (model.Tiles.Count == 0) return;
-        FloorDrawing drawing = model.Drawing();
-        int minA = model.Tiles.Min(t => t.A), maxA = model.Tiles.Max(t => t.A), minB = model.Tiles.Min(t => t.B), maxB = model.Tiles.Max(t => t.B);
-        float widthPx = (maxA - minA + 1) * PxPerTile, heightPx = (maxB - minB + 1) * PxPerTile;
+        RoomFile room = summary.Room!;
+        FloorDrawing drawing = room.Drawing;
+        int minA = summary.MinA, maxB = summary.MaxB;
+        float widthPx = summary.TilesA * PxPerTile, heightPx = summary.TilesB * PxPerTile;
         float left = frame.X + (frame.Width - widthPx) / 2f, top = frame.Y + (frame.Height - heightPx) / 2f;
         float cell = PxPerTile / 4f;
 
@@ -219,10 +219,9 @@ internal sealed class RoomSheetView : Panel
             }
         }
         using var door = new SolidBrush(DoorColor);
-        foreach (RoomDoorMark mark in model.Doors)
+        foreach (RoomDoor mark in room.Doors)
         {
-            if (!model.BoundaryOf(mark, out int a, out int b)) continue;
-            float tx = left + (a - minA) * PxPerTile, ty = top + (maxB - b) * PxPerTile;
+            float tx = left + (mark.BoundaryA - minA) * PxPerTile, ty = top + (maxB - mark.BoundaryB) * PxPerTile;
             float depth = Math.Max(1, mark.Thickness) * cell, wide = PxPerTile / 2f;
             RectangleF r = mark.Side switch
             {

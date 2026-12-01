@@ -41,6 +41,39 @@ internal sealed class DungeonCheckReport
 
 internal static class DungeonCheck
 {
+    // What one seed gave: the layout (or why there is none) and, for a layout, what the assembled map and its checks said.
+    private sealed class SeedOutcome
+    {
+        public GeneratorResult Result = null!;
+        public double Ms;
+        public readonly List<string> AssemblyWarnings = new List<string>();
+        public readonly List<string> MapProblems = new List<string>();     // one text per error of the map editor's checks, or why the map could not be assembled
+    }
+
+    private static SeedOutcome RunSeed(DungeonGenerator generator, ProceduralFolder folder, string folderName, ulong seed)
+    {
+        var outcome = new SeedOutcome();
+        var clock = Stopwatch.StartNew();
+        outcome.Result = generator.Generate(seed);
+        outcome.Ms = clock.Elapsed.TotalMilliseconds;
+        if (!outcome.Result.Ok) return outcome;
+
+        // the map the server would play, through the checks of the map editor (errors only: a warning is not a break)
+        try
+        {
+            AssembledMap assembled = DungeonAssembler.Assemble(outcome.Result.Layout!, folder, "check_" + folderName);
+            outcome.AssemblyWarnings.AddRange(assembled.Warnings);
+            var document = new MapDocument((JsonObject)assembled.Root.DeepClone());
+            foreach (MapIssue issue in MapValidator.Validate(document).Where(i => i.Level == IssueLevel.Error))
+                outcome.MapProblems.Add(issue.Where + ": " + issue.Message);
+        }
+        catch (Exception e)
+        {
+            outcome.MapProblems.Add(L.T("the map could not be assembled:") + " " + e.Message);
+        }
+        return outcome;
+    }
+
     public static DungeonCheckReport Run(string folderName, int seeds, Action<int>? progress = null)
     {
         var report = new DungeonCheckReport { Folder = folderName, Seeds = seeds };
@@ -67,8 +100,18 @@ internal static class DungeonCheck
         if (needs.Count > 0) return report;
         report.CanGenerate = true;
 
-        // many seeds
+        // many seeds: every seed is its own work (a layout, its map, the checks of the map), so they run on the cores of the PC; what they found is put together
+        // in the order of the seeds, so the report is the same as if they had run one after the other
         var generator = new DungeonGenerator(folder);
+        var outcomes = new SeedOutcome[seeds];
+        int finished = 0;
+        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+        Parallel.For(0, seeds, options, i =>
+        {
+            outcomes[i] = RunSeed(generator, folder, folderName, (ulong)(i + 1));
+            progress?.Invoke(Interlocked.Increment(ref finished));
+        });
+
         var failures = new Dictionary<string, int>();
         var used = new Dictionary<string, int>(StringComparer.Ordinal);
         var warnings = new Dictionary<string, int>();
@@ -76,15 +119,11 @@ internal static class DungeonCheck
         int rooms = 0, minRooms = int.MaxValue, maxRooms = 0, loops = 0, branches = 0;
         int maxA = 0, maxB = 0;
         double totalMs = 0, worstMs = 0;
-        var clock = new Stopwatch();
-        for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+        foreach (SeedOutcome outcome in outcomes)
         {
-            clock.Restart();
-            GeneratorResult result = generator.Generate(seed);
-            double ms = clock.Elapsed.TotalMilliseconds;
-            totalMs += ms;
-            worstMs = Math.Max(worstMs, ms);
-            progress?.Invoke((int)seed);
+            GeneratorResult result = outcome.Result;
+            totalMs += outcome.Ms;
+            worstMs = Math.Max(worstMs, outcome.Ms);
             if (!result.Ok)
             {
                 string key = result.Failure.Length > 110 ? result.Failure.Substring(0, 110) : result.Failure;
@@ -103,24 +142,10 @@ internal static class DungeonCheck
             maxB = Math.Max(maxB, layout.Builder.ExtentB);
             foreach (PlacedRoom room in layout.Builder.Rooms) used[room.Room.Id] = used.GetValueOrDefault(room.Room.Id) + 1;
             foreach (string w in result.Report.Warnings) warnings[w] = warnings.GetValueOrDefault(w) + 1;
-
-            // the map the server would play, through the checks of the map editor (errors only: a warning is not a break)
-            try
+            foreach (string w in outcome.AssemblyWarnings) warnings[w] = warnings.GetValueOrDefault(w) + 1;
+            foreach (string problem in outcome.MapProblems)
             {
-                AssembledMap assembled = DungeonAssembler.Assemble(layout, folder, "check_" + folderName);
-                foreach (string w in assembled.Warnings) warnings[w] = warnings.GetValueOrDefault(w) + 1;
-                var document = new MapDocument((JsonObject)assembled.Root.DeepClone());
-                foreach (MapIssue issue in MapValidator.Validate(document).Where(i => i.Level == IssueLevel.Error))
-                {
-                    string key = issue.Where + ": " + issue.Message;
-                    mapProblems[key] = mapProblems.GetValueOrDefault(key) + 1;
-                    report.MapErrors++;
-                }
-            }
-            catch (Exception e)
-            {
-                string key = L.T("the map could not be assembled:") + " " + e.Message;
-                mapProblems[key] = mapProblems.GetValueOrDefault(key) + 1;
+                mapProblems[problem] = mapProblems.GetValueOrDefault(problem) + 1;
                 report.MapErrors++;
             }
         }

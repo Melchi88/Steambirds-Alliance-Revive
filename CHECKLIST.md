@@ -21,7 +21,7 @@
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
 | 7 | Open world (islands) | 5 | 4 | 3 |
-| 8 | Dungeons and tutorials | 6 | 14 | 4 |
+| 8 | Dungeons and tutorials | 7 | 14 | 4 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 7 | 7 | 0 |
-| | **Total** | **83** | **96** | **24** |
+| | **Total** | **84** | **96** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -193,6 +193,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test (a tab in Server and in the Room editor), the Procedural tab of the Server page (the host's file), the Room editor tab (the creator's file), scripts in rooms, a closed carrier when the folder cannot generate; the whole Bomb Factory played on 1/12 with test rooms; the fog of war (`fogOfWar`, every dungeon) and the Play test of a layout need to be played; the first layout is made before the first login (the carrier waits for it); the 20 pilot rooms of the Bomb Factory, the room sheet and editor (neighbors of a door, text, Play test of one room, Check, New dungeon, New room, Copy from a map) and `floor.pieces` in rooms exist but have not been played; waves, gates and scripts of a room are edited as text
 - [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played
 - [x] Server only uses a procedural dungeon and the Room editor tab makes it: the table (Map file / Rooms folder in one cell, Seed and Reroll only on procedural rows), the Procedural tab of the Server page (the host's file), and the Room editor tab (Rooms, Dungeon, Check, Preview, New dungeon); no window but the room editor of one room (checked in the real window)
+- [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
 - [ ] Special mechanics: drill (The Dig), Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
@@ -317,7 +318,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [ ] 🟡 Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members; needs to be played
 - [ ] 🟡 Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
-- [ ] 🟡 Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; the room editor of one room is still a window: shape, doors, enemies, neighbors of a door, text of the whole file, Play test of one room): checked in the real window, not played; no inner walls, waves and scripts as text, not yet a mode of the Map editor tab
+- [ ] 🟡 Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room): checked in the real window, not played; waves and scripts are drawn only as far as the Map editor draws them
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's World map tab.
 

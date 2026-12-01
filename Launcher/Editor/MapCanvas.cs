@@ -22,7 +22,8 @@ internal enum EditorTool
     ShieldBoxes,
     StorageCarrier,
     Unit,
-    Route
+    Route,
+    Door
 }
 
 // The map as the editor draws it: u to the right, v up, one tile = 12 u. This file has the view, the tools and the
@@ -1042,6 +1043,21 @@ internal sealed partial class MapCanvas : Control
             case EditorTool.Unit:
                 created = PlaceUnit(u, v);
                 break;
+            case EditorTool.Door:
+            {
+                // Room mode: a click on the outer wall puts a door marker there or takes it away (RoomDoors.cs).
+                if (Doc.Room == null) return;
+                JsonArray doors = Json.Arr(root, "doors");
+                if (!RoomDoors.Toggle(Doc.Floor, doors, rawU, rawV, session.Checkpoint, out string message))
+                {
+                    Say(message);
+                    return;
+                }
+                session.Touch();
+                StructureChanged?.Invoke();
+                Say(message);
+                return;
+            }
             case EditorTool.Route:
             {
                 session.Checkpoint();

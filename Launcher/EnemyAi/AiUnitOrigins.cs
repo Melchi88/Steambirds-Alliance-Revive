@@ -205,9 +205,9 @@ internal static class AiUnitOrigins
     }
 
     // One enemy of a biome as the simulator runs it: the AI the host picked for it there, or the default of the open world.
-    private static AiUnitChoice WorldChoice(string unit, WorldEnemyRegion region, WorldEnemyRegion? edit)
+    private static AiUnitChoice WorldChoice(string unit, WorldEnemyRegion region, WorldEnemyRegion? edit, Func<string, string> defaultAi)
     {
-        string ai = WorldEnemyFiles.DefaultAiOf(unit);
+        string ai = defaultAi(unit);
         if (edit?.Ai != null)
         {
             foreach (KeyValuePair<string, string> pair in edit.Ai)
@@ -251,6 +251,7 @@ internal static class AiUnitOrigins
         }
 
         var world = new AiUnitGroup(L.T("World"));
+        Func<string, string> defaultAi = WorldEnemyFiles.DefaultAiResolver();
         foreach (WorldEnemyRegion region in defaults)
         {
             if (onlyBiome != null && !region.Key.Equals(onlyBiome, StringComparison.OrdinalIgnoreCase)) continue;
@@ -270,9 +271,9 @@ internal static class AiUnitOrigins
             foreach (string unit in names.Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
             {
                 if (armedOnly && EditorAssets.Current.Units.TryGetValue(unit, out GameUnit? known) && !known.Armed) continue;
-                AiUnitChoice choice = WorldChoice(unit, region, edit);
+                AiUnitChoice choice = WorldChoice(unit, region, edit, defaultAi);
                 string leader = LeaderOf(lists, unit);
-                if (leader.Length > 0) choice.LeaderChoice = WorldChoice(leader, region, edit);
+                if (leader.Length > 0) choice.LeaderChoice = WorldChoice(leader, region, edit, defaultAi);
                 group.Units.Add(choice);
             }
             if (group.Units.Count > 0) world.Children.Add(group);

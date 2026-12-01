@@ -47,8 +47,8 @@ internal sealed class CollectionPanel : Panel
         if (picture != null)
         {
             // The picture of the unit / floor piece comes before its name.
-            list.DrawMode = DrawMode.OwnerDrawFixed;
             list.ItemHeight = list.LogicalToDeviceUnits(30);
+            list.DrawMode = DrawMode.OwnerDrawFixed;
             list.DrawItem += DrawListItem;
         }
         list.SelectedIndexChanged += (_, _) =>
@@ -237,13 +237,27 @@ internal sealed class CollectionPanel : Panel
         ItemSelected?.Invoke(item);
     }
 
+    private bool listLocked;
+
+    // Room mode: the entries are the dungeon's, so nothing is added, copied, deleted or renamed here (the fields of an entry can still change).
+    public bool ListLocked
+    {
+        get => listLocked;
+        set
+        {
+            listLocked = value;
+            UpdateButtons();
+        }
+    }
+
     private void UpdateButtons()
     {
         bool has = Current != null;
-        duplicateButton.Enabled = has;
-        deleteButton.Enabled = has;
-        if (nameBox != null) nameBox.Enabled = has;
-        if (renameButton != null) renameButton.Enabled = has;
+        addButton.Enabled = !listLocked;
+        duplicateButton.Enabled = has && !listLocked;
+        deleteButton.Enabled = has && !listLocked;
+        if (nameBox != null) nameBox.Enabled = has && !listLocked;
+        if (renameButton != null) renameButton.Enabled = has && !listLocked;
     }
 
     // ------------------------------------------------------------------ buttons

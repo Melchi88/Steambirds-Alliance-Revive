@@ -21,6 +21,10 @@ internal sealed class MapDocument
     // File this map was opened from or saved to (null for a new map).
     public string? FilePath { get; set; }
 
+    // Not null when the document is a room of a procedural dungeon (room mode, RoomDocument.cs) and not a map file. It stays with the document when an undo
+    // or a redo replaces the content.
+    public RoomInfo? Room { get; set; }
+
     public JsonObject FloorJson => Json.Obj(Root, "floor");
 
     public string Id

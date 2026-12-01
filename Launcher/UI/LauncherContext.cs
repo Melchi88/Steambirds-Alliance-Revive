@@ -212,6 +212,10 @@ internal sealed class LauncherContext : IDisposable
     // Selects the Room editor tab on the procedural dungeon with this folder name (set by MainForm once CREATE was opened; null before).
     public Action<string>? OpenRoomEditor { get; set; }
 
+    // Opens a room (EditorRoomDocument.cs) in the Map editor tab, in room mode, and goes to it (set by MainForm once CREATE was opened; null before, or when the
+    // editor could not be built). False = the user kept the document that was open there.
+    public Func<SteambirdsLauncher.Editor.MapDocument, bool>? OpenRoomInMapEditor { get; set; }
+
     // True while the launcher is closing (the report is then written by MainForm itself).
     public bool ShuttingDown { get; set; }
 

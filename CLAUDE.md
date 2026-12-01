@@ -99,7 +99,7 @@ Maintained 100% by the community, with some additions and improvements.
   Server tabs) and **CREATE** (builds the editors: Map editor, Room editor, Enemy AI, Formation, and the Units page of Settings); a group that was opened never goes back to a
   button. Tabs are found by key (`MainNav.Select("ai")`), never by position, and a page that links to an editor only shows the link once CREATE was opened
   (`LauncherContext.CreateLoaded`). Creating assets (maps, rooms, AI) and using them to run a server are kept apart: nothing in the Server tab creates content (a procedural dungeon's host settings are in Server > Maps and dungeons > Procedural; its rooms, look and base unit types are in the Room editor tab).
-  `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (map editor tab),
+  `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (map editor tab, which also edits one room of a procedural dungeon: room mode),
   `EnemyAi\` (Enemy AI tab and simulator, Formation tab), `lang\` (English is the default; `pt-BR.json`, `_template.json`).
   F1 on Enemy AI and on Formation opens the help of that tab (`AiHelp`, `FormationHelp`). The Enemy AI tab lists units on
   the left (the same folders and filter as the unit picker; a unit with its own AI is green, one with no AI file is another color) and the AI box at the top lists the AIs of the selected unit.

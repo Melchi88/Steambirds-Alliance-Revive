@@ -187,7 +187,13 @@ internal enum CheckMode
     Report,
 
     // The map has errors: the save is blocked unless the user chooses to save a draft.
-    BlockedSave
+    BlockedSave,
+
+    // Room mode: Tools > Check room (only a list).
+    ReportRoom,
+
+    // Room mode: the room has errors; the server would leave it out of the draw, but the user may save it anyway to keep working.
+    BlockedRoomSave
 }
 
 // List of the problems found in the map (errors and warnings).
@@ -195,7 +201,8 @@ internal sealed class ValidationDialog : Form
 {
     public ValidationDialog(List<MapIssue> issues, CheckMode mode)
     {
-        Text = L.T("Check map");
+        bool room = mode is CheckMode.ReportRoom or CheckMode.BlockedRoomSave;
+        Text = room ? L.T("Check room") : L.T("Check map");
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = false;
         MinimizeBox = false;
@@ -213,6 +220,8 @@ internal sealed class ValidationDialog : Form
         if (issues.Count == 0) summary = L.T("No problems found.");
         else if (mode == CheckMode.BlockedSave)
             summary = L.F("The map has {0} error(s) and {1} warning(s). A dungeon with errors does not work on the server. Fix the errors, or save it as a draft to keep working on it later.", errors, warnings);
+        else if (mode == CheckMode.BlockedRoomSave)
+            summary = L.F("The room has {0} error(s) and {1} warning(s). The server leaves a room with errors out of the draw. Fix the errors, or save it anyway to keep working on it later.", errors, warnings);
         else summary = L.F("{0} error(s), {1} warning(s).", errors, warnings);
 
         Label top = Ui.Wrapping(summary, 720, false);
@@ -239,9 +248,9 @@ internal sealed class ValidationDialog : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink
         };
-        if (mode == CheckMode.BlockedSave)
+        if (mode is CheckMode.BlockedSave or CheckMode.BlockedRoomSave)
         {
-            Button draft = Ui.Button(L.T("Save as draft anyway"), (_, _) => DialogResult = DialogResult.Yes);
+            Button draft = Ui.Button(room ? L.T("Save anyway") : L.T("Save as draft anyway"), (_, _) => DialogResult = DialogResult.Yes);
             Button cancel = Ui.Button(L.T("Back to the editor"), (_, _) => DialogResult = DialogResult.Cancel);
             buttons.Controls.Add(cancel);
             buttons.Controls.Add(draft);
