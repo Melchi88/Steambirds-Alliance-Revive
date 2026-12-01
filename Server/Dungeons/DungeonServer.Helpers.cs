@@ -100,7 +100,9 @@ public static partial class DungeonServer
         if (entry == null) return info;
         try
         {
-            Maps.AddSigns(info, Maps.Get(entry.Map, logger));
+            // A procedural dungeon: the signs of the layout the running instance plays (the fixed map when there is none).
+            if (entry.Procedural && generatedMaps.TryGetValue(entry.Type, out Maps.Map? generated)) Maps.AddSigns(info, generated);
+            else Maps.AddSigns(info, Maps.Get(entry.Map, logger));
         }
         catch (Exception e)
         {

@@ -271,9 +271,21 @@ public static class DungeonMapData
         }
     }
 
-    private static Loaded Read(string mapId, string path, float healthMultiplier)
+    private static Loaded Read(string mapId, string path, float healthMultiplier) => Parse(mapId, path, File.ReadAllText(path), healthMultiplier);
+
+    // The dungeon data of a map that is not a file (the maps of procedural dungeons): read from its text, never cached, so each
+    // instance has its own. The types are registered with the map id like those of a file.
+    public static Loaded FromText(string mapId, string label, string text, float healthMultiplier, Action<string, string> log)
     {
-        string text = File.ReadAllText(path);
+        Loaded data = Parse(mapId, label, text, healthMultiplier);
+        log("DUNGEON", "dungeon data of '" + mapId + "' made: " + data.Types.Count + " types, " + data.Encounters.Count + " rooms with an encounter, " +
+            (data.File.Gates?.Count ?? 0) + " gates + " + (data.File.SideGates?.Count ?? 0) + " side");
+        foreach (string w in data.Warnings) log("DUNGEON", "warning in " + mapId + ": " + w);
+        return data;
+    }
+
+    private static Loaded Parse(string mapId, string path, string text, float healthMultiplier)
+    {
         DungeonFile? file = JsonSerializer.Deserialize<DungeonFile>(text, Options);
         if (file == null) throw new InvalidDataException("empty file");
 

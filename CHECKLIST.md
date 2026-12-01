@@ -21,7 +21,7 @@
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
 | 7 | Open world (islands) | 5 | 4 | 3 |
-| 8 | Dungeons and tutorials | 4 | 12 | 4 |
+| 8 | Dungeons and tutorials | 4 | 14 | 4 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 6 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
-| 18 | Editors: maps, AI and formations | 6 | 6 | 0 |
-| | **Total** | **79** | **93** | **24** |
+| 18 | Editors: maps, AI and formations | 7 | 7 | 0 |
+| | **Total** | **80** | **96** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -190,6 +190,8 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it; no shipped map has one yet and docking in a dungeon was not played
 - [ ] 🟡 Entering a dungeon: carriers of the Nexus and the world (used on 23/11); `key_*` keys and `/dungeon NAME` not played
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
+- [ ] 🟡 Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, full preview window with Play test, `_dungeon.json` form, scripts in rooms, a closed carrier when the folder cannot generate; the whole Bomb Factory played on 1/12 with test rooms; the fog of war (`fogOfWar`, every dungeon) and the Play test of a layout need to be played; the first layout is made before the first login (the carrier waits for it); the 20 pilot rooms of the Bomb Factory, the room sheet and editor (neighbors of a door, text, Play test of one room, Check dungeon, New dungeon, Copy from a map) and `floor.pieces` in rooms exist but have not been played; waves, gates and scripts of a room are edited as text
+- [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
 - [ ] Special mechanics: drill (The Dig), Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
@@ -311,6 +313,8 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [ ] 🟡 AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2
 - [ ] 🟡 Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members; needs to be played
 - [ ] 🟡 Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
+- [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
+- [ ] 🟡 Room editor of procedural dungeons (windows of the launcher: sheet of rooms, shape, doors, enemies, neighbors of a door, text of the whole file, Play test of one room, Check dungeon, New dungeon, Copy from a map): checked in the real window, not played; no inner walls, waves and scripts as text, not a mode of the map editor tab
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's World map tab.
 

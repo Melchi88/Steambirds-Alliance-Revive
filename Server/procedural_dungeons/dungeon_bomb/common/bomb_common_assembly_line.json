@@ -1,0 +1,165 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "bomb_common_assembly_line",
+ "weight": 3,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "############",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "############"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 18.0,
+   "v": 18.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 36,
+   "minV": 0,
+   "maxV": 36
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "bombfactoryworker",
+     "pos": [
+      {
+       "u": 13.5,
+       "v": 22.0,
+       "rot": 135
+      },
+      {
+       "u": 18.5,
+       "v": 13.5,
+       "rot": 135
+      },
+      {
+       "u": 15.0,
+       "v": 25.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "bombturret",
+     "pos": [
+      {
+       "u": 6.5,
+       "v": 14.5,
+       "rot": 45
+      },
+      {
+       "u": 6.5,
+       "v": 25.0,
+       "rot": 45
+      }
+     ]
+    },
+    {
+     "type": "bombbarrel",
+     "pos": [
+      {
+       "u": 9.5,
+       "v": 14.5,
+       "rot": 135
+      },
+      {
+       "u": 18.0,
+       "v": 14.5,
+       "rot": 135
+      },
+      {
+       "u": 26.5,
+       "v": 14.5,
+       "rot": 135
+      },
+      {
+       "u": 9.5,
+       "v": 21.5,
+       "rot": 135
+      },
+      {
+       "u": 18.0,
+       "v": 21.5,
+       "rot": 135
+      },
+      {
+       "u": 26.5,
+       "v": 21.5,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "bombbarrel",
+     "pos": [
+      {
+       "u": 13.0,
+       "v": 26.5,
+       "rot": 135
+      },
+      {
+       "u": 23.0,
+       "v": 26.5,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Assembly Line",
+ "author": "Steambirds Alliance Revive",
+ "note": "Pilot room of the Bomb Factory: the enemies of the 'assembly_line' room of the fixed dungeon (maps\\dungeon_bomb.json) on a plain rectangular floor of 3 x 3 tiles, with a door in the middle of each side (two on a side of 4 tiles or more). Open it in the room editor to change the shape, the doors and the enemies."
+}

@@ -149,6 +149,23 @@ public static partial class DungeonServer
         public DungeonMapData.Loaded? Data;
         public Ground.FloorPlan? Plant;
         public string LoadError = "";
+        // Procedural dungeon: the layout of this instance (null in a fixed dungeon) and what to tell the players when it fell back.
+        public ProceduralSource? Procedural;
+        public string Notice = "";
+        // Checkpoints by room (the checkpoints of the map have areas): the checkpoint each player is in and the last he reached.
+        public bool ByZone;
+        public readonly Dictionary<long, int> ZoneNow = new Dictionary<long, int>();
+        public readonly Dictionary<long, int> Reached = new Dictionary<long, int>();
+        // The rooms whose enemies each player's client knows now (dungeons.json "enemyView": "room"); see UpdateEnemyView.
+        public readonly Dictionary<long, HashSet<RoomState>> ViewRooms = new Dictionary<long, HashSet<RoomState>>();
+        // The pieces of the floor each player's client has been told (dungeons.json "fogOfWar"; DungeonServer.Reveal.cs) and, in a
+        // fixed dungeon, the blocks it is cut into (a procedural dungeon has its rooms: ProceduralInfo.Fog).
+        public readonly Dictionary<long, HashSet<int>> Revealed = new Dictionary<long, HashSet<int>>();
+        public FloorFog? Fog;
+        // The groups the spawns of the map's script make, by the prefix of the room they belong to (r5b2.): the enemy view hides them with the room.
+        public Dictionary<string, List<string>>? ScriptGroups;
+        // The groups of the script of a fixed map (no room prefix): the rooms their spawns stand in.
+        public Dictionary<string, List<RoomState>>? ScriptGroupRooms;
         // The "script" of the map, if it has one (Scripting\MapScriptRunner.cs).
         public MapScriptRunner? Script;
 
@@ -194,6 +211,7 @@ public static partial class DungeonServer
             nexusTags = tagsOfNexus;
             logger = log;
         }
+        DungeonCatalog.ProceduralProblem = ProceduralProblemOf;     // before the catalog lists the dungeons: a procedural one with no layout to play is closed
         DungeonCatalog.Start(dungeonEndpoint, dungeonHostId, version, log);
         lock (Game.Lock) RegisterMapInfos();
         log("DUNGEON", "dungeon server ready on " + dungeonEndpoint + "; dungeons: " +
@@ -230,6 +248,7 @@ public static partial class DungeonServer
                 running.Members.Add(connection);
                 sessions[connection.RemoteUniqueIdentifier] = running;
                 Enemies.AddMember(server, running.Connection, connection, Role, now);
+                HideAllRooms(running, connection);     // the newcomer knows no room until their plane is in one
                 log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " joined the running " + entry.Label + " (" +
                     running.Members.Count + " players)");
                 return entry.Type;
@@ -253,11 +272,7 @@ public static partial class DungeonServer
                 Schedule(s, now + 4.0, "returns because of an error", _ => LeaveToNexus(s, "dungeon map did not load", false));
                 return;
             }
-            NetOutgoingMessage m = server.CreateMessage();
-            s.Map.WriteFloor(m, s.Plant, out string summary);
-            int bytes = m.LengthBytes;
-            server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
-            log("FLOOR", "[dungeon] ClientReceiveTerrainTiles sent (" + bytes + " bytes, " + s.Map.Name + ": " + summary + ")");
+            SendFirstFloor(s, connection, log);     // the whole floor, or the start room when the floor follows the player (DungeonServer.Reveal.cs)
         }
     }
 

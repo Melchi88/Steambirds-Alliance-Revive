@@ -22,6 +22,8 @@ public static class LauncherPaths
     public static string ServerExeName => "SteambirdsServer.exe";
     public static string ServerExe => Path.Combine(ServerFolder, ServerExeName);
     public static string MapsFolder => Path.Combine(ServerFolder, "maps");
+    // Rooms of the procedural dungeons: one folder per dungeon, with its _dungeon.json and the rooms by type (docs/procedural-dungeons.md).
+    public static string ProceduralFolder => Path.Combine(ServerFolder, "procedural_dungeons");
     // Enemy AI files: ai\behaviors\*.json and ai\brains\*.json (the Enemy AI tab edits them; the server reads them).
     public static string AiFolder => Path.Combine(ServerFolder, "ai");
     public static string BackupFolder => Path.Combine(ServerFolder, "_backup");

@@ -12,6 +12,7 @@ public static partial class DungeonServer
         RunPending(s, now);
         if (!s.Started || s.Map == null || s.Data == null || s.Left) return;
 
+        Enemies.SetGroupView(Role, DungeonCatalog.EnemyViewByRoom);   // the host can change it while the dungeon runs
         UpdateUnits(s, now, log);
 
         // Rooms come up and wake with ANY live player (and the checkpoint is the furthest one reached by any of them).
@@ -20,10 +21,13 @@ public static partial class DungeonServer
             if (Game.GetPlane(member.RemoteUniqueIdentifier, out float px, out float py, out bool alive, out _) && alive)
             {
                 Ground.ToGrid(px, py, out float pa, out float pb);
-                UpdateCheckpoint(s, pa, pb, log);
+                UpdateCheckpoint(s, member, pa, pb, log);
+                UpdateReveal(s, member, pa, pb, log);
                 UpdateRooms(s, pa, pb, now, log);
+                UpdateEnemyView(s, member, pa, pb);     // after the rooms: a room that was just built is hidden before the clients are told
             }
         }
+        if (s.ByZone) RefreshZoneCheckpoint(s, log);
 
         UpdateConditionalRooms(s, now, log);
         UpdateWaves(s, now, log);
@@ -35,8 +39,38 @@ public static partial class DungeonServer
         CheckExit(s, now, log);
     }
 
-    private static void UpdateCheckpoint(Session s, float pa, float pb, Action<string, string> log)
+    // A dungeon with checkpoints by room: a player that flies into the area of a checkpoint he was not in has reached it (the
+    // event); the one the session uses is worked out from what the players reached last (RefreshZoneCheckpoint).
+    private static void UpdateZone(Session s, NetConnection member, float pa, float pb, Action<string, string> log)
     {
+        long peer = member.RemoteUniqueIdentifier;
+        int now = ZoneCheckpoints.ZoneAt(s.Map!.Checkpoints, pa, pb);
+        int before = s.ZoneNow.TryGetValue(peer, out int known) ? known : -1;
+        s.ZoneNow[peer] = now;
+        if (now >= 0 && now != before)
+        {
+            s.Reached[peer] = now;
+            RevealWay(s, member, s.Map.Checkpoints[now].Label, log);     // the way from the start to this room is on the minimap now
+        }
+    }
+
+    // The most advanced of what the players in the instance reached last: it goes back when the ones ahead leave or fall back.
+    private static void RefreshZoneCheckpoint(Session s, Action<string, string> log)
+    {
+        List<Maps.Checkpoint> points = s.Map!.Checkpoints;
+        int best = ZoneCheckpoints.MostAdvanced(points, s.Members.Select(m => s.Reached.TryGetValue(m.RemoteUniqueIdentifier, out int r) ? r : -1));
+        if (best == s.Checkpoint) return;
+        s.Checkpoint = best;
+        log("DUNGEON", "[dungeon] checkpoint: " + points[best].Name);
+    }
+
+    private static void UpdateCheckpoint(Session s, NetConnection member, float pa, float pb, Action<string, string> log)
+    {
+        if (s.ByZone)
+        {
+            UpdateZone(s, member, pa, pb, log);
+            return;
+        }
         List<Maps.Checkpoint> points = s.Map!.Checkpoints;
         int best = s.Checkpoint;
         for (int i = s.Checkpoint + 1; i < points.Count; i++)
@@ -64,6 +98,110 @@ public static partial class DungeonServer
                 room.Area.Contains(pa, pb, CloseBehindMargin))
                 CloseBehind(s, room, now, log);
         }
+    }
+
+    // What a player's client knows about the enemies. The game draws an arrow at the edge of the screen for every enemy it knows, so
+    // a client that knows the whole dungeon gets arrows to every room, and they give the way away. With "enemyView": "room" (the
+    // default) a player only knows the units of the rooms their plane is in or is about to enter (EnemyViewMarginTiles from the room's
+    // area); a room whose enemies are known stays so until half a tile further, so the plane does not make them blink at a door.
+    // The units of the other rooms still exist and fight; the client is just not told (Enemies.SetHiddenGroups).
+    private static void UpdateEnemyView(Session s, NetConnection member, float pa, float pb)
+    {
+        long peer = member.RemoteUniqueIdentifier;
+        if (!DungeonCatalog.EnemyViewByRoom)
+        {
+            if (s.ViewRooms.Remove(peer)) Enemies.SetHiddenGroups(s.Connection, peer, null);
+            return;
+        }
+
+        float enter = DungeonCatalog.EnemyViewMarginTiles;
+        float leave = enter + 0.5f;
+        if (!s.ViewRooms.TryGetValue(peer, out HashSet<RoomState>? seen)) s.ViewRooms[peer] = seen = new HashSet<RoomState>();
+        var hidden = new HashSet<string>();
+        var shown = new HashSet<string>(StringComparer.Ordinal);       // prefixes of the rooms in view (r5b2.)
+        foreach (RoomState room in s.Rooms)
+        {
+            float distance = DistanceToArea(room.Area, pa, pb);
+            if (seen.Contains(room) ? distance <= leave : distance <= enter)
+            {
+                seen.Add(room);
+                shown.Add(PrefixOf(room.Name));
+                continue;
+            }
+            seen.Remove(room);
+            hidden.Add(room.Group);
+            hidden.Add(room.Extra);
+        }
+        HideScriptGroups(s, hidden, shown, seen);
+        Enemies.SetHiddenGroups(s.Connection, peer, hidden);
+    }
+
+    // "r5b2.hall" -> "r5b2." (the prefix a procedural dungeon gives every name of a room); a name without one has none.
+    private static string PrefixOf(string name)
+    {
+        int dot = name.IndexOf('.');
+        return dot > 0 && name[0] == 'r' ? name.Substring(0, dot + 1) : "";
+    }
+
+    // The units the map's script makes for a room are known to a player only while the room is in view, like the units of the room's own
+    // encounters. In a procedural dungeon a room's spawns have its prefix in the group (r5b2.); in a fixed map the group belongs to the room(s)
+    // whose area holds the places its spawns stand in. A group that is in no room (its places are outside every area) stays known.
+    private static void HideScriptGroups(Session s, HashSet<string> hidden, HashSet<string> shownPrefixes, HashSet<RoomState> shownRooms)
+    {
+        if (s.ScriptGroupRooms == null)
+        {
+            s.ScriptGroupRooms = new Dictionary<string, List<RoomState>>(StringComparer.Ordinal);
+            foreach (MapScript.SpawnDef spawn in s.Map?.Script?.Spawns ?? new List<MapScript.SpawnDef>())
+            {
+                if (spawn.Group.Length == 0 || PrefixOf(spawn.Group).Length > 0) continue;
+                var places = new List<Maps.Point>();
+                if (spawn.Point.Length > 0 && s.Map!.Points.TryGetValue(spawn.Point, out Maps.Point one)) places.Add(one);
+                if (spawn.Points.Length > 0) places.AddRange(s.Map!.GetGroup(spawn.Points));
+                if (spawn.Ellipse != null && s.Map!.Points.TryGetValue(spawn.Ellipse.Center, out Maps.Point center)) places.Add(center);
+                if (!s.ScriptGroupRooms.TryGetValue(spawn.Group, out List<RoomState>? rooms)) s.ScriptGroupRooms[spawn.Group] = rooms = new List<RoomState>();
+                foreach (Maps.Point place in places)
+                {
+                    foreach (RoomState room in s.Rooms)
+                        if (room.Area.Contains(place.A, place.B, 0f) && !rooms.Contains(room)) rooms.Add(room);
+                }
+            }
+        }
+        foreach ((string group, List<RoomState> rooms) in s.ScriptGroupRooms)
+        {
+            if (rooms.Count > 0 && !rooms.Any(shownRooms.Contains)) hidden.Add(group);
+        }
+
+        if (s.ScriptGroups == null)
+        {
+            s.ScriptGroups = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (MapScript.SpawnDef spawn in s.Map?.Script?.Spawns ?? new List<MapScript.SpawnDef>())
+            {
+                string prefix = PrefixOf(spawn.Group);
+                if (prefix.Length == 0) continue;
+                if (!s.ScriptGroups.TryGetValue(prefix, out List<string>? list)) s.ScriptGroups[prefix] = list = new List<string>();
+                if (!list.Contains(spawn.Group)) list.Add(spawn.Group);
+            }
+        }
+        foreach ((string prefix, List<string> groups) in s.ScriptGroups)
+        {
+            if (shownPrefixes.Contains(prefix)) continue;
+            foreach (string group in groups) hidden.Add(group);
+        }
+    }
+
+    // A player who joins a running dungeon: until their plane has a position (UpdateEnemyView) their client knows no room's enemies.
+    private static void HideAllRooms(Session s, NetConnection member)
+    {
+        if (!DungeonCatalog.EnemyViewByRoom) return;
+        var hidden = new HashSet<string>();
+        foreach (RoomState room in s.Rooms)
+        {
+            hidden.Add(room.Group);
+            hidden.Add(room.Extra);
+        }
+        HideScriptGroups(s, hidden, new HashSet<string>(StringComparer.Ordinal), new HashSet<RoomState>());
+        s.ViewRooms[member.RemoteUniqueIdentifier] = new HashSet<RoomState>();
+        Enemies.SetHiddenGroups(s.Connection, member.RemoteUniqueIdentifier, hidden);
     }
 
     // Rooms that wake up when a unit type dies ("wakes": "death:<type>").

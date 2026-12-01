@@ -30,7 +30,7 @@ internal sealed class WorldEnemyPickerForm : Form
     // The unit goes in "leaders" (otherwise "members": followers, or the units of a solo group).
     public bool AsLeader { get; private set; }
 
-    public WorldEnemyPickerForm(string biome, List<WorldEnemyGroup> groups, int selectedGroup)
+    public WorldEnemyPickerForm(string biome, List<WorldEnemyGroup> groups, int selectedGroup, string biomeKey = "")
     {
         this.groups = groups;
         hasUnits = EditorAssets.Current.ListedUnits.Any();
@@ -72,7 +72,8 @@ internal sealed class WorldEnemyPickerForm : Form
         {
             Dock = DockStyle.Fill
         };
-        tree.Set(UnitLists.Groups(), _ => true, "");
+        // The units assigned to this biome in Settings > Units, and the "All game units" folder when that option is on.
+        tree.Set(UnitLists.Groups(null, biomeKey.Length > 0 ? biomeKey : null), _ => true, "");
         tree.Chosen += choice => AddToPicked(UnitLists.Picked(choice, UnitPickKind.GameUnit));
 
         picked = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, SelectionMode = SelectionMode.MultiExtended };

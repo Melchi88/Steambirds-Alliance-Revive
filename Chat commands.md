@@ -143,9 +143,11 @@ Dungeon server (port 1113).
 | `/dungeon NAME` | anywhere | Goes to the dungeon (`/dungeon bomb`, `/dungeon iron`) |
 | `/dungeonhelp` | anywhere | Help and the state of the current dungeon |
 | `/room` | in the dungeon | Lists the rooms (checkpoints) |
-| `/room N` | in the dungeon | Jumps to room N; what was left behind counts as cleared |
+| `/room N` | in the dungeon | Jumps to room N; what was left behind counts as cleared. In a procedural dungeon the rooms have a number (`0` the start ... the boss) and the rooms of a branch are `3b2` (route room 3, second branch, second room): `/room 3` or `/room 3b2` |
 | `/boss` | in the dungeon | Jumps to the boss room |
-| `/restart` | in the dungeon | Restarts the dungeon from the beginning |
+| `/restart` | in the dungeon | Restarts the dungeon from the beginning (a procedural dungeon keeps its layout) |
+| `/restart new` | in the dungeon | Restarts a procedural dungeon with another layout |
+| `/seed` | in the dungeon | Shows the layout of a procedural dungeon (seed, rooms, size) |
 | `/leave` | in the dungeon | Goes back to the Nexus |
 
 ### Open world

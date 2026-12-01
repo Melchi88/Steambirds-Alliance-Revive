@@ -42,12 +42,12 @@ $logFile          = Join-Path $buildFolder "release.log"
 
 # Data folders of Server\ that go into the release. A new data folder must be added here on purpose (the script warns
 # about folders without code that are not in this list), so nothing private or from the game leaks by accident.
-$releaseFolders   = @("maps", "loot_tables", "ai")
+$releaseFolders   = @("maps", "loot_tables", "ai", "procedural_dungeons")
 
 # Host settings in the root of Server\: they go into server\defaults\ of the release, never next to the server. An update that
 # unpacks over the folder (RecompLauncher does) would replace the values the host chose; the server, the launcher and SteambirdsGameFiles.exe copy each
 # file to server\ when it is missing (Shared\Defaults\SettingsDefaults.cs). A new host setting must be added here on purpose.
-$hostSettingFiles = @("crafting.json", "dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "quests.json", "social.json", "stores.json", "world.json")
+$hostSettingFiles = @("crafting.json", "dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "quests.json", "social.json", "stores.json", "unit-origins.json", "world.json")
 
 # Files in the root of Server\ that go into the release as they are, next to the server (not host settings).
 $serverRootFiles = @("appsettings.json")
@@ -196,6 +196,8 @@ foreach ($project in @($serverProject, $launcherProject, $gameFilesProject, $plu
 }
 # The server and the launcher both compile ..\Shared\EnemyAi\*.cs: without the folder the build fails.
 if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "EnemyAi"))) { Fail "Shared\EnemyAi not found in $sharedFolder (the server and the launcher compile it)." }
+# ...and ..\Shared\Procedural\*.cs (procedural dungeons).
+if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "Procedural"))) { Fail "Shared\Procedural not found in $sharedFolder (the server and the launcher compile it)." }
 
 # Version of the release (goes in the zip name): the launcher's own version unless one is given.
 if (-not $Version) {
@@ -264,6 +266,22 @@ foreach ($name in $releaseFolders) {
     if (-not (Test-Path -LiteralPath $source)) { Say "  WARNING: Server\$name does not exist" Yellow; continue }
     $count = CopyFolderTo $source (Join-Path $stageServer $name)
     Say ("  server\{0}\: {1} file(s)" -f $name, $count)
+}
+
+# The settings of a procedural dungeon (_dungeon.json) are the host's, like the other host settings: the launcher edits them (Server > Maps
+# and dungeons > Generator settings), so an update must not replace them. They go into server\defaults\procedural_dungeons\<dungeon>\
+# (copied to server\ only when missing: SettingsDefaults) and the rooms next to them stay where they are in the zip.
+$stageDungeons = Join-Path $stageServer "procedural_dungeons"
+if (Test-Path -LiteralPath $stageDungeons) {
+    $moved = 0
+    foreach ($file in @(Get-ChildItem -LiteralPath $stageDungeons -Recurse -File -Filter "_dungeon.json")) {
+        $relative = $file.FullName.Substring($stageServer.Length).TrimStart('\')
+        $target = Join-Path $stageServer ("defaults\" + $relative)
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Move-Item -LiteralPath $file.FullName -Destination $target -Force
+        $moved++
+    }
+    Say ("  server\defaults\procedural_dungeons\: {0} _dungeon.json file(s)" -f $moved)
 }
 
 # Data folders without code that are neither released nor known as private: maybe a new folder the server needs.

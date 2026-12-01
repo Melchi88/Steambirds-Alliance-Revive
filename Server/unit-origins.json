@@ -1,0 +1,3035 @@
+{
+  "format": "steambirds-unit-origins",
+  "version": 1,
+  "note": "Where each unit of the game comes from. The launcher's unit pickers (Enemy AI, Formation, the map editor, the enemies of a biome, the units of a procedural dungeon) list under each dungeon, each biome and Generic exactly the units assigned here; edit it in Settings > Units. The server does not read this file, and the maps and the open-world lists keep the units they already use. A unit may belong to several places. Dungeon ids are the map file without 'dungeon_' (bomb = dungeon_bomb.json); world ids are the region keys of world-enemy-defaults.json.",
+  "options": {
+    "showAllGameUnits": true,
+    "showGeneric": true,
+    "showUnassigned": true
+  },
+  "units": {
+    "3brosportalally": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "3brothers_gate": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "3brothers_portalmaker": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "3brothers_reward": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "3brothersdungeondestroyablewall": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "9star2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "advancer": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "altar": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "ambushgate": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "angel2": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "arena2_destructiblewall1": {
+      "dungeons": [
+        "arena",
+        "arena2"
+      ]
+    },
+    "arena2_destructiblewall3": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2ballnchain": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2beehex": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2lasereye": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2spotter": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2stardog": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2tripod": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2tripodminionmaster": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2warper": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenaangel": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenacloud": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenacloudleader": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenacube": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubebiglaserwall": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubebiglaserwall2": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubeDEATH": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubelasercross": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubemini": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubenode": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubespiral": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubetendril": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubetendrilrandom": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenadungeontreasure": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenadungeontreasureBIG": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenadungeontreasureBIG_reward": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenalasereye": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenasniper": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenaswarm": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenatackler": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenatetra": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenawhaleshark": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "avatar": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarbattlemech": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarbattlemech3": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarbattlemechshieldbomb": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarcannon": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarDEATH": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarlaunchtower": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarlaunchtower2": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarnova1": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "bansheefake": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "bansheeleader5": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "bansheeleader5treasureroom": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "bansheesacrifice": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "barrager": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "battlemech": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "battlemechshieldbomb": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "beartrap": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "beehex": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "beequeen": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "belt_end_wall": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "belt_start_wall": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "berserker": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "birdcatcher": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "blink": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "blinkleader": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "blizzard": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "blizzardcore": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "blizzardiciclesmaster": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "blocker": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "blocker0": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "blocker2slider": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "blocker3": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "blocker4": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "blocker5": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "bombbarrel": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombbarrelboom": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombboss": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombbossDEATH": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombbossexploder": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombbossexploderBIG": {
+      "dungeons": [
+        "bomb",
+        "sneezy"
+      ]
+    },
+    "bombdungeondestroyablewall": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombdungeondestroyablewallstrong": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombdungeontreasure": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombdungeontreasureBIG": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombdungeontreasureBIG_dud": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombdungeontreasureBIG_reward": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bomberjet": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bomberjetexploder": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombfactoryworker": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombguard": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bombturret": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "bonesnake01": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "bonesnake02": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "bonesnake03": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "bonusswarm": {
+      "dungeons": [
+        "arena",
+        "arena2"
+      ]
+    },
+    "bosstrain01": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "bosstrain02": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "bosstrain03": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "bosstrain04": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "broadside": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "bulletbeltchunkyE": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "bulletbeltchunkyN": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "bulletbeltchunkyS": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "bulletbeltchunkyW2": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "bunny": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "buzzard": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "cart": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "centipede01": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "centipede02": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "centipede03": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "clockboss": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbosshandhour": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbosshandminute": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber01": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber02": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber03": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber04": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber05": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber06": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber07": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber08": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber09": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber10": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber11": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "clockbossnumber12": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "cloud": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "cloudleader": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "cloudleaderbig": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "cloudleaderbigminion": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "coilsnake01": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "coilsnake01neck": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "coilsnake02": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "coilsnake03": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "conveyorbelt_egg": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "conveyorbelt_straight_N_12": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "conveyorbeltZ_N": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "crawler": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "crawlershell": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "curleader": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "cyclopus": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "cyclopus2": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "cyclopuslaser": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "deer": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "destroyer": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "doc": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "dochatcher": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "docmini": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "dragonbaby": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "dragonmama": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "dragonsnake01": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnake02": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnake03_big": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnakeDEATH": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnakeegg": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnakeminion01": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnakeminion02": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "drone": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "dronette": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "duelist": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "duelist_3Bclone": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "duoguard": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "electricbeltA_start_6": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "electricbeltB_start_6": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "escort_milestone1": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escort_milestone2": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escort_milestone3": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escort_wallgate": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortbomb": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortdungeondestroyablewall": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortdungeontreasure": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortdungeontreasure2": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortdungeontreasure3": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortevilorb": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortevilorbDEATH": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortexit": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgoliath": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgoliathmissile": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgrunt1": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgrunt2": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgrunt2fat": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgrunt3": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgrunt3_noxp": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escorthealdrone": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortmission": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortmission_poop": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortmissionDEATH": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortspotter1": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortspotter2": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escorttrain1": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escorttrain2": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortturret": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortturretmissile": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortturretstrong": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "evo": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "evo2": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "evo3": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "evohatcher": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "eyedungeondestroyablewall": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "eyedungeondestroyablewall_barricade": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "eyedungeondestroyablewallstrong": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "eyedungeontreasure": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "fatblimp": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "fathunter": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "fathuntermini": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "fighter": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "firebarrel": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "firebarrelboom": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "firedungeontreasure": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "fireeyecorner": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "fireeyerotate": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "firesprinkler": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "fivestar": {
+      "world": [
+        "beach"
+      ]
+    },
+    "fivestarleader": {
+      "world": [
+        "beach"
+      ]
+    },
+    "flakblimp": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "flakblimp2": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "flakblimpbig": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "flakblimpexploder": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "flakblimpexploderstrong": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "flakboss": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "flakleader": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "flamebat": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "flamebatleader": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "flamer": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "foxtrot": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "frostgiant": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "frostgiant_noxp": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "gargantua": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "gargantuafistleft": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "gargantuafistright": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "gargantualaser": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "ghostship": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "giantgate": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "grid": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "gridboss": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "gridbosssaucer": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "gridleader": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "grindhousedungeondestroyablewall": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "grindhousedungeondestroyablewallstrong": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "grindhousedungeontreasure": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "grunt": {
+      "world": [
+        "beach"
+      ]
+    },
+    "gruntleader": {
+      "world": [
+        "beach"
+      ]
+    },
+    "hallwayturretS": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "hammerplanet": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "hammerplanet2": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "heatventA": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "heatventB": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "heatventC": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "heatventD": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "hedgeleader2": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "hedgeminion2": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "highgnat": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "highmountaingrunt": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "highmountaingruntleader": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "highmountainhunter": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "homingbomb": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "homingbomblayer": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "homingbomblayercenter": {
+      "dungeons": [
+        "bomb"
+      ]
+    },
+    "hopper": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "hopperleader": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "hoppertwo": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "hoppertwoleader": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "hunter": {
+      "world": [
+        "beach"
+      ]
+    },
+    "hurtsnake": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "hurtsnake2": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "hurtsnakeleader": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "husky": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "huskyfreezing": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "huskyfreezingminion": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "huskyleader": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "hyperdrive": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "hypnotist": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "hypnotistMinion": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "hypnotistPet": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "iceboss": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossDEATH": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossfrostmissile": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebosshailstorm": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossicestorm": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossnode1": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossnode2": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossnode3": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossnode4": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossnode5": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebossnode6": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebosssnakeleader": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebosssnowflake": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icecrystalA": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icecrystalB": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icedungeondestroyablewall": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icedungeontreasure": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icesnake": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icesnakeegg": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icesnakeleader": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "jester": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "kaiju3B": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "kaiju3BDEATH": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "keylock": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "keylock2": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "keylock3": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "keynode": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "lasereye": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "lasergateWE": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "lasergrid": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "laserpointer_E": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "laserpointer_W": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "lasership": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "lasershipleader": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "laserspinner_CCW_N": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "laserspinner_CW_N": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "laserspinner_long_CCW_N": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "laserspinner_long_CW_N": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "lavapillar": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "lightcycle": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "lion": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "lioncub": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "mage": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "magnetbeltP_N": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "magnetbeltP_S": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "mantaray": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "marksman": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "mazedrawer": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "meowza": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowza2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_claw_2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_firering": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_frost_1": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_hunter": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_infinity_2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_lasereye": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_lightningspiral": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_nuke": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_orochi_2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_turret_E": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_turret_N": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_turret_S": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_turret_W": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2DEATH": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza_playerkicker": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaB1m": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaB2m": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzablocker": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaC1m1": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaC2m": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaD2m": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaDEATH": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzadungeondestroyablewall": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzahealthnode": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzahurtsnake": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzalaserA": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzalaserB": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzalaserC": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzalaserD": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzalasergateWE": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzanuke1m1": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzastardog": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaturtle": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "minelayer": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "mountaingrunt": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "mountaingruntleader": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "mountainhunter": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "navi": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "navileader": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "ninja": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "ninjaA": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "ninjaleader": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "ninjaleaderballnchain": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "notra": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "notraminion": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "notraremora": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "nova1": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "nova2": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "nova3": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "nova4": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "nova5": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "nova6": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "obstacledungeondestroyablewall": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "obstacledungeondestroyablewall_barricade": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "obstacledungeondestroyablewallstrong": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "obstacledungeontreasure": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "obstacledungeontreasureBIG": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "obstacledungeontreasureBIG_reward": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "octopus": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "octopusDEATH": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "octopuslaser": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "octopuslaser2": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "octopuslaser3": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "orbiter": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "pharaoh": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "pharaohminion": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "pharaohpyramidnode": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "pharaohpyramidnode_apex": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "pharaohpyramidnode_singleblue": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "phoenix": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "phoenix2": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "phoenix3": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "phoenix4": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "phoenix5": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "phoenixDEATH": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "pod": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "podleader": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "poisonventA": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "poisonventC": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "popper": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "popper2": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "poppermini": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "prisoncage": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "prisondestroyablewall": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "prisonescapee": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "prisonsniper": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "pufferfish": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "pulser": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "pulserminion": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "raijin3B": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "raijin3BDEATH": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "raildoc_patient": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "raildocA": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "raildocAmini": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "remora": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "riotguard": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "riotguardleader": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "riotguardshield": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "robo": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "robomineshield": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "scanner": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "scavenger": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "scavengerclose": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "scavengerleader": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "scorpion": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "sentinel": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "shmupblimp3": {
+      "world": [
+        "highlands"
+      ]
+    },
+    "shockeye": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "shockwaver": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "skull": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "smokeboss": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "smokebossDEATH": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "smokebossswarm": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "snake": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakebig": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakedungeondestroyablewall": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakedungeondestroyablewall_barricade": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakedungeondestroyablewallstrong": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakedungeontreasure": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakeegg2": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakeegg3": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snakeleader": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "snaketurret": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "sneezy": {
+      "dungeons": [
+        "sneezy"
+      ]
+    },
+    "sneezybomb": {
+      "dungeons": [
+        "sneezy"
+      ]
+    },
+    "sneezyDEATH": {
+      "dungeons": [
+        "sneezy"
+      ]
+    },
+    "sniper": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "solarismoon": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "solarisplanet": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "solarisplanet2": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "solarisring": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "solarissun": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "spacedungeondestroyablewall": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "spacedungeontreasure": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "spaceturret": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "speedsnake": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "speedsnakeleader": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "spiral": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "spirit": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "spiritleader": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "spotter": {
+      "world": [
+        "beach"
+      ]
+    },
+    "sprinkles": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "sprinkleshyperdrive": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "squid": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "squirrel": {
+      "world": [
+        "lowlands"
+      ]
+    },
+    "stardog": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "stardogleader": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "starfighter": {
+      "world": [
+        "beach"
+      ]
+    },
+    "starfighterleader": {
+      "world": [
+        "beach"
+      ]
+    },
+    "steamjet": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "stingray": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "summoner": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summoner2": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonercentipede01": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonerhunter": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonermaster": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonermasterDEATH": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonersquirrel": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonerzombie28days": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "summonerzombiefinal": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "sunfox": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "sunfoxbig": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "sunfoxleader": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "sunfoxleaderchill": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "sunfoxtrap": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "swarmboss": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "swarmbossDEATH": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "swarmbossswarm": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "swarmbosstrap": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "sweeper": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "sweeperminion": {
+      "world": [
+        "highlands2"
+      ]
+    },
+    "tailtrain02": {
+      "world": [
+        "beach"
+      ]
+    },
+    "tailtrain03": {
+      "world": [
+        "beach"
+      ]
+    },
+    "tank": {
+      "world": [
+        "midlands"
+      ]
+    },
+    "temple_altar": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_banishee": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_cultist": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_cultistBIG": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_droneBIG": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_fireball": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_spawner_tower_visible": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_trooper": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "templedrone": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "templedungeondestroyablewall": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "templedungeondestroyablewallstrong": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "templedungeontreasure": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "templemonk": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "templemonk2": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "teslaclone": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "teslaeye": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "teslafortress": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "teslahq": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "teslaroach": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "tetra": {
+      "world": [
+        "highlands3"
+      ]
+    },
+    "thiefchest": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefchesttreasure": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefdungeontreasure": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefdungeonwallgate1": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefdungeonwallgate2": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefdungeonwallgate3": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thieffence": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thieffenceleader": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefguard": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefidol1": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefidol1_awake": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefidol2": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefidol2_awake": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefidol3": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefidol3_awake": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefkey": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefkey_glow": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thieftrooper": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thieftrooperleader": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefturretstrong": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thiefwatcher": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "thunderboss3B": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "thunderboss3BDEATH": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "tieleader2": {
+      "world": [
+        "beach"
+      ]
+    },
+    "tiewingman": {
+      "world": [
+        "beach"
+      ]
+    },
+    "tiewingman_big": {
+      "world": [
+        "beach"
+      ]
+    },
+    "trainA01": {
+      "world": [
+        "beach"
+      ]
+    },
+    "trainA02": {
+      "world": [
+        "beach"
+      ]
+    },
+    "trainB01": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "trainB02": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "trainB03": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "trapmine": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "trapmineshort": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "triguard": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "triguardleader": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "trooper": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "trooperleader": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "tuna": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "tunaleader": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "turbine": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turbineking": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turbinekingattack": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turbinekingattack2": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turbinekingattack3": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turbinekingbuzzard": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turbinekingDEATH": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "turret": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "tutorialattacker": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker2minion_walker": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker4": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker4DEATH": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker4minion": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialcannon": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwalkerally": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwalkerdungeontreasure": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwall": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwall0": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwallboss": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "ufo": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "ufohopper": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "ufosaucer": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "ufosaucermini": {
+      "world": [
+        "highmountains"
+      ]
+    },
+    "unicorn": {
+      "world": [
+        "lowlands2"
+      ]
+    },
+    "vampire": {
+      "world": [
+        "mountains"
+      ]
+    },
+    "wallsnake2": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "wallsnakeleader2": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "wallsnakeleader3": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "warper": {
+      "dungeons": [
+        "eye"
+      ]
+    },
+    "warpmine": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "warpmine2": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "warpmineleader": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "wavemaker4_inv": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "wavemakerN": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "wavemakerW": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "wavemaster": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "wavemasterminion": {
+      "dungeons": [
+        "obstacle"
+      ]
+    },
+    "whaleshark": {
+      "world": [
+        "midlands3"
+      ]
+    },
+    "willowisp": {
+      "world": [
+        "lowlands3"
+      ]
+    },
+    "wraith": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "zombie28days": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "zombiehatcher": {
+      "dungeons": [
+        "grind"
+      ]
+    },
+    "zombieherder": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "zombiequeen": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "zombieromero": {
+      "world": [
+        "midlands2"
+      ]
+    },
+    "zombieshatcherzombie": {
+      "dungeons": [
+        "grind"
+      ]
+    }
+  }
+}

@@ -12,9 +12,11 @@ internal static class MapThumbnail
     }
 
     // Draws the map file at the size asked. Throws when the file cannot be read (the caller shows the message).
-    public static Result Render(string path, int width, int height)
+    public static Result Render(string path, int width, int height) => Render(MapDocument.Load(path), width, height);
+
+    // The same for a map that is not a file (the layout a procedural dungeon would play).
+    public static Result Render(MapDocument document, int width, int height)
     {
-        MapDocument document = MapDocument.Load(path);
         var session = new MapSession(document);
         using var canvas = new MapCanvas(session)
         {

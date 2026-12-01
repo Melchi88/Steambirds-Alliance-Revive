@@ -641,8 +641,9 @@ internal sealed class WorldEnemiesPage : UserControl
         List<WorldEnemyGroup> groups = EffectiveGroups(region);
         int selectedGroup = SelectedRows().Select(r => r.Group).DefaultIfEmpty(-1).First();
 
-        using var picker = new WorldEnemyPickerForm(region.Zone.Length > 0 ? region.Zone : region.Key, groups, selectedGroup);
+        using var picker = new WorldEnemyPickerForm(region.Zone.Length > 0 ? region.Zone : region.Key, groups, selectedGroup, region.Key);
         if (picker.ShowDialog(FindForm()) != DialogResult.OK || picker.ChosenUnits.Count == 0) return;
+        UnitOriginsFile.Assign(picker.ChosenUnits, null, region.Key);
 
         List<WorldEnemyGroup> target = Customize(region);
         WorldEnemyGroup group;

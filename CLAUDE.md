@@ -52,6 +52,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/map-script.md` | the `script` section of a map: spawns, rules, conditions, actions, `/step` jumps; engine `Server\Scripting\` (English) |
 | `docs/nexus-rebel-city.md` | Rebel City (Nexus) rebuild, buildings, docking, client uploads |
 | `docs/tutorial.md` | walker tutorial (Training Grounds), ClientMapInfo, exit portal |
+| `docs/procedural-dungeons.md` | procedural dungeons: the folder of rooms, the room file and `_dungeon.json`, what the generator makes, fog of war, the launcher tools (preview, settings form, room editor) and the release (English) |
 | `docs/enemies.md` | enemy AI protocol, scripted enemies, chat commands |
 | `docs/enemy-ai.md` | Enemy AI editor: AI/behavior files (`Server\ai`), shared core `Shared\EnemyAi`, launcher tab and simulator (English) |
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |
@@ -82,8 +83,9 @@ Maintained 100% by the community, with some additions and improvements.
     `Accounts.cs`, `PlayerData.cs`, `Ground.cs`, `MapInfo.cs`, `Nexus.cs`, `WorldObjects.cs`, `PlaneSpawn.cs`, `ScreenEffects.cs`,
     `CopperReader.cs`, `MessageCatalog.cs`, `MessageLog.cs`.
   - Host configs (`Server\*.json`, with comments, reread when they change): `progression.json`, `items.json`, `enemies.json`,
-    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json` (created with defaults on first start).
+    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json` (created with defaults on first start). `unit-origins.json` is a launcher setting the server ignores (Settings > Units: what the unit pickers list; `docs/enemy-ai.md`).
     `flocks.json`, `world-map.json` and `world-live.json` are written by the server (gitignored).
+  - Procedural dungeons: `procedural_dungeons\<dungeon>\` (`_dungeon.json` + the rooms by type; `docs/procedural-dungeons.md`); the generator and the assembler are in `Shared\Procedural\`.
   - Maps: `maps\*.json` (format: `docs/map-format.md`, all field names in English). Loot: `loot_tables\`. Enemy AI: `ai\`
     (`brains\`, `behaviors\`, `formations\`). Brains and formations use the same folders: `generic`, `world` (the formation list
     also groups world files by biome) and `dungeons\<name>`. The Ambassador fight is `brains\world\ambassador*.json` (phase summons,

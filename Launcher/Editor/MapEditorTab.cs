@@ -124,6 +124,12 @@ internal sealed class MapEditorTab : UserControl
         // Renaming an AI or a formation (in their tabs) also changes the map that is open here, in memory, with undo.
         EnemyAiEditors.OpenMapFile = () => session.Document.FilePath ?? "";
         EnemyAiEditors.OpenMapReplace = ReplaceReferencesInMap;
+        // The unit pickers list the folder of the dungeon open here first.
+        EnemyAi.UnitLists.OpenDungeon = () =>
+        {
+            string name = session.Document.FilePath != null ? Path.GetFileNameWithoutExtension(session.Document.FilePath) : "";
+            return name.StartsWith("dungeon_", StringComparison.OrdinalIgnoreCase) ? Core.UnitOriginsFile.DungeonIdOfMap(name) : null;
+        };
         split.SizeChanged += (_, _) => PlaceSplitter();
         canvas.SizeChanged += (_, _) =>
         {

@@ -54,8 +54,8 @@ public static partial class DungeonServer
 
             case "/dungeonhelp":
                 WorldObjects.SendChat(server, connection, "/dungeons: list. /dungeon NAME: go to the dungeon.");
-                WorldObjects.SendChat(server, connection, "Inside the dungeon: /room [N] (list or jump to room N), /boss (boss room), " +
-                    "/restart (from scratch), /leave (back to the Nexus).");
+                WorldObjects.SendChat(server, connection, "Inside the dungeon: /room [N] (list or jump to room N; in a procedural dungeon /room 3 or /room 3b2), /boss (boss room), " +
+                    "/restart (from scratch; /restart new = another layout), /seed (the layout of a procedural dungeon), /leave (back to the Nexus).");
                 if (inDungeon)
                 {
                     lock (Game.Lock)
@@ -70,6 +70,7 @@ public static partial class DungeonServer
             case "/boss":
             case "/leave":
             case "/restart":
+            case "/seed":
                 if (!inDungeon) return false;   // the tutorial and the enemies have commands with these names
                 break;
 
@@ -89,15 +90,18 @@ public static partial class DungeonServer
             {
                 case "/room":
                 {
+                    // A procedural dungeon names its rooms (0 = the start ... the boss; 3b2 = the second room of the second branch off
+                    // room 3): the list shows the names as they are and /room takes the number or part of the name.
                     if (string.IsNullOrEmpty(argument))
                     {
                         for (int i = 0; i < points.Count; i++)
-                            Chat(s, (i + 1).ToString(Inv) + ": " + points[i].Name + (i == s.Checkpoint ? " (current checkpoint)" : ""));
-                        Chat(s, "Use /room N to jump to room N.");
+                            Chat(s, (s.ByZone ? points[i].Name : (i + 1).ToString(Inv) + ": " + points[i].Name) + (i == s.Checkpoint ? " (current checkpoint)" : ""));
+                        Chat(s, s.ByZone ? "Use /room 3 or /room 3b2 to jump to that room." : "Use /room N to jump to room N.");
                         break;
                     }
                     int index = -1;
-                    if (int.TryParse(argument, NumberStyles.Integer, Inv, out int n)) index = n - 1;
+                    if (s.ByZone) index = ZoneCheckpoints.Find(points, argument);
+                    else if (int.TryParse(argument, NumberStyles.Integer, Inv, out int n)) index = n - 1;
                     else index = points.FindIndex(p => p.Name.Contains(argument, StringComparison.OrdinalIgnoreCase));
                     if (index < 0 || index >= points.Count)
                     {
@@ -110,7 +114,13 @@ public static partial class DungeonServer
 
                 case "/boss":
                     if (points.Count == 0) break;
-                    SkipTo(s, connection, points.Count - 1, now, log);
+                    SkipTo(s, connection, s.Procedural != null && s.ByZone ? Math.Max(0, points.FindIndex(p => p.Label == s.Procedural.Info.BossLabel)) : points.Count - 1, now, log);
+                    break;
+
+                case "/seed":
+                    Chat(s, s.Procedural == null
+                        ? "This is a fixed dungeon: there is no layout seed."
+                        : "Layout " + s.Procedural.Info.Summary + (s.Entry.Seed != 0 ? " (seed fixed in dungeons.json)" : " (/restart new makes another one)"));
                     break;
 
                 case "/leave":
@@ -118,7 +128,7 @@ public static partial class DungeonServer
                     break;
 
                 case "/restart":
-                    Restart(s, now, log);
+                    Restart(s, now, log, string.Equals(argument, "new", StringComparison.OrdinalIgnoreCase));
                     break;
             }
             log("COMMAND", "[" + role + "] " + string.Join(" ", pieces));
@@ -128,8 +138,9 @@ public static partial class DungeonServer
 
     // ================================================================== session
 
+    // `newLayout`: a procedural dungeon makes another layout; `same`: it plays the layout of an instance that went before (/restart).
     private static Session NewSession(NetServer server, NetConnection connection, DungeonCatalog.Entry entry, double now,
-        Action<string, string> log)
+        Action<string, string> log, bool newLayout = false, ProceduralSource? same = null)
     {
         var s = new Session
         {
@@ -141,11 +152,37 @@ public static partial class DungeonServer
             NextTick = now
         };
         s.Members.Add(connection);
+        Enemies.SetGroupView(Role, DungeonCatalog.EnemyViewByRoom);   // before the first unit (the gates) is made
+        bool generated = false;
+        if (entry.Procedural)
+        {
+            try
+            {
+                ProceduralSource source = same != null
+                    ? ReadSource(entry, new ReadyLayout { Seed = same.Info.Seed, MapId = same.Info.MapId, Text = same.Text, Info = same.Info }, log)
+                    : LoadProcedural(entry, newLayout, log);
+                s.Map = source.Map;
+                s.Data = source.Data;
+                s.Procedural = source;
+                generated = true;
+                generatedMaps[entry.Type] = source.Map;
+            }
+            catch (Exception e)
+            {
+                generatedMaps.Remove(entry.Type);
+                s.Notice = "The procedural " + entry.Label + " could not be generated (" + e.Message + "): this is the fixed dungeon.";
+                log("DUNGEON", "[dungeon] ERROR: procedural " + entry.Label + " failed: " + e.Message + " (falling back to the fixed map " + entry.Map + ")");
+            }
+        }
         try
         {
-            s.Map = Maps.Get(entry.Map, log);
-            s.Data = DungeonMapData.Get(entry.Map, entry.HealthMultiplier, log);
-            s.Plant = s.Map.CreatePlan();
+            if (!generated)
+            {
+                s.Map = Maps.Get(entry.Map, log);
+                s.Data = DungeonMapData.Get(entry.Map, entry.HealthMultiplier, log);
+            }
+            s.Plant = s.Map!.CreatePlan();
+            s.ByZone = s.Map.Checkpoints.Any(c => c.HasZones);
         }
         catch (Exception e)
         {
@@ -158,7 +195,7 @@ public static partial class DungeonServer
         }
 
         // Rooms: one per encounter whose area exists in the map.
-        foreach (DungeonMapData.EncounterDef enc in s.Data.Encounters)
+        foreach (DungeonMapData.EncounterDef enc in s.Data!.Encounters)
         {
             string areaName = string.IsNullOrWhiteSpace(enc.Area) ? enc.Room : enc.Area;
             if (!s.Map.Areas.TryGetValue(areaName, out Ground.Rect area))
@@ -192,7 +229,7 @@ public static partial class DungeonServer
         if (s.Map.Script != null) s.Script = new MapScriptRunner(new ScriptHost(s));
 
         log("DUNGEON", "[dungeon] new session: " + entry.Label + " (" + s.Map.FilePath + "): " + s.Rooms.Count + " room(s), " +
-            s.Gates.Count + " gate(s), " + s.Map.Checkpoints.Count + " checkpoint(s)");
+            s.Gates.Count + " gate(s), " + s.Map.Checkpoints.Count + " checkpoint(s)" + (s.Procedural != null ? "; procedural: " + s.Procedural.Info.Summary : ""));
         return s;
     }
 
@@ -225,7 +262,8 @@ public static partial class DungeonServer
             Enemies.SetMaxEnemies(s.Server, s.Connection, Role, (int)maxEnemies, now);
         SpawnBuildings(s, now, log);
         s.Script?.Start(now);
-        Chat(s, s.Entry.Label + (tier > 0f ? " (tier " + tier.ToString("0", Inv) + ")" : "") + ". Commands: /dungeonhelp");
+        Chat(s, s.Entry.Label + (tier > 0f ? " (tier " + tier.ToString("0", Inv) + ")" : "") + (s.Procedural != null ? ", layout " + s.Procedural.Info.Seed : "") + ". Commands: /dungeonhelp");
+        if (s.Notice.Length > 0) Chat(s, s.Notice);
         log("DUNGEON", "[dungeon] " + s.Entry.Label + " started: " + pieces + " wall piece(s) in " + s.Gates.Count + " gate(s)");
         Tick(s, now, log);
     }

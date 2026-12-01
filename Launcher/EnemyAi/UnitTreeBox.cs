@@ -16,7 +16,14 @@ internal enum UnitPickKind
 // The unit lists the editors share: the same folders as the Enemy AI unit picker, plus roles and summon places.
 internal static class UnitLists
 {
-    public static List<AiUnitGroup> Groups() => AiUnitOrigins.Build(LauncherPaths.ServerFolder, false, null);
+    // The dungeon open in the map editor (its id, "bomb" for dungeon_bomb.json), or null: its folder comes first in the lists.
+    // Set by the map editor.
+    public static Func<string?>? OpenDungeon { get; set; }
+
+    // The folders of every picker (units by dungeon, biome and generic, as Settings > Units says). "dungeonId" / "biomeKey": a picker made
+    // for one dungeon or one biome lists only that origin.
+    public static List<AiUnitGroup> Groups(string? dungeonId = null, string? biomeKey = null) =>
+        AiUnitOrigins.Build(LauncherPaths.ServerFolder, false, null, dungeonId, biomeKey, OpenDungeon?.Invoke());
 
     public static IEnumerable<string> BrainIds()
     {

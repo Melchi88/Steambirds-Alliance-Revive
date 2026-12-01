@@ -1,0 +1,147 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "bomb_common_depot_large",
+ "weight": 2,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "################",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 24.0,
+   "v": 18.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 48,
+   "minV": 0,
+   "maxV": 36
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "homingbomblayer",
+     "pos": [
+      {
+       "u": 10.5,
+       "v": 24.0,
+       "rot": 135
+      },
+      {
+       "u": 37.5,
+       "v": 24.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "homingbomb",
+     "pos": [
+      {
+       "u": 29.0,
+       "v": 17.0,
+       "rot": 135
+      },
+      {
+       "u": 12.0,
+       "v": 21.0,
+       "rot": 135
+      },
+      {
+       "u": 16.0,
+       "v": 22.5,
+       "rot": 135
+      },
+      {
+       "u": 31.0,
+       "v": 17.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "bombturret",
+     "pos": [
+      {
+       "u": 40.5,
+       "v": 13.0,
+       "rot": 225
+      },
+      {
+       "u": 40.5,
+       "v": 23.0,
+       "rot": 225
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Depot (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "Pilot room of the Bomb Factory: the enemies of the 'depot' room of the fixed dungeon (maps\\dungeon_bomb.json) on a plain rectangular floor of 4 x 3 tiles, with a door in the middle of each side (two on a side of 4 tiles or more). Open it in the room editor to change the shape, the doors and the enemies."
+}

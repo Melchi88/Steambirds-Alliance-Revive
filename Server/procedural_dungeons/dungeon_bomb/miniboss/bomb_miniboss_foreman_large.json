@@ -1,0 +1,145 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "bomb_miniboss_foreman_large",
+ "weight": 1,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "################",
+    "################",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "##............##",
+    "################",
+    "################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 2,
+   "thickness": 2
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 2,
+   "thickness": 2
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d6",
+   "side": "-u",
+   "tile": 2,
+   "thickness": 2
+  },
+  {
+   "id": "d7",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d8",
+   "side": "+u",
+   "tile": 2,
+   "thickness": 2
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 24.0,
+   "v": 24.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 48,
+   "minV": 0,
+   "maxV": 48
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "miniboss": true,
+   "enemies": [
+    {
+     "type": "fatblimp",
+     "pos": [
+      {
+       "u": 24.0,
+       "v": 28.5,
+       "rot": 135
+      }
+     ],
+     "note": "Overseer Charles (miniboss). No weapons in the game: the attack came from the bombs and the helpers."
+    },
+    {
+     "type": "flakblimpbig",
+     "pos": [
+      {
+       "u": 15.0,
+       "v": 31.5,
+       "rot": 135
+      },
+      {
+       "u": 33.0,
+       "v": 31.5,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "homingbomblayercenter",
+     "pos": [
+      {
+       "u": 24.0,
+       "v": 21.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Foreman's Room (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "Pilot room of the Bomb Factory: the enemies of the 'foreman_room' room of the fixed dungeon (maps\\dungeon_bomb.json) on a plain rectangular floor of 4 x 4 tiles, with a door in the middle of each side (two on a side of 4 tiles or more). Open it in the room editor to change the shape, the doors and the enemies."
+}

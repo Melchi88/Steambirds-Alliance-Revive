@@ -30,6 +30,11 @@ public static class DungeonCatalogFile
         public double HealthMultiplier { get; set; } = 1.0;  // "healthMultiplier"
         public string OpensAt { get; set; } = "";    // "opensAt"
         public string Note { get; set; } = "";       // "note"
+        // Procedural mode (docs/procedural-dungeons.md): each instance plays a layout built from server\procedural_dungeons\<folder>
+        // instead of the fixed map (which stays as the fallback). Seed 0 = a new layout for every instance.
+        public bool Procedural { get; set; }         // "procedural"
+        public string ProceduralFolder { get; set; } = "";  // "proceduralFolder"
+        public long Seed { get; set; }               // "seed"
     }
 
     public sealed class Catalog
@@ -42,6 +47,12 @@ public static class DungeonCatalogFile
         public bool LockBossRooms { get; set; }                 // "lockBossRooms"
         public double FireRateScale { get; set; } = 1.0;        // "fireRateScale"
         public double MaxBulletsPerSecond { get; set; } = 10;   // "maxBulletsPerSecond"
+        // "enemyView": "room" = a player's game only knows the enemies of the room the plane is in (the radar arrows do not give
+        // the way away); "all" = every enemy of the dungeon (an arrow for each).
+        public bool EnemyViewByRoom { get; set; } = true;
+        // "fogOfWar": the floor (and the minimap) of a dungeon, procedural or fixed, is told to a player as the plane gets near it (and, in a
+        // procedural one, as the player reaches the rooms on the way); false = the whole floor at once.
+        public bool FogOfWar { get; set; } = true;
         public string NexusMap { get; set; } = DefaultNexusMap;         // "nexusMap": map file of the Nexus
         public string TutorialMap { get; set; } = DefaultTutorialMap;   // "tutorialMap": map file of the tutorial
     }
@@ -67,6 +78,8 @@ public static class DungeonCatalogFile
             LockBossRooms = GetBool(root, "lockBossRooms", false),
             FireRateScale = GetNumber(root, "fireRateScale", 1.0),
             MaxBulletsPerSecond = GetNumber(root, "maxBulletsPerSecond", 10),
+            EnemyViewByRoom = !string.Equals(GetString(root, "enemyView", "room").Trim(), "all", StringComparison.OrdinalIgnoreCase),
+            FogOfWar = GetBool(root, "fogOfWar", true),
             NexusMap = GetString(root, "nexusMap", DefaultNexusMap),
             TutorialMap = GetString(root, "tutorialMap", DefaultTutorialMap)
         };
@@ -90,7 +103,10 @@ public static class DungeonCatalogFile
                     InNexus = GetBool(entry, "inNexus", true),
                     HealthMultiplier = GetNumber(entry, "healthMultiplier", 1.0),
                     OpensAt = GetString(entry, "opensAt", ""),
-                    Note = GetString(entry, "note", "")
+                    Note = GetString(entry, "note", ""),
+                    Procedural = GetBool(entry, "procedural", false),
+                    ProceduralFolder = GetString(entry, "proceduralFolder", ""),
+                    Seed = GetLong(entry, "seed", 0)
                 });
             }
         }
@@ -107,6 +123,8 @@ public static class DungeonCatalogFile
         root["lockBossRooms"] = catalog.LockBossRooms;
         root["fireRateScale"] = catalog.FireRateScale;
         root["maxBulletsPerSecond"] = catalog.MaxBulletsPerSecond;
+        root["enemyView"] = catalog.EnemyViewByRoom ? "room" : "all";
+        root["fogOfWar"] = catalog.FogOfWar;
         root["nexusMap"] = catalog.NexusMap;
         root["tutorialMap"] = catalog.TutorialMap;
         if (root["nexusPortals"] is JsonObject portals) portals["enabled"] = catalog.NexusPortalsOn;
@@ -134,6 +152,11 @@ public static class DungeonCatalogFile
             entry["healthMultiplier"] = dungeon.HealthMultiplier;
             entry["opensAt"] = dungeon.OpensAt;
             entry["note"] = dungeon.Note;
+            // The procedural fields are only written when they mean something or the entry already has them, so a dungeon that was
+            // never procedural keeps its entry as it was.
+            if (dungeon.Procedural || entry["procedural"] != null) entry["procedural"] = dungeon.Procedural;
+            if (dungeon.ProceduralFolder.Length > 0 || entry["proceduralFolder"] != null) entry["proceduralFolder"] = dungeon.ProceduralFolder;
+            if (dungeon.Seed != 0 || entry["seed"] != null) entry["seed"] = dungeon.Seed;
         }
 
         TextFiles.WriteAtomic(FilePath, root.ToJsonString(WriteOptions), hasBom);
@@ -180,6 +203,18 @@ public static class DungeonCatalogFile
     private static bool GetBool(JsonObject obj, string key, bool fallback)
     {
         if (obj[key] is JsonValue value && value.TryGetValue(out bool flag)) return flag;
+        return fallback;
+    }
+
+    // A seed is a whole number that a double would round once it is large.
+    private static long GetLong(JsonObject obj, string key, long fallback)
+    {
+        if (obj[key] is JsonValue value)
+        {
+            if (value.TryGetValue(out long number)) return number;
+            if (value.TryGetValue(out string? text) && long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed)) return parsed;
+            if (value.TryGetValue(out double real)) return (long)real;
+        }
         return fallback;
     }
 

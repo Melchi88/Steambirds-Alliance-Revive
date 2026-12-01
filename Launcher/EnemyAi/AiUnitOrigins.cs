@@ -25,11 +25,23 @@ internal sealed class AiUnitGroup
 //   Generic                the unit types of enemies.json that are not part of a dungeon (tests and commands)
 //   All game units         every unit of the game, once (plain: no AI of its own), so none is ever missing from a list
 // A unit that lives in several places is listed in each of them, and each entry runs the AI that place gives it.
+//
+// server\unit-origins.json (Settings > Units, UnitOriginsFile) says which units belong to each dungeon, each biome and "Generic": the
+// folders then list exactly those units (a unit that a map type or a world list already uses keeps the AI it runs there; the others are
+// plain units). Without the file the folders list what the maps and the lists of the world use, as before. It only governs what can be
+// picked: the maps and the world lists are never read through it. Two more folders come from its options: "Unassigned" (units with no
+// origin, so none is out of sight) and "All game units".
 internal static class AiUnitOrigins
 {
-    public static List<AiUnitGroup> Build(string serverFolder, bool armedOnly, AiUnitChoice? mapChoice)
+    // "dungeonId" / "biomeKey": a picker that works for one dungeon (the units table of its settings form) or one biome (adding enemies to
+    // it) lists only that origin, and only when the file exists. "firstDungeon": the dungeon open in the map editor, listed first.
+    public static List<AiUnitGroup> Build(string serverFolder, bool armedOnly, AiUnitChoice? mapChoice, string? dungeonId = null, string? biomeKey = null, string? firstDungeon = null)
     {
         var groups = new List<AiUnitGroup>();
+        UnitOriginsFile? origins = UnitOriginsFile.TryLoad();
+        bool dungeonOnly = origins != null && !string.IsNullOrEmpty(dungeonId);
+        bool biomeOnly = origins != null && !string.IsNullOrEmpty(biomeKey);
+        bool contextual = dungeonOnly || biomeOnly;
 
         if (mapChoice != null)
         {
@@ -41,43 +53,127 @@ internal static class AiUnitOrigins
 
         List<AiUnitChoice> enemyTypes = AiUnits.EnemyTypes(Path.Combine(serverFolder, "enemies.json")).ToList();
 
-        var dungeons = new AiUnitGroup(L.T("Dungeons"));
-        AiUnitGroup tutorial = new AiUnitGroup("tutorial");
-        foreach (AiUnitChoice type in enemyTypes.Where(t => t.TypeId.StartsWith("tutorial_", StringComparison.OrdinalIgnoreCase)))
-            tutorial.Units.Add(type);
-        foreach (string path in Directory.Exists(Path.Combine(serverFolder, "maps"))
-                     ? Directory.EnumerateFiles(Path.Combine(serverFolder, "maps"), "dungeon_*.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
-                     : Enumerable.Empty<string>())
+        if (!biomeOnly)
         {
-            string name = Path.GetFileNameWithoutExtension(path).Substring("dungeon_".Length);
-            var group = new AiUnitGroup(name);
-            foreach (AiUnitChoice type in ReadMapTypes(path, L.T("dungeon") + " " + name, armedOnly)) group.Units.Add(type);
-            foreach (AiUnitChoice type in group.Units) type.AiFolder = "dungeons/" + SteambirdsAi.AiCatalog.CleanId(name);
-            if (group.Units.Count > 0) dungeons.Children.Add(group);
+            var dungeons = new AiUnitGroup(L.T("Dungeons"));
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            AiUnitGroup tutorial = new AiUnitGroup(UnitOriginsFile.TutorialId);
+            foreach (AiUnitChoice type in enemyTypes.Where(t => t.TypeId.StartsWith("tutorial_", StringComparison.OrdinalIgnoreCase)))
+                tutorial.Units.Add(type);
+            foreach (AiUnitChoice type in tutorial.Units) type.AiFolder = "dungeons/tutorial";
+            seen.Add(UnitOriginsFile.TutorialId);
+            if (!dungeonOnly || UnitOriginsFile.TutorialId.Equals(dungeonId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (origins != null) Restrict(tutorial, origins, UnitOriginsFile.TutorialId, armedOnly);
+                if (tutorial.Units.Count > 0) dungeons.Children.Add(tutorial);
+            }
+            foreach (string path in Directory.Exists(Path.Combine(serverFolder, "maps"))
+                         ? Directory.EnumerateFiles(Path.Combine(serverFolder, "maps"), "dungeon_*.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                         : Enumerable.Empty<string>())
+            {
+                string name = Path.GetFileNameWithoutExtension(path).Substring("dungeon_".Length);
+                seen.Add(name);
+                if (dungeonOnly && !name.Equals(dungeonId, StringComparison.OrdinalIgnoreCase)) continue;
+                var group = new AiUnitGroup(name);
+                foreach (AiUnitChoice type in ReadMapTypes(path, L.T("dungeon") + " " + name, armedOnly)) group.Units.Add(type);
+                foreach (AiUnitChoice type in group.Units) type.AiFolder = "dungeons/" + SteambirdsAi.AiCatalog.CleanId(name);
+                if (origins != null) Restrict(group, origins, name, armedOnly);
+                if (group.Units.Count > 0) dungeons.Children.Add(group);
+            }
+            if (origins != null)
+            {
+                // A dungeon of the file that has no map here (yet): its units, as plain units.
+                foreach (string id in origins.DungeonIds().Where(id => !seen.Contains(id)).OrderBy(id => id, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (dungeonOnly && !id.Equals(dungeonId, StringComparison.OrdinalIgnoreCase)) continue;
+                    var group = new AiUnitGroup(id);
+                    Restrict(group, origins, id, armedOnly);
+                    if (group.Units.Count > 0) dungeons.Children.Add(group);
+                }
+            }
+            if (!string.IsNullOrEmpty(firstDungeon))
+            {
+                AiUnitGroup? first = dungeons.Children.FirstOrDefault(g => g.Title.Equals(firstDungeon, StringComparison.OrdinalIgnoreCase));
+                if (first != null)
+                {
+                    dungeons.Children.Remove(first);
+                    dungeons.Children.Insert(0, first);
+                }
+            }
+            if (dungeons.Children.Count > 0) groups.Add(dungeons);
         }
-        foreach (AiUnitChoice type in tutorial.Units) type.AiFolder = "dungeons/tutorial";
-        if (tutorial.Units.Count > 0) dungeons.Children.Insert(0, tutorial);
-        if (dungeons.Children.Count > 0) groups.Add(dungeons);
 
-        AiUnitGroup? world = BuildWorld(armedOnly);
-        if (world != null) groups.Add(world);
+        if (!dungeonOnly)
+        {
+            AiUnitGroup? world = BuildWorld(armedOnly, origins, biomeOnly ? biomeKey : null);
+            if (world != null) groups.Add(world);
+        }
 
-        var generic = new AiUnitGroup(L.T("Generic"));
-        foreach (AiUnitChoice type in enemyTypes.Where(t => !t.TypeId.StartsWith("tutorial_", StringComparison.OrdinalIgnoreCase)))
-            generic.Units.Add(type);
-        if (generic.Units.Count > 0) groups.Add(generic);
+        if (!contextual && (origins == null || origins.ShowGeneric))
+        {
+            var generic = new AiUnitGroup(L.T("Generic"));
+            foreach (AiUnitChoice type in enemyTypes.Where(t => !t.TypeId.StartsWith("tutorial_", StringComparison.OrdinalIgnoreCase)))
+                generic.Units.Add(type);
+            if (origins != null) Restrict(generic, origins, "", armedOnly, genericFolder: true);
+            if (generic.Units.Count > 0) groups.Add(generic);
+        }
 
         // Every game unit, once, whether a type uses it or not: a unit is always findable by its own name in the one place the
         // lists of the launcher agree on (the types above are the same units with the AI a place gives them).
         var all = new AiUnitGroup(L.T("All game units"));
         IEnumerable<GameUnit> units = EditorAssets.Current.ListedUnits;
         if (armedOnly) units = units.Where(u => u.Armed);
-        foreach (GameUnit unit in units.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase))
+        List<GameUnit> listed = units.OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (GameUnit unit in listed)
             all.Units.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });
+
+        if (origins != null && origins.ShowUnassigned && !contextual)
+        {
+            var unassigned = new AiUnitGroup(L.T("Unassigned"));
+            foreach (GameUnit unit in listed.Where(u => !origins.IsAssigned(u.Name)))
+                unassigned.Units.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });
+            if (unassigned.Units.Count > 0) groups.Add(unassigned);
+        }
+
+        bool showAll = origins == null || origins.ShowAllGameUnits || groups.SelectMany(g => g.AllUnits()).All(c => c.UnitName.Length == 0);
         if (groups.SelectMany(g => g.AllUnits()).Count(c => c.UnitName.Length > 0) == 0 && all.Units.Count == 0)
             all.Units.Add(new AiUnitChoice { Label = L.T("(test plane)") });
-        if (all.Units.Count > 0) groups.Add(all);
+        if (showAll && all.Units.Count > 0) groups.Add(all);
         return groups;
+    }
+
+    // Keeps the types of a folder whose unit is assigned to it, and adds the assigned units no type covers as plain units.
+    // "id" is the dungeon of the folder; the Generic folder asks for the units flagged generic.
+    private static void Restrict(AiUnitGroup group, UnitOriginsFile origins, string id, bool armedOnly, bool genericFolder = false)
+    {
+        bool Assigned(string unit) => genericFolder ? origins.IsGeneric(unit) : origins.IsInDungeon(unit, id);
+
+        var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var kept = new List<AiUnitChoice>();
+        foreach (AiUnitChoice type in group.Units)
+        {
+            List<string> names = NamesOf(type).ToList();
+            if (!names.Any(Assigned)) continue;
+            kept.Add(type);
+            foreach (string n in names) covered.Add(n);
+        }
+        group.Units.Clear();
+        group.Units.AddRange(kept);
+
+        string folder = genericFolder ? "" : (id == UnitOriginsFile.TutorialId ? "dungeons/tutorial" : "dungeons/" + SteambirdsAi.AiCatalog.CleanId(id));
+        foreach (string unit in genericFolder ? origins.GenericUnits() : origins.UnitsOfDungeon(id))
+        {
+            if (covered.Contains(unit)) continue;
+            if (armedOnly && EditorAssets.Current.Units.TryGetValue(unit, out GameUnit? known) && !known.Armed) continue;
+            group.Units.Add(new AiUnitChoice { Label = unit, UnitName = unit, AiFolder = folder });
+        }
+    }
+
+    // The game unit(s) a type stands for: the one its template resolves to here, and the names its template lists.
+    private static IEnumerable<string> NamesOf(AiUnitChoice type)
+    {
+        if (type.UnitName.Length > 0) yield return type.UnitName;
+        foreach (string name in UnitOriginsFile.TemplateNames(type.Template)) yield return name;
     }
 
     // The "types" of one map file.
@@ -138,7 +234,9 @@ internal static class AiUnitOrigins
     }
 
     // The enemies of each biome: the lists of world-enemies.json, or the game's own (world-enemy-defaults.json).
-    private static AiUnitGroup? BuildWorld(bool armedOnly)
+    // With unit-origins.json, the units of a biome are the ones assigned to it (the enemies of its lists keep their group leader and the
+    // AI the host picked; an assigned unit that is in no list runs the default AI of the open world). "onlyBiome": one biome only.
+    private static AiUnitGroup? BuildWorld(bool armedOnly, UnitOriginsFile? origins, string? onlyBiome)
     {
         List<WorldEnemyRegion>? defaults = WorldEnemyFiles.LoadDefaults(out _);
         if (defaults == null || defaults.Count == 0) return null;
@@ -155,11 +253,19 @@ internal static class AiUnitOrigins
         var world = new AiUnitGroup(L.T("World"));
         foreach (WorldEnemyRegion region in defaults)
         {
+            if (onlyBiome != null && !region.Key.Equals(onlyBiome, StringComparison.OrdinalIgnoreCase)) continue;
             edits.TryGetValue(region.Key, out WorldEnemyRegion? edit);
             List<WorldEnemyGroup> lists = edit?.Groups ?? region.Groups ?? new List<WorldEnemyGroup>();
             var names = new List<string>();
-            foreach (WorldEnemyGroup g in lists) names.AddRange(g.Leaders.Concat(g.Members));
-            foreach (WorldBossGroup boss in region.Bosses) names.AddRange(new[] { boss.Name }.Concat(boss.Parts));
+            if (origins != null)
+            {
+                names.AddRange(origins.UnitsOfBiome(region.Key));
+            }
+            else
+            {
+                foreach (WorldEnemyGroup g in lists) names.AddRange(g.Leaders.Concat(g.Members));
+                foreach (WorldBossGroup boss in region.Bosses) names.AddRange(new[] { boss.Name }.Concat(boss.Parts));
+            }
             var group = new AiUnitGroup((region.Zone.Length > 0 ? region.Zone : region.Key) + " (" + region.Key + ")");
             foreach (string unit in names.Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
             {

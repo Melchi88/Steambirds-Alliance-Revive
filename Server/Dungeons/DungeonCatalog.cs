@@ -34,6 +34,20 @@ public static class DungeonCatalog
         // (0 = no limit). The original units used one gun pattern at a time; the server fires all the guns of the template.
         public float FireRateScale { get; set; } = 1f;
         public float MaxBulletsPerSecond { get; set; } = 10f;
+        // Which enemies a player's client knows about. The game draws an arrow at the edge of the screen for every enemy it knows,
+        // so "room" (the default) tells a player only about the units of the room the plane is in (and the ones the plane is
+        // about to enter, EnemyViewMarginTiles), and the arrows do not give the way away. "all" tells every player about every
+        // unit that exists in the dungeon (the arrows then point at all of them).
+        public string EnemyView { get; set; } = EnemyViewRoom;
+        // How close to a room (tiles) the plane must be to start knowing its enemies; it keeps knowing them until one tile further.
+        public float EnemyViewMarginTiles { get; set; } = 0.5f;
+        // Fog of war: the floor (and with it the minimap, which draws what the client knows of the floor) is told to a player piece by
+        // piece, as the plane gets near it, so the minimap only shows where the player has been (and what is a few tiles ahead, which the
+        // screen shows anyway). In a procedural dungeon the pieces are its rooms and the way to a room is told when the player reaches it;
+        // in a fixed dungeon they are blocks of 4 x 4 tiles. false: the whole floor at once.
+        public bool FogOfWar { get; set; } = true;
+        // How near (tiles) the plane must be to a piece of the floor for it to be told. A little more than the screen shows.
+        public float FogOfWarTiles { get; set; } = 5f;
         // Map files (maps folder, without .json) of the Nexus (Rebel City) and of the walker tutorial. Empty or missing
         // file = the original map ("nexus" / "tutorial_walker"). A community version is made in the map editor.
         public string NexusMap { get; set; } = DefaultNexusMap;
@@ -43,6 +57,12 @@ public static class DungeonCatalog
 
     public const string DefaultNexusMap = "nexus";
     public const string DefaultTutorialMap = "tutorial_walker";
+
+    // Why a procedural dungeon has no layout to play (null = it has one). Set by the dungeon server.
+    public static Func<Entry, string?>? ProceduralProblem;
+
+    public const string EnemyViewRoom = "room";
+    public const string EnemyViewAll = "all";
 
     public const string EntryBoth = "both";
     public const string EntryPortals = "portals";
@@ -76,6 +96,12 @@ public static class DungeonCatalog
         // dungeon is closed.
         public string OpensAt { get; set; } = "";
         public string Note { get; set; } = "";
+        // Procedural mode: instead of the fixed `map`, each instance gets a layout built from the rooms in
+        // procedural_dungeons\<ProceduralFolder> (docs/procedural-dungeons.md). Seed 0 = a new layout for every instance and a
+        // fixed seed = always the same layout. If the folder cannot generate, the dungeon falls back to the fixed map.
+        public bool Procedural { get; set; }
+        public string ProceduralFolder { get; set; } = "";
+        public long Seed { get; set; }
 
         public string Label => string.IsNullOrWhiteSpace(Name) ? Type : Name;
 
@@ -99,6 +125,13 @@ public static class DungeonCatalog
                     reason = "opens at " + opens.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
                     return false;
                 }
+            }
+            // A procedural dungeon whose folder cannot make a layout has nothing to play: its carrier is not offered (it comes back when
+            // the folder is fixed). The server fills this in (DungeonServer.ProceduralProblemOf).
+            if (Procedural && ProceduralProblem?.Invoke(this) is string problem)
+            {
+                reason = "no layout ready: " + problem;
+                return false;
             }
             return true;
         }
@@ -230,6 +263,11 @@ public static class DungeonCatalog
     public static bool LockBossRooms => Reload().LockBossRooms;
     public static float FireRateScale => Reload().FireRateScale;
     public static float MaxBulletsPerSecond => Reload().MaxBulletsPerSecond;
+    // true (the default): a player only knows the enemies of the room the plane is in. Anything but "all" counts as "room".
+    public static bool EnemyViewByRoom => !string.Equals(Reload().EnemyView?.Trim(), EnemyViewAll, StringComparison.OrdinalIgnoreCase);
+    public static float EnemyViewMarginTiles => Math.Clamp(Reload().EnemyViewMarginTiles, 0f, 3f);
+    public static bool FogOfWar => Reload().FogOfWar;
+    public static float FogOfWarTiles => Math.Clamp(Reload().FogOfWarTiles, 2f, 12f);
 
     // Map file of the Nexus / of the tutorial chosen by the host (dungeons.json). A name without a file falls back to
     // the original map (logged once), so a typo never takes the Nexus or the tutorial down.
@@ -349,7 +387,8 @@ public static class DungeonCatalog
     public static string Describe(Entry d)
     {
         bool open = d.IsOpen(DateTime.Now, out string reason);
-        return d.Label + " [" + d.Type + ", map " + d.Map + (Math.Abs(d.HealthMultiplier - 1f) > 0.001f ? ", health x" + Maps.Num(d.HealthMultiplier) : "") +
+        return d.Label + " [" + d.Type + ", map " + d.Map + (d.Procedural ? ", procedural " + d.ProceduralFolder + (d.Seed != 0 ? " seed " + d.Seed : "") : "") +
+            (Math.Abs(d.HealthMultiplier - 1f) > 0.001f ? ", health x" + Maps.Num(d.HealthMultiplier) : "") +
             "]" + (open ? "" : " (closed: " + reason + ")");
     }
 

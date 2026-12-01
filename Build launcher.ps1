@@ -415,6 +415,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $launcherFolder "SteambirdsLauncher.
 # Both csproj files compile ..\Shared\EnemyAi\*.cs: without the folder the wildcard matches nothing and the build
 # fails with a flood of "type not found" errors.
 if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "EnemyAi"))) { Fail "Shared\EnemyAi not found in $sharedFolder (the server and the launcher both compile it)." }
+# Same for ..\Shared\Procedural\*.cs (procedural dungeons: rooms, corridors, layout checks).
+if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "Procedural"))) { Fail "Shared\Procedural not found in $sharedFolder (the server and the launcher both compile it)." }
 
 ResolveCopies $serverFolder
 ResolveCopies $pluginFolder

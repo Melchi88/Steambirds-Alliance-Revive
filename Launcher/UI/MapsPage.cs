@@ -11,7 +11,8 @@ namespace SteambirdsLauncher.UI;
 //  - "Open in the editor": loads the selected map (Nexus, tutorial or the dungeon of the selected row) in the Map editor tab.
 //  - Map preview: the card at the right of the table draws the map of the selected row (or of the Nexus / tutorial choice
 //    last touched) with the editor's own canvas (Editor\MapThumbnail.cs).
-internal sealed class MapsPage : UserControl
+//  - Procedural dungeons (columns Procedural, Rooms folder and Seed, the preview of a layout): MapsPage.Procedural.cs.
+internal sealed partial class MapsPage : UserControl
 {
     private readonly LauncherContext context;
     private readonly ThemedComboBox nexusMap;
@@ -23,13 +24,15 @@ internal sealed class MapsPage : UserControl
     private readonly CheckBox portalsOn;
     private readonly ComboBox entryMode;
     private readonly CheckBox lockBossRooms;
+    private readonly CheckBox enemyViewByRoom;
+    private readonly CheckBox fogOfWar;
     private readonly NumberBox fireRateScale;
     private readonly NumberBox maxBullets;
     private readonly Button saveButton;
     private readonly Button undoButton;
     private readonly Label statusLabel;
     private readonly System.Windows.Forms.Timer watchTimer;
-    private readonly PictureBox previewPicture;
+    private readonly ZoomPictureBox previewPicture;
     private readonly Label previewCaption;
     private readonly System.Windows.Forms.Timer previewTimer;
     // Pictures already drawn, by file: (time of the file, picture, description). Redrawn when the file changes.
@@ -87,9 +90,10 @@ internal sealed class MapsPage : UserControl
         ThemedButton openButton = Ui.Button(L.T("Open the selected dungeon in the editor"), (_, _) => OpenSelectedDungeon());
 
         // What the table columns mean goes behind a "?" in the toolbar.
-        HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. Map file: any .json of the server\\maps folder (the community can make other versions of each dungeon). Health ×: multiplies the health of the dungeon's enemies. Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
+        HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. Map file: any .json of the server\\maps folder (the community can make other versions of each dungeon). Procedural: instead of the Map file, every dungeon that starts gets a new layout built from the rooms of the Rooms folder (server\\procedural_dungeons); Seed 0 = a different layout each time, another number = always that layout. The preview at the right draws a layout of the selected procedural dungeon (Reroll, in the row, picks another one and writes its seed; Use this seed keeps the one shown). Health ×: multiplies the health of the dungeon's enemies. Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
             L.T("Dungeons (dungeons.json)"));
         var toolbar = Ui.WrapFlow(saveButton, undoButton, openButton, statusLabel, tableHelp);
+        AddProceduralButtons(toolbar);
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(0, 0, 0, 8);
 
@@ -107,8 +111,14 @@ internal sealed class MapsPage : UserControl
         lockBossRooms = new ThemedCheckBox { Text = L.T("Lock the doors of a boss room behind the player"), OffText = L.T("Lock the doors of a boss room behind the player"), Switch = true };
         fireRateScale = new NumberBox { Minimum = 0.1m, Maximum = 5m, DecimalPlaces = 2, Increment = 0.1m, Value = 1m, Width = 90, TextAlign = HorizontalAlignment.Right };
         maxBullets = new NumberBox { Minimum = 0, Maximum = 200, Width = 90, Value = 10, TextAlign = HorizontalAlignment.Right };
+        enemyViewByRoom = new ThemedCheckBox { Text = L.T("Enemy arrows only for the room you are in"), OffText = L.T("Enemy arrows only for the room you are in"), Switch = true };
+        tip.SetToolTip(enemyViewByRoom, L.T("The game draws an arrow at the edge of the screen for every enemy it knows. On: a player's game only knows the enemies of the room the plane is in (and the one it is about to enter), so the arrows do not give the way away. Off: it knows every enemy of the dungeon, in every room."));
+        fogOfWar = new ThemedCheckBox { Text = L.T("Fog of war in the dungeons"), OffText = L.T("Fog of war in the dungeons"), Switch = true };
+        tip.SetToolTip(fogOfWar, L.T("The minimap draws the floor the game has been told about, and the same floor is what the player sees in the world. On: in every dungeon, procedural or not, a player is told the floor as the plane gets near it (and, in a procedural dungeon, as they reach the rooms on the way), so the minimap only shows where they have been and a few tiles ahead, which the screen shows anyway. Off: the whole floor at once."));
         entryMode.SelectedIndexChanged += (_, _) => MarkDirty();
         lockBossRooms.CheckedChanged += (_, _) => MarkDirty();
+        enemyViewByRoom.CheckedChanged += (_, _) => MarkDirty();
+        fogOfWar.CheckedChanged += (_, _) => MarkDirty();
         fireRateScale.ValueChanged += (_, _) => MarkDirty();
         maxBullets.ValueChanged += (_, _) => MarkDirty();
         tip.SetToolTip(entryMode, L.T("both: the carriers outside the city and the Mission Transport (the mega carrier at the end of the main ramp, which lists the dungeons as missions). portals: only the carriers. missionTransport: only the mission list."));
@@ -123,7 +133,9 @@ internal sealed class MapsPage : UserControl
             Field(L.T("Max bullets per second per enemy (0 = no limit):"), maxBullets),
             Field(L.T("How players enter dungeons:"), entryMode),
             Field("", portalsOn),
-            Field("", lockBossRooms));
+            Field("", lockBossRooms),
+            Field("", enemyViewByRoom),
+            Field("", fogOfWar));
         Card nexusCard = Ui.Group(L.T("Nexus and tutorial maps"), fixedTable);
         var settingsCard = new Card { Title = L.T("Dungeon settings"), Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
         settingsFlow.Dock = DockStyle.Top;
@@ -143,20 +155,21 @@ internal sealed class MapsPage : UserControl
             EditMode = DataGridViewEditMode.EditOnEnter
         };
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "active", HeaderText = L.T("Active"), Width = 55 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = L.T("Name"), Width = 230 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "type", HeaderText = L.T("Type (game terrain)"), Width = 150, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = L.T("Name"), Width = 150 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "type", HeaderText = L.T("Type (game terrain)"), Width = 135, ReadOnly = true });
         mapColumn = new DataGridViewComboBoxColumn
         {
             Name = "map",
             HeaderText = L.T("Map file"),
-            Width = 170,
+            Width = 150,
             FlatStyle = FlatStyle.Flat,
             DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton
         };
         grid.Columns.Add(mapColumn);
+        AddProceduralColumns();
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "nexus", HeaderText = L.T("In the Nexus"), Width = 80 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "health", HeaderText = L.T("Health ×"), Width = 65 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "opens", HeaderText = L.T("Opens at"), Width = 130 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "opens", HeaderText = L.T("Opens at"), Width = 115 });
         grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "note",
@@ -174,20 +187,20 @@ internal sealed class MapsPage : UserControl
         grid.CellValueChanged += (_, e) =>
         {
             MarkDirty();
-            if (!loading && e.RowIndex >= 0 && e.RowIndex == grid.CurrentCell?.RowIndex) RequestPreview(MapOfRow(e.RowIndex));
+            if (e.RowIndex >= 0) ProceduralCellChanged(e.RowIndex, e.ColumnIndex);
         };
         grid.CurrentCellChanged += (_, _) =>
         {
-            if (!loading && grid.CurrentCell != null) RequestPreview(MapOfRow(grid.CurrentCell.RowIndex));
+            if (!loading && grid.CurrentCell != null) RequestRowPreview(grid.CurrentCell.RowIndex);
         };
         grid.DataError += (_, e) => e.ThrowException = false;
 
         // The table fills what is left; the cards and the toolbar sit above it.
         // The preview sits at the right of the table (added before the cards so it only takes the height of the table).
-        previewPicture = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
-        previewCaption = Ui.Wrapping("", 330, gray: true);
+        previewPicture = new ZoomPictureBox { Dock = DockStyle.Fill };
+        previewCaption = Ui.Wrapping("", 316, gray: true);
         previewCaption.Dock = DockStyle.Bottom;
-        var previewCard = new Card { Title = L.T("Map preview"), Dock = DockStyle.Right, Width = 380, Margin = Padding.Empty };
+        var previewCard = new Card { Title = L.T("Map preview"), Dock = DockStyle.Right, Width = 360, Margin = Padding.Empty };
         previewCard.Controls.Add(previewPicture);
         previewCard.Controls.Add(previewCaption);
         previewTimer = new System.Windows.Forms.Timer { Interval = 150 };
@@ -200,8 +213,6 @@ internal sealed class MapsPage : UserControl
         var dungeonsPanel = new Panel { Dock = DockStyle.Fill };
         dungeonsPanel.Controls.Add(Ui.Framed(grid));
         dungeonsPanel.Controls.Add(previewCard);
-        dungeonsPanel.Controls.Add(settingsCard);
-        dungeonsPanel.Controls.Add(toolbar);
 
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
@@ -211,9 +222,20 @@ internal sealed class MapsPage : UserControl
         root.Controls.Add(dungeonsPanel, 0, 1);
 
         // In a small window the page scrolls instead of squeezing the table to a few rows.
-        var scroller = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMinSize = new Size(0, 620) };
+        var scroller = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMinSize = new Size(0, 520) };
         scroller.Controls.Add(root);
-        Controls.Add(scroller);
+
+        // The settings of the dungeons have a tab of their own, so the table and the preview get all the room. The toolbar (Save,
+        // Undo...) stays above both tabs: the two of them are saved together.
+        var mapsTab = new TabPage(L.T("Maps")) { Padding = new Padding(2, 10, 2, 4) };
+        mapsTab.Controls.Add(scroller);
+        var settingsTab = new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
+        settingsTab.Controls.Add(settingsCard);
+        var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
+        tabs.TabPages.AddRange(new[] { mapsTab, settingsTab });
+        toolbar.Padding = new Padding(0, 0, 0, 6);
+        Controls.Add(tabs);
+        Controls.Add(toolbar);
 
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         watchTimer.Tick += (_, _) => CheckExternalChanges();
@@ -272,6 +294,7 @@ internal sealed class MapsPage : UserControl
             }
             mapColumn.Items.Clear();
             foreach (string map in maps) mapColumn.Items.Add(map);
+            FillFolderChoice(catalog.Dungeons.Select(d => d.ProceduralFolder));
             FillMapChoice(nexusMap, maps, catalog.NexusMap, DungeonCatalogFile.DefaultNexusMap);
             FillMapChoice(tutorialMap, maps, catalog.TutorialMap, DungeonCatalogFile.DefaultTutorialMap);
 
@@ -281,6 +304,8 @@ internal sealed class MapsPage : UserControl
             int modeIndex = Array.FindIndex(EntryModes, m => string.Equals(m.Value, catalog.EntryMode, StringComparison.OrdinalIgnoreCase));
             entryMode.SelectedIndex = modeIndex >= 0 ? modeIndex : 0;
             lockBossRooms.Checked = catalog.LockBossRooms;
+            enemyViewByRoom.Checked = catalog.EnemyViewByRoom;
+            fogOfWar.Checked = catalog.FogOfWar;
             fireRateScale.Value = (decimal)Math.Clamp(catalog.FireRateScale, (double)fireRateScale.Minimum, (double)fireRateScale.Maximum);
             maxBullets.Value = (decimal)Math.Clamp(catalog.MaxBulletsPerSecond, (double)maxBullets.Minimum, (double)maxBullets.Maximum);
 
@@ -292,13 +317,16 @@ internal sealed class MapsPage : UserControl
                     dungeon.Name,
                     dungeon.Type,
                     map,
+                    dungeon.Procedural,
+                    dungeon.ProceduralFolder,
+                    dungeon.Seed.ToString(CultureInfo.InvariantCulture),
+                    "",     // Reroll: the button draws its own text
                     dungeon.InNexus,
                     dungeon.HealthMultiplier.ToString("0.###", CultureInfo.InvariantCulture),
                     dungeon.OpensAt,
                     dungeon.Note);
                 grid.Rows[index].Tag = dungeon.Type;
-                if (map.Length > 0 && !DungeonMapExists(map))
-                    grid.Rows[index].Cells["map"].Style.ForeColor = Theme.ColorOf(TextRole.Bad);
+                ApplyProceduralState(grid.Rows[index]);   // grays what does not count; red for a map or a folder that is not there
             }
 
             dirty = false;
@@ -343,12 +371,19 @@ internal sealed class MapsPage : UserControl
     {
         if (map.Length == 0) return;
         previewMap = map;
+        previewProceduralType = null;
         previewTimer.Stop();
         previewTimer.Start();
     }
 
     private void ShowPreview()
     {
+        if (previewProceduralType != null)
+        {
+            ShowProceduralPreview();
+            return;
+        }
+        ClearProceduralPicture();     // the layout of the row we left, if there was one
         string map = previewMap;
         if (map.Length == 0) return;
         string path = Path.Combine(LauncherPaths.MapsFolder, map + ".json");
@@ -365,7 +400,7 @@ internal sealed class MapsPage : UserControl
         {
             if (!previewCache.TryGetValue(path, out var cached) || cached.Stamp != stamp)
             {
-                MapThumbnail.Result drawn = MapThumbnail.Render(path, 640, 480);
+                MapThumbnail.Result drawn = MapThumbnail.Render(path, 1280, 960);     // twice the card: zooming in stays sharp
                 if (previewCache.TryGetValue(path, out var old))
                 {
                     if (ReferenceEquals(previewPicture.Image, old.Picture)) previewPicture.Image = null;
@@ -443,6 +478,8 @@ internal sealed class MapsPage : UserControl
             NexusPortalsOn = portalsOn.Checked,
             EntryMode = EntryModes[Math.Max(0, entryMode.SelectedIndex)].Value,
             LockBossRooms = lockBossRooms.Checked,
+            EnemyViewByRoom = enemyViewByRoom.Checked,
+            FogOfWar = fogOfWar.Checked,
             FireRateScale = (double)fireRateScale.Value,
             MaxBulletsPerSecond = (double)maxBullets.Value,
             NexusMap = SelectedText(nexusMap).Length > 0 ? SelectedText(nexusMap) : DungeonCatalogFile.DefaultNexusMap,
@@ -468,7 +505,7 @@ internal sealed class MapsPage : UserControl
                 continue;
             }
 
-            catalog.Dungeons.Add(new DungeonCatalogFile.Dungeon
+            var dungeon = new DungeonCatalogFile.Dungeon
             {
                 Type = type,
                 Name = name,
@@ -478,7 +515,9 @@ internal sealed class MapsPage : UserControl
                 HealthMultiplier = health,
                 OpensAt = opens,
                 Note = Convert.ToString(row.Cells["note"].Value) ?? ""
-            });
+            };
+            ReadProceduralCells(row, label, dungeon, errors);
+            catalog.Dungeons.Add(dungeon);
         }
         if (errors.Count > 0)
         {
@@ -520,6 +559,8 @@ internal sealed class MapsPage : UserControl
             previewTimer.Stop();
             previewTimer.Dispose();
             previewPicture.Image = null;
+            proceduralPicture?.Dispose();
+            proceduralPicture = null;
             foreach (var cached in previewCache.Values) cached.Picture.Dispose();
             previewCache.Clear();
         }

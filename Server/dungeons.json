@@ -19,6 +19,12 @@
   "fireRateScale": 1.0,
   "maxBulletsPerSecond": 10,
   "fireNote": "Dungeon enemies. fireRateScale multiplies every fire rate (0.5 = half). maxBulletsPerSecond is the most bullets one unit may put out (its guns slow down together until it fits; 0 = no limit). The original units used one gun pattern at a time; this server fires all the guns of the template, so without a limit some units are impossible to dodge.",
+  "enemyView": "room",
+  "enemyViewMarginTiles": 0.5,
+  "fogOfWar": true,
+  "fogOfWarTiles": 5,
+  "fogOfWarNote": "Fog of war, in every dungeon (procedural or fixed). The minimap draws the floor the game has been told about (and the same floor is what the player sees in the world), so with true a player is told the floor piece by piece: a block of 4 x 4 tiles of a fixed dungeon, or a room of a procedural one (with the corridor it is entered through), when the plane gets within fogOfWarTiles of it; in a procedural dungeon the whole way from the start to a room is told when the player reaches it. The minimap then only shows where the player has been and a few tiles ahead (the screen shows that anyway). false: the whole floor at once.",
+  "enemyViewNote": "Which enemies a player's game knows about. The game draws an arrow at the edge of the screen for every enemy it knows, so 'room' (the default) tells a player only about the units of the room the plane is in, and the arrows do not give the way away. 'all' tells every player about every unit of the dungeon. enemyViewMarginTiles: how close to a room (in tiles) the plane must be to start knowing its enemies (they stay known for half a tile more); 0 = only when the plane is inside the room.",
   "dungeons": [
     {
       "type": "DungeonSneezy",

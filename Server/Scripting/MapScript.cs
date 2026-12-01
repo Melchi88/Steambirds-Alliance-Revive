@@ -190,7 +190,7 @@ public static class MapScript
         var spawnNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var groups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var gates = new HashSet<string>(map.Gates.Select(g => g.Name), StringComparer.OrdinalIgnoreCase);
+        var gates = new HashSet<string>(map.Gates.Select(g => g.Name).Concat(map.SideGateNames), StringComparer.OrdinalIgnoreCase);
 
         foreach (SpawnDef sp in s.Spawns ?? new List<SpawnDef>())
         {

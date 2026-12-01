@@ -20,6 +20,9 @@ internal enum FieldKind
     Bool,
     Choice,
     EditableChoice,
+
+    // A choice with an order, drawn as a slider with a stop per choice (FieldSpec.Choices, labels from ChoiceLabel).
+    Steps,
     IntList,
     StringList,
     Positions,
@@ -240,6 +243,13 @@ internal sealed class JsonForm : Panel
                 }
                 return combo;
             }
+            case FieldKind.Steps:
+            {
+                var slider = new StepSlider { Dock = DockStyle.Fill, Margin = new Padding(3, 2, 3, 2) };
+                slider.SetSteps((spec.Choices?.Invoke() ?? Enumerable.Empty<string>()).Select(id => (id, spec.ChoiceLabel != null ? spec.ChoiceLabel(id) : id)));
+                slider.ValueChanged += () => CommitText(spec, slider.Value);
+                return slider;
+            }
             case FieldKind.Condition:
             {
                 var condition = new ConditionEditor(spec.Condition ?? new ConditionSpec(false, new ConditionKind("", "(none)")), spec.Help);
@@ -352,6 +362,9 @@ internal sealed class JsonForm : Panel
         {
             case ConditionEditor condition:
                 condition.Value = Json.AsString(node);
+                break;
+            case StepSlider slider:
+                slider.Value = Json.AsString(node);
                 break;
             case CheckBox box:
                 box.Checked = node == null ? spec.DefaultBool : Json.AsBool(node, spec.DefaultBool);

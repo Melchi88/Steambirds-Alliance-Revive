@@ -3,10 +3,11 @@ using SteambirdsLauncher.Core.GameData;
 
 namespace SteambirdsLauncher.UI;
 
-// "Settings" tab, in four sub-tabs:
+// "Settings" tab, in five sub-tabs:
 //  - General: theme and launcher language.
 //  - Game: game folder and game language.
 //  - Server: report option and the server search port.
+//  - Units: where each unit of the game comes from (UnitOriginsPage; the unit pickers list what is assigned there).
 //  - Folders and files: every folder and file the launcher can open (game, BepInEx, server, maps, accounts, logs,
 //    backups, languages, config files).
 internal sealed class SettingsTab : UserControl
@@ -207,11 +208,16 @@ internal sealed class SettingsTab : UserControl
             Ui.Group(L.T("Server files"), configFiles),
             launcherFolder));
 
+        // ------------------------------------------------------------ units: where each unit of the game comes from
+        var unitsPage = new TabPage(L.T("Units")) { Padding = new Padding(2, 14, 2, 4) };
+        unitsPage.Controls.Add(new UnitOriginsPage());
+
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.AddRange(new[] { generalPage, gamePage, serverPage, filesPage });
+        tabs.TabPages.AddRange(new[] { generalPage, gamePage, serverPage, unitsPage, filesPage });
         tabs.SetIcon(generalPage, Icons.General);
         tabs.SetIcon(gamePage, Icons.Game);
         tabs.SetIcon(serverPage, Icons.Server);
+        tabs.SetIcon(unitsPage, Icons.Enemies);
         tabs.SetIcon(filesPage, Icons.Files);
         Controls.Add(tabs);
 

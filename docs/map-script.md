@@ -97,7 +97,11 @@ and takes the plane to the checkpoint.
 
 The dungeon server creates the runner when the map has a `script` and starts it with the dungeon. Units made by the script are tracked like the
 dungeon's own (`onDeath`, barks, sequences, periodic summons work) but keep the group names of the script, so they **never count to clear a
-room**. Gates come from the map's `gates` / `sideGates` (`name`); `unlock` makes a locked gate take damage.
+room**. Gates come from the map's `gates` / `sideGates` (`name`; `Maps.Map.SideGateNames` is what `Validate` checks the names of the side gates against); `unlock` makes a locked gate take damage.
+
+## In a room of a procedural dungeon
+
+A room file (`procedural_dungeons\<dungeon>\<type>\*.json`) may have a `script` of the same format, written with the room's own local names (its `points`, `groups`, `areas`, `gates`, the `room` names of its `encounters`, and the names the script makes: a spawn's `name`, `id` and `group`, a rule's `id`). The assembler gives every name the prefix of the room (`r5b2.`), turns the `rot` of a spawn and a ring of units (`startDegrees`, and the two radii swap with an odd number of turns) with the room, and adds the spawns, rules and speakers to the one `script` of the dungeon map. A spawn with no `group` gets `<prefix>units`, and a player's game only knows the units of the rooms in view. Not allowed in a room: `steps`, `stages`, `completeWhen`, the `stage` action, the `line` condition (a room has no lines), a `portal` outside the boss room, a `say` without `by` and a `guide` without `who`. Unit types are the dungeon's (`_dungeon.json`). A spawn is made when the dungeon starts unless it is `asleep` or `"when": "manual"`, wherever its room is: wake or spawn it with a rule such as `{ "when": { "within": { "point": "center", "radius": 10 } }, "do": [ { "wake": "ambushers" } ] }`.
 
 ## Not done
 

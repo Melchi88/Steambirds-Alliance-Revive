@@ -16,6 +16,8 @@ internal sealed class AiUnitChoice
     // The enemy type of enemies.json this comes from (empty for a plain unit).
     public string TypeId { get; init; } = "";
     public string TypeName { get; init; } = "";
+    // "template" of the type, as written (names separated by |; empty for a plain unit).
+    public string Template { get; init; } = "";
 
     // "ai" of the type: the AI file the unit really runs. Empty when the type uses a built-in behavior.
     public string OwnAi { get; init; } = "";
@@ -103,6 +105,7 @@ internal static class AiUnits
         {
             Label = label,
             UnitName = unit?.Name ?? "",
+            Template = Json.Str(type, "template"),
             TypeId = key,
             TypeName = name.Length > 0 ? name : key,
             OwnAi = ai,

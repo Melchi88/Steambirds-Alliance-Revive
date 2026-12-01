@@ -23,7 +23,7 @@ The AIs and behaviors come from files (`Server/ai/brains`, folders `generic`, `w
 The pattern of each mount (bullet spread, sprinkler turning) and which mount follows which (`syncTo` / `syncOffset`) are read straight from the game's configBinary (`Shared\EnemyAi\AiGunConfig.cs`). With `mountSync` on in `enemies.json` (default), a mount starts its burst some seconds after the mount it follows reloads (`Enemies.TickMounts`; the simulator does the same). Off: every mount of a unit fires on its own clock.
 
 ## View radius (23/11)
-In the open world each client only receives the enemies inside `enemies.viewRadius` (`Enemies.Interest.cs`; default 90, 0 turns it off), so the radar does not point at distant enemies. Dungeons and the tutorial send everything. See `docs/open-world.md`.
+In the open world each client only receives the enemies inside `enemies.viewRadius` (`Enemies.Interest.cs`; default 90, 0 turns it off), so the radar does not point at distant enemies. The dungeons filter by room instead (`dungeons.json` `enemyView`, default `room`): a player's client only knows the units of the room the plane is in (`DungeonServer.UpdateEnemyView`, `Enemies.SetHiddenGroups`), so the arrows do not point at the other rooms and do not give the way away; `all` sends everything. The tutorial sends everything. See `docs/open-world.md` and `docs/dungeon-server.md`.
 
 ## Files
 - `units_config.txt` — written by the Quieter plugin (the Mono hash cannot be computed on .NET 8) and copied to `Server\data` by `SteambirdsGameFiles.exe`. Since 0.5.0 it has a new column at the end of each `gun` line (the shot type, which the AI editor shows). The gun pattern columns (21 to 25) are optional since 0.9.0: the server and the launcher read the patterns from the configBinary.

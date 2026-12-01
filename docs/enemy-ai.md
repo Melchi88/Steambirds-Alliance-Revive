@@ -78,7 +78,7 @@ opens by default) and the tab **Graph** (`AiGraphView.cs`): a box per state and 
 it to every other state (the direct transition, or the shortest chain of states, or that there is no way) and what it takes to
 arrive at it from each of the others. States can be dragged (`graphX` / `graphY` are saved in the file), *Arrange automatically*
 lays them out in columns by steps from the first state (a long chain wraps into bands of four) and *Fit view* shows them all. The unit list on the left (`AiTab`, `AiUnitList`, `AiUnitOrigins`) is the old unit drop-down, docked: dungeons, biomes, generic types of `enemies.json` (game unit of the `template`, `ai`, speed / turn / fire-rate multipliers, aim lead, free aim; the
-`auto:` templates use a copy of the server's pick, which can differ for island missions) and the plain game units with no origin. A type
+`auto:` templates use a copy of the server's pick, which can differ for island missions) and the plain game units with no origin. *Settings > Units* decides what each folder lists (`unit-origins.json`, below). A type
 shows its own `ai` file in the editor; a plain unit, or a type with only a built-in `behavior`, has none. Any other AI is picked in the *AI* box at the top (the ones made for that unit, then the generic ones) or with *Load another AI...*, edited and saved there, and
 *Back to the unit's AI* returns the unit to its own AI (the loaded file is dropped when another unit is chosen; unsaved
 files stay unsaved). The banner above the editor and the simulator's HUD say which file runs and whether it is the unit's
@@ -152,3 +152,31 @@ Unsaved files are kept when the language changes (the tab is rebuilt) and the la
 **Several units in the simulator (25/11/2026).** `AiSim` now holds a list of `AiSimUnit` (`Shared\EnemyAi\AiSimUnit.cs`): the edited unit (`AiSim.Main`, whose members `AiSim` still forwards), the **leader** of its group and the **summoned units**. Each one runs its own AI and guns against the scripted player. The leader exists when the unit is an escort in the open world (`AiUnitChoice.LeaderChoice`: the first leader of a biome group where the unit is a follower, with the AI the host picked for it); the launcher's *Leader* box makes it run its AI, fly to the point of a Ctrl+click (`AiSimControl.Goal`), stand still, or be taken away. A summon is made from the type the state names (`AiSim.SummonResolver`, answered by the tab: a type of the same group, any type, or a game unit; unknown names come as a dummy), stays until destroyed (at most 40) and cannot outlive a restart. A **right click** on any unit takes the percent of the *Right click takes %* box from it (a right drag still moves the view). The `orbitLeader` move uses `AiSense.HasLeader`/`LeaderX`/`LeaderY`, which the simulator fills from `AiSimUnit.Leader`, so *generic_orbit_leader* can be tried there. The AI editor still edits the main unit only: a leader or a summon runs the AI file as it was when it was created (it is not rebound while editing).
 
 The simulator overlay (24/11/2026, `Launcher\EnemyAi\AiSimOverlay.cs`): *Show ways out of the state* draws the transitions of the current state (`AiSim.CurrentState`, with the random time of `timeInState` from `AiRuntime.Rolled`) and a legend; *Show weapon range* draws the reach of `AiSim.ActiveGuns()` (`AiSim.WeaponRange`) and the area where the player must be for a mount to fire (`AiGunAim.FiringHalfWidth`, the same limits as `TryAim`).
+
+## Where each unit comes from: Settings > Units (`unit-origins.json`)
+
+`server\unit-origins.json` (format `steambirds-unit-origins`, version 1; comments accepted, unknown keys kept when the launcher saves) says which units
+belong to which dungeon, biome and "Generic". The launcher's unit pickers read it through one place, `AiUnitOrigins.Build`, so the Enemy AI tab, the
+Formation tab, the map editor (template and summon pickers), the enemies of a biome (*Add enemy*) and the units table of a procedural dungeon agree. **The server
+ignores the file**: it only decides what can be *picked*; a map or a world list keeps the units it already uses.
+
+```json
+{
+  "format": "steambirds-unit-origins", "version": 1,
+  "options": { "showAllGameUnits": true, "showGeneric": true, "showUnassigned": true },
+  "units": { "<game unit name>": { "dungeons": ["bomb"], "world": ["lowlands"], "generic": false } }
+}
+```
+
+- Keys are game unit names (the `template` of a map type; case does not matter). Dungeon ids are the map file without `dungeon_` (`bomb` = `dungeon_bomb.json`; `tutorial` is the
+  tutorial); world ids are the region keys of `world-enemy-defaults.json`. A unit can have several.
+- Each folder lists exactly the units assigned to it. A unit that a map type (or a biome list) already uses keeps the AI it runs there; any other assigned unit is a plain unit
+  (in a biome it runs the open world's default AI). Options: show the *All game units* folder, the *Generic* folder, and an *Unassigned* folder with the units that have no origin
+  (all on by default, so no unit is ever out of sight).
+- A picker made for one dungeon (the units table of its settings form) or one biome (*Add enemy*) lists only that origin, then *All game units* when that option is on. The map editor
+  lists the folder of the dungeon that is open first. Units picked there are assigned to that dungeon or biome by themselves.
+- Without the file every picker lists what the maps and the world lists use, as before 0.10.0. The first change made in *Settings > Units* writes the file starting from
+  that (*Fill from maps and world lists*), so nothing vanishes from a picker because one unit was assigned.
+- The release carries it pre-filled in `server\defaults\unit-origins.json` (made from the `types` of the `dungeon_*.json` maps, the tutorial types of `enemies.json` and the
+  lists of the world); `SettingsDefaults` copies it only when missing. *Fill from maps and world lists* never removes anything and adds nothing the second time.
+- Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).

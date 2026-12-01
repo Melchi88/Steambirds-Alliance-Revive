@@ -1,0 +1,90 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "bomb_loot_hangar_large",
+ "weight": 1,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "############",
+    "############",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "############",
+    "############"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d2",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d3",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 2
+  },
+  {
+   "id": "d4",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 2
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 18.0,
+   "v": 18.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 36,
+   "minV": 0,
+   "maxV": 36
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "bombdungeontreasure",
+     "pos": [
+      {
+       "u": 18.0,
+       "v": 20.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Hangar Treasure (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "Pilot room of the Bomb Factory: the enemies of the 'hangar_treasure' room of the fixed dungeon (maps\\dungeon_bomb.json) on a plain rectangular floor of 3 x 3 tiles, with a door in the middle of each side (two on a side of 4 tiles or more). Open it in the room editor to change the shape, the doors and the enemies."
+}

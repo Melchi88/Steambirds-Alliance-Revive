@@ -45,6 +45,7 @@
     "{install}/server/quests.json",
     "{install}/server/social.json",
     "{install}/server/stores.json",
+    "{install}/server/unit-origins.json",
     "{install}/server/world.json"
   ],
 

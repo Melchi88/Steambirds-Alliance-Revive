@@ -6,7 +6,12 @@ using Lidgren.Network;
 // player about every enemy fills the screen with arrows. The original server did not: the client's own PVS code (PVSCollection,
 // EntityDescriptor.visibleRadius, GlobalConfig.networkCutoff) only sends a unit to the players whose viewpoint is within its
 // radius, and takes it away again when they leave. This is the same idea for the roles that ask for it (the open world:
-// world.json "enemies.viewRadius"); the dungeons and the tutorial keep sending everything to everybody.
+// world.json "enemies.viewRadius"); the tutorial keeps sending everything to everybody.
+//
+// The dungeons filter by room instead of by distance: the dungeon server tells, for each player, which groups of units (the
+// groups of the rooms the plane is not in) that player must not know (SetHiddenGroups), and every other unit stays known. So the
+// radar of a player only has arrows for the enemies of the room they are in, and the arrows do not give the way away
+// (dungeons.json "enemyView").
 //
 // A unit enters a player's view when it comes within the radius and leaves it beyond the radius plus a margin (so one that
 // hovers at the edge does not flicker). It is told to the client with the normal spawn message and taken away with a kill message
@@ -29,6 +34,34 @@ public static partial class Enemies
 
     private static float ViewRadiusOf(Instance inst) => viewRadius.TryGetValue(inst.Role, out float r) ? r : 0f;
 
+    // Roles whose players only know the units of some groups (the dungeons): the dungeon server turns it on and off with the host
+    // setting, and names the groups each player must not know with SetHiddenGroups.
+    private static readonly HashSet<string> groupViewRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    public static void SetGroupView(string role, bool on)
+    {
+        lock (Game.Lock)
+        {
+            if (on) groupViewRoles.Add("[" + role + "]");
+            else groupViewRoles.Remove("[" + role + "]");
+        }
+    }
+
+    private static bool GroupViewOf(Instance inst) => groupViewRoles.Contains(inst.Role);
+
+    // The groups of units this player's client must not know now (null = all of them are known). `connection` is the one that owns
+    // the instance (the first player of a dungeon), `peer` the player the groups are for.
+    public static void SetHiddenGroups(NetConnection connection, long peer, HashSet<string>? groups)
+    {
+        lock (Game.Lock)
+        {
+            Instance? inst = InstanceOf(connection);
+            if (inst == null) return;
+            if (groups == null) inst.Hidden.Remove(peer);
+            else inst.Hidden[peer] = groups;
+        }
+    }
+
     // Beyond this distance a unit that the player knows is taken away from them (a little more than the radius that brings it in).
     private static float LeaveRadius(float radius) => radius + Math.Max(8f, radius * 0.15f);
 
@@ -49,7 +82,8 @@ public static partial class Enemies
     private static void UpdateInterest(Instance inst, double now)
     {
         float radius = ViewRadiusOf(inst);
-        if ((radius > 0f) != inst.Filtering) SwitchInterest(inst, radius > 0f, now);
+        bool byGroup = GroupViewOf(inst);
+        if ((radius > 0f || byGroup) != inst.Filtering) SwitchInterest(inst, radius > 0f || byGroup, now);
         if (!inst.Filtering) return;
 
         float enter2 = radius * radius;
@@ -64,6 +98,7 @@ public static partial class Enemies
             if (!inst.Tracks.TryGetValue(peer, out PlayerTrack? track) || !track.Has) continue;
 
             HashSet<int> known = KnownOf(inst, peer);
+            inst.Hidden.TryGetValue(peer, out HashSet<string>? hidden);
             List<Enemy>? entering = null;
             List<Enemy>? leaving = null;
             foreach (Enemy enemy in inst.Enemies.Values)
@@ -71,6 +106,8 @@ public static partial class Enemies
                 bool isKnown = known.Contains(enemy.ShortId);
                 bool wanted;
                 if (enemy.AllyKind != 0 && enemy.OwnerPeer == peer) wanted = true;
+                else if (byGroup && hidden != null && enemy.Group.Length > 0 && hidden.Contains(enemy.Group)) wanted = false;
+                else if (radius <= 0f) wanted = true;
                 else
                 {
                     float dx = enemy.X - track.X, dy = enemy.Y - track.Y;

@@ -49,6 +49,9 @@ public static class Maps
         public Dictionary<string, float>? Values { get; set; }
         public List<CheckpointFile>? Checkpoints { get; set; }
         public List<GateFile>? Gates { get; set; }
+        // The gates of the side corridors (a column of sub-cells): DungeonMapData builds them; here only their names are read, so that a script
+        // can name them (MapScript.Validate).
+        public List<GateFile>? SideGates { get; set; }
         public List<SignFile>? Signs { get; set; }
         // What happens in the map (rules, spawns, jumps): Scripting\MapScript.cs, docs/map-script.md.
         public MapScript.ScriptDef? Script { get; set; }
@@ -137,6 +140,9 @@ public static class Maps
         public float U { get; set; }
         public float V { get; set; }
         public float Rot { get; set; }
+        // Procedural dungeons: the number of the room ("5", "5b2") and the areas that count as being in it (names of "areas").
+        public string? Label { get; set; }
+        public List<string>? Area { get; set; }
     }
 
     public sealed class GateFile
@@ -173,9 +179,37 @@ public static class Maps
     public sealed record Decor(ushort Id, string Name, Point Point, float Z);
     public sealed record Building(int Prefab, string Name, Point Point, string? Store);
     // A checkpoint works once a plane has passed its line: a v (ActiveAtB, the default) or, when ActiveAtA is set, a u.
-    public sealed record Checkpoint(string Name, float ActiveAtB, Point Point, float? ActiveAtA = null)
+    // A checkpoint of a procedural dungeon has Zones instead (the areas of its room): it counts when a plane flies into one of
+    // them, and Label is the number of its room (see Rank).
+    public sealed record Checkpoint(string Name, float ActiveAtB, Point Point, float? ActiveAtA = null, string Label = "",
+        IReadOnlyList<Ground.Rect>? Zones = null)
     {
-        public bool Passed(float pa, float pb) => ActiveAtA.HasValue ? pa >= ActiveAtA.Value : pb >= ActiveAtB;
+        public bool HasZones => Zones != null && Zones.Count > 0;
+        public bool Passed(float pa, float pb) => !HasZones && (ActiveAtA.HasValue ? pa >= ActiveAtA.Value : pb >= ActiveAtB);
+        public bool Inside(float pa, float pb)
+        {
+            if (Zones == null) return false;
+            foreach (Ground.Rect zone in Zones)
+            {
+                if (zone.Contains(pa, pb, 0f)) return true;
+            }
+            return false;
+        }
+
+        // How far along the dungeon the room is, to tell which of two checkpoints is the more advanced: route room n is
+        // n * 1,000,000; a branch room 5b2 (route room 5, branch b, step 2) is 5,000,000 + 2 * 1000 + 2. A deeper room counts as
+        // more advanced, and of two at the same depth the later branch letter.
+        public long Rank { get; } = RankOf(Label);
+
+        public static long RankOf(string label)
+        {
+            int at = 0;
+            while (at < label.Length && char.IsDigit(label[at])) at++;
+            if (at == 0 || !long.TryParse(label.AsSpan(0, at), NumberStyles.Integer, CultureInfo.InvariantCulture, out long n)) return -1;
+            if (at == label.Length) return n * 1_000_000L;
+            if (!char.IsLetter(label[at]) || at + 1 >= label.Length || !int.TryParse(label.AsSpan(at + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int step)) return -1;
+            return n * 1_000_000L + step * 1000L + (char.ToLowerInvariant(label[at]) - 'a' + 1);
+        }
 
         // The v of the checkpoint used to tell which rooms are behind it (/room N).
         public float RoomB => ActiveAtA.HasValue ? Point.B : ActiveAtB;
@@ -213,6 +247,8 @@ public static class Maps
         public readonly Dictionary<string, float> Values = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         public readonly List<Checkpoint> Checkpoints = new List<Checkpoint>();
         public readonly List<Gate> Gates = new List<Gate>();
+        // Names of the "sideGates" (columns); the gates themselves are built by DungeonMapData. A script may name them like any gate.
+        public readonly HashSet<string> SideGateNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<Sign> Signs = new List<Sign>();
         public MapScript.ScriptDef? Script;
 
@@ -314,7 +350,10 @@ public static class Maps
 
         // The whole ClientReceiveTerrainTiles message (with the ID in front): drawing tiles (picked pieces and
         // plan walls), tiles with pieces, tiles with only decor and, at the end, the abyss around.
-        public void WriteFloor(NetBuffer m, Ground.FloorPlan? plan, out string summary)
+        // `only` keeps just some of the tiles (the client merges the tiles of every message into the grid it has, so a map can go in
+        // pieces, as the open world does; the minimap of a procedural dungeon follows the player this way: DungeonServer.Reveal.cs).
+        // `written` gets the tiles that went in the message (the normal ones, then the abyss).
+        public void WriteFloor(NetBuffer m, Ground.FloorPlan? plan, out string summary, Func<(int A, int B), bool>? only = null, List<(int A, int B)>? written = null)
         {
             var decorByTile = new Dictionary<(int A, int B), List<Decor>>();
             foreach (Decor e in Decor)
@@ -379,6 +418,14 @@ public static class Maps
                     }
                 }
             }
+
+            if (only != null)
+            {
+                tiles.RemoveAll(t => !only(t));
+                voidTiles.RemoveAll(t => !only(t));
+            }
+            written?.AddRange(tiles);
+            written?.AddRange(voidTiles);
 
             m.Write(Ground.MsgClientReceiveTerrainTiles);
             m.Write(Ground.CellSize);
@@ -473,31 +520,45 @@ public static class Maps
                 }
             }
 
-            foreach ((int a, int b) in voidTiles)
-            {
-                // Empty tile: the map's territory, the 4 pieces with the territory without floor, no decor and no walls.
-                m.Write(Ground.GridCenter + a);
-                m.Write(Ground.GridCenter + b);
-                m.Write(Territory);
-                for (int i = 0; i < 4; i++) m.Write(PieceCenter);
-                for (int k = 0; k < 2; k++)
-                {
-                    for (int l = 0; l < 2; l++)
-                    {
-                        m.Write(FlagTerritory);
-                        m.Write((ushort)0);
-                        m.Write(VoidTerritory);
-                        m.Write((sbyte)((k + 0.5f) * 2f));
-                        m.Write((sbyte)((l + 0.5f) * 2f));
-                    }
-                }
-                m.Write((byte)0);
-                m.Write(false);
-            }
+            foreach ((int a, int b) in voidTiles) WriteVoidTile(m, a, b);
 
             summary = tiles.Count + " tiles (" + Pieces.Count + " pieces, " + totalDecor + " decor, " + tilesWithWalls +
                 " with walls" + (plan != null ? ", " + plan.ClosedCells() + " closed sub-cells" : "") + ")" +
                 (voidTiles.Count > 0 ? " e " + voidTiles.Count + " of abyss around" : "");
+        }
+
+        // Empty tile: the map's territory, the 4 pieces with the territory without floor, no decor and no walls.
+        private void WriteVoidTile(NetBuffer m, int a, int b)
+        {
+            m.Write(Ground.GridCenter + a);
+            m.Write(Ground.GridCenter + b);
+            m.Write(Territory);
+            for (int i = 0; i < 4; i++) m.Write(PieceCenter);
+            for (int k = 0; k < 2; k++)
+            {
+                for (int l = 0; l < 2; l++)
+                {
+                    m.Write(FlagTerritory);
+                    m.Write((ushort)0);
+                    m.Write(VoidTerritory);
+                    m.Write((sbyte)((k + 0.5f) * 2f));
+                    m.Write((sbyte)((l + 0.5f) * 2f));
+                }
+            }
+            m.Write((byte)0);
+            m.Write(false);
+        }
+
+        // A ClientReceiveTerrainTiles message that turns these tiles into empty ones: what a client knew of an earlier layout and the new
+        // one does not have (a procedural dungeon restarted with another layout).
+        public void WriteBlank(NetBuffer m, IReadOnlyCollection<(int A, int B)> tiles)
+        {
+            m.Write(Ground.MsgClientReceiveTerrainTiles);
+            m.Write(Ground.CellSize);
+            m.Write(Ground.WorldRadius);
+            m.Write(Ground.WallsPerCell);
+            m.WriteVariableUInt32((uint)(tiles.Count + 1));   // TerritoryTile list: count + 1
+            foreach ((int a, int b) in tiles) WriteVoidTile(m, a, b);
         }
     }
 
@@ -587,9 +648,14 @@ public static class Maps
         }
     }
 
-    private static Map Read(string path)
+    private static Map Read(string path) => Parse(File.ReadAllText(path), path);
+
+    // A map from its text, with no file and no cache (the maps of procedural dungeons are made by the server; `label` is only
+    // what the log and the errors call it).
+    public static Map FromText(string text, string label) => Parse(text, label);
+
+    private static Map Parse(string text, string path)
     {
-        string text = File.ReadAllText(path);
         MapFile? file = JsonSerializer.Deserialize<MapFile>(text, JsonOptions);
         if (file == null) throw new InvalidDataException("empty file");
         if (!string.Equals(file.Format, Format, StringComparison.OrdinalIgnoreCase))
@@ -646,13 +712,31 @@ public static class Maps
         foreach (KeyValuePair<string, float> pair in file.Values ?? new Dictionary<string, float>()) map.Values[pair.Key] = pair.Value;
 
         foreach (CheckpointFile p in file.Checkpoints ?? new List<CheckpointFile>())
+        {
+            List<Ground.Rect>? zones = null;
+            if (p.Area != null && p.Area.Count > 0)
+            {
+                zones = new List<Ground.Rect>();
+                foreach (string areaName in p.Area)
+                {
+                    if (!map.Areas.TryGetValue(areaName, out Ground.Rect zone))
+                        throw new InvalidDataException("checkpoint '" + p.Name + "': there is no area '" + areaName + "'");
+                    zones.Add(zone);
+                }
+            }
             map.Checkpoints.Add(new Checkpoint(p.Name, p.ActiveAtV / Ground.CellSize, new Point(p.U, p.V, p.Rot),
-                p.ActiveAtU.HasValue ? p.ActiveAtU.Value / Ground.CellSize : null));
+                p.ActiveAtU.HasValue ? p.ActiveAtU.Value / Ground.CellSize : null, p.Label ?? "", zones));
+        }
 
         foreach (GateFile p in file.Gates ?? new List<GateFile>())
         {
             if (p.SiTo < p.SiFrom) throw new InvalidDataException("gate '" + p.Name + "': siTo smaller than siFrom");
             map.Gates.Add(new Gate(p.Name, p.Type, p.Sj, p.SiFrom, p.SiTo, p.Damageable));
+        }
+
+        foreach (GateFile p in file.SideGates ?? new List<GateFile>())
+        {
+            if (!string.IsNullOrWhiteSpace(p.Name)) map.SideGateNames.Add(p.Name);
         }
 
         map.Script = file.Script;
