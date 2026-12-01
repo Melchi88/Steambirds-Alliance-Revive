@@ -62,6 +62,9 @@ public static partial class Program
         foreach (string name in SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory()))
             Log("SETTINGS", name + " created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\" + name + " (edit and save: the server reloads it by itself)");
 
+        // One-shot run for the launcher's "Test loadout" window: writes the short item lists it offers and exits (no server).
+        if (MapTestLoadout.HandleExportCommand(args, Log)) return;
+
         // Map test mode (--test-map, started by the launcher's map editor): one map, this PC only, ports and accounts of its own.
         if (!MapTest.Start(args, Log))
         {

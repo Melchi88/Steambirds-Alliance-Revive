@@ -204,15 +204,52 @@ public static class ItemCatalogExport
         }
     }
 
-    private static string GunText(ConfigNode mount)
+    // The gun config of a gun mount: its own "gunTypeConfig" or the named entry of the gunlist (Missing when neither exists).
+    private static ConfigNode ResolveGun(ConfigNode mount)
     {
         ConfigNode gun = mount["gunTypeConfig"];
         if (gun.IsMissing && mount.Has("gunTemplateName"))
         {
             string name = mount["gunTemplateName"].AsString("");
             gun = ConfigBinary.Get("gunlist")["gunTypes"].Items.FirstOrDefault(g => g["name"].AsString("") == name) ?? ConfigNode.Missing;
-            if (gun.IsMissing) return "gun '" + name + "'";
         }
+        return gun;
+    }
+
+    // GunTypeConfig.getDPS of the gun of a mount (0 when the mount has no gun).
+    public static double GunDps(ConfigNode mount)
+    {
+        ConfigNode gun = ResolveGun(mount);
+        float damage = gun["damage"].AsFloat(0f);
+        float rof = gun["rof"].AsFloat(0f);
+        int burst = gun["burst"].AsInt(0);
+        int multi = Math.Max(1, gun["multi"].AsInt(1));
+        float cooldown = gun["cooldown"].AsFloat(0f);
+        string effect = gun["effect"].AsString("");
+        float effectDamage = gun["effectDamage"].AsFloat(0f);
+        int shots = (int)Math.Ceiling(burst / (double)multi);
+        double denominator = (rof > 0f ? Math.Max(1, shots - 1) / rof : 0f) + cooldown;
+        double perShot = damage + (effect.Length > 0 && effect != "None" && effectDamage > 0f ? effectDamage : 0f);
+        return denominator > 0 ? multi * shots / denominator * perShot : 0;
+    }
+
+    // The best DPS among the guns of an item (its gunMounts and the gunMount actions); 0 for an item without a gun.
+    public static double WeaponDps(ItemDef def)
+    {
+        double best = 0;
+        foreach (ConfigNode mount in def.Node["gunMounts"].Items) best = Math.Max(best, GunDps(mount));
+        foreach (ConfigNode action in def.Actions)
+        {
+            ConfigNode mount = action["gunMount"];
+            if (!mount.IsMissing) best = Math.Max(best, GunDps(mount));
+        }
+        return best;
+    }
+
+    private static string GunText(ConfigNode mount)
+    {
+        ConfigNode gun = ResolveGun(mount);
+        if (gun.IsMissing && mount.Has("gunTemplateName")) return "gun '" + mount["gunTemplateName"].AsString("") + "'";
         float damage = gun["damage"].AsFloat(0f);
         float rof = gun["rof"].AsFloat(0f);
         int burst = gun["burst"].AsInt(0);

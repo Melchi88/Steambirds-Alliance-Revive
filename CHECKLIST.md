@@ -317,7 +317,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [ ] 🟡 Map editor: world floor (`floor.worldTile`, 0.10.0): a map can use the ground of the open world (pieces by weight and scatter); checked in the editor window and with a server test program, not played in the game
 - [ ] 🟡 Map editor: rotation of decorations and buildings (not checked against the game); enemies and encounters per map (`types`, `encounters`); no tab to edit the `script`
 - [ ] 🟡 Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects; the last three need to be played
-- [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): starts a server with only the map; tested only with a test client
+- [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): starts a server with only the map; Test loadout window picks the plane and equipment; tested only with a test client
 - [ ] 🟡 AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2
 - [ ] 🟡 Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members; needs to be played
 - [ ] 🟡 Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three

@@ -1,0 +1,191 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using SteambirdsLauncher.Core.GameData;
+
+namespace SteambirdsLauncher.Core;
+
+// The loadout of the map test pilot: which plane the editor's "Play test" flies and what it wears. Two files of the server folder
+// (the server side is Server\Dungeons\MapTestLoadout.cs):
+//   catalog\maptest_loadout_options.json   the short lists of the window: per plane class and slot the strongest item, one item of each
+//                                          element and one per tier. Written by "SteambirdsServer.exe --test-loadout-options", which
+//                                          reads the game's configBinary and exits (EnsureOptionsAsync runs it when the file is old).
+//   maptest\loadout.json                   the choice: { "plane": "walker", "items": { "MainGun": "machinegun_apache" } }. The test
+//                                          server reads it at every login, so it applies the next time the game is opened.
+public static class MapTestLoadoutFile
+{
+    // EquipmentSlot names of the four equipment slots, in the order the window shows them.
+    public static readonly string[] Slots = { "MainGun", "SecondaryAttack", "Engine", "Armor" };
+
+    public sealed class Item
+    {
+        public string Kind { get; init; } = "";        // strongest, element, tier
+        public string Element { get; init; } = "";
+        public string Id { get; init; } = "";
+        public string Name { get; init; } = "";
+        public int Tier { get; init; }
+        public double Dps { get; init; }
+    }
+
+    public sealed class PlaneClass
+    {
+        public string Id { get; init; } = "";
+        public string Name { get; init; } = "";
+        public Dictionary<string, List<Item>> Slots { get; } = new Dictionary<string, List<Item>>(StringComparer.OrdinalIgnoreCase);
+        public override string ToString() => Name;
+    }
+
+    public sealed class Loadout
+    {
+        public string Plane { get; set; } = "";
+        public Dictionary<string, string> Items { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public static string OptionsPath => LauncherPaths.ServerFile(Path.Combine("catalog", "maptest_loadout_options.json"));
+    public static string LoadoutPath => LauncherPaths.ServerFile(Path.Combine("maptest", "loadout.json"));
+
+    // ------------------------------------------------------------------ the lists
+
+    // The list is old when the file is missing or older than the server or the game's configBinary (an update changes what it holds).
+    public static bool OptionsAreOld(string gameFolder)
+    {
+        if (!File.Exists(OptionsPath)) return true;
+        DateTime written = File.GetLastWriteTimeUtc(OptionsPath);
+        if (File.Exists(LauncherPaths.ServerExe) && File.GetLastWriteTimeUtc(LauncherPaths.ServerExe) > written) return true;
+        string config = GameConfig.ConfigBinaryPath(gameFolder);
+        return File.Exists(config) && File.GetLastWriteTimeUtc(config) > written;
+    }
+
+    // Makes sure the lists exist and are current (one short run of the server). Returns "" when they are ready, else why not.
+    public static async Task<string> EnsureOptionsAsync(string gameFolder)
+    {
+        if (!OptionsAreOld(gameFolder)) return "";
+        if (!File.Exists(LauncherPaths.ServerExe))
+            return L.F("The server was not found at:\n{0}", LauncherPaths.ServerExe);
+        if (!GameInstall.HasGame(gameFolder))
+            return L.F("Steambirds.exe was not found in:\n{0}\n\nSet the game folder in the Client tab first.", gameFolder);
+
+        return await Task.Run(() =>
+        {
+            var info = new ProcessStartInfo(LauncherPaths.ServerExe)
+            {
+                WorkingDirectory = LauncherPaths.ServerFolder,
+                Arguments = "--test-loadout-options",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            info.Environment["STEAMBIRDS_GAME"] = gameFolder;
+            info.Environment["STEAMBIRDS_BEPINEX"] = GameInstall.BepInExFolder(gameFolder);
+            try
+            {
+                using Process process = Process.Start(info) ?? throw new InvalidOperationException(L.T("Windows did not start the process."));
+                // Both streams are read to the end so a full pipe never holds the server back.
+                var output = new StringBuilder();
+                process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+                process.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+                if (!process.WaitForExit(60000))
+                {
+                    try { process.Kill(true); } catch { }
+                    return L.T("The server took too long to list the items.");
+                }
+                if (process.ExitCode == 0 && File.Exists(OptionsPath)) return "";
+                string text;
+                lock (output) text = output.ToString().Trim();
+                string[] lines = text.Split('\n');
+                return L.F("The server could not list the items:\n{0}", string.Join("\n", lines.Skip(Math.Max(0, lines.Length - 4))).Trim());
+            }
+            catch (Exception e)
+            {
+                return L.F("The server could not list the items:\n{0}", e.Message);
+            }
+        });
+    }
+
+    public static List<PlaneClass> LoadOptions()
+    {
+        var result = new List<PlaneClass>();
+        if (!File.Exists(OptionsPath)) return result;
+        if (JsonNode.Parse(File.ReadAllText(OptionsPath)) is not JsonObject root || root["classes"] is not JsonArray classes) return result;
+        foreach (JsonNode? node in classes)
+        {
+            if (node is not JsonObject c) continue;
+            var planeClass = new PlaneClass { Id = Text(c["id"]), Name = Text(c["name"]) };
+            if (c["slots"] is JsonObject slots)
+            {
+                foreach (KeyValuePair<string, JsonNode?> slot in slots)
+                {
+                    var items = new List<Item>();
+                    if (slot.Value is JsonArray array)
+                    {
+                        foreach (JsonNode? entry in array)
+                        {
+                            if (entry is not JsonObject e) continue;
+                            items.Add(new Item
+                            {
+                                Kind = Text(e["kind"]),
+                                Element = Text(e["element"]),
+                                Id = Text(e["id"]),
+                                Name = Text(e["name"]),
+                                Tier = e["tier"] is JsonValue t && t.TryGetValue(out int tier) ? tier : 0,
+                                Dps = e["dps"] is JsonValue d && d.TryGetValue(out double dps) ? dps : 0
+                            });
+                        }
+                    }
+                    planeClass.Slots[slot.Key] = items;
+                }
+            }
+            if (planeClass.Id.Length > 0) result.Add(planeClass);
+        }
+        return result;
+    }
+
+    private static string Text(JsonNode? node) => node is JsonValue v && v.TryGetValue(out string? text) ? text ?? "" : "";
+
+    // ------------------------------------------------------------------ the choice
+
+    public static Loadout Load()
+    {
+        var loadout = new Loadout();
+        try
+        {
+            if (!File.Exists(LoadoutPath)) return loadout;
+            if (JsonNode.Parse(File.ReadAllText(LoadoutPath)) is not JsonObject root) return loadout;
+            loadout.Plane = Text(root["plane"]);
+            if (root["items"] is JsonObject items)
+            {
+                foreach (KeyValuePair<string, JsonNode?> pair in items)
+                {
+                    string id = Text(pair.Value);
+                    if (id.Length > 0) loadout.Items[pair.Key] = id;
+                }
+            }
+        }
+        catch
+        {
+            // A broken file is the same as no choice: the default pilot.
+        }
+        return loadout;
+    }
+
+    // No plane and no items: the file goes away, so the test pilot is the default one (a walker in tier 10 equipment).
+    public static void Save(Loadout loadout)
+    {
+        if (loadout.Plane.Length == 0 && loadout.Items.Count == 0)
+        {
+            if (File.Exists(LoadoutPath)) File.Delete(LoadoutPath);
+            return;
+        }
+        var items = new JsonObject();
+        foreach (KeyValuePair<string, string> pair in loadout.Items) items[pair.Key] = pair.Value;
+        var root = new JsonObject { ["plane"] = loadout.Plane, ["items"] = items };
+        Directory.CreateDirectory(Path.GetDirectoryName(LoadoutPath)!);
+        File.WriteAllText(LoadoutPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+    }
+}

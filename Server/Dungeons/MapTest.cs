@@ -8,6 +8,7 @@ using Lidgren.Network;
 //   - the tutorial and the open world servers and the server search are not started;
 //   - the accounts live in "maptest\accounts" (never in "accounts"): a new one gets a walker with strong equipment,
 //     the EULA and the privacy policy already accepted, and the tutorial counts as done, so there is nothing to set up; a plane that dies is replaced by a new one at the next arrival;
+//     the editor's "Test loadout" window can choose the plane and the items instead (maptest\loadout.json, MapTestLoadout.cs);
 //   - dungeons.json is ignored: the only dungeon is this map, whatever its terrain (the "terrain" of the map file).
 // The map file is read from the path given (not from the maps folder), and read again when it changes: save in the editor and
 // type /restart in the game to see the new version.
@@ -77,19 +78,47 @@ public static class MapTest
     }
 
     // Before the welcome at the Nexus: the account has a plane and the tutorial counts as done, so the client asks for nothing.
+    // The loadout window of the map editor (MapTestLoadout) can ask for another plane and other items: its file is read here, at every login.
     public static void PrepareAccount(NetServer server, NetConnection connection, Action<string, string> log)
     {
-        if (Accounts.Planes().Count == 0)
+        MapTestLoadout.Choice loadout = MapTestLoadout.Read(log);
+        string chosenClass = MapTestLoadout.ChosenClass(loadout);
+        bool needsPlane = chosenClass.Length > 0
+            ? !Accounts.Planes().Any(p => string.Equals(p.Class, chosenClass, StringComparison.OrdinalIgnoreCase))
+            : Accounts.Planes().Count == 0;
+        if (needsPlane)
         {
+            string planeClass = chosenClass.Length > 0 ? chosenClass : "walker";
             string characterId = PlayerData.ToBase64Url(PlayerData.NewCharacterId());
-            Accounts.AddPlane(characterId, "walker", "default");
-            InventoryHandler.PlaneCreated(characterId, "walker");
+            Accounts.AddPlane(characterId, planeClass, "default");
+            InventoryHandler.PlaneCreated(characterId, planeClass);
             PilotProgression.PlaneCreated(server, connection, "nexus");
-            log("MAPTEST", "new plane for " + PlayerSessions.NameOf(connection) + ": walker " + characterId);
+            log("MAPTEST", "new plane for " + PlayerSessions.NameOf(connection) + ": " + planeClass + " " + characterId);
         }
         Accounts.MarkDungeonFinished(Tutorial.DungeonName);
         AcceptLegalNotices(log);
-        foreach (Accounts.SavedPlane plane in Accounts.Planes()) EquipTierTen(plane, log);
+
+        Dictionary<string, ItemDef> chosenItems = chosenClass.Length > 0
+            ? MapTestLoadout.ItemsFor(loadout, chosenClass, log)
+            : new Dictionary<string, ItemDef>(StringComparer.OrdinalIgnoreCase);
+        foreach (Accounts.SavedPlane plane in Accounts.Planes())
+        {
+            bool isTestPlane = chosenClass.Length > 0 && string.Equals(plane.Class, chosenClass, StringComparison.OrdinalIgnoreCase);
+            EquipTierTen(plane, isTestPlane ? chosenItems : null, log);
+        }
+    }
+
+    // The plane the pilot of the test flies into the map: the one of the loadout's class, else the account's first plane.
+    public static string? TestPlaneId(Action<string, string> log)
+    {
+        List<Accounts.SavedPlane> planes = Accounts.Planes();
+        string chosenClass = MapTestLoadout.ChosenClass(MapTestLoadout.Read(log));
+        if (chosenClass.Length > 0)
+        {
+            Accounts.SavedPlane? chosen = planes.FirstOrDefault(p => string.Equals(p.Class, chosenClass, StringComparison.OrdinalIgnoreCase));
+            if (chosen != null) return chosen.CharacterId;
+        }
+        return planes.FirstOrDefault()?.CharacterId;
     }
 
     // What the game shows as texts to accept (the EULA and the privacy policy, "legal" of the configBinary): the test pilot has
@@ -130,7 +159,8 @@ public static class MapTest
     // equipped stay; the rest is replaced. For walker, the main weapon slot gets machinegun_apache when available.
     private const int EquipmentTier = 10;
 
-    private static void EquipTierTen(Accounts.SavedPlane plane, Action<string, string> log)
+    // overrides: the items of the loadout window for this plane (by slot name), or null for the default tier 10 set.
+    private static void EquipTierTen(Accounts.SavedPlane plane, Dictionary<string, ItemDef>? overrides, Action<string, string> log)
     {
         PlaneClassInfo? info = ItemCatalog.GetClass(plane.Class);
         if (info == null) return;
@@ -151,6 +181,12 @@ public static class MapTest
             {
                 chosenBySlot[apache.Slot] = apache.Id;
             }
+        }
+
+        // What the loadout window picked wins over the default set, slot by slot.
+        if (overrides != null)
+        {
+            foreach (ItemDef def in overrides.Values) chosenBySlot[def.Slot] = def.Id;
         }
 
         var chosen = chosenBySlot.Values.ToList();

@@ -71,6 +71,7 @@ internal static class MapEditorHelp
             "- It needs Steam open and the game folder set in the Client tab. The game can only be open once: close it before testing again.",
             "- After changing the map: save it and type /restart in the game's chat to load the new version.",
             "- The test pilot is a new walker with complete tier 10 equipment, who already accepted the EULA and the privacy policy, saved in server\\maptest, apart from your real accounts. If the plane dies, or you type /leave, you come back into the map.",
+            "- Tools, Test loadout... chooses another plane and other equipment for the test pilot. Each slot lists the strongest item of the plane, one item of each element and one item per tier. It applies the next time the game is opened with Play test.",
             "- Tools, Stop the test server closes it. It also closes by itself when the game closes. What the test server prints shows in the console of the Server tab, marked [map test].",
             "- A map with errors (saved as a draft) is not tested: fix it first with Tools, Check map."),
 

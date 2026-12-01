@@ -623,6 +623,7 @@ internal sealed class MapEditorTab : UserControl
         tools.DropDownItems.Add(centerItem);
         tools.DropDownItems.Add(Item(L.T("Edit the file text..."), EditText));
         tools.DropDownItems.Add(new ToolStripSeparator());
+        tools.DropDownItems.Add(Item(L.T("Test loadout..."), EditTestLoadout));
         tools.DropDownItems.Add(Item(L.T("Play test"), PlayTest, "F5"));
         tools.DropDownItems.Add(Item(L.T("Stop the test server"), () => MapTestRunner.Stop(context)));
         tools.DropDownItems.Add(new ToolStripSeparator());
@@ -896,6 +897,48 @@ internal sealed class MapEditorTab : UserControl
     // ------------------------------------------------------------------ tools
 
     private bool testing;
+
+    // The plane and the equipment of the Play test (MapTestLoadoutForm). The test server reads the choice when the game logs in.
+    private async void EditTestLoadout()
+    {
+        if (testing) return;
+        testing = true;
+        try
+        {
+            statusLabel.Text = L.T("Listing the items of the game...");
+            string problem = await MapTestLoadoutFile.EnsureOptionsAsync(context.GameFolder);
+            if (problem.Length > 0)
+            {
+                statusLabel.Text = L.T("The test loadout could not be opened.");
+                Ui.ShowError(this, problem);
+                return;
+            }
+            List<MapTestLoadoutFile.PlaneClass> classes = MapTestLoadoutFile.LoadOptions();
+            if (classes.Count == 0)
+            {
+                statusLabel.Text = L.T("The test loadout could not be opened.");
+                Ui.ShowError(this, L.T("The server listed no planes. Check the game folder in the Client tab."));
+                return;
+            }
+            using var form = new MapTestLoadoutForm(classes, MapTestLoadoutFile.Load());
+            if (form.ShowDialog(this) != DialogResult.OK)
+            {
+                statusLabel.Text = "";
+                return;
+            }
+            MapTestLoadoutFile.Save(form.Result);
+            statusLabel.Text = L.T("Test loadout saved. It applies the next time the game is opened with Play test.");
+        }
+        catch (Exception e)
+        {
+            statusLabel.Text = L.T("The test loadout could not be opened.");
+            Ui.ShowError(this, L.F("Could not save the test loadout: {0}", e.Message));
+        }
+        finally
+        {
+            testing = false;
+        }
+    }
 
     // Saves the map and opens the game on it (MapTestRunner): the server of the test has nothing but this map.
     private async void PlayTest()

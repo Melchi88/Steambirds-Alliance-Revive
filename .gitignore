@@ -65,3 +65,4 @@ FileList.txt
 /Server/world-requests/
 /Server/world-request-result.json
 /Server/*.tmp
+/Server/catalog/maptest_loadout_options.json
