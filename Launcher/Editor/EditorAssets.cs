@@ -162,8 +162,10 @@ internal sealed class EditorAssets
 
     private readonly Dictionary<string, double> groundHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> unitHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> effectHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetPicture?> groundPictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetPicture?> unitPictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AssetPicture?> effectPictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, string> groundNames = new Dictionary<int, string>();
     private readonly Dictionary<string, GameUnit> units = new Dictionary<string, GameUnit>(StringComparer.OrdinalIgnoreCase);
 
@@ -222,6 +224,10 @@ internal sealed class EditorAssets
 
     public string Folder { get; }
     public bool HasPictures { get; private set; }
+
+    // The pictures of the looping visual effects (folder "effects", drawn by plugin 1.24.0 and later). They are a separate set: an
+    // older export has the floor and unit pictures and no effects.
+    public bool HasEffectPictures { get; private set; }
     public bool HasGroundNames => groundNames.Count > 0;
     public bool HasUnits => units.Count > 0;
     public IReadOnlyDictionary<int, string> GroundNames => groundNames;
@@ -307,8 +313,10 @@ internal sealed class EditorAssets
                 using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
                 ReadHalves(document.RootElement, "ground", groundHalf);
                 ReadHalves(document.RootElement, "units", unitHalf);
+                ReadHalves(document.RootElement, "effects", effectHalf);
             }
             HasPictures = groundHalf.Count > 0 || unitHalf.Count > 0 || HasPictureFiles("units") || HasPictureFiles("ground");
+            HasEffectPictures = effectHalf.Count > 0 || HasPictureFiles("effects");
         }
         catch
         {
@@ -459,13 +467,20 @@ internal sealed class EditorAssets
     // Picture of a floor piece, wall or decoration by its name in the game (case does not matter). Null when there is none.
     public AssetPicture? GroundPicture(string name)
     {
-        return LoadPicture(groundPictures, groundHalf, "ground", name);
+        return LoadPicture(groundPictures, groundHalf, "ground", name, HasPictures);
     }
 
     // Picture of the art (prefab) of a unit.
     public AssetPicture? UnitPicture(string art)
     {
-        return LoadPicture(unitPictures, unitHalf, "units", art);
+        return LoadPicture(unitPictures, unitHalf, "units", art, HasPictures);
+    }
+
+    // Picture of a looping visual effect (statefulEffects name, case does not matter). Null when there is none. Its Half is how far
+    // the effect reaches from the unit that carries it, in world units, and the picture is centered on that unit.
+    public AssetPicture? EffectPicture(string name)
+    {
+        return LoadPicture(effectPictures, effectHalf, "effects", name, HasEffectPictures);
     }
 
     // First picture that exists among the names ("tag_wall_01", "tag_wall_02"...).
@@ -479,9 +494,9 @@ internal sealed class EditorAssets
         return null;
     }
 
-    private AssetPicture? LoadPicture(Dictionary<string, AssetPicture?> cache, Dictionary<string, double> halves, string subfolder, string name)
+    private AssetPicture? LoadPicture(Dictionary<string, AssetPicture?> cache, Dictionary<string, double> halves, string subfolder, string name, bool available)
     {
-        if (name.Length == 0 || !HasPictures) return null;
+        if (name.Length == 0 || !available) return null;
         if (cache.TryGetValue(name, out AssetPicture? cached)) return cached;
 
         AssetPicture? picture = null;

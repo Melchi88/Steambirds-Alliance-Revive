@@ -38,6 +38,11 @@
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Export mode (GameFilesExport.Effects.cs): the particle systems of the looping effects. -->
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.AudioModule">
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
       <Private>false</Private>

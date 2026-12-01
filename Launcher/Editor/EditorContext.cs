@@ -24,6 +24,13 @@ internal sealed class EditorContext
     public MapDocument Document => Session.Document;
     public JsonObject Root => Session.Document.Root;
 
+    // The unit types as a picker catalog: the ones of this map and, for the fields that accept them, the ones of enemies.json; and the
+    // ones of this map only (the tool palette).
+    private AssetCatalog? typeCatalog;
+    private AssetCatalog? mapTypeCatalog;
+    public AssetCatalog TypeCatalog => typeCatalog ??= MapTypeCatalog.Create(this, true);
+    public AssetCatalog MapTypeCatalogOnly => mapTypeCatalog ??= MapTypeCatalog.Create(this, false);
+
     public IEnumerable<string> TypeNames() => Json.ObjectProperties(Json.ObjOrNull(Root, "types")).Select(p => p.Key);
 
     // Picture of the game unit a unit type of this map is made from (its "template"; a type with no template is

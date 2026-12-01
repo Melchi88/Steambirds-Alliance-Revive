@@ -4,7 +4,7 @@ namespace SteambirdsGameFiles;
 //   configBinary (the game's configs)              game\Steambirds_Data\StreamingAssets -> server\data
 //   units, actions, map info and portraits data    game\BepInEx (written by the plugin)  -> server\data
 //   ground_assets.txt (names of the floor pieces)  game\BepInEx                          -> editor-assets and server\data (open world)
-//   pictures and thumbs.json                       export folder (drawn by the plugin)   -> editor-assets
+//   pictures and thumbs.json                       export folder (drawn by the plugin)   -> editor-assets (ground, units and effects)
 // The server looks in its data folder first (Server\GameDataFiles.cs), so it no longer depends on the game folder.
 internal static class GameDataCopy
 {
@@ -58,7 +58,7 @@ internal static class GameDataCopy
     public static int CopyPictures(string exportFolder, string editorAssets)
     {
         int pictures = 0;
-        foreach (string sub in new[] { "ground", "units" })
+        foreach (string sub in new[] { "ground", "units", "effects" })
         {
             string source = Path.Combine(exportFolder, sub);
             if (!Directory.Exists(source)) continue;

@@ -141,17 +141,25 @@ internal static class FormationFields
     }
 
     // The combo, and under it a line that says what the current choice does. The line also becomes the tooltip.
-    public static Control Stack(ThemedComboBox box, ToolTip? tip = null, Func<string>? extra = null)
+    public static Control Stack(ThemedComboBox box, ToolTip? tip = null, Func<string>? extra = null) =>
+        Stacked(box, tip, () => extra != null ? extra() : box.SelectedItem is NamedChoice choice ? choice.Detail : "",
+            show => box.SelectedIndexChanged += (_, _) => show());
+
+    // The same for an effect field: the line says which effect the field holds.
+    public static Control Stack(AssetPickerBox box, ToolTip? tip, Func<string> extra) => Stacked(box, tip, extra, _ => { });
+
+    // A control and under it a line, read again whenever the control's text changes (and whenever "follow" says so).
+    private static Control Stacked(Control box, ToolTip? tip, Func<string> line, Action<Action> follow)
     {
         var note = new Label { AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(0, 3, 0, 2) };
         Ui.SetRole(note, TextRole.Muted);
         void Show()
         {
-            string text = extra != null ? extra() : box.SelectedItem is NamedChoice choice ? choice.Detail : "";
+            string text = line();
             note.Text = text;
             if (tip != null) tip.SetToolTip(box, text);
         }
-        box.SelectedIndexChanged += (_, _) => Show();
+        follow(Show);
         box.TextChanged += (_, _) => Show();
         Show();
         var panel = new Panel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
@@ -436,7 +444,7 @@ internal sealed class LinkEditor : UserControl
         new FormationFields.NamedChoice("whileAny", "While any of these pieces lives", "The shield stays up while at least one of these ids is alive. It drops when every one of them is dead. Separate ids with commas."),
         new FormationFields.NamedChoice("always", "For the whole fight", "This rule never drops the shield. The value under it is not used."));
     private readonly ThemedTextBox holdValue = new ThemedTextBox();
-    private readonly ThemedComboBox effect = FormationFields.ListChoice();
+    private readonly AssetPickerBox effect = new AssetPickerBox(AssetCatalog.Effects) { EmptyText = L.T("(none)") };
     private readonly ThemedTextBox died = new ThemedTextBox();
     private readonly ThemedTextBox role = new ThemedTextBox();
     private readonly NumberBox health = FormationFields.Number(33, 0, 100, 1);
@@ -450,9 +458,6 @@ internal sealed class LinkEditor : UserControl
     {
         Dock = DockStyle.Fill;
         AutoScroll = true;
-        effect.Items.Add(L.T("(none)"));
-        foreach (string name in EditorAssets.EffectChoices()) effect.Items.Add(name);
-        effect.SelectedIndex = 0;
 
         void Tip(Control box, string text) => tip.SetToolTip(box, L.T(text));
         Tip(who, "Who is protected. leader, a member id, or role:name. Several names are separated by commas. Only a shield rule reads this. Players are not in this list.");
@@ -485,7 +490,7 @@ internal sealed class LinkEditor : UserControl
 
         kind.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         hold.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
-        effect.SelectedIndexChanged += (_, _) => Push();
+        effect.ValueChanged += Push;
         who.TextChanged += (_, _) => Push();
         holdValue.TextChanged += (_, _) => Push();
         died.TextChanged += (_, _) => Push();
@@ -511,9 +516,7 @@ internal sealed class LinkEditor : UserControl
         else if (next?.WhileAnyAlive != null && next.WhileAnyAlive.Count > 0) { FormationFields.SelectId(hold, "whileAny"); holdValue.Text = string.Join(", ", next.WhileAnyAlive); }
         else if (!string.IsNullOrWhiteSpace(next?.WhileAlive)) { FormationFields.SelectId(hold, "whileAlive"); holdValue.Text = next!.WhileAlive!; }
         else { FormationFields.SelectId(hold, "always"); holdValue.Text = ""; }
-        string look = next?.Effect ?? "";
-        effect.SelectedItem = look.Length == 0 ? effect.Items[0] : look;
-        if (effect.SelectedIndex < 0) { effect.Items.Add(look); effect.SelectedItem = look; }
+        effect.Value = next?.Effect ?? "";
         died.Text = next?.When?.Died ?? "";
         role.Text = next?.When?.Role ?? "";
         float line = next?.When?.HealthBelow ?? 33f;
@@ -566,8 +569,7 @@ internal sealed class LinkEditor : UserControl
             if (mode == "whileAlive") link.WhileAlive = holdValue.Text.Trim();
             else if (mode == "whileRole") link.WhileRole = holdValue.Text.Trim();
             else if (mode == "whileAny") link.WhileAnyAlive = Split(holdValue.Text);
-            string look = effect.SelectedItem?.ToString() ?? "";
-            link.Effect = look == L.T("(none)") ? "" : look;
+            link.Effect = effect.Value;
             Changed?.Invoke();
             return;
         }
@@ -593,8 +595,8 @@ internal sealed class LinkEditor : UserControl
 
     private string EffectDetail()
     {
-        string look = effect.SelectedItem?.ToString() ?? "";
-        if (look.Length == 0 || look == L.T("(none)"))
+        string look = effect.Value;
+        if (look.Length == 0)
             return L.T("No bubble is drawn. The pieces still take no damage. tankShield is the player tank's bubble, so an enemy should pick another look.");
         return L.F("The bubble drawn on the shielded pieces is {0}.", look);
     }

@@ -136,7 +136,7 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
   - 1.17.0: turned off the floor signs fix and created `BepInEx\predios_log.txt` (postfix in `Building.Init`).
   - 1.18.0: turns on the Flock Hall art.
   - 1.19.0: removed the sign code (warnings CS0169/CS0414 at compile time) and deletes the old `placas_log.txt`.
-  - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written (`buildings_log.txt`, `terrain_dump.txt`, `ascii_maps.txt`). 1.23.0: class ability fixes (`docs/progression.md`). The current plugin is **1.23.0**.
+  - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written (`buildings_log.txt`, `terrain_dump.txt`, `ascii_maps.txt`). 1.23.0: class ability fixes (`docs/progression.md`). 1.24.0: export mode also draws a picture of every looping visual effect (`statefulEffects`, `GameFilesExport.Effects.cs`) for the effect pickers of the launcher. The current plugin is **1.24.0**.
 
 ## Pending
 - Confirm in the game: runway tips (4.3), Flock Hall without the "HANGAR" signs (plugin 1.19.0), the city around the Flock Hall (4.4) and v5 (map in a file) equal to 4.4.

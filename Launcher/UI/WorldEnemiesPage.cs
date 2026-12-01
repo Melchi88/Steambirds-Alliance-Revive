@@ -203,7 +203,7 @@ internal sealed class WorldEnemiesPage : UserControl
         listStatus = Ui.Wrapping("", 640, gray: true);
         listStatus.Dock = DockStyle.Top;
 
-        list = Ui.Grid((L.T("Group"), 150), (L.T("Role"), 72), (L.T("Enemy"), 150), (L.T("Formation"), 190), (L.T("AI"), 210), (L.T("Amount"), 76), (L.T("Tier"), 45), (L.T("Health"), 64));
+        list = Ui.Grid((L.T("Group"), 150), (L.T("Role"), 72), (L.T("Enemy"), 290), (L.T("Formation"), 190), (L.T("AI"), 210), (L.T("Amount"), 76), (L.T("Tier"), 45), (L.T("Health"), 64));
         list.MultiSelect = true;
         // The picture of each enemy, before its name.
         list.PictureColumn = 2;
@@ -576,7 +576,9 @@ internal sealed class WorldEnemiesPage : UserControl
         GameUnit? unit = enemy.Length > 0 && EditorAssets.Current.Units.TryGetValue(enemy, out GameUnit? found) ? found : null;
         var item = new ListViewItem(groupName) { Tag = (group, leader, name) };
         item.SubItems.Add(role);
-        item.SubItems.Add(enemy.Length > 0 ? enemy : L.T("(empty group)"));
+        // The name the files use and, when the game has one, the name the unit has in the game.
+        string gameName = enemy.Length > 0 ? EditorAssets.UnitDisplayName(enemy) : "";
+        item.SubItems.Add(enemy.Length > 0 ? enemy + (gameName.Length > 0 && !gameName.Equals(enemy, StringComparison.OrdinalIgnoreCase) ? "  (" + gameName + ")" : "") : L.T("(empty group)"));
         item.SubItems.Add(enemy.Length > 0 ? FormationLabel(enemy) : "");
         item.SubItems.Add(enemy.Length > 0 ? AiLabel(enemy) : "");
         item.SubItems.Add(count);

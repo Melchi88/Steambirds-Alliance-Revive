@@ -158,11 +158,11 @@ internal sealed class RoomsPage : EditorPage
     // Fields of a group of enemies (the same for a room and for a wave).
     private IEnumerable<FieldSpec> GroupFields()
     {
-        yield return new FieldSpec("type", "Unit type", FieldKind.Choice)
+        yield return new FieldSpec("type", "Unit type", FieldKind.Asset)
         {
-            Choices = Context.TypeNames, Picture = Context.PictureOfType,
+            Catalog = Context.TypeCatalog,
             AllowEmpty = false,
-            Help = "A type of the \"Unit types\" page."
+            Help = "A type of the \"Unit types\" page. Click to pick it from pictures."
         };
         yield return new FieldSpec("pos", "Positions (u, v, rotation)", FieldKind.Positions)
         {

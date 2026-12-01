@@ -134,9 +134,10 @@ internal sealed class MapSettingsPage : EditorPage
             Default = 74,
             Help = "Only picks the \"floor\" of the abyss (74 = dungeonsky, no floor)."
         };
-        yield return new FieldSpec("floor.drawingPieces", "Floor pieces (ids)", FieldKind.IntList)
+        yield return new FieldSpec("floor.drawingPieces", "Floor pieces", FieldKind.AssetList)
         {
-            Help = "GroundAsset ids drawn on the slots of the floor drawing, separated by commas.\nThe preview draws the first ones of the list."
+            Catalog = AssetCatalog.Ground,
+            Help = "The ground assets drawn on the slots of the floor drawing. Click to tick the pieces on pictures (they are saved as ids).\nThe preview draws the first ones of the list."
         };
 
         yield return FieldSpec.Header("World floor");

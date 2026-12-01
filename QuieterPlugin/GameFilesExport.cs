@@ -18,7 +18,8 @@ using UnityEngine;
 //      until QuieterPlugin has written its data files to the BepInEx folder (units, actions, map info, portraits and
 //      floor assets), or until a time limit;
 //   2. draws a top view of every floor piece of the GroundAssetContainer and of every unit art (UnitConfig.art), with the
-//      game's own meshes, materials and light, into <output>\ground\<name>.png and <output>\units\<art>.png;
+//      game's own meshes, materials and light, into <output>\ground\<name>.png and <output>\units\<art>.png, and one frame
+//      of every looping visual effect (statefulEffects, 1.24.0) into <output>\effects\<name>.png (GameFilesExport.Effects.cs);
 //   3. writes <output>\thumbs.json ("half" of each picture in world units, the format Launcher\Editor\EditorAssets.cs
 //      reads) and <output>\export_done.txt (the result), then closes the game.
 // Without the variable this component is never created: normal play is not affected.
@@ -28,7 +29,7 @@ using UnityEngine;
 // centered on the pivot of the object (where the server places it), and "half" is half of its side in world units.
 // Each object is drawn twice, over black and over white: the alpha comes from the difference, so shaders that do not
 // write alpha still give a clean transparent background. Drawn at 2x and reduced, for smooth edges.
-public class GameFilesExport : MonoBehaviour
+public partial class GameFilesExport : MonoBehaviour
 {
     public const string EnvironmentVariable = "STEAMBIRDS_EXPORT";
     public const string DoneFileName = "export_done.txt";
@@ -195,6 +196,10 @@ public class GameFilesExport : MonoBehaviour
         }
         Info("Export mode: " + unitHalves.Count + " of " + unitTotal + " unit arts drawn.");
 
+        // Looping visual effects (statefulEffects): the prefabs of the PFX pool, drawn for the effect pickers of the editors
+        // (GameFilesExport.Effects.cs). A failure here leaves the pickers without pictures; it does not fail the export.
+        yield return StartCoroutine(ExportEffects());
+
         Restore();
 
         try
@@ -210,7 +215,7 @@ public class GameFilesExport : MonoBehaviour
             : groundHalves.Count > 0 || unitHalves.Count > 0 ? "partial"
             : "failed";
         List<string> missing = MissingDataFiles();
-        string detail = groundHalves.Count + " floor pictures, " + unitHalves.Count + " unit pictures" +
+        string detail = groundHalves.Count + " floor pictures, " + unitHalves.Count + " unit pictures, " + effectHalves.Count + " effect pictures" +
             (missing.Count > 0 ? "; data files not written in this run: " + string.Join(", ", missing.ToArray()) : "");
         Finish(result, detail);
     }
@@ -715,6 +720,8 @@ public class GameFilesExport : MonoBehaviour
         AppendSection(json, "ground", groundHalves);
         json.Append(",\n");
         AppendSection(json, "units", unitHalves);
+        json.Append(",\n");
+        AppendSection(json, "effects", effectHalves);
         json.Append("\n}\n");
         File.WriteAllText(Path.Combine(outputFolder, "thumbs.json"), json.ToString(), new UTF8Encoding(false));
     }
@@ -750,6 +757,7 @@ public class GameFilesExport : MonoBehaviour
         lines.Add("detail=" + detail);
         lines.Add("ground=" + groundHalves.Count + "/" + groundTotal);
         lines.Add("units=" + unitHalves.Count + "/" + unitTotal);
+        lines.Add("effects=" + effectHalves.Count + "/" + effectTotal);
         List<string> missing = MissingDataFiles();
         lines.Add("missing_data=" + (missing.Count == 0 ? "-" : string.Join(",", missing.ToArray())));
         lines.Add("seconds=" + ((int)Time.realtimeSinceStartup).ToString(CultureInfo.InvariantCulture));

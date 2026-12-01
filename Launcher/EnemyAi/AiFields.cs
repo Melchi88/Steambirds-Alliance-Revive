@@ -165,10 +165,10 @@ internal static class AiFields
             SummonAngle);
 
         yield return FieldSpec.Header("Look and weapons");
-        yield return new FieldSpec("effect", "Visual effect from here on", FieldKind.Choice)
+        yield return new FieldSpec("effect", "Visual effect from here on", FieldKind.Effect)
         {
-            Choices = Editor.EditorAssets.EffectChoices,
-            Help = "Name of a client effect (statefulEffects, e.g. detectionZone_1) the unit shows from this state on. Empty = keeps the one it has."
+            EmptyText = "(keeps the one it has)",
+            Help = "A client effect (statefulEffects, e.g. detectionZone_1) the unit shows from this state on. Click it to see a picture of each one. Empty = keeps the one it has."
         };
         yield return new FieldSpec("homing", "Homing bullets", FieldKind.Choice)
         {
@@ -184,10 +184,10 @@ internal static class AiFields
         yield return new FieldSpec("shield", "Shield", FieldKind.Bool) { Help = "The unit ignores all damage while the shield is up." };
         yield return Number("shieldSeconds", "Shield lasts (s)", 0, 0, 600, 0.5,
             "0 = the whole time the unit is in this state. Gray while Shield is off.", ShieldOn);
-        yield return new FieldSpec("shieldEffect", "Shield look", FieldKind.Choice)
+        yield return new FieldSpec("shieldEffect", "Shield look", FieldKind.Effect)
         {
-            Choices = Editor.EditorAssets.EffectChoices,
-            Help = "Name of a client effect shown while the shield is up. Empty = no bubble, the unit still takes no damage. tankShield is the player tank's bubble: leave it for that plane. Gray while Shield is off.",
+            EmptyText = "(no bubble)",
+            Help = "A client effect shown while the shield is up. Click it to see a picture of each one. Empty = no bubble, the unit still takes no damage. tankShield is the player tank's bubble: leave it for that plane. Gray while Shield is off.",
             EnabledWhen = ShieldOn
         };
     }

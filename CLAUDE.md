@@ -27,7 +27,7 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.9.0** (released 29/11/2026; notes `docs/update-notes-0.9.0.md`, GitHub text `docs/release-notes-0.9.0.md`), plugin Steambirds Quieter **1.23.0**, client build
+- Version: launcher **0.9.0** (released 29/11/2026; notes `docs/update-notes-0.9.0.md`, GitHub text `docs/release-notes-0.9.0.md`), plugin Steambirds Quieter **1.24.0**, client build
   **201219.1413**. **0.10.0 is in progress** (`docs/update-notes-0.10.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md` and `docs/release-notes-0.9.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
@@ -116,7 +116,7 @@ Maintained 100% by the community, with some additions and improvements.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.
 - `QuieterPlugin\` — BepInEx plugin for the game client (net46): diagnostics, data exports, client-side fixes, and the
-  export mode (`GameFilesExport.cs`, env `STEAMBIRDS_EXPORT`) that draws the map editor pictures and closes the game.
+  export mode (`GameFilesExport.cs` + `GameFilesExport.Effects.cs`, env `STEAMBIRDS_EXPORT`) that draws the editor pictures (floor pieces, units and the looping visual effects) and closes the game.
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor
   pictures from each player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README.
   `--prepare` is its mode as the setup step of RecompLauncher (progress lines, the reason last, "Already built" via `PrepareStamp.cs`).

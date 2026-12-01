@@ -22,7 +22,8 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
    `STEAMBIRDS_EXPORT=<temporary folder>`.
 5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load, lets QuieterPlugin write its
    data files to the BepInEx folder, draws a top view of every floor piece and unit art with the game's own meshes,
-   materials and light, writes `thumbs.json` and `export_done.txt`, and closes the game.
+   materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
+   moment and drawn with the same top camera), writes `thumbs.json` and `export_done.txt`, and closes the game.
 6. Stops the server it started and copies:
 
 | From | To | Used by |
@@ -30,6 +31,7 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 | `BepInEx\units_config.txt`, `actions_config.txt`, `mapinfo_config.txt`, `portraits_config.txt` | server `data\` | server (enemies, skill clouds, hints, portraits) |
 | `BepInEx\ground_assets.txt` | `editor-assets\` | map editor (names of the floor pieces) |
 | `ground\*.png`, `units\*.png`, `thumbs.json` | `editor-assets\` | map editor (pictures) |
+| `effects\*.png` (plugin 1.24.0) | `editor-assets\effects\` | effect pickers of the map editor, the Enemy AI tab and the Formation tab |
 
 ## Where it writes
 

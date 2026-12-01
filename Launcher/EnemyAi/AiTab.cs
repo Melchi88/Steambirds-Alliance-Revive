@@ -114,7 +114,7 @@ internal sealed class AiTab : Panel
         unitBar.SetFlowBreak(fileLabel, true);
 
         // ---- left: the units, with the same folders and filter as the old unit drop-down
-        unitList = new AiUnitList(true, L.T("Green: the unit already has its own AI. Another color: no AI file. Click one to fly it in the simulator."));
+        unitList = new AiUnitList(L.T("Green: the unit already has its own AI. Another color: no AI file. Click one to fly it in the simulator."));
         unitList.Chosen += OnUnitChosen;
         armedOnly = new ThemedCheckBox { Text = L.T("Armed units only"), AutoSize = true, Checked = false, Margin = new Padding(6, 6, 4, 2) };
         armedOnly.CheckedChanged += (_, _) => FillUnits(true);

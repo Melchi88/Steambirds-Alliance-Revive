@@ -75,10 +75,10 @@ internal sealed class GatesPage : EditorPage
     private IEnumerable<FieldSpec> CommonFields()
     {
         yield return new FieldSpec("name", "Gate", FieldKind.Text) { Help = "Name of the gate. Other parts of the map (rooms, conditions) point to it by this name." };
-        yield return new FieldSpec("type", "Unit type of the boxes", FieldKind.EditableChoice)
+        yield return new FieldSpec("type", "Unit type of the boxes", FieldKind.Asset)
         {
-            Choices = Context.TypeNames, Picture = Context.PictureOfType,
-            Help = "A type of the \"Unit types\" page (or of enemies.json): one box of this type is placed on each free cell."
+            Catalog = Context.TypeCatalog,
+            Help = "A type of the \"Unit types\" page (or of enemies.json): one box of this type is placed on each free cell. Click to pick it from pictures."
         };
         yield return new FieldSpec("damageable", "Destructible barricade", FieldKind.Bool)
         {

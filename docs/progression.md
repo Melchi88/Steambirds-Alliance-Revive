@@ -45,7 +45,7 @@ Created with the defaults in the server folder and reread when saved: `planeXpMu
 
 `account.json` gained `Pilot` (rank, `BaselineXp`, loadouts, portrait, buffs, `HighestLevels`, `Unlocks`, rewards delivered, kills) and, in each plane, `Xp`, `Level` and `BankedPilotXp` (the fall bonus already paid, only used with permadeath off).
 
-## Plugin (1.20.0 onward; the current one is 1.23.0)
+## Plugin (1.20.0 onward; the current one is 1.24.0)
 
 - `portraits_config.txt` with the portrait pieces (`SteambirdsGameFiles.exe` copies it to `Server\data`).
 - Fix: from the 2nd death on, the client reopens the death window with the numbers of the previous death (`DeathWrapupStateMachine.hasDeathStats` never goes back to false). The patch forgets the old numbers when it starts waiting for the new ones.

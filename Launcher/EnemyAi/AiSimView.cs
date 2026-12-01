@@ -20,7 +20,7 @@ internal sealed class AiSimView : Panel
     private readonly NumberBox playerSpeed;
     private readonly NumberBox playerRadius;
     private readonly CheckBox playerVisible;
-    private readonly ComboBox playerSpriteBox;
+    private readonly AssetPickerBox playerSpriteBox;
     private AssetPicture? playerPicture;
     private readonly NumberBox drain;
     private readonly ComboBox leaderBox;
@@ -68,8 +68,8 @@ internal sealed class AiSimView : Panel
         playerSpeed.ValueChanged += (_, _) => sim.PlayerSpeed = (float)playerSpeed.Value;
         playerRadius = Number(22, 4, 120, 2, 64);
         playerRadius.ValueChanged += (_, _) => sim.CircleRadius = (float)playerRadius.Value;
-        playerSpriteBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 140 };
-        playerSpriteBox.SelectedIndexChanged += (_, _) => PlayerSpriteChanged();
+        playerSpriteBox = new AssetPickerBox(SpriteCatalog) { Width = 150, EmptyText = L.T("Arrow") };
+        playerSpriteBox.TextChanged += (_, _) => PlayerSpriteChanged();
         FillPlayerSprites();
         playerVisible = new ThemedCheckBox { Text = L.T("Player in sight"), AutoSize = true, Checked = true };
         playerVisible.CheckedChanged += (_, _) => sim.PlayerVisible = playerVisible.Checked;
@@ -281,23 +281,32 @@ internal sealed class AiSimView : Panel
         "allybird", "allygooseprefab", "enemystarfighter", "enemyfighter", "enemyhunter", "enemyracehunter", "enemylasership", "enemytiewingman"
     };
 
+    // The planes the player can be drawn as, with their pictures, in the same picker as the other lists ("" is the arrow).
+    private static readonly AssetCatalog SpriteCatalog = new AssetCatalog
+    {
+        Key = "sim-planes",
+        Title = "Pick a plane",
+        FilterHint = "Filter planes...",
+        Names = () => PlayerSprites.Where(art => EditorAssets.Current.UnitPicture(art) != null).ToList(),
+        Picture = art => EditorAssets.Current.UnitPicture(art),
+        HasPictures = () => EditorAssets.Current.HasPictures,
+        NoPicturesHint = "The pictures of the units are not here yet: run SteambirdsGameFiles.exe (Set Up) and the game draws them. You can still pick by name.",
+        DefaultWell = 96,
+        Well = 96,
+        WindowSize = new Size(560, 420)
+    };
+
     private void FillPlayerSprites()
     {
-        string keep = playerSpriteBox.SelectedItem?.ToString() ?? "";
-        playerSpriteBox.Items.Clear();
-        foreach (string art in PlayerSprites)
-        {
-            if (EditorAssets.Current.UnitPicture(art) != null) playerSpriteBox.Items.Add(art);
-        }
-        playerSpriteBox.Items.Add(L.T("Arrow"));
-        int index = keep.Length > 0 ? playerSpriteBox.Items.IndexOf(keep) : 0;
-        playerSpriteBox.SelectedIndex = Math.Max(0, index);
+        string keep = playerSpriteBox.Value;
+        List<string> available = SpriteCatalog.Names().ToList();
+        playerSpriteBox.Value = keep.Length > 0 && available.Contains(keep) ? keep : available.FirstOrDefault() ?? "";
     }
 
     private void PlayerSpriteChanged()
     {
-        string chosen = playerSpriteBox.SelectedItem?.ToString() ?? "";
-        playerPicture = chosen.Length > 0 && chosen != L.T("Arrow") ? EditorAssets.Current.UnitPicture(chosen) : null;
+        string chosen = playerSpriteBox.Value;
+        playerPicture = chosen.Length > 0 ? EditorAssets.Current.UnitPicture(chosen) : null;
         canvas?.Invalidate();
     }
 

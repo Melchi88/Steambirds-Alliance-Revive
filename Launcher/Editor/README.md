@@ -29,7 +29,21 @@ A map with errors is not saved as a normal map. The dialog offers **Save as draf
 
 ## Game pictures
 
-The tab reads `editor-assets\` next to the launcher: `ground\<id>.png` (floor pieces), `units\<name>.png` and `thumbs.json`, plus `ground_assets.txt` (names of the floor pieces). They are drawn by `SteambirdsGameFiles.exe` from your own copy of the game, and `Build launcher.ps1` copies them to `dist\editor-assets`. Without the folder the editor still works and draws shapes and flat colors. The pictures are *previews* (shape and vertex colors of the meshes, not the textures); units without a picture are drawn as a letter.
+The tab reads `editor-assets\` next to the launcher: `ground\<id>.png` (floor pieces), `units\<name>.png` and `thumbs.json`, plus `ground_assets.txt` (names of the floor pieces). They are drawn by `SteambirdsGameFiles.exe` from your own copy of the game, and `Build launcher.ps1` copies them to `dist\editor-assets`. `effects\<name>.png` (plugin 1.24.0 and later) are the pictures of the looping visual effects, used by the effect picker (below). Without the folder the editor still works and draws shapes and flat colors. The pictures are *previews* (shape and vertex colors of the meshes, not the textures); units without a picture are drawn as a letter.
+
+## Ground assets: the picker with big pictures
+
+The *Ground asset* field of *Points > Decoration* and *Points > Floor pieces* and the *Floor pieces* field of the *Map* tab open a big window (pictures of 150 px) instead of a drop-down of 641 names. On the left, a tree: All, Open world, Bosses, Dungeons, Rebel City, Other, and under each one the grounds (`lowlands`, `dungeonfactory2`...). On top, a name filter and a filter by kind (floor, walls, cliffs, decoration, props, other pieces). Inside one ground the tiles are under the kind headings; over several, under the name of the ground. The area and the kind come from the regular names of the game (`<ground>_<kind>_NN`, `AssetCatalog.cs`). The window opens on the ground of the current value. In *Map > Floor pieces* a click ticks and unticks (OK / Clear all) and the order is kept; the file still holds ids.
+
+## Units: the unit picker
+
+Every field that picks a unit (*Units > Game unit (template)*, the unit fields that open the unit list, the leader and members of the Formation tab, *Add enemy...* of the open world, and the unit list of the Enemy AI tab) uses the same picker as the ground assets, over the folders of the Enemy AI tab (`EnemyAi\UnitCatalog.cs`): Dungeons > each dungeon, World > each biome, Generic, All game units. Each entry shows the name the files use and, when the game has a text for it, the name the unit has in the game, and for an enemy type its AI. The filter looks at all of that in every folder. **Size:** Ctrl + wheel, + and - (or the small buttons) go from big pictures to a plain list and back.
+
+The fields that name a **unit type of the map** (room groups, gates, *Leaves*, *Summons*, the chest rewards, and the *Enemy type* and *Gate type* of the palette) open the same picker over the types (`MapTypeCatalog.cs`), with the picture of each type's game unit.
+
+## Visual effects: the effect picker
+
+Every place that chooses a visual effect of the client (`statefulEffects`) is a field with a picture: *Units > Death and summons > Visual effect* of a unit type here, and in the Enemy AI tab the *Visual effect from here on* and *Shield look* of a state (the Formation tab has the same for a shield link). The field shows the picture of the effect it holds; click it (or press Enter / Space / Down) and a window opens under it with a tile for every effect: its picture on a dark square, its name, grouped under headings (shields and fields, detection zones, detection cones, enemy effects, Paladin swords, other). Click a tile to pick it, or type to filter (Enter picks when one is left), or move with the arrow keys. Pointing at a tile shows how far the effect reaches from the unit. The empty tile is what the field calls "none" (for a state it keeps the effect the unit has). The pictures are drawn by the game itself, so they look like the effect in play; without them (an export made before plugin 1.24.0) the tiles show a dotted square and the picker still works by name: run `SteambirdsGameFiles.exe` again.
 
 ## The enemy AI of a unit type
 
