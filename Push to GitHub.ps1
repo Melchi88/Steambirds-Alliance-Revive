@@ -49,12 +49,26 @@ if ($status) {
     Write-Host "No new changes to commit. Going on to the sync..." -ForegroundColor Yellow
 }
 
-Write-Host "Syncing with the remote repository (pull --rebase origin main)..." -ForegroundColor Cyan
-git pull --rebase origin main
+Write-Host "Checking the remote repository..." -ForegroundColor Cyan
+git fetch origin main
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "Error while syncing (possible conflict). Resolve the conflicts by hand before pushing." -ForegroundColor Red
+    Write-Host "ERROR: could not reach the remote repository. Nothing was pushed." -ForegroundColor Red
     Read-Host -Prompt "Press Enter to close"
     exit 1
+}
+$behind = ((git rev-list --count "main..origin/main") | Out-String).Trim()
+if ($behind -and $behind -ne "0") {
+    # The remote has commits we do not have: replay ours on top of them. --rebase=merges keeps the merge commits
+    # (a plain rebase flattens them and replays every commit, which makes conflicts that were already solved).
+    Write-Host "The remote has $behind new commit(s). Syncing (pull --rebase=merges origin main)..." -ForegroundColor Cyan
+    git pull --rebase=merges origin main
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Error while syncing (possible conflict). Resolve the conflicts by hand before pushing." -ForegroundColor Red
+        Read-Host -Prompt "Press Enter to close"
+        exit 1
+    }
+} else {
+    Write-Host "The remote has nothing new: no sync needed." -ForegroundColor Green
 }
 
 Write-Host "Pushing main to GitHub..." -ForegroundColor Cyan
