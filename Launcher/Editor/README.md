@@ -65,7 +65,7 @@ How a unit moves, when it shoots, which guns it uses and when it blows up belong
 |---|---|
 | `MapEditorTab.cs` | the tab: menu, toolbar, pages, status bar, open/save/new, undo and redo, closing |
 | `MapDocument.cs` | the map as a JSON tree (`MapDocument`) and its session: undo/redo snapshots, dirty flag, file |
-| `MapCanvas.cs`, `MapCanvas.Paint.cs` | the view: tools, mouse and keyboard, drawing |
+| `MapCanvas.cs`, `MapCanvas.Paint.cs`, `MapCanvas.Hover.cs`, `MapCanvas.Tip.cs`, `HoverTip.cs` | the view: tools, mouse and keyboard, drawing, the text of the status bar (the cursor position and what is under it) and the Alt tooltip that shows the same lines one under the other (`HoverTip` is its window: owned, never focused, the mouse goes through it) |
 | `MapObjects.cs` | the things on the map that can be selected, moved and deleted (one class per kind) |
 | `FloorGrid.cs`, `MapCoords.cs` | the floor drawing and the units (tile 12 u, slot 6 u, sub-cell 3 u) |
 | `MapValidator.cs`, `MapFactory.cs`, `MapTransforms.cs`, `MapRefactor.cs`, `Territories.cs` | checks, new maps, moving/centering, renaming with references, terrains and territories of the client |

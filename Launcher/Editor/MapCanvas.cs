@@ -30,7 +30,8 @@ internal enum EditorTool
 // mouse and keyboard; MapCanvas.Paint.cs draws.
 //
 // Mouse: left button uses the tool; middle button (or right button with the Select tool, or Space + left) moves the
-// view; the wheel zooms. Floor and Walls tools: right button erases.
+// view; the wheel zooms. Floor and Walls tools: right button erases. Alt held: a tooltip with the position and what is under
+// the cursor (MapCanvas.Tip.cs; the same text as the status bar, MapCanvas.Hover.cs).
 // Keys: Delete removes, Q / E rotate (Shift = 45 degrees), arrows nudge, Ctrl+D duplicates, F fits the map, Esc = Select tool.
 internal sealed partial class MapCanvas : Control
 {
@@ -132,8 +133,8 @@ internal sealed partial class MapCanvas : Control
     // The canvas changed the tool by itself (after placing the entrance, for example).
     public event Action? ToolChanged;
 
-    // Text for the status bar: the cursor position and the last message.
-    public event Action<string>? StatusChanged;
+    // Texts for the status bar: the cursor position, and what is under the cursor followed by the last message.
+    public event Action<string, string>? StatusChanged;
 
     // The user pressed a command key (Ctrl+Z, Ctrl+Y, Ctrl+S): "undo", "redo", "save".
     public event Action<string>? CommandRequested;
@@ -145,6 +146,7 @@ internal sealed partial class MapCanvas : Control
     private void OnSessionChanged()
     {
         objects = null;
+        RefreshHover();
         Invalidate();
     }
 
@@ -153,6 +155,7 @@ internal sealed partial class MapCanvas : Control
         objects = null;
         if (selected != null) SetSelected(null);
         routeName = null;
+        RefreshHover();
         Invalidate();
     }
 
@@ -162,6 +165,8 @@ internal sealed partial class MapCanvas : Control
         {
             session.Changed -= OnSessionChanged;
             session.Replaced -= OnSessionReplaced;
+            DetachFilter();
+            DisposeTip();
             labelFont?.Dispose();
         }
         base.Dispose(disposing);
@@ -355,15 +360,10 @@ internal sealed partial class MapCanvas : Control
 
     private void PublishStatus()
     {
-        string where = "";
-        if (hoverValid)
-        {
-            int a = MapCoords.TileOf(hoverU);
-            int b = MapCoords.TileOf(hoverV);
-            where = L.F("u {0:0.0}, v {1:0.0}   tile ({2}, {3})   sub-cell ({4}, {5})", hoverU, hoverV, a, b,
-                MapCoords.SubOf(hoverU), MapCoords.SubOf(hoverV));
-        }
-        StatusChanged?.Invoke(statusText.Length > 0 ? where + "   |   " + statusText : where);
+        string where = hoverValid ? string.Join("   ", PositionLines(hoverU, hoverV)) : "";
+        string text = hoverText.Length > 0 && statusText.Length > 0 ? hoverText + "   |   " + statusText : hoverText + statusText;
+        StatusChanged?.Invoke(where, text);
+        UpdateTip();
     }
 
     // ------------------------------------------------------------------ keyboard
@@ -492,12 +492,15 @@ internal sealed partial class MapCanvas : Control
     {
         base.OnMouseWheel(e);
         ZoomAt(e.Location, e.Delta > 0 ? 1.15 : 1 / 1.15);
+        UpdateHover(e.Location);
+        PublishStatus();
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        hoverValid = false;
+        ShowAlt(false);
+        ClearHover();
         PublishStatus();
         Invalidate();
     }
@@ -579,10 +582,6 @@ internal sealed partial class MapCanvas : Control
         base.OnMouseMove(e);
         double u = MapU(e.X);
         double v = MapV(e.Y);
-        hoverU = u;
-        hoverV = v;
-        hoverValid = true;
-        PublishStatus();
 
         switch (drag)
         {
@@ -609,7 +608,15 @@ internal sealed partial class MapCanvas : Control
         dragLastU = u;
         dragLastV = v;
         lastMouse = e.Location;
-        Invalidate();
+
+        // The status text is made after the drag step, so it shows where the cursor ended up (a pan moves the view under it).
+        ResumeAlt();
+        UpdateHover(e.Location);
+        PublishStatus();
+
+        // Only the tools that draw something under the cursor repaint when nothing is dragged: the Select tool draws nothing
+        // there, and repainting the whole map on every move is what made the text lag behind the cursor.
+        if (drag != DragMode.None || tool != EditorTool.Select) Invalidate();
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -638,6 +645,11 @@ internal sealed partial class MapCanvas : Control
             case DragMode.Paint:
                 if (dragChecked) StructureChanged?.Invoke();
                 break;
+        }
+        if (hoverValid)
+        {
+            UpdateHover(e.Location);
+            PublishStatus();
         }
         Invalidate();
     }

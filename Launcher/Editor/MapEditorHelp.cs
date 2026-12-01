@@ -79,6 +79,7 @@ internal static class MapEditorHelp
             "- Left button: uses the chosen tool.",
             "- Middle button, or right button with the Select tool, or Space with drag: moves the view.",
             "- Wheel: zoom.",
+            "- Alt (held, with the cursor over the map): a tooltip beside the cursor with the position and what is under it, one line each. The status bar shows the same on one line.",
             "## Keys",
             "- Delete: removes the selected object.",
             "- Q and E: rotate the selected object (Shift makes it turn 45 degrees at a time). Enemies, decorations, points and the entrance turn on the map by their rotation.",

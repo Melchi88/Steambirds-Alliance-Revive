@@ -19,6 +19,9 @@ internal sealed class MapEditorTab : UserControl
     private readonly ToolStripMenuItem undoItem;
     private readonly ToolStripMenuItem redoItem;
     private readonly ToolStripMenuItem openServerMenu;
+    private readonly StatusStrip statusStrip;
+    private readonly Font statusFont;
+    private readonly ToolStripStatusLabel positionLabel;
     private readonly ToolStripStatusLabel statusLabel;
     private readonly ToolStripStatusLabel fileLabel;
     private readonly ToolStripStatusLabel issuesLabel;
@@ -66,7 +69,7 @@ internal sealed class MapEditorTab : UserControl
 
         EditorAssets.Load(context.GameFolder);
         session = existing ?? new MapSession(MapFactory.Blank("new_dungeon", L.T("New dungeon"), "DungeonBomb", 41));
-        canvas = new MapCanvas(session) { Dock = DockStyle.Fill };
+        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true };
         editor = new EditorContext(session, canvas, context.ToolTip) { OpenFormation = id => context.OpenFormationTab?.Invoke(id) };
 
         var mapPage = new MapSettingsPage(editor);
@@ -97,11 +100,16 @@ internal sealed class MapEditorTab : UserControl
         openServerMenu = new ToolStripMenuItem(L.T("Open a map of the server"));
         BuildMenu();
 
-        var status = new StatusStrip();
+        // The bar is a little bigger than the rest of the editor: it is what the cursor position and the name of what is under it are read from.
+        statusFont = new Font(Font.FontFamily, Font.SizeInPoints + 1.5f);
+        statusStrip = new StatusStrip { Font = statusFont };
+        // The position has a fixed width (sized for the widest numbers), so the text beside it does not shake while the cursor moves.
+        positionLabel = new ToolStripStatusLabel { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft };
+        positionLabel.Width = TextRenderer.MeasureText(string.Join("   ", MapCanvas.PositionLines(-999.9, -999.9)), statusFont).Width + 12;
         statusLabel = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
         issuesLabel = new ToolStripStatusLabel { Tag = TextRole.Muted };
         fileLabel = new ToolStripStatusLabel();
-        status.Items.AddRange(new ToolStripItem[] { statusLabel, issuesLabel, new ToolStripSeparator(), fileLabel });
+        statusStrip.Items.AddRange(new ToolStripItem[] { positionLabel, new ToolStripSeparator(), statusLabel, issuesLabel, new ToolStripSeparator(), fileLabel });
 
         // ---- layout: [palette | canvas] | pages
         // The minimum sizes are set in PlaceSplitter, once the editor has its real width: a new SplitContainer is
@@ -119,11 +127,11 @@ internal sealed class MapEditorTab : UserControl
         split.Panel2.Padding = new Padding(2);
 
         Controls.Add(split);
-        Controls.Add(status);
+        Controls.Add(statusStrip);
         Controls.Add(menu);
 
         // ---- events
-        canvas.StatusChanged += text => statusLabel.Text = text;
+        canvas.StatusChanged += OnCanvasStatus;
         canvas.ToolChanged += UpdateToolButtons;
         canvas.SelectionChanged += OnCanvasSelection;
         canvas.StructureChanged += OnStructureChanged;
@@ -162,6 +170,15 @@ internal sealed class MapEditorTab : UserControl
     // The session survives a rebuild of the launcher tabs (language change).
     public MapSession Session => session;
 
+    // The cursor position and what is under it. The bar is painted at once instead of waiting for the idle time after the
+    // canvas is painted, so the text follows the cursor.
+    private void OnCanvasStatus(string position, string text)
+    {
+        positionLabel.Text = position;
+        statusLabel.Text = text;
+        statusStrip.Update();
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -178,6 +195,7 @@ internal sealed class MapEditorTab : UserControl
             }
         }
         base.Dispose(disposing);
+        if (disposing) statusFont.Dispose();
     }
 
     // Minimum widths of the two sides: palette + canvas on the left, pages on the right.
