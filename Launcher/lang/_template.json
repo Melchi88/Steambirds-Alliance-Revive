@@ -3203,5 +3203,6 @@
   "Unit types of enemies.json": "",
   "(no unit type)": "",
   "Pick a plane": "",
-  "Filter planes...": ""
+  "Filter planes...": "",
+  "This dungeon is an arena or only boss fights: it has no rooms to build, so it cannot be procedural.": ""
 }

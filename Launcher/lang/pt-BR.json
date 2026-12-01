@@ -3407,5 +3407,6 @@
   "Unit types of enemies.json": "Tipos de unidade do enemies.json",
   "(no unit type)": "(nenhum tipo de unidade)",
   "Pick a plane": "Escolher um avião",
-  "Filter planes...": "Filtrar aviões..."
+  "Filter planes...": "Filtrar aviões...",
+  "This dungeon is an arena or only boss fights: it has no rooms to build, so it cannot be procedural.": "Esta dungeon é uma arena ou só tem lutas de chefe: não tem salas para montar, então não pode ser procedural."
 }

@@ -1,0 +1,23 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Reeducation Camp",
+  "terrain": "DungeonFire",
+  "territory": 36,
+  "key": "key_fire",
+  "values": {
+    "tier": 10,
+    "bossTerritory": 71
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      29934,
+      29933
+    ]
+  },
+  "note": "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.",
+  "types": {}
+}

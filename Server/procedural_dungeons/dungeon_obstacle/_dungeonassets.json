@@ -1,0 +1,23 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Laser Playground",
+  "terrain": "DungeonObstacle",
+  "territory": 44,
+  "key": "key_obstacle",
+  "values": {
+    "tier": 3
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      39691,
+      39690,
+      39689
+    ]
+  },
+  "note": "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.",
+  "types": {}
+}

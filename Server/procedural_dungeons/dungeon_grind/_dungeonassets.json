@@ -1,0 +1,23 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Home for Special Children",
+  "terrain": "DungeonGrind",
+  "territory": 43,
+  "key": "key_grind",
+  "values": {
+    "tier": 6
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      37616,
+      37615,
+      37614
+    ]
+  },
+  "note": "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.",
+  "types": {}
+}

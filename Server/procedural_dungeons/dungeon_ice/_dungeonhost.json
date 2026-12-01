@@ -1,0 +1,12 @@
+{
+  "format": "steambirds-dungeon-host",
+  "version": 1,
+  "note": "The host's side of this procedural dungeon: the AI and formation of every unit type (the same in every room), the gates and the shape of the dungeons it makes. The creator's side is in _dungeonassets.json.",
+  "doors": {
+    "gates": {
+      "mode": "bosses",
+      "density": 0.35
+    },
+    "lootGate": true
+  }
+}

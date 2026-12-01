@@ -1,0 +1,23 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Venom Compound",
+  "terrain": "DungeonSnake",
+  "territory": 34,
+  "key": "key_snake",
+  "values": {
+    "tier": 10
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      58814,
+      28963,
+      64648
+    ]
+  },
+  "note": "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.",
+  "types": {}
+}

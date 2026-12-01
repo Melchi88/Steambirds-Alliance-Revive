@@ -74,6 +74,7 @@ public static partial class DungeonServer
     // is fixed or the layout is ready ("layout ready" in the log). The folder part is cached for a few seconds: the catalog asks every time it lists the dungeons.
     public static string? ProceduralProblemOf(DungeonCatalog.Entry entry)
     {
+        if (!SteambirdsProcedural.ProceduralRules.CanBeProcedural(entry.Type)) return "this dungeon is an arena or only boss fights, it has no rooms to build (untick Procedural)";
         string key = entry.Type + "|" + entry.ProceduralFolder;
         string? problem;
         bool known = false;

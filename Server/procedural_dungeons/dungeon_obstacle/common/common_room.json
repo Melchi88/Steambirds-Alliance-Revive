@@ -1,0 +1,61 @@
+{
+  "format": "steambirds-room",
+  "version": 1,
+  "id": "common_room",
+  "weight": 1,
+  "unique": false,
+  "name": "Common room",
+  "floor": {
+    "drawing": {
+      "siStart": 0,
+      "sjStart": 0,
+      "lines": [
+        "############",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "############"
+      ]
+    }
+  },
+  "doors": [
+    {
+      "id": "d1",
+      "side": "-v",
+      "tile": 1,
+      "thickness": 1
+    },
+    {
+      "id": "d2",
+      "side": "+v",
+      "tile": 1,
+      "thickness": 1
+    },
+    {
+      "id": "d3",
+      "side": "-u",
+      "tile": 1,
+      "thickness": 1
+    },
+    {
+      "id": "d4",
+      "side": "+u",
+      "tile": 1,
+      "thickness": 1
+    }
+  ],
+  "points": {
+    "center": {
+      "u": 18,
+      "v": 18,
+      "rot": 45
+    }
+  }
+}

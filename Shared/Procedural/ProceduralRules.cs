@@ -32,6 +32,16 @@ public static class ProceduralRules
 
     public static string FolderName(RoomType type) => type.ToString().ToLowerInvariant();
 
+    // The dungeons of the game (client terrain types) that are one arena or only the boss fights, with no rooms to join: they cannot be procedural.
+    // The Iron Lair (SN-Z), The Arena and The Elder Arena (waves), the Command Center (Viceroy, Meowza), the Three Brothers and the Inner Sanctum.
+    private static readonly string[] noRoomDungeons =
+    {
+        "DungeonSneezy", "DungeonArena1", "DungeonArena2", "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2"
+    };
+
+    public static bool CanBeProcedural(string dungeonType) =>
+        Array.FindIndex(noRoomDungeons, t => string.Equals(t, dungeonType, StringComparison.OrdinalIgnoreCase)) < 0;
+
     public static bool TryParseType(string? folder, out RoomType type)
     {
         foreach (RoomType t in Enum.GetValues(typeof(RoomType)))

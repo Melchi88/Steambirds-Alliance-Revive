@@ -1,0 +1,24 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Crypt of Cathulhu",
+  "terrain": "DungeonEye",
+  "territory": 42,
+  "key": "key_eye",
+  "values": {
+    "tier": 9
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      45502,
+      45499,
+      45500,
+      45497
+    ]
+  },
+  "note": "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.",
+  "types": {}
+}
