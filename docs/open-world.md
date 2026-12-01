@@ -49,6 +49,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   so every island except the beach has a one-cell canyon ring. Cliff pieces appear where the `continuityGroup` changes.
 - Walls: strips of 3-unit sub-cells inside each region that has `wallPlacement: strip`; none within 36 units of the spawn point.
 - The floor pieces are chosen with a seeded generator per cell, so the same seed gives the same world.
+- Since 0.10.0 the weighted pick of the pieces and the scatter roll live in `World\WorldFloorLook.cs`, which a map that is not the open world can use too (`floor.worldTile` in the map file, `docs/map-format.md`: an arena or a dungeon with the ground of a biome or a boss zone). The world generator calls the same functions, in the same order, so a world of a given seed is the same as before (checked: three seeds, 1135 scatter pieces, the tiles hash the same with the code before and after).
 
 ## Enemies (`WorldEnemyPools`, `WorldServer.Sites.cs`)
 

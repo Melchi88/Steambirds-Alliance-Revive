@@ -76,7 +76,7 @@ internal static class FormationHelp
             "Every rule is one row of this list. Add starts a kill-all. Kind changes what the row does, and the row stays here. Fields the chosen kind does not read stay gray.",
             "## Shield",
             "The named pieces take no damage while the condition holds. Who is leader, a member id, or role:name. Several names are separated by commas. While always stays up. whileAlive waits for one id to die. whileRole waits until that role is gone. whileAny waits until every listed id is dead. While value is that id or role, and it stays gray when While is always.",
-            "Shield look is any client effect. (none) draws no bubble, and the pieces still take no damage. tankShield is the player tank's bubble, so an enemy should use another look. The train shields everyone while the tail tip lives.",
+            "Shield look is any client effect. (none) draws no bubble, and the pieces still take no damage. tankShield is the player tank's bubble, so an enemy should use another look. The train shields everyone while the tail tip lives. Click it to see a picture of each effect.",
             "## Kill all on death",
             "When the chosen piece dies, every piece of the formation dies. When this dies is the member id (leader is the leader). The tail tip of the train.",
             "## Unshield the next at a health %",

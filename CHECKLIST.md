@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 29/11/2026** — launcher **0.9.0**, Steambirds Quieter plugin **1.23.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.10.0 is in progress** (`docs\update-notes-0.10.0.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 29/11/2026** — launcher **0.9.0**, Steambirds Quieter plugin **1.24.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.10.0 is in progress** (`docs\update-notes-0.10.0.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 7 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
-| 18 | Editors: maps, AI and formations | 7 | 7 | 0 |
-| | **Total** | **84** | **96** | **24** |
+| 18 | Editors: maps, AI and formations | 10 | 8 | 0 |
+| | **Total** | **87** | **97** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -308,9 +308,13 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map format in a file (JSON, `docs/map-format.md`); the server rereads it when it changes, validates it and keeps the last good version
 - [x] Visual editor with the game's assets (Map editor tab): floor, walls, points, gates, rooms with enemies, unit types, signs...
 - [x] Editor pictures taken from the game itself (`SteambirdsGameFiles.exe` with the plugin in export mode)
+- [x] Effect picker with a picture of each visual effect (0.10.0, plugin 1.24.0): the AI state's effect and shield look, the Formation shield link and the map editor's unit type; checked in the launcher window
+- [x] Ground asset picker with big pictures, areas and kinds (0.10.0): decoration, single floor pieces and the floor pieces of the map; checked in the launcher window
+- [x] Unit picker with pictures, in-game names and a size from big tiles down to a list (0.10.0): map editor, Formation, open world enemies and the Enemy AI tab; checked in the launcher window
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
+- [ ] 🟡 Map editor: world floor (`floor.worldTile`, 0.10.0): a map can use the ground of the open world (pieces by weight and scatter); checked in the editor window and with a server test program, not played in the game
 - [ ] 🟡 Map editor: rotation of decorations and buildings (not checked against the game); enemies and encounters per map (`types`, `encounters`); no tab to edit the `script`
 - [ ] 🟡 Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects; the last three need to be played
 - [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): starts a server with only the map; tested only with a test client

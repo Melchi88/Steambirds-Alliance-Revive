@@ -365,27 +365,11 @@ public static class WorldGenerator
 
         bool allCenter = pieces.All(p => p == WorldData.PieceCenter);
         bool noWalls = tile.Walls == null;
-        if (allCenter && noWalls && rng.NextDouble() < kind.ScatterProbability && kind.Scatter != "_none_")
+        if (allCenter && noWalls)
         {
-            List<WorldData.Asset>? list = WorldData.Scatters(kind.Scatter);
-            if (list != null && list.Count > 0)
-            {
-                WorldData.Asset asset = Pick(list, rng);
-                (float Min, float Max) rotation = asset.Rotation ?? (kind.RotationMin, kind.RotationMax);
-                (float Min, float Max) scale = asset.Scale ?? (kind.ScaleMin, kind.ScaleMax);
-                float flipX = asset.CanFlipX && rng.Next(2) == 0 ? -1f : 1f;
-                float flipY = asset.CanFlipY && rng.Next(2) == 0 ? -1f : 1f;
-                float size = scale.Min + (scale.Max - scale.Min) * (float)rng.NextDouble();
-                tile.Scatter.Add(new WorldMap.Placement
-                {
-                    Id = asset.Id,
-                    X = 1f + (float)rng.NextDouble() - 0.5f,
-                    Y = 1f + (float)rng.NextDouble() - 0.5f,
-                    Rotation = rotation.Min + (rotation.Max - rotation.Min) * (float)rng.NextDouble(),
-                    ScaleX = flipX * size,
-                    ScaleY = flipY * size
-                });
-            }
+            // Shared with the maps that ask for a world floor (WorldFloorLook), same rolls in the same order.
+            WorldMap.Placement? scatter = WorldFloorLook.RollScatter(kind, kind.ScatterProbability, rng);
+            if (scatter.HasValue) tile.Scatter.Add(scatter.Value);
         }
         return tile;
     }
@@ -417,20 +401,7 @@ public static class WorldGenerator
         return fromPosition + (piece == WorldData.PieceSideB ? 90f : 0f);
     }
 
-    private static WorldData.Asset Pick(List<WorldData.Asset> list, Random rng)
-    {
-        if (list.Count == 1) return list[0];
-        float total = 0f;
-        foreach (WorldData.Asset a in list) total += Math.Max(0f, a.Weight);
-        if (total <= 0f) return list[rng.Next(list.Count)];
-        float roll = (float)rng.NextDouble() * total;
-        foreach (WorldData.Asset a in list)
-        {
-            roll -= Math.Max(0f, a.Weight);
-            if (roll <= 0f) return a;
-        }
-        return list[list.Count - 1];
-    }
+    private static WorldData.Asset Pick(List<WorldData.Asset> list, Random rng) => WorldFloorLook.Pick(list, rng);
 
     // ------------------------------------------------------------------ helpers
 
@@ -462,7 +433,7 @@ public static class WorldGenerator
         return bestId;
     }
 
-    private static int Mix(int seed, int a, int b)
+    internal static int Mix(int seed, int a, int b)
     {
         unchecked
         {

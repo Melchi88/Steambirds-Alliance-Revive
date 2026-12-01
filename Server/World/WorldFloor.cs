@@ -54,8 +54,8 @@ public static class WorldFloor
         }
     }
 
-    // A piece with Id 0 draws nothing (an empty slot).
-    private static void WritePlacement(NetBuffer m, WorldMap.Placement p, bool slot)
+    // A piece with Id 0 draws nothing (an empty slot). Also used by the maps with a world floor (scatter pieces, Maps.WriteFloor).
+    internal static void WritePlacement(NetBuffer m, WorldMap.Placement p, bool slot)
     {
         bool scale = p.ScaleX != 0f || p.ScaleY != 0f;
         byte flags = 0;

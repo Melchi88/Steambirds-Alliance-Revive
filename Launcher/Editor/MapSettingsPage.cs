@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.Core.GameData;
 using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
@@ -133,11 +134,40 @@ internal sealed class MapSettingsPage : EditorPage
             Default = 74,
             Help = "Only picks the \"floor\" of the abyss (74 = dungeonsky, no floor)."
         };
-        yield return new FieldSpec("floor.drawingPieces", "Floor pieces (ids)", FieldKind.IntList)
+        yield return new FieldSpec("floor.drawingPieces", "Floor pieces", FieldKind.AssetList)
         {
-            Help = "GroundAsset ids drawn on the slots of the floor drawing, separated by commas.\nThe preview draws the first ones of the list."
+            Catalog = AssetCatalog.Ground,
+            Help = "The ground assets drawn on the slots of the floor drawing. Click to tick the pieces on pictures (they are saved as ids).\nThe preview draws the first ones of the list."
+        };
+
+        yield return FieldSpec.Header("World floor");
+        yield return new FieldSpec("floor.worldTile", "Ground of the open world", FieldKind.Choice)
+        {
+            Choices = WorldFloors.Names,
+            ChoiceLabel = WorldFloors.Label,
+            Help = "Uses the ground of the open world (a biome or a boss zone) as the floor of this map: its territory (light, fog, wall art) and its floor pieces, " +
+                   "which the game picks at random by weight like it does in the world, and the random scatter (rocks, trees, machines) it puts on the tiles with no wall.\n" +
+                   "Empty = the floor pieces above (the ground of a dungeon). The scatter is only drawn in the game, not in this preview.",
+            EnabledWhen = _ => WorldFloors.Available
+        };
+        yield return new FieldSpec("floor.scatterChance", "Scatter chance (0 to 1)", FieldKind.OptionalNumber)
+        {
+            Min = 0,
+            Max = 1,
+            Help = "Chance that a tile with no wall gets one scatter piece. Empty = the chance the ground of the open world has (see the line below). 0 = no scatter.",
+            EnabledWhen = HasWorldFloor
+        };
+        yield return new FieldSpec("floor.scatterSeed", "Scatter seed", FieldKind.Int)
+        {
+            Min = 0,
+            Max = 1000000,
+            Default = 0,
+            Help = "Changes which pieces land where; the same seed always gives the same floor.",
+            EnabledWhen = HasWorldFloor
         };
     }
+
+    private static bool HasWorldFloor(JsonObject root) => Json.Str(Json.ObjOrNull(root, "floor"), "worldTile").Trim().Length > 0;
 
     private void FieldChanged(FieldSpec spec)
     {
@@ -149,6 +179,11 @@ internal sealed class MapSettingsPage : EditorPage
             case "terrain":
                 OfferTerrainDefaults();
                 break;
+            case "floor.worldTile":
+                // Same undo step as the field: the territory and the floor pieces follow the picked ground.
+                WorldFloors.Apply(Document, Json.Str(Document.FloorJson, "worldTile"));
+                form?.RefreshValues();
+                break;
         }
         Session.Touch();
         UpdateSummary();
@@ -157,6 +192,8 @@ internal sealed class MapSettingsPage : EditorPage
     // A known terrain brings its own territory and floor pieces: offer to use them.
     private void OfferTerrainDefaults()
     {
+        // A world floor picked on purpose wins over the ground of the terrain.
+        if (WorldFloors.Of(Document.Root) != null) return;
         TerritoryInfo? info = Territories.ForTerrain(Document.Terrain);
         if (info == null) return;
         bool territoryDiffers = Document.Territory != info.Territory;
@@ -179,6 +216,9 @@ internal sealed class MapSettingsPage : EditorPage
         }
         Session.Checkpoint();
         Document.FloorJson["drawingPieces"] = Json.IntArray(info.DefaultPieces);
+        // Back to the ground of the dungeon: the world floor (and its scatter) would still win on the server.
+        Document.FloorJson.Remove("worldTile");
+        WorldFloors.Apply(Document, "");
         Session.Touch();
         form?.RefreshValues();
         UpdateSummary();
@@ -217,8 +257,14 @@ internal sealed class MapSettingsPage : EditorPage
             string name = assets.GroundName(id);
             names.Add(name.Length > 0 ? name : id.ToString());
         }
-        pieceNames.Text = ids.Count == 0
+        string pieceLine = ids.Count == 0
             ? L.T("No floor pieces: the map is drawn with flat colors.")
             : L.F("Pieces: {0}{1}", string.Join(", ", names), ids.Count > 6 ? ", ..." : "");
+
+        GameConfig.WorldTile? world = WorldFloors.Of(Document.Root);
+        string named = Json.Str(Document.FloorJson, "worldTile").Trim();
+        if (world != null) pieceLine += "\n" + L.F("World floor: {0}", WorldFloors.Describe(world));
+        else if (named.Length > 0) pieceLine += "\n" + L.F("World floor: the game data has no ground called '{0}', so the pieces above are used.", named);
+        pieceNames.Text = pieceLine;
     }
 }

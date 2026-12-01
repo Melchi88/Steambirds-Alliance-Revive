@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SteambirdsAi;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.Editor;
 using SteambirdsLauncher.EnemyAi;
 using SteambirdsProcedural;
 
@@ -258,17 +259,18 @@ internal sealed class DungeonUnitsPanel : UserControl
         markDirty();
     }
 
-    // "Add unit..." makes a type from a game unit with the unit picker of the AI tab (a small picker, not a window of work).
+    // "Add unit..." makes a type from a game unit with the unit picker (pictures of the units of the dungeon; a small picker, not a window of work).
     private void AddUnit()
     {
         // The units assigned to this dungeon (Settings > Units), and the "All game units" folder when that option is on.
         string dungeonId = UnitOriginsFile.DungeonIdOfMap(folder);
-        using var picker = new AiUnitPicker(UnitLists.Groups(dungeonId), _ => true, "")
-        {
-            Location = PointToScreen(new Point(Width / 3, Height / 4))
-        };
-        if (picker.ShowDialog(FindForm()) != DialogResult.OK || picker.Chosen == null) return;
-        string unit = picker.Chosen.UnitName;
+        var units = new UnitCatalog(UnitLists.Groups(dungeonId), _ => true, null, "units", 96);
+        using var picker = new AssetPickerForm(units.Catalog, "", false, "");
+        picker.PlaceUnder(addButton);
+        if (picker.ShowDialog(FindForm()) != DialogResult.OK) return;
+        AiUnitChoice? chosen = units.ChoiceOf(picker.Chosen ?? "");
+        if (chosen == null) return;
+        string unit = chosen.UnitName;
         if (unit.Length == 0) return;
         UnitOriginsFile.Assign(new[] { unit }, dungeonId, null);
 
@@ -278,7 +280,7 @@ internal sealed class DungeonUnitsPanel : UserControl
         for (int n = 2; Types().ContainsKey(id); n++) id = baseId + n;
         Types()[id] = new JsonObject
         {
-            ["name"] = picker.Chosen.Label.Length > 0 ? picker.Chosen.Label : unit,
+            ["name"] = chosen.Label.Length > 0 ? chosen.Label : unit,
             ["template"] = unit
         };
         Fill();

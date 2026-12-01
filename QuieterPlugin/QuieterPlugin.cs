@@ -8,10 +8,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.23.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.24.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.23.0";
+    private const string Version = "1.24.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> swallowPlaylistError;
@@ -32,6 +32,8 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> fixDeathScreen;
     private ConfigEntry<bool> fixClassAbilities;
 
+    // 1.24.0: export mode also draws the looping visual effects (statefulEffects) for the effect pickers of the editors
+    // (GameFilesExport.Effects.cs).
     // 1.23.0: class ability fixes (CloudEffectFixes.cs): damage boost, yellow numbers, poison numbers and bash damage.
     // 1.22.0: English names. The BepInEx config sections and keys (Diagnostics, Fixes, ExportUnits...), the record words of
     // the .txt files (unit, gun, cloud, maneuver, part) and every log line are in English now. The server and the launcher

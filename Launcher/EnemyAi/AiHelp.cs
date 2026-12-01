@@ -100,9 +100,9 @@ internal static class AiHelp
             "- At most alive: no new summons while that many of its own summons are alive (0 is no limit). The condition \"Own summons alive at most\" lets a transition wait for the summons to die.",
             "## Shield",
             "- Shield: the unit ignores all damage. Shield lasts and Shield look stay gray until Shield is on. 0 seconds means the whole time it is in this state.",
-            "- Shield look: a client effect while the shield is up. Empty means no bubble; the unit still takes no damage. tankShield is the player tank.",
+            "- Shield look: a client effect while the shield is up. Empty means no bubble; the unit still takes no damage. tankShield is the player tank. Click the field to see a picture of each effect.",
             "## Look and weapons",
-            "- Visual effect from here on: a client effect (statefulEffects, for example detectionZone_1) the unit shows from this state on. It stays until another state changes it.",
+            "- Visual effect from here on: a client effect (statefulEffects, for example detectionZone_1) the unit shows from this state on. It stays until another state changes it. Click the field to see a picture of each effect.",
             "- Homing bullets: on or off from this state on. Empty keeps what the unit has.",
             "The simulator flies the summons as real units (they run their own AI, shoot, and a right click hits them; Destroy summons removes them), draws the shield as a ring and shows the effect in its HUD."),
 

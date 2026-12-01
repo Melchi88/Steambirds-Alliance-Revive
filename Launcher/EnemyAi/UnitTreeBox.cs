@@ -230,12 +230,14 @@ internal sealed class UnitTreeBox : UserControl
     private void Pick()
     {
         string current = Value;
-        using var picker = new AiUnitPicker(UnitLists.Groups(), _ => true, current)
-        {
-            Location = PointToScreen(new Point(0, Height))
-        };
-        if (picker.ShowDialog(FindForm()) != DialogResult.OK || picker.Chosen == null) return;
-        string next = UnitLists.Picked(picker.Chosen, kind);
+        var units = new UnitCatalog(UnitLists.Groups(), _ => true, null, "units", 96);
+        string currentId = units.IdWhere(u => UnitCatalog.LabelOf(u).Equals(current, StringComparison.OrdinalIgnoreCase) || u.UnitName.Equals(current, StringComparison.OrdinalIgnoreCase));
+        using var picker = new AssetPickerForm(units.Catalog, currentId, false, "");
+        picker.PlaceUnder(this);
+        if (picker.ShowDialog(FindForm()) != DialogResult.OK) return;
+        AiUnitChoice? chosen = units.ChoiceOf(picker.Chosen ?? "");
+        if (chosen == null) return;
+        string next = UnitLists.Picked(chosen, kind);
         if (next.Length == 0 || next == Value) return;
         Value = next;
         ValueChanged?.Invoke();

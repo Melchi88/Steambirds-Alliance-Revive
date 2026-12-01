@@ -430,24 +430,23 @@ internal sealed class UnitTypesPage : EditorPage
     private IEnumerable<FieldSpec> DeathFields()
     {
         yield return FieldSpec.Header("When it dies");
-        yield return new FieldSpec("onDeath", "Leaves", FieldKind.EditableChoice)
+        yield return new FieldSpec("onDeath", "Leaves", FieldKind.Asset)
         {
-            Choices = Context.TypeNames, Picture = Context.PictureOfType,
-            Help = "Unit type that appears where this one died (wreckage, reward chest, ring of bullets)."
+            Catalog = Context.TypeCatalog,
+            Help = "Unit type that appears where this one died (wreckage, reward chest, ring of bullets). Click to pick it from pictures."
         };
         yield return new FieldSpec("sequence", "Then comes (sequence)", FieldKind.StringList)
         {
             Help = "Types that are born one after the other when the one before dies, separated by commas."
         };
         yield return Number("durationSeconds", "Lives only (s)", "The unit explodes by itself after this time.");
-        yield return new FieldSpec("visualEffect", "Visual effect", FieldKind.Choice)
+        yield return new FieldSpec("visualEffect", "Visual effect", FieldKind.Effect)
         {
-            Choices = EditorAssets.EffectChoices,
-            Help = "Effect of the client the unit shows from the start (a shield, a detection ring around a mine...). Empty = none."
+            Help = "Effect of the client the unit shows from the start (a shield, a detection ring around a mine...). Click it to see a picture of each one. Empty = none."
         };
 
         yield return FieldSpec.Header("Summons");
-        yield return new FieldSpec("periodicSummon.type", "Summons", FieldKind.EditableChoice) { Choices = Context.TypeNames, Picture = Context.PictureOfType, Help = "Unit type this unit keeps summoning while it is alive." };
+        yield return new FieldSpec("periodicSummon.type", "Summons", FieldKind.Asset) { Catalog = Context.TypeCatalog, Help = "Unit type this unit keeps summoning while it is alive. Click to pick it from pictures." };
         yield return new FieldSpec("periodicSummon.seconds", "Every (s)", FieldKind.OptionalNumber) { Help = "Seconds between two summons." };
         yield return new FieldSpec("periodicSummon.count", "Amount each time", FieldKind.OptionalNumber) { Help = "How many units appear at each summon." };
         yield return new FieldSpec("periodicSummon.max", "At most alive", FieldKind.OptionalNumber) { Help = "It stops summoning while this many of its summons are alive." };
@@ -456,8 +455,8 @@ internal sealed class UnitTypesPage : EditorPage
 
         yield return FieldSpec.Header("Damage chest (Big Treasure)");
         yield return new FieldSpec("dpsChest.seconds", "Seconds to open it", FieldKind.OptionalNumber) { Help = "The chest opens if the players do enough damage to it within this time." };
-        yield return new FieldSpec("dpsChest.reward", "Reward", FieldKind.EditableChoice) { Choices = Context.TypeNames, Picture = Context.PictureOfType, Help = "Unit type that appears (the loot chest) when the chest is beaten in time." };
-        yield return new FieldSpec("dpsChest.fail", "If it fails", FieldKind.EditableChoice) { Choices = Context.TypeNames, Picture = Context.PictureOfType, Help = "Unit type that appears when the time runs out." };
+        yield return new FieldSpec("dpsChest.reward", "Reward", FieldKind.Asset) { Catalog = Context.TypeCatalog, Help = "Unit type that appears (the loot chest) when the chest is beaten in time. Click to pick it from pictures." };
+        yield return new FieldSpec("dpsChest.fail", "If it fails", FieldKind.Asset) { Catalog = Context.TypeCatalog, Help = "Unit type that appears when the time runs out. Click to pick it from pictures." };
 
         yield return FieldSpec.Header("Speech (client bark keys)");
         yield return new FieldSpec("barks.onWake", "When it wakes up", FieldKind.Text) { Help = "Key of the speech line (client bark table) the unit says when it wakes up." };

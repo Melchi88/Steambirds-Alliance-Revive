@@ -34,7 +34,16 @@ internal enum FieldKind
     Condition,
 
     // A game unit or a summon, picked from the same folders as the Enemy AI unit list.
-    UnitTree
+    UnitTree,
+
+    // A visual effect of the client, picked from a window with a picture of each one (AssetPickerBox). Empty = the field is removed.
+    Effect,
+
+    // An asset of the game picked from a window with a big picture of each one, grouped (needs FieldSpec.Catalog): the ground assets.
+    Asset,
+
+    // A list of ground asset ids (the floor pieces of a map), picked by ticking pictures in the same window (needs FieldSpec.Catalog).
+    AssetList
 }
 
 // One field of a property page: the key in the JSON object ("a.b" reaches the object "a" inside it), the label
@@ -82,6 +91,12 @@ internal sealed class FieldSpec
 
     // Choice: text shown for an id. The file still stores the id, not this text.
     public Func<string, string>? ChoiceLabel { get; init; }
+
+    // Asset: what the picker lists (AssetCatalog.Ground).
+    public AssetCatalog? Catalog { get; init; }
+
+    // Effect: what the empty choice is called (English text; the form translates it). Empty field = "(none)".
+    public string EmptyText { get; init; } = "";
 
     // Text and choice fields: called inside the change, after the new value is written (the data, the old and the new value).
     public Action<JsonObject, string, string>? OnChanged { get; init; }
@@ -262,6 +277,31 @@ internal sealed class JsonForm : Panel
                 condition.Edited += () => CommitText(spec, condition.Value);
                 return condition;
             }
+            case FieldKind.Effect:
+            case FieldKind.Asset:
+            {
+                var effect = new AssetPickerBox(spec.Catalog ?? AssetCatalog.Effects)
+                {
+                    AllowEmpty = spec.AllowEmpty || spec.Kind == FieldKind.Effect,
+                    Dock = DockStyle.Fill,
+                    Margin = new Padding(3, 2, 3, 2),
+                    MinimumSize = new Size(120, 28),
+                    EmptyText = L.T(spec.EmptyText.Length > 0 ? spec.EmptyText : "(none)")
+                };
+                effect.ValueChanged += () => CommitText(spec, effect.Value);
+                return effect;
+            }
+            case FieldKind.AssetList:
+            {
+                var list = new AssetListBox(spec.Catalog ?? AssetCatalog.Ground)
+                {
+                    Dock = DockStyle.Fill,
+                    Margin = new Padding(3, 2, 3, 2),
+                    MinimumSize = new Size(120, 40)
+                };
+                list.ValuesChanged += () => CommitAssetList(spec, list);
+                return list;
+            }
             case FieldKind.UnitTree:
             {
                 var units = new UnitTreeBox(spec.PickGameUnit ? UnitPickKind.GameUnit : UnitPickKind.Summon)
@@ -386,6 +426,12 @@ internal sealed class JsonForm : Panel
                 break;
             case UnitTreeBox units:
                 units.Value = Json.AsString(node);
+                break;
+            case AssetPickerBox effect:
+                effect.Value = Json.AsString(node);
+                break;
+            case AssetListBox assets:
+                assets.Values = Json.Ints(node).Select(AssetNameOfId).ToList();
                 break;
             case ComboBox combo:
                 LoadCombo(combo, spec, Json.AsString(node));
@@ -632,6 +678,42 @@ internal sealed class JsonForm : Panel
         });
         // The change may have written other fields (the display name follows the game unit) or switch others on or off: show them.
         if (spec.OnChanged != null || spec.Writer != null || rows.Any(r => r.Spec.EnabledWhen != null)) Refresh_();
+    }
+
+    // A ground asset has an id and a name: the picker works with names, the file keeps ids. An id the game does not know shows as "#id".
+    private static string AssetNameOfId(int id)
+    {
+        string name = EditorAssets.Current.GroundName(id);
+        return name.Length > 0 ? name : "#" + id.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryAssetId(string name, out int id)
+    {
+        id = 0;
+        if (name.StartsWith('#')) return int.TryParse(name.AsSpan(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
+        foreach (KeyValuePair<int, string> pair in EditorAssets.Current.GroundNames)
+        {
+            if (!pair.Value.Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            id = pair.Key;
+            return true;
+        }
+        return false;
+    }
+
+    private void CommitAssetList(FieldSpec spec, AssetListBox box)
+    {
+        if (loading || Data == null) return;
+        JsonObject data = Data;
+        var ids = new List<int>();
+        foreach (string name in box.Values)
+        {
+            if (TryAssetId(name, out int id)) ids.Add(id);
+        }
+        Apply(spec, () =>
+        {
+            if (ids.Count == 0) Remove(data, spec.Key);
+            else Write(data, spec.Key, Json.IntArray(ids));
+        });
     }
 
     private void CommitTextBox(FieldSpec spec, TextBox box)

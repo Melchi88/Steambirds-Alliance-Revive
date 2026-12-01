@@ -403,11 +403,11 @@ internal sealed class PointsPage : EditorPage
     private static IEnumerable<FieldSpec> GroundNameFields(string idKey)
     {
         yield return new FieldSpec(idKey, "Ground asset id", FieldKind.Int) { Min = 0, Max = 99999999, Help = "Id of the floor asset in the game (ground_assets.txt). Picking a name below fills it." };
-        yield return new FieldSpec("name", "Ground asset name", FieldKind.EditableChoice)
+        yield return new FieldSpec("name", "Ground asset", FieldKind.Asset)
         {
-            Choices = () => EditorAssets.Current.GroundNames.Values.Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
-            Picture = name => EditorAssets.Current.PictureOfGround(name),
-            Help = "Names come from ground_assets.txt. Picking a name fills the id."
+            Catalog = AssetCatalog.Ground,
+            AllowEmpty = false,
+            Help = "Click to see a big picture of every ground asset of the game, by area and kind (floor, walls, cliffs, decoration...), with a filter. Names come from ground_assets.txt. Picking one fills the id."
         };
     }
 

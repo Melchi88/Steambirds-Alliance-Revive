@@ -105,6 +105,8 @@ internal static class MapValidator
             if (Json.Ints(Json.ObjOrNull(root, "floor")?["drawingPieces"]).Count == 0)
                 Error(where, L.T("The floor has no pieces: add at least one floor piece in the Map tab."));
 
+            WorldFloor();
+
             int outside = floor.Tiles.Count(t => !MapCoords.InsideTileRange(t.A, t.B));
             if (outside > 0)
                 Error(where, L.F("{0} floor tile(s) are outside the game grid (tiles {1} to {2}). Use Tools > Center map on the grid or move the floor.",
@@ -117,6 +119,22 @@ internal static class MapValidator
             {
                 Warn(where, L.T("The floor is so close to the edge of the game grid that the dark ring around it will be cut."));
             }
+        }
+
+        // The world floor (the ground of the open world, "floor.worldTile"): the game has to know the name, and the scatter chance is a chance.
+        private void WorldFloor()
+        {
+            JsonObject? floorJson = Json.ObjOrNull(root, "floor");
+            string name = Json.Str(floorJson, "worldTile").Trim();
+            string where = L.T("World floor");
+            if (name.Length > 0 && WorldFloors.Available && WorldFloors.Find(name) == null)
+                Warn(where, L.F("The game has no ground called '{0}': the server will use the floor pieces of the Map tab instead.", name));
+
+            JsonNode? chance = floorJson?["scatterChance"];
+            if (chance != null && (Json.AsNumber(chance) < 0 || Json.AsNumber(chance) > 1))
+                Error(where, L.F("The scatter chance {0} is outside 0..1.", Json.AsNumber(chance)));
+            if ((chance != null || floorJson?["scatterSeed"] != null) && name.Length == 0)
+                Warn(where, L.T("The scatter settings do nothing without a world floor."));
         }
 
         // A sign without its text key shows nothing in the game.

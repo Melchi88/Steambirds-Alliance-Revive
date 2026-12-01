@@ -218,6 +218,7 @@ public sealed partial class GameConfig
         }
 
         Guns = GunConfigNode.ReadCatalog(files);
+        ReadWorldTiles(files);
 
         // Game languages (TextMachine.LocalesConfig).
         foreach (ConfigNode locale in Get("Texts/locales")["locales"].Items)

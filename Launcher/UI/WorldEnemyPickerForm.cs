@@ -41,8 +41,8 @@ internal sealed class WorldEnemyPickerForm : Form
         MinimizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
-        ClientSize = new Size(760, 580);
-        MinimumSize = new Size(560, 400);
+        ClientSize = new Size(1180, 720);
+        MinimumSize = new Size(700, 460);
         Padding = new Padding(10);
 
         groupBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 330 };
@@ -68,7 +68,7 @@ internal sealed class WorldEnemyPickerForm : Form
         choices.WrapContents = true;
 
         // The same unit list as everywhere else.
-        tree = new AiUnitList(false, L.T("Double-click a unit (or press Enter) to put it in the list on the right. The same unit can be in several folders: it is the same unit."))
+        tree = new AiUnitList(L.T("Click a unit (or press Enter) to put it in the list on the right. The same unit can be in several folders: it is the same unit."), false, "units-world")
         {
             Dock = DockStyle.Fill
         };

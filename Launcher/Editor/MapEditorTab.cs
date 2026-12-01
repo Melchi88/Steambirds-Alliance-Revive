@@ -41,9 +41,9 @@ internal sealed class MapEditorTab : UserControl
     private ToolStripMenuItem? checkItem;
     private bool roomMode;
     private bool modeApplied;
-    private readonly ComboBox unitTypeBox;
+    private readonly AssetPickerBox unitTypeBox;
     private readonly ComboBox roomBox;
-    private readonly ComboBox gateTypeBox;
+    private readonly AssetPickerBox gateTypeBox;
     private readonly TextBox groupBox;
     private readonly ComboBox snapBox;
     private readonly Dictionary<string, Control[]> optionControls = new Dictionary<string, Control[]>();
@@ -89,12 +89,6 @@ internal sealed class MapEditorTab : UserControl
 
         // ---- left palette
         FlowLayoutPanel palette = BuildPalette(out unitTypeBox, out roomBox, out gateTypeBox, out groupBox, out snapBox);
-        // The unit types of the palette show the picture of their game unit.
-        Func<string, int, Image?> typeImage = (name, size) => EditorAssets.Current.HasPictures
-            ? editor.PictureOfType(name)?.Thumb(size) ?? AssetPicture.Placeholder(size)
-            : null;
-        ((ThemedComboBox)unitTypeBox).ItemImage = typeImage;
-        ((ThemedComboBox)gateTypeBox).ItemImage = typeImage;
 
         // ---- menu and status
         menu = new MenuStrip { Renderer = new EditorRenderer(), Dock = DockStyle.Top };
@@ -266,7 +260,7 @@ internal sealed class MapEditorTab : UserControl
 
     // ------------------------------------------------------------------ palette
 
-    private FlowLayoutPanel BuildPalette(out ComboBox types, out ComboBox rooms, out ComboBox gateTypes, out TextBox group, out ComboBox snap)
+    private FlowLayoutPanel BuildPalette(out AssetPickerBox types, out ComboBox rooms, out AssetPickerBox gateTypes, out TextBox group, out ComboBox snap)
     {
         var panel = new FlowLayoutPanel
         {
@@ -326,9 +320,9 @@ internal sealed class MapEditorTab : UserControl
 
         // Every option (label + box) lives in its own holder, so the palette only lays out whole options and a label
         // can never end up apart from its box.
-        types = OptionBox(panel, "Enemy type", "Unit type the Enemy tool places (the types of this map, Units tab).", "type");
+        types = TypeOption(panel, "Enemy type", "Unit type the Enemy tool places (the types of this map, Units tab). Click to pick it from pictures.", "type");
         rooms = OptionBox(panel, "Room", "Room that receives the enemies placed with the Enemy tool (Rooms tab).", "room");
-        gateTypes = OptionBox(panel, "Gate type", "Unit type the gate is made of: the blocks that close the way until the gate opens.", "gate");
+        gateTypes = TypeOption(panel, "Gate type", "Unit type the gate is made of: the blocks that close the way until the gate opens. Click to pick it from pictures.", "gate");
 
         Label groupLabel = Ui.Text(L.T("Group name"));
         group = new ThemedTextBox { Width = 126, Margin = new Padding(3, 0, 3, 3) };
@@ -358,14 +352,14 @@ internal sealed class MapEditorTab : UserControl
         optionControls["wallTile"] = new Control[] { wallTile };
 
         // The boxes write into the canvas options.
-        ComboBox typeBox = types;
+        AssetPickerBox typeBox = types;
         ComboBox roomBoxLocal = rooms;
-        ComboBox gateBoxLocal = gateTypes;
+        AssetPickerBox gateBoxLocal = gateTypes;
         TextBox groupLocal = group;
         ComboBox snapLocal = snap;
-        typeBox.SelectedIndexChanged += (_, _) => { if (!settingChoices) canvas.PlaceType = typeBox.Text; };
+        typeBox.TextChanged += (_, _) => { if (!settingChoices) canvas.PlaceType = typeBox.Value; };
         roomBoxLocal.SelectedIndexChanged += (_, _) => { if (!settingChoices) canvas.PlaceRoom = roomBoxLocal.Text; };
-        gateBoxLocal.SelectedIndexChanged += (_, _) => { if (!settingChoices) canvas.GateType = gateBoxLocal.Text; };
+        gateBoxLocal.TextChanged += (_, _) => { if (!settingChoices) canvas.GateType = gateBoxLocal.Value; };
         groupLocal.TextChanged += (_, _) => canvas.PlaceGroup = groupLocal.Text;
         snapLocal.SelectedIndexChanged += (_, _) =>
         {
@@ -375,6 +369,17 @@ internal sealed class MapEditorTab : UserControl
         };
         canvas.SnapStep = 0.5;
         return panel;
+    }
+
+    // The same, for a unit type of the map: a field with the picture of the type that opens the picker.
+    private AssetPickerBox TypeOption(FlowLayoutPanel panel, string caption, string help, string key)
+    {
+        Label label = Ui.Text(L.T(caption));
+        var box = new AssetPickerBox(editor.MapTypeCatalogOnly) { Width = 126, Margin = new Padding(3, 0, 3, 3), AllowEmpty = false, EmptyText = L.T("(no unit type)") };
+        context.ToolTip.SetToolTip(label, L.T(help));
+        context.ToolTip.SetToolTip(box, L.T(help));
+        optionControls[key] = new Control[] { OptionHolder(panel, label, box) };
+        return box;
     }
 
     private ComboBox OptionBox(FlowLayoutPanel panel, string caption, string help, string key)
@@ -484,18 +489,25 @@ internal sealed class MapEditorTab : UserControl
         settingChoices = true;
         try
         {
-            FillBox(unitTypeBox, editor.TypeNames().ToList(), canvas.PlaceType);
+            FillTypeBox(unitTypeBox, editor.TypeNames().ToList(), canvas.PlaceType);
             FillBox(roomBox, editor.RoomNames().ToList(), canvas.PlaceRoom);
-            FillBox(gateTypeBox, editor.TypeNames().ToList(), canvas.GateType);
+            FillTypeBox(gateTypeBox, editor.TypeNames().ToList(), canvas.GateType);
         }
         finally
         {
             settingChoices = false;
         }
-        canvas.PlaceType = unitTypeBox.Text;
+        canvas.PlaceType = unitTypeBox.Value;
         canvas.PlaceRoom = roomBox.Text;
-        canvas.GateType = gateTypeBox.Text;
+        canvas.GateType = gateTypeBox.Value;
         UpdateToolAvailability();
+    }
+
+    // The palette's unit type: the one that was chosen while the map still has it, else the first type of the map.
+    private static void FillTypeBox(AssetPickerBox box, List<string> values, string keep)
+    {
+        string next = values.Contains(keep) ? keep : values.FirstOrDefault() ?? "";
+        if (box.Value != next) box.Value = next;
     }
 
     private static void FillBox(ComboBox box, List<string> values, string keep)
