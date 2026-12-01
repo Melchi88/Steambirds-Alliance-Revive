@@ -116,6 +116,7 @@ internal sealed class MainForm : Form
             newNav.AddPage("settings", L.T("Settings"), new SettingsTab(context, OnLanguageChanged) { Dock = DockStyle.Fill }, MainNav.Side.Right, icon: Icons.Settings);
             newNav.Select(selectedKey != null && newNav.Has(selectedKey) ? selectedKey : "welcome");
             newNav.SetStatus(0, "", "", TextRole.Muted);
+            newNav.ShowPills = playLoaded;
 
             Controls.Add(newNav);
             newNav.BringToFront();
@@ -167,6 +168,7 @@ internal sealed class MainForm : Form
         playLoaded = true;
         nav.SetButtonTitle("play", L.T("LOADING..."));
         nav.ReplaceButton("play", PlayPages());
+        nav.ShowPills = true;
         RefreshStatus();
     }
 

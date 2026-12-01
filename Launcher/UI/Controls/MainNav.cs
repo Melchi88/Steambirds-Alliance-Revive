@@ -36,6 +36,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         public readonly List<Rectangle> Pills = new List<Rectangle>();
         public bool CompactPills;
         public bool ShowBrand = true;
+        public int RightStart;           // where the right tabs begin: the tabs on the left must end before it
     }
 
     private readonly List<Item> items = new List<Item>();
@@ -194,6 +195,20 @@ internal sealed class MainNav : Control, IPageSwitcher
         SelectedPageChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    // The server and game pills of the header are hidden until PLAY is opened.
+    private bool showPills;
+
+    public bool ShowPills
+    {
+        get => showPills;
+        set
+        {
+            if (showPills == value) return;
+            showPills = value;
+            Invalidate(new Rectangle(0, 0, Width, HeaderHeight));
+        }
+    }
+
     // Slot 0 = server, slot 1 = game. "shortText" is shown when the window is too narrow for the full text.
     public void SetStatus(int slot, string text, string shortText, TextRole role)
     {
@@ -220,7 +235,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         return layout;
     }
 
-    // The last tab on the left must end before the first pill.
+    // The last tab on the left must end before the tabs on the right.
     private bool Fits(HeaderLayout layout)
     {
         int lastLeftEnd = 0;
@@ -228,7 +243,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         {
             if (items[i].Side == Side.Left && !items[i].Hidden) lastLeftEnd = Math.Max(lastLeftEnd, layout.Items[i].Right);
         }
-        return lastLeftEnd + Dpi.Px(this, 12) <= layout.Pills[0].X;
+        return lastLeftEnd + Dpi.Px(this, 12) <= layout.RightStart;
     }
 
     private HeaderLayout Build(int stage)
@@ -245,6 +260,28 @@ internal sealed class MainNav : Control, IPageSwitcher
         else x += Dpi.Px(this, 4);
 
         int leftEnd = x;
+
+        // The state pills (server, game) sit on the left, between the name and the first tab: they only exist once PLAY was opened.
+        int pillHeight = Dpi.Px(this, 26);
+        int pillTop = (h - pillHeight) / 2;
+        if (ShowPills)
+        {
+            int server = PillWidth(0, layout.CompactPills);
+            int game = PillWidth(1, layout.CompactPills);
+            // Game first, then server: the same order as the Client and Server tabs. Slot 0 is still the server, slot 1 the game.
+            var gamePill = new Rectangle(leftEnd, pillTop, game, pillHeight);
+            leftEnd += game + Dpi.Px(this, 8);
+            var serverPill = new Rectangle(leftEnd, pillTop, server, pillHeight);
+            leftEnd += server + Dpi.Px(this, 18);
+            layout.Pills.Add(serverPill);
+            layout.Pills.Add(gamePill);
+        }
+        else
+        {
+            layout.Pills.Add(Rectangle.Empty);
+            layout.Pills.Add(Rectangle.Empty);
+        }
+
         foreach (Item item in items.Where(i => i.Side == Side.Left && !i.Hidden))
         {
             if (item.DividerBefore)
@@ -275,16 +312,7 @@ internal sealed class MainNav : Control, IPageSwitcher
             right -= Dpi.Px(this, 12);
         }
 
-        int pillHeight = Dpi.Px(this, 26);
-        int pillTop = (h - pillHeight) / 2;
-        int game = PillWidth(1, layout.CompactPills);
-        int server = PillWidth(0, layout.CompactPills);
-        right -= game;
-        var gamePill = new Rectangle(right, pillTop, game, pillHeight);
-        right -= Dpi.Px(this, 8) + server;
-        var serverPill = new Rectangle(right, pillTop, server, pillHeight);
-        layout.Pills.Add(serverPill);
-        layout.Pills.Add(gamePill);
+        layout.RightStart = right;
 
         // Items in the order they were added: left ones, then right ones.
         var all = new List<Rectangle>();
@@ -462,7 +490,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         for (int slot = 0; slot < 2; slot++)
         {
             string text = layout.CompactPills && pillShort[slot].Length > 0 ? pillShort[slot] : pillText[slot];
-            if (text.Length == 0) continue;
+            if (!ShowPills || text.Length == 0) continue;
             StatusPill.Draw(g, this, layout.Pills[slot], text, pillRole[slot], Font, p.NavBack, p.NavText);
         }
     }
