@@ -2,6 +2,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.Core.GameData;
 using SteambirdsLauncher.UI;
 using SteambirdsShared;
 
@@ -61,7 +62,8 @@ internal sealed partial class MapCanvas
     {
         JsonObject? floorJson = Json.ObjOrNull(Doc.Root, "floor");
         List<int> ids = Json.Ints(floorJson?["drawingPieces"]);
-        string signature = string.Join(",", ids) + "|" + Doc.Territory + "|" + Doc.Terrain + "|" + UsePictures;
+        string worldTile = Json.Str(floorJson, "worldTile").Trim();
+        string signature = string.Join(",", ids) + "|" + Doc.Territory + "|" + Doc.Terrain + "|" + worldTile + "|" + UsePictures;
         if (style != null && style.Signature == signature) return;
 
         EditorAssets assets = EditorAssets.Current;
@@ -70,11 +72,27 @@ internal sealed partial class MapCanvas
         {
             fresh.Pieces = ids.Select(id => assets.GroundPicture(assets.GroundName(id))).ToArray();
 
-            TerritoryInfo? info = Territories.ForTerritory(Doc.Territory) ?? Territories.ForTerrain(Doc.Terrain);
-            if (info != null)
+            // The walls follow the territory of the map: the ground of the world floor when the map has one, else the dungeon's.
+            string? wallTag = null, groundTag = null;
+            GameConfig.WorldTile? world = WorldFloors.Find(worldTile);
+            if (world != null)
             {
-                fresh.Wall = assets.FirstGroundPicture(info.WallTag + "_wall_01", info.WallTag + "_wall_02", info.WallTag + "_wall_03",
-                    info.GroundTag + "_wall_01");
+                wallTag = world.WallTag;
+                groundTag = world.GroundTag;
+            }
+            else
+            {
+                TerritoryInfo? info = Territories.ForTerritory(Doc.Territory) ?? Territories.ForTerrain(Doc.Terrain);
+                if (info != null)
+                {
+                    wallTag = info.WallTag;
+                    groundTag = info.GroundTag;
+                }
+            }
+            if (wallTag != null && groundTag != null)
+            {
+                fresh.Wall = assets.FirstGroundPicture(wallTag + "_wall_01", wallTag + "_wall_02", wallTag + "_wall_03",
+                    groundTag + "_wall_01");
             }
         }
 

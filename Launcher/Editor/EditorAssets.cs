@@ -178,10 +178,14 @@ internal sealed class EditorAssets
     public static IReadOnlyDictionary<string, string> UnitNames { get; private set; } = new Dictionary<string, string>();
     public static IReadOnlyList<string> EffectNames { get; private set; } = Array.Empty<string>();
 
+    // The ground kinds of the game (the open world's biomes, boss zones and dungeon grounds): the "world floor" choices of a map.
+    public static IReadOnlyList<GameConfig.WorldTile> WorldTiles { get; private set; } = Array.Empty<GameConfig.WorldTile>();
+
     public static void UseGameData(GameConfig config)
     {
         UnitNames = config.UnitNames;
         EffectNames = config.EffectNames;
+        WorldTiles = config.WorldTiles;
         GunCatalog = config.Guns;
         // Units already read (the game data can arrive later, after a change of the game folder) get the mounts' real data too.
         Current.ApplyGunCatalog();
@@ -243,6 +247,24 @@ internal sealed class EditorAssets
     // ------------------------------------------------------------------ names and catalogs
 
     public string GroundName(int id) => groundNames.TryGetValue(id, out string? name) ? name : "";
+
+    // The ids of the pieces "<tag>_<kind>_NN" (kind "center" = the floor, otherwise the name of the scatter), in the order of NN.
+    public int[] GroundIdsOfTag(string tag, string kind)
+    {
+        string prefix = tag + "_" + kind + "_";
+        var found = new List<(int Number, int Id)>();
+        foreach (KeyValuePair<int, string> pair in groundNames)
+        {
+            if (!pair.Value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            string tail = pair.Value.Substring(prefix.Length);
+            if (tail.Length > 0 && tail.All(char.IsDigit) && int.TryParse(tail, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number))
+                found.Add((number, pair.Key));
+        }
+        return found.OrderBy(x => x.Number).ThenBy(x => x.Id).Select(x => x.Id).ToArray();
+    }
+
+    // The floor pieces of a ground tag ("lowlands" -> lowlands_center_01...).
+    public int[] CenterPiecesOf(string tag) => GroundIdsOfTag(tag, "center");
 
     // Unit of the game a "template" of the map refers to: the first option of "a|b|auto:fraco" that exists.
     public GameUnit? FindUnit(string template)

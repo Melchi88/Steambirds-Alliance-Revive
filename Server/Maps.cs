@@ -75,6 +75,13 @@ public static class Maps
         public List<int>? DrawingPieces { get; set; }
         public DrawingFile? Drawing { get; set; }
         public List<PieceFile>? Pieces { get; set; }
+        // World floor: a tile kind of the game's territoryTiles ("lowlands2", "industrialboss"...). The floor uses the pieces and the
+        // scatter of the open world's ground of that kind (WorldFloorLook). "drawingPieces" and "territory" stay as the fallback.
+        public string? WorldTile { get; set; }
+        // Chance (0..1) that a tile with no wall gets one scatter piece; without it the kind's own probability. 0 = no scatter.
+        public float? ScatterChance { get; set; }
+        // Changes which pieces land where (the same seed always gives the same floor).
+        public int ScatterSeed { get; set; }
     }
 
     public sealed class DrawingFile
@@ -196,6 +203,11 @@ public static class Maps
         public int VoidMargin;
         public byte VoidTerritory = 74;
         public ushort[] DrawingPieces = Array.Empty<ushort>();
+        // World floor (floor.worldTile): the name in the file and, once the game data is there, the look it gives (null = the drawing's pieces).
+        public string WorldTile = "";
+        public float? ScatterChance;
+        public int ScatterSeed;
+        public WorldFloorLook? WorldLook;
         public readonly List<(int A, int B)> DrawingTiles = new List<(int A, int B)>();
         public readonly List<(int Si, int Sj)> DrawingWalls = new List<(int Si, int Sj)>();
         public readonly Dictionary<(int P, int Q), Piece> Pieces = new Dictionary<(int P, int Q), Piece>();
@@ -299,11 +311,35 @@ public static class Maps
 
         // ---------------------------------------------------------- floor
 
+        // "floor.worldTile": takes the look of that tile kind of the open world (pieces by weight and scatter). It needs the game's data
+        // (the configBinary and ground_assets.txt, the same the open world uses). Without them, or with a name the game does not know,
+        // the map still works with its own "drawingPieces" and "territory", and the log says why.
+        public void ResolveWorldFloor(Action<string, string> log)
+        {
+            WorldLook = null;
+            if (WorldTile.Length == 0) return;
+            if (!WorldData.Ready && !WorldData.Load(log))
+            {
+                log("MAP", "warning: " + Id + ": the world floor '" + WorldTile + "' needs the game data (" + WorldData.LoadError +
+                    "); the map uses its own floor pieces");
+                return;
+            }
+            WorldFloorLook? look = WorldFloorLook.Create(WorldTile, ScatterChance, ScatterSeed, out string problem);
+            if (look == null)
+            {
+                log("MAP", "warning: " + Id + ": " + problem + "; the map uses its own floor pieces");
+                return;
+            }
+            WorldLook = look;
+            if (Territory == 0) Territory = look.Kind.Id;
+        }
+
         // Plan with the floor and the walls of the drawing (tiles with floor, edge walls and closed sub-cells).
         // Each tutorial player gets their own (the gate crates look for free sub-cells in it).
         public Ground.FloorPlan CreatePlan()
         {
             var plan = new Ground.FloorPlan(Territory, DrawingPieces, WallsOnEdges);
+            if (WorldLook != null) plan.PiecePicker = WorldLook.Piece;
             foreach ((int A, int B) t in DrawingTiles) plan.AddTile(t.A, t.B);
             foreach ((int Si, int Sj) m in DrawingWalls)
             {
@@ -387,6 +423,7 @@ public static class Maps
             m.WriteVariableUInt32((uint)(tiles.Count + voidTiles.Count + 1));   // TerritoryTile list: count + 1
 
             int totalDecor = 0;
+            int totalScatter = 0;
             int tilesWithWalls = 0;
             foreach ((int a, int b) in tiles)
             {
@@ -430,23 +467,6 @@ public static class Maps
                     }
                 }
 
-                decorByTile.TryGetValue((a, b), out List<Decor>? list);
-                int howMany = Math.Min(list?.Count ?? 0, 255);
-                m.Write((byte)howMany);
-                for (int i = 0; i < howMany; i++)
-                {
-                    // Scatter with full precision: position and rotation in the world (without the tile's 45 degrees).
-                    Decor e = list![i];
-                    e.Point.World(out float x, out float y);
-                    m.Write((byte)(FlagRotation | FlagPrecision));
-                    m.Write(e.Id);
-                    m.Write(DegreesToByte(e.Point.Rotation));
-                    m.Write(x);
-                    m.Write(y);
-                    m.Write(e.Z);
-                }
-                totalDecor += howMany;
-
                 bool[,]? walls = drawnFloor ? plan!.TileWalls(a, b) : null;
                 if (CollisionWalls.TryGetValue((a, b), out bool[,]? solid))
                 {
@@ -461,6 +481,29 @@ public static class Maps
                     }
                 }
                 bool hasWalls = walls != null && HasAny(walls);
+
+                decorByTile.TryGetValue((a, b), out List<Decor>? list);
+                int howMany = Math.Min(list?.Count ?? 0, 255);
+                // World floor: one random scatter piece on a tile of the drawing with no wall (like the open world does).
+                WorldMap.Placement? scatter = drawnFloor && !hasWalls && WorldLook != null ? WorldLook.Scatter(a, b) : null;
+                int scattered = scatter.HasValue && howMany < 255 ? 1 : 0;
+                m.Write((byte)(howMany + scattered));
+                for (int i = 0; i < howMany; i++)
+                {
+                    // Scatter with full precision: position and rotation in the world (without the tile's 45 degrees).
+                    Decor e = list![i];
+                    e.Point.World(out float x, out float y);
+                    m.Write((byte)(FlagRotation | FlagPrecision));
+                    m.Write(e.Id);
+                    m.Write(DegreesToByte(e.Point.Rotation));
+                    m.Write(x);
+                    m.Write(y);
+                    m.Write(e.Z);
+                }
+                if (scattered > 0) WorldFloor.WritePlacement(m, scatter!.Value, false);
+                totalDecor += howMany;
+                totalScatter += scattered;
+
                 m.Write(hasWalls);
                 if (hasWalls)
                 {
@@ -495,7 +538,8 @@ public static class Maps
                 m.Write(false);
             }
 
-            summary = tiles.Count + " tiles (" + Pieces.Count + " pieces, " + totalDecor + " decor, " + tilesWithWalls +
+            summary = tiles.Count + " tiles (" + Pieces.Count + " pieces, " + totalDecor + " decor, " +
+                (WorldLook != null ? totalScatter + " world scatter (" + WorldTile + "), " : "") + tilesWithWalls +
                 " with walls" + (plan != null ? ", " + plan.ClosedCells() + " closed sub-cells" : "") + ")" +
                 (voidTiles.Count > 0 ? " e " + voidTiles.Count + " of abyss around" : "");
         }
@@ -564,6 +608,7 @@ public static class Maps
             {
                 if (!File.Exists(path)) throw new FileNotFoundException("file not found", path);
                 Map fresh = Read(path);
+                fresh.ResolveWorldFloor(log);
                 if (!string.Equals(fresh.Id, id, StringComparison.OrdinalIgnoreCase))
                     log("MAP", "warning: " + path + " has \"id\": \"" + fresh.Id + "\" (the file is called " + id + ".json)");
                 cache[id] = new Entry { Map = fresh, FilePath = path, Data = data };
@@ -613,8 +658,13 @@ public static class Maps
         map.VoidMargin = Math.Max(0, floor.VoidMargin);
         map.VoidTerritory = ToByte(floor.VoidTerritory, "floor.voidTerritory");
         map.DrawingPieces = (floor.DrawingPieces ?? new List<int>()).Select(i => Id16(i, "floor.drawingPieces")).ToArray();
+        map.WorldTile = (floor.WorldTile ?? "").Trim();
+        if (floor.ScatterChance.HasValue && (floor.ScatterChance.Value < 0f || floor.ScatterChance.Value > 1f))
+            throw new InvalidDataException("\"floor.scatterChance\" outside 0..1: " + Num(floor.ScatterChance.Value));
+        map.ScatterChance = floor.ScatterChance;
+        map.ScatterSeed = floor.ScatterSeed;
         if (floor.Drawing != null) ReadDrawing(map, floor.Drawing);
-        if (map.DrawingTiles.Count > 0 && map.DrawingPieces.Length == 0)
+        if (map.DrawingTiles.Count > 0 && map.DrawingPieces.Length == 0 && map.WorldTile.Length == 0)
             throw new InvalidDataException("the drawing has floor, but \"floor.drawingPieces\" is empty");
 
         foreach (PieceFile p in floor.Pieces ?? new List<PieceFile>())

@@ -141,7 +141,10 @@ internal static class MapEditorHelp
             "- Automatic walls on the edges: a wall is put on the edge of a tile with floor when the tile next to it has no floor.",
             "- Void ring (tiles): a ring of tiles without floor (the dark abyss) around the floor.",
             "- Void territory: only picks what the abyss looks like.",
-            "- Floor pieces (ids): the ground assets drawn on the floor. The button uses the pieces the game uses for the terrain."),
+            "- Floor pieces (ids): the ground assets drawn on the floor. The button uses the pieces the game uses for the terrain.",
+            "## World floor",
+            "- Ground of the open world: uses a ground of the open world (a biome such as lowlands or highlands3, or a boss zone) as the floor of the map, so an arena can look like the world instead of a dungeon. It sets the territory (light, fog, wall art) and the floor pieces, and in the game the pieces are picked at random by weight, like in the world, and a random scatter (rocks, trees, machines) is put on the tiles with no wall. Empty goes back to the floor pieces above. The scatter is only drawn in the game, not in the editor.",
+            "- Scatter chance and Scatter seed: how many tiles get a scatter piece (empty = the chance of that ground, 0 = none) and which pieces land where (the same seed always gives the same floor)."),
 
         new HelpTopic("Rooms tab",
             "A room is a group of enemies that sleep until something wakes them. The rooms tie the map to the fights of the game.",

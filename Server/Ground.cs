@@ -153,9 +153,13 @@ public static class Ground
             }
         }
 
+        // Replaces the diagonal pattern of the drawing's pieces (a map with a world floor: WorldFloorLook.Piece).
+        public Func<int, int, int, int, ushort>? PiecePicker { get; set; }
+
         // Floor piece of the slot (k, l) of the tile: a deterministic variant of the drawing's pieces.
         public ushort DefaultPiece(int a, int b, int k, int l)
         {
+            if (PiecePicker != null) return PiecePicker(a, b, k, l);
             return assets[Variant(a, b, k, l, assets.Length)];
         }
 

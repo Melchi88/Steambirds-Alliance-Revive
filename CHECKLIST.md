@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 6 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
-| 18 | Editors: maps, AI and formations | 6 | 6 | 0 |
-| | **Total** | **79** | **93** | **24** |
+| 18 | Editors: maps, AI and formations | 6 | 7 | 0 |
+| | **Total** | **79** | **94** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -305,6 +305,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
+- [ ] 🟡 Map editor: world floor (`floor.worldTile`, 0.10.0): a map can use the ground of the open world (pieces by weight and scatter); checked in the editor window and with a server test program, not played in the game
 - [ ] 🟡 Map editor: rotation of decorations and buildings (not checked against the game); enemies and encounters per map (`types`, `encounters`); no tab to edit the `script`
 - [ ] 🟡 Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects; the last three need to be played
 - [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): starts a server with only the map; tested only with a test client
