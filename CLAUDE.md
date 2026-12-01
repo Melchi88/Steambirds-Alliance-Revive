@@ -52,7 +52,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/map-script.md` | the `script` section of a map: spawns, rules, conditions, actions, `/step` jumps; engine `Server\Scripting\` (English) |
 | `docs/nexus-rebel-city.md` | Rebel City (Nexus) rebuild, buildings, docking, client uploads |
 | `docs/tutorial.md` | walker tutorial (Training Grounds), ClientMapInfo, exit portal |
-| `docs/procedural-dungeons.md` | procedural dungeons: the folder of rooms, the room file and `_dungeon.json`, what the generator makes, fog of war, the launcher tools (preview, settings form, room editor) and the release (English) |
+| `docs/procedural-dungeons.md` | procedural dungeons: the folder of rooms, the room file, the two settings files (`_dungeonassets.json` of the creator, `_dungeonhost.json` of the host), what the generator makes, fog of war, the launcher tools (preview, settings form, room editor) and the release (English) |
 | `docs/enemies.md` | enemy AI protocol, scripted enemies, chat commands |
 | `docs/enemy-ai.md` | Enemy AI editor: AI/behavior files (`Server\ai`), shared core `Shared\EnemyAi`, launcher tab and simulator (English) |
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |
@@ -85,7 +85,7 @@ Maintained 100% by the community, with some additions and improvements.
   - Host configs (`Server\*.json`, with comments, reread when they change): `progression.json`, `items.json`, `enemies.json`,
     `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json` (created with defaults on first start). `unit-origins.json` is a launcher setting the server ignores (Settings > Units: what the unit pickers list; `docs/enemy-ai.md`).
     `flocks.json`, `world-map.json` and `world-live.json` are written by the server (gitignored).
-  - Procedural dungeons: `procedural_dungeons\<dungeon>\` (`_dungeon.json` + the rooms by type; `docs/procedural-dungeons.md`); the generator and the assembler are in `Shared\Procedural\`.
+  - Procedural dungeons: `procedural_dungeons\<dungeon>\` (`_dungeonassets.json` + `_dungeonhost.json` + the rooms by type; `docs/procedural-dungeons.md`); the generator and the assembler are in `Shared\Procedural\`.
   - Maps: `maps\*.json` (format: `docs/map-format.md`, all field names in English). Loot: `loot_tables\`. Enemy AI: `ai\`
     (`brains\`, `behaviors\`, `formations\`). Brains and formations use the same folders: `generic`, `world` (the formation list
     also groups world files by biome) and `dungeons\<name>`. The Ambassador fight is `brains\world\ambassador*.json` (phase summons,
@@ -95,7 +95,11 @@ Maintained 100% by the community, with some additions and improvements.
     tab. Summon amount 0 spawns nothing.
   - Game data exported by the plugin (gitignored, copied from the game): `data\`. Item catalog written by the server: `catalog\`.
   - Accounts: `accounts\<key>\` (gitignored). Chat messages of the client: `Game*.cs`; message IDs: `MessageCatalog.cs`.
-- `Launcher\` — WinForms .NET 8 launcher (0.9.0): `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (map editor tab),
+- `Launcher\` — WinForms .NET 8 launcher (0.9.0): it opens on a welcome page with nothing loaded and two big header buttons, **PLAY** (builds the Client and
+  Server tabs) and **CREATE** (builds the editors: Map editor, Room editor, Enemy AI, Formation, and the Units page of Settings); a group that was opened never goes back to a
+  button. Tabs are found by key (`MainNav.Select("ai")`), never by position, and a page that links to an editor only shows the link once CREATE was opened
+  (`LauncherContext.CreateLoaded`). Creating assets (maps, rooms, AI) and using them to run a server are kept apart: nothing in the Server tab creates content (a procedural dungeon's host settings are in Server > Maps and dungeons > Procedural; its rooms, look and base unit types are in the Room editor tab).
+  `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (map editor tab),
   `EnemyAi\` (Enemy AI tab and simulator, Formation tab), `lang\` (English is the default; `pt-BR.json`, `_template.json`).
   F1 on Enemy AI and on Formation opens the help of that tab (`AiHelp`, `FormationHelp`). The Enemy AI tab lists units on
   the left (the same folders and filter as the unit picker; a unit with its own AI is green, one with no AI file is another color) and the AI box at the top lists the AIs of the selected unit.
@@ -186,6 +190,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
   files (`Enemies.cs`, `Game.cs` and the like are split into `partial` files by topic): read only the ranges you need.
 - Maps and game content go in data files, never hardcoded (map editor, community dungeons). Map field names are in
   English (`floor`, `decor`, `buildings`...).
+- Launcher: workflows and editors are tabs, sub-tabs and drop-downs, not windows (only short confirmations and small pickers are dialogs). Creator tools
+  (CREATE) and host tools (Server) stay apart: a settings file is either the creator's or the host's (`_dungeonassets.json` / `_dungeonhost.json`).
 - Launcher: a feature that does not exist yet in the game/server still gets its menu, greyed out and disabled. New screens use
   the themed controls (`UI\Controls`, `Ui.*`) so they follow the dark and light themes, and no picture or icon of the game.
 - Stay as close as possible to the original game. Anything rebuilt without original data must be documented as a

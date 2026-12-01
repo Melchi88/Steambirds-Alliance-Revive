@@ -82,7 +82,7 @@ public sealed class RoomFile
     public IReadOnlyList<RoomDoor> Doors { get; private set; } = Array.Empty<RoomDoor>();
     public JsonObject Source { get; private set; } = new JsonObject();
 
-    // The unit types the room names (its enemies and inner gates); they have to be types of the dungeon's `_dungeon.json`.
+    // The unit types the room names (its enemies and inner gates); they have to be types of the dungeon's `_dungeonassets.json`.
     public IReadOnlyCollection<string> TypesUsed => typesUsed ??= RoomContent.TypesUsed(Source);
     private HashSet<string>? typesUsed;
 

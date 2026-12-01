@@ -18,7 +18,9 @@ internal sealed partial class MapsPage : UserControl
     private readonly ThemedComboBox nexusMap;
     private readonly ThemedComboBox tutorialMap;
     private readonly DataGridView grid;
-    private readonly DataGridViewComboBoxColumn mapColumn;
+    private readonly ThemedTabControl tabs;
+    private readonly TabPage proceduralTab;
+    private readonly ProceduralHostPanel proceduralPanel;
     private readonly NumberBox maxPlayers;
     private readonly NumberBox autoExit;
     private readonly CheckBox portalsOn;
@@ -77,6 +79,8 @@ internal sealed partial class MapsPage : UserControl
         tutorialMap.Margin = new Padding(3, 4, 3, 3);
         ThemedButton nexusEdit = Ui.Button(L.T("Open in the editor"), (_, _) => OpenInEditor(SelectedText(nexusMap)));
         ThemedButton tutorialEdit = Ui.Button(L.T("Open in the editor"), (_, _) => OpenInEditor(SelectedText(tutorialMap)));
+        editorLinks.Add(nexusEdit);
+        editorLinks.Add(tutorialEdit);
         FlowLayoutPanel fixedTable = Ui.WrapFlow(
             Ui.Note(L.T("Nexus (Rebel City):")), nexusMap, nexusEdit,
             Ui.Note(L.T("Tutorial (Training Grounds):")), tutorialMap, tutorialEdit);
@@ -88,9 +92,14 @@ internal sealed partial class MapsPage : UserControl
         undoButton.Enabled = false;
         statusLabel = Ui.Note("");
         ThemedButton openButton = Ui.Button(L.T("Open the selected dungeon in the editor"), (_, _) => OpenSelectedDungeon());
+        editorLinks.Add(openButton);
+        // The links to the editor exist only once CREATE has been opened (the editors are not built before).
+        ShowEditorLinks();
+        context.CreateLoadedChanged += ShowEditorLinks;
+        Disposed += (_, _) => context.CreateLoadedChanged -= ShowEditorLinks;
 
         // What the table columns mean goes behind a "?" in the toolbar.
-        HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. Map file: any .json of the server\\maps folder (the community can make other versions of each dungeon). Procedural: instead of the Map file, every dungeon that starts gets a new layout built from the rooms of the Rooms folder (server\\procedural_dungeons); Seed 0 = a different layout each time, another number = always that layout. The preview at the right draws a layout of the selected procedural dungeon (Reroll, in the row, picks another one and writes its seed; Use this seed keeps the one shown). Health ×: multiplies the health of the dungeon's enemies. Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
+        HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. In the Nexus: the dungeon has a carrier outside the city. Health ×: multiplies the health of the dungeon's enemies. Procedural: instead of a map file, every dungeon that starts gets a new layout built from the rooms of a folder (server\\procedural_dungeons). Map file / Rooms folder: the map file (any .json of the server\\maps folder; the community can make other versions of each dungeon) of a fixed dungeon, or the folder of rooms of a procedural one. Seed and Reroll (procedural only): 0 = a different layout each time, another number = always that layout. The preview at the right draws a layout of the selected procedural dungeon (Reroll, in the row, picks another one and writes its seed; Use this seed keeps the one shown); Procedural settings... opens the Procedural tab on it (the shape of the dungeon, the gates, the AI of the units and a full preview). Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
             L.T("Dungeons (dungeons.json)"));
         var toolbar = Ui.WrapFlow(saveButton, undoButton, openButton, statusLabel, tableHelp);
         AddProceduralButtons(toolbar);
@@ -154,21 +163,13 @@ internal sealed partial class MapsPage : UserControl
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None,
             EditMode = DataGridViewEditMode.EditOnEnter
         };
+        // The fields every dungeon has come first (they matter before one knows whether the dungeon is procedural), then the kind: the switch and what that kind uses.
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "active", HeaderText = L.T("Active"), Width = 55 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = L.T("Name"), Width = 150 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "type", HeaderText = L.T("Type (game terrain)"), Width = 135, ReadOnly = true });
-        mapColumn = new DataGridViewComboBoxColumn
-        {
-            Name = "map",
-            HeaderText = L.T("Map file"),
-            Width = 150,
-            FlatStyle = FlatStyle.Flat,
-            DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton
-        };
-        grid.Columns.Add(mapColumn);
-        AddProceduralColumns();
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "nexus", HeaderText = L.T("In the Nexus"), Width = 80 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "health", HeaderText = L.T("Health ×"), Width = 65 });
+        AddProceduralColumns();
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "opens", HeaderText = L.T("Opens at"), Width = 115 });
         grid.Columns.Add(new DataGridViewTextBoxColumn
         {
@@ -229,10 +230,20 @@ internal sealed partial class MapsPage : UserControl
         // Undo...) stays above both tabs: the two of them are saved together.
         var mapsTab = new TabPage(L.T("Maps")) { Padding = new Padding(2, 10, 2, 4) };
         mapsTab.Controls.Add(scroller);
+        // What the host decides about a procedural dungeon (the shape, the gates, the units) has a tab too; it has its own Save, so the toolbar of this
+        // page (dungeons.json) is hidden while it is open.
+        proceduralPanel = new ProceduralHostPanel(context) { Dock = DockStyle.Fill };
+        proceduralTab = new TabPage(L.T("Procedural")) { Padding = new Padding(2, 10, 2, 4) };
+        proceduralTab.Controls.Add(proceduralPanel);
         var settingsTab = new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
         settingsTab.Controls.Add(settingsCard);
-        var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.AddRange(new[] { mapsTab, settingsTab });
+        tabs = new ThemedTabControl { Dock = DockStyle.Fill };
+        tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab });
+        tabs.SelectedIndexChanged += (_, _) =>
+        {
+            toolbar.Visible = tabs.SelectedTab != proceduralTab;
+            if (tabs.SelectedTab == mapsTab) RefreshFolderChoices();
+        };
         toolbar.Padding = new Padding(0, 0, 0, 6);
         Controls.Add(tabs);
         Controls.Add(toolbar);
@@ -292,8 +303,7 @@ internal sealed partial class MapsPage : UserControl
             {
                 if (!maps.Contains(used, StringComparer.OrdinalIgnoreCase)) maps.Add(used);
             }
-            mapColumn.Items.Clear();
-            foreach (string map in maps) mapColumn.Items.Add(map);
+            mapChoices = maps;
             FillFolderChoice(catalog.Dungeons.Select(d => d.ProceduralFolder));
             FillMapChoice(nexusMap, maps, catalog.NexusMap, DungeonCatalogFile.DefaultNexusMap);
             FillMapChoice(tutorialMap, maps, catalog.TutorialMap, DungeonCatalogFile.DefaultTutorialMap);
@@ -312,21 +322,21 @@ internal sealed partial class MapsPage : UserControl
             foreach (DungeonCatalogFile.Dungeon dungeon in catalog.Dungeons)
             {
                 string map = maps.FirstOrDefault(m => string.Equals(m, dungeon.Map, StringComparison.OrdinalIgnoreCase)) ?? dungeon.Map;
-                int index = grid.Rows.Add(
-                    dungeon.Active,
-                    dungeon.Name,
-                    dungeon.Type,
-                    map,
-                    dungeon.Procedural,
-                    dungeon.ProceduralFolder,
-                    dungeon.Seed.ToString(CultureInfo.InvariantCulture),
-                    "",     // Reroll: the button draws its own text
-                    dungeon.InNexus,
-                    dungeon.HealthMultiplier.ToString("0.###", CultureInfo.InvariantCulture),
-                    dungeon.OpensAt,
-                    dungeon.Note);
-                grid.Rows[index].Tag = dungeon.Type;
-                ApplyProceduralState(grid.Rows[index]);   // grays what does not count; red for a map or a folder that is not there
+                int index = grid.Rows.Add();
+                DataGridViewRow row = grid.Rows[index];
+                row.Tag = dungeon.Type;
+                row.Cells["active"].Value = dungeon.Active;
+                row.Cells["name"].Value = dungeon.Name;
+                row.Cells["type"].Value = dungeon.Type;
+                row.Cells["nexus"].Value = dungeon.InNexus;
+                row.Cells["health"].Value = dungeon.HealthMultiplier.ToString("0.###", CultureInfo.InvariantCulture);
+                row.Cells["procedural"].Value = dungeon.Procedural;
+                row.Cells["map"].Value = map;
+                row.Cells["folder"].Value = dungeon.ProceduralFolder;
+                row.Cells["seed"].Value = dungeon.Seed.ToString(CultureInfo.InvariantCulture);
+                row.Cells["opens"].Value = dungeon.OpensAt;
+                row.Cells["note"].Value = dungeon.Note;
+                BuildKindCells(row);   // the map file or the folder, the seed and Reroll only for a procedural dungeon; red for a map or a folder that is not there
             }
 
             dirty = false;
@@ -432,6 +442,13 @@ internal sealed partial class MapsPage : UserControl
             return;
         }
         OpenInEditor(Convert.ToString(row.Cells["map"].Value) ?? "");
+    }
+
+    private readonly List<Control> editorLinks = new List<Control>();
+
+    private void ShowEditorLinks()
+    {
+        foreach (Control link in editorLinks) link.Visible = context.CreateLoaded;
     }
 
     // Loads a map file of the server in the Map editor tab.

@@ -18,7 +18,8 @@ public sealed class IntRange
     }
 }
 
-// What the generator reads from the `generator` section of a dungeon's `_dungeon.json`. Every value has a default, so a
+// What the generator reads from the `generator` section of a dungeon's settings (the two files `_dungeonassets.json` and `_dungeonhost.json`, merged by
+// DungeonFiles: the creator's limits and the host's shape of the dungeon). Every value has a default, so a
 // missing section or value is fine; a wrong one is an error (the dungeon then falls back to its fixed map).
 public sealed class GeneratorSettings
 {
@@ -115,7 +116,7 @@ public static class RouteDirections
     public static string Name(Side side) => side switch { Side.PlusU => "east", Side.MinusU => "west", Side.PlusV => "north", _ => "south" };
 }
 
-// The gates at the entrance of rooms (`doors` of `_dungeon.json`). Which rooms are gated is decided by the generator, so the
+// The gates at the entrance of rooms (`doors`: the unit that closes a gate is the creator's, which rooms get one is the host's). Which rooms are gated is decided by the generator, so the
 // loops can respect it; the assembler places the gates.
 public sealed class DoorSettings
 {
@@ -161,7 +162,7 @@ public sealed class DungeonSettings
 
     public RoomLimits ToRoomLimits() => new RoomLimits { MaxRoomTiles = Generator.MaxRoomTiles, MinRoomTiles = Generator.MinRoomTiles };
 
-    // Reads `_dungeon.json`. Returns null (with the reasons in `errors`) when the file cannot be used.
+    // Reads the merged settings (DungeonFiles.Merge). Returns null (with the reasons in `errors`) when they cannot be used.
     public static DungeonSettings? Parse(string text, List<string> errors)
     {
         JsonObject? root;
@@ -171,16 +172,16 @@ public sealed class DungeonSettings
         }
         catch (JsonException e)
         {
-            errors.Add("_dungeon.json is not valid JSON: " + e.Message);
+            errors.Add("the dungeon settings are not valid JSON: " + e.Message);
             return null;
         }
         if (root == null)
         {
-            errors.Add("_dungeon.json is not a JSON object");
+            errors.Add("the dungeon settings are not a JSON object");
             return null;
         }
         if (root["format"] != null && Text(root["format"]) != ProceduralRules.DungeonFormat)
-            errors.Add("_dungeon.json: \"format\" must be \"" + ProceduralRules.DungeonFormat + "\"");
+            errors.Add("the dungeon settings: \"format\" must be \"" + ProceduralRules.DungeonFormat + "\"");
 
         var settings = new DungeonSettings { Name = Text(root["name"]), Source = root };
         if (root["generator"] is JsonObject g) ReadGenerator(g, settings.Generator, errors);

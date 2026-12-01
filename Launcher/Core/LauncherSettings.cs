@@ -63,7 +63,9 @@ public sealed class LauncherSettings
     public int WindowWidth { get; set; } = 1180;
     public int WindowHeight { get; set; } = 820;
     public bool WindowMaximized { get; set; }
-    public int SelectedTab { get; set; }
+
+    // Opens PLAY (the Client and Server tabs) by itself when the launcher starts. Off: the launcher starts on the welcome page.
+    public bool PlayOnStart { get; set; }
 
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
     {

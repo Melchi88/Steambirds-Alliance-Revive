@@ -1,3 +1,4 @@
+using SteambirdsLauncher.Core;
 using System.Drawing.Drawing2D;
 using System.Reflection;
 
@@ -11,12 +12,20 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     private sealed class Item
     {
+        public string Key = "";
         public string Title = "";
-        public Control Page = null!;
+        public Control? Page;            // null for a group button
         public Side Side;
         public bool DividerBefore;
         public string Icon = "";
+        public bool Hidden;              // a page that is selected by its key but has no place in the header (the welcome page)
+        public Action? Click;            // a group button: what it does (it is then replaced by the tabs of its group)
+        public bool Primary;             // a group button drawn filled
+        public bool IsButton => Click != null;
     }
+
+    // One tab of a group: what a group button is replaced with.
+    internal sealed record NavPage(string Key, string Title, Control Page, string Icon = "");
 
     private sealed class HeaderLayout
     {
@@ -33,8 +42,11 @@ internal sealed class MainNav : Control, IPageSwitcher
     private readonly string[] pillText = { "", "" };
     private readonly TextRole[] pillRole = { TextRole.Muted, TextRole.Muted };
     private readonly string[] pillShort = { "", "" };
-    private int selected = -1;
+    private Item? current;
     private int hot = -1;
+
+    // Index of the selected page in `items` (-1 = none).
+    private int selected => current == null ? -1 : items.IndexOf(current);
     private Bitmap? emblem;
     private Size emblemSize;
 
@@ -67,32 +79,110 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     // ------------------------------------------------------------------ pages
 
-    public void AddPage(string title, Control page, Side side = Side.Left, bool dividerBefore = false, string icon = "")
+    private void Attach(Control page)
     {
         page.Dock = DockStyle.Fill;
         page.Visible = false;
         Controls.Add(page);
-        items.Add(new Item { Title = title, Page = page, Side = side, DividerBefore = dividerBefore, Icon = icon });
-        if (selected < 0) Select(items.Count - 1);
+    }
+
+    public void AddPage(string key, string title, Control page, Side side = Side.Left, bool dividerBefore = false, string icon = "")
+    {
+        Attach(page);
+        items.Add(new Item { Key = key, Title = title, Page = page, Side = side, DividerBefore = dividerBefore, Icon = icon });
+        if (current == null) Select(items.Count - 1);
         Invalidate();
     }
 
-    public int PageCount => items.Count;
+    // Tabs one after the other (the first one has a divider before it when asked).
+    public void AddPages(IReadOnlyList<NavPage> pages, bool dividerBefore = false)
+    {
+        for (int n = 0; n < pages.Count; n++) AddPage(pages[n].Key, pages[n].Title, pages[n].Page, Side.Left, dividerBefore && n == 0, pages[n].Icon);
+    }
+
+    // The page shown while nothing has been opened: it is not a tab of the header.
+    public void AddWelcome(Control page)
+    {
+        Attach(page);
+        items.Add(new Item { Key = "welcome", Page = page, Hidden = true });
+        if (current == null) Select(items.Count - 1);
+    }
+
+    // A big button in the header (PLAY, CREATE). Clicking it does `click`, which replaces it with the tabs of its group (ReplaceButton).
+    public void AddGroupButton(string key, string title, bool primary, Action click, bool dividerBefore = false)
+    {
+        items.Add(new Item { Key = key, Title = title, Side = Side.Left, DividerBefore = dividerBefore, Click = click, Primary = primary });
+        Invalidate();
+    }
+
+    // Changes the text of a group button and paints it now ("LOADING..." while the group is being built, which takes a few seconds for the editors).
+    public void SetButtonTitle(string key, string title)
+    {
+        Item? button = items.FirstOrDefault(i => i.IsButton && i.Key == key);
+        if (button == null) return;
+        button.Title = title;
+        Invalidate();
+        Update();
+    }
+
+    // Puts the tabs of a group where its button was and opens the first one. The tabs do not go back to a button.
+    public void ReplaceButton(string key, IReadOnlyList<NavPage> pages)
+    {
+        int at = items.FindIndex(i => i.IsButton && i.Key == key);
+        if (at < 0 || pages.Count == 0) return;
+        Item button = items[at];
+        items.RemoveAt(at);
+        for (int n = 0; n < pages.Count; n++)
+        {
+            Attach(pages[n].Page);
+            items.Insert(at + n, new Item
+            {
+                Key = pages[n].Key, Title = pages[n].Title, Page = pages[n].Page, Side = button.Side,
+                DividerBefore = n == 0 && button.DividerBefore, Icon = pages[n].Icon
+            });
+        }
+        hot = -1;
+        Select(at);
+        Invalidate();
+    }
+
+    // IPageSwitcher (the screenshot tool walks the pages): the pages in the order they have, the welcome page included; the group buttons are not pages.
+    public int PageCount => items.Count(i => i.Page != null);
 
     public int SelectedPage
     {
-        get => selected;
-        set => Select(value);
+        get => current == null ? -1 : items.Where(i => i.Page != null).ToList().IndexOf(current);
+        set
+        {
+            List<Item> pages = items.Where(i => i.Page != null).ToList();
+            if (value >= 0 && value < pages.Count) Select(items.IndexOf(pages[value]));
+        }
     }
 
-    public string PageTitle(int index) => index >= 0 && index < items.Count ? items[index].Title : "";
+    public string PageTitle(int index)
+    {
+        List<Item> pages = items.Where(i => i.Page != null).ToList();
+        return index >= 0 && index < pages.Count ? (pages[index].Hidden ? L.T("Welcome") : pages[index].Title) : "";
+    }
+
+    public bool Has(string key) => items.Any(i => i.Page != null && i.Key == key);
+
+    public string SelectedKey => current?.Key ?? "";
+
+    public void Select(string key)
+    {
+        int index = items.FindIndex(i => i.Page != null && i.Key == key);
+        if (index >= 0) Select(index);
+    }
 
     public void Select(int index)
     {
-        if (index == selected || index < 0 || index >= items.Count) return;
-        if (selected >= 0) items[selected].Page.Visible = false;
-        selected = index;
-        items[index].Page.Visible = true;
+        if (index < 0 || index >= items.Count) return;
+        Item next = items[index];
+        if (next.Page == null || ReferenceEquals(next, current)) return;
+        if (current?.Page != null) current.Page.Visible = false;
+        current = next;
+        next.Page.Visible = true;
         Invalidate();
         SelectedPageChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -110,6 +200,7 @@ internal sealed class MainNav : Control, IPageSwitcher
     // ------------------------------------------------------------------ layout
 
     private Font ItemFont => Theme.Heading(10.5f);
+    private Font ButtonFont => Theme.Heading(12f);
     private Font BrandFont => Theme.Heading(11.5f);
     private Font SmallFont => Theme.Heading(8f);
 
@@ -128,7 +219,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         int lastLeftEnd = 0;
         for (int i = 0; i < items.Count; i++)
         {
-            if (items[i].Side == Side.Left) lastLeftEnd = Math.Max(lastLeftEnd, layout.Items[i].Right);
+            if (items[i].Side == Side.Left && !items[i].Hidden) lastLeftEnd = Math.Max(lastLeftEnd, layout.Items[i].Right);
         }
         return lastLeftEnd + Dpi.Px(this, 12) <= layout.Pills[0].X;
     }
@@ -147,7 +238,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         else x += Dpi.Px(this, 4);
 
         int leftEnd = x;
-        foreach (Item item in items.Where(i => i.Side == Side.Left))
+        foreach (Item item in items.Where(i => i.Side == Side.Left && !i.Hidden))
         {
             if (item.DividerBefore)
             {
@@ -155,7 +246,9 @@ internal sealed class MainNav : Control, IPageSwitcher
                 layout.Dividers.Add(leftEnd);
                 leftEnd += Dpi.Px(this, 10);
             }
-            int width = TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
+            int width = item.IsButton
+                ? TextRenderer.MeasureText(item.Title, ButtonFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, stage >= 2 ? 36 : 56)
+                : TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
             layout.Items.Add(new Rectangle(leftEnd, 0, width, h));
             leftEnd += width;
         }
@@ -163,7 +256,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         // Right side, from the edge inwards: the right tabs, then the state pills.
         int right = Width - Dpi.Px(this, 10);
         var rightRects = new List<Rectangle>();
-        foreach (Item item in items.Where(i => i.Side == Side.Right).Reverse())
+        foreach (Item item in items.Where(i => i.Side == Side.Right && !i.Hidden).Reverse())
         {
             int width = TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
             right -= width;
@@ -189,7 +282,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         // Items in the order they were added: left ones, then right ones.
         var all = new List<Rectangle>();
         int li = 0, ri = 0;
-        foreach (Item item in items) all.Add(item.Side == Side.Left ? layout.Items[li++] : rightRects[ri++]);
+        foreach (Item item in items) all.Add(item.Hidden ? Rectangle.Empty : item.Side == Side.Left ? layout.Items[li++] : rightRects[ri++]);
         layout.Items.Clear();
         layout.Items.AddRange(all);
         return layout;
@@ -246,7 +339,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         if (point.Y > HeaderHeight) return -1;
         for (int i = 0; i < layout.Items.Count; i++)
         {
-            if (layout.Items[i].Contains(point)) return i;
+            if (!items[i].Hidden && layout.Items[i].Contains(point)) return i;
         }
         return -1;
     }
@@ -276,7 +369,11 @@ internal sealed class MainNav : Control, IPageSwitcher
     protected override void OnMouseDown(MouseEventArgs e)
     {
         int index = ItemAt(e.Location, Arrange());
-        if (e.Button == MouseButtons.Left && index >= 0) Select(index);
+        if (e.Button == MouseButtons.Left && index >= 0)
+        {
+            if (items[index].IsButton) items[index].Click!();
+            else Select(index);
+        }
         base.OnMouseDown(e);
     }
 
@@ -284,10 +381,12 @@ internal sealed class MainNav : Control, IPageSwitcher
     // navigation inside a page gets the keys first.
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (items.Count > 1 && (keyData == (Keys.Control | Keys.Tab) || keyData == (Keys.Control | Keys.Shift | Keys.Tab)))
+        List<int> tabs = Enumerable.Range(0, items.Count).Where(i => items[i].Page != null && !items[i].Hidden).ToList();
+        if (tabs.Count > 1 && (keyData == (Keys.Control | Keys.Tab) || keyData == (Keys.Control | Keys.Shift | Keys.Tab)))
         {
             int step = keyData.HasFlag(Keys.Shift) ? -1 : 1;
-            Select((selected + step + items.Count) % items.Count);
+            int position = tabs.IndexOf(selected);
+            Select(tabs[(Math.Max(0, position) + step + tabs.Count) % tabs.Count]);
             return true;
         }
         return base.ProcessCmdKey(ref msg, keyData);
@@ -329,7 +428,13 @@ internal sealed class MainNav : Control, IPageSwitcher
 
         for (int i = 0; i < items.Count; i++)
         {
+            if (items[i].Hidden) continue;
             Rectangle rect = layout.Items[i];
+            if (items[i].IsButton)
+            {
+                DrawGroupButton(g, items[i], rect, h, i == hot);
+                continue;
+            }
             bool isSelected = i == selected;
             bool isHot = i == hot;
             Color fore = isSelected || isHot ? p.NavText : p.NavMuted;
@@ -353,6 +458,35 @@ internal sealed class MainNav : Control, IPageSwitcher
             if (text.Length == 0) continue;
             StatusPill.Draw(g, this, layout.Pills[slot], text, pillRole[slot], Font, p.NavBack, p.NavText);
         }
+    }
+
+    // PLAY and CREATE: a big rounded button. PLAY is filled with the accent color, CREATE is an outline.
+    private void DrawGroupButton(Graphics g, Item item, Rectangle rect, int headerHeight, bool isHot)
+    {
+        Theme.Palette p = Theme.P;
+        int height = Dpi.Px(this, 36);
+        var pill = new Rectangle(rect.X + Dpi.Px(this, 4), (headerHeight - height) / 2, rect.Width - Dpi.Px(this, 8), height);
+        using GraphicsPath path = Dpi.Rounded(pill, Dpi.Px(this, 9));
+        Color text;
+        if (item.Primary)
+        {
+            using var fill = new SolidBrush(isHot ? p.AccentHover : p.Accent);
+            g.FillPath(fill, path);
+            text = p.AccentInk;
+        }
+        else
+        {
+            if (isHot)
+            {
+                using var tint = new SolidBrush(Theme.Blend(p.NavBack, p.NavText, 0.10f));
+                g.FillPath(tint, path);
+            }
+            using var outline = new Pen(isHot ? p.AccentHover : p.Accent, Math.Max(1.5f, Dpi.Px(this, 2)));
+            g.DrawPath(outline, path);
+            text = p.NavText;
+        }
+        TextRenderer.DrawText(g, item.Title, ButtonFont, pill, text,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
     }
 
     private void DrawEmblem(Graphics g, Rectangle target)

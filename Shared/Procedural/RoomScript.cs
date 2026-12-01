@@ -15,7 +15,7 @@ namespace SteambirdsProcedural;
 //
 // Not in a room: `steps`, `stages`, `completeWhen` and the `stage` action (they belong to the whole map), the `line` condition (a room has
 // no lines), the `portal` action outside the boss room (the exit carrier is the boss room's), and a `say` without `by` or a `guide` without
-// `who` (the default speaker and guide do not exist in a dungeon). Unit types are the dungeon's (`_dungeon.json`); a room that names one
+// `who` (the default speaker and guide do not exist in a dungeon). Unit types are the dungeon's (`_dungeonassets.json`); a room that names one
 // the dungeon does not have is left out of the draw, like any room.
 internal static class RoomScript
 {
@@ -154,7 +154,7 @@ internal static class RoomScript
         {
             if (node is JsonObject spawn && Text(spawn["group"]).Length == 0) spawn["group"] = "units";
         }
-        string Rename(Kind kind, string value, string where) => kind == Kind.Type ? value : names.Name(value);
+        string Rename(Kind kind, string value, string where) => kind == Kind.Type ? names.Type(value) : names.Name(value);
         Walk(script, Rename, frame, true, null);
 
         MoveAll(script, target, "spawns");

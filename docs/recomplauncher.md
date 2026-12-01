@@ -80,7 +80,7 @@ therefore does **not** carry `server\progression.json`, `items.json`, `enemies.j
 `stores.json`, `social.json`, `world.json`, `crafting.json`, `quests.json` and `unit-origins.json` next to the server. It carries them in `server\defaults\`, and
 `Shared\Defaults\SettingsDefaults.cs` (compiled into the server, the launcher and `SteambirdsGameFiles.exe`) copies each one to `server\` **only when it
 is missing**, at the first start of whichever runs first. Nothing already there is overwritten. In the project tree and in
-`Launcher\dist` there is no `defaults\` folder, so nothing changes there. The `_dungeon.json` of each procedural dungeon (`server\procedural_dungeons\<dungeon>\`) goes the same way, into `server\defaults\procedural_dungeons\<dungeon>\` (the rooms next to it stay in the zip): `CopyMissing` copies the files of `defaults\` with their subfolders.
+`Launcher\dist` there is no `defaults\` folder, so nothing changes there. The `_dungeonhost.json` of each procedural dungeon (`server\procedural_dungeons\<dungeon>\`, the host's side of its settings) goes the same way, into `server\defaults\procedural_dungeons\<dungeon>\` (the rooms and the creator's `_dungeonassets.json` next to it stay in the zip, and are replaced by an update); each shipped dungeon adds its `_dungeonhost.json` to `saves`: `CopyMissing` copies the files of `defaults\` with their subfolders.
 
 Why not just stop shipping them and rely on the defaults the server writes by itself: eight of the ten files can be written by the
 server, and at least four of them differ from the shipped ones (checked on 29/11/2026, for the first six: the shipped `stores.json` sells the flock

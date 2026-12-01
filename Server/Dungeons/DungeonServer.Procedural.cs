@@ -69,7 +69,7 @@ public static partial class DungeonServer
         return null;
     }
 
-    // Why a procedural dungeon cannot be played yet (null = it can): no folder, no usable rooms, a wrong _dungeon.json, or its first layout of this
+    // Why a procedural dungeon cannot be played yet (null = it can): no folder, no usable rooms, wrong settings files, or its first layout of this
     // run is still being made. A dungeon like that is closed (DungeonCatalog.Entry.IsOpen), so its carrier is not in the Nexus until the folder
     // is fixed or the layout is ready ("layout ready" in the log). The folder part is cached for a few seconds: the catalog asks every time it lists the dungeons.
     public static string? ProceduralProblemOf(DungeonCatalog.Entry entry)

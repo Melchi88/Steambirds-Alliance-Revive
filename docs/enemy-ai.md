@@ -179,4 +179,5 @@ ignores the file**: it only decides what can be *picked*; a map or a world list 
   that (*Fill from maps and world lists*), so nothing vanishes from a picker because one unit was assigned.
 - The release carries it pre-filled in `server\defaults\unit-origins.json` (made from the `types` of the `dungeon_*.json` maps, the tutorial types of `enemies.json` and the
   lists of the world); `SettingsDefaults` copies it only when missing. *Fill from maps and world lists* never removes anything and adds nothing the second time.
+- The *Units* page of Settings is part of CREATE: it exists only after the CREATE button of the header was clicked (the pickers read the file whether or not the page exists).
 - Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).

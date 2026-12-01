@@ -10,12 +10,39 @@ namespace SteambirdsProcedural;
 // areas, routes, encounters with their enemies, gates, decoration, a storage carrier, collisions, signs). The checks make sure
 // the assembler can turn, move and rename all of it, and that every name the room uses is one of its own.
 //
-// Not allowed in a room, because the dungeon decides them: types (they live in `_dungeon.json`), lines, checkpoints, values,
+// Not allowed in a room, because the dungeon decides them: types (they live in `_dungeonassets.json`; a room changes one with `typeOverrides`), lines, checkpoints, values,
 // terrain, territory, key, portalItem, quest, nextDungeon. The `script` of a room is checked and merged into the dungeon's script
 // (RoomScript.cs). The `floor.pieces` of a room (the art of a slot of a tile, `p`, `q`, `id`, optional `rot`) are turned and moved with it. Read but not
 // used: spawn (the start of the map is always the middle of the start room).
 internal static class RoomContent
 {
+    // typeOverrides: { "<type>": { <fields of the type> } }: what this room changes of a unit type of the dungeon (its health, its role, what it shoots...).
+    // Not the game unit (`template`) and not what the host decides for every room (the AI, the formation, what the unit leaves when it dies, what it
+    // summons: DungeonFiles.HostTypeKeys). The assembler makes the type `r5b2.<type>` of it for that room.
+    private static void CheckTypeOverrides(JsonObject root, RoomParse result)
+    {
+        if (root["typeOverrides"] == null) return;
+        if (!(root["typeOverrides"] is JsonObject overrides))
+        {
+            result.Errors.Add("\"typeOverrides\" must be an object: { \"<unit type>\": { fields } }");
+            return;
+        }
+        foreach ((string type, JsonNode? node) in overrides)
+        {
+            if (!(node is JsonObject fields))
+            {
+                result.Errors.Add("typeOverrides." + type + " must be an object of fields");
+                continue;
+            }
+            if (!NameRewriter.IsLocalName(type)) result.Errors.Add("typeOverrides: the type name '" + type + "' cannot hold ':', '+' or '/'");
+            foreach (string key in fields.Select(p => p.Key))
+            {
+                if (key == "template") result.Errors.Add("typeOverrides." + type + ": \"template\" (the game unit) is the dungeon's, a room cannot change it");
+                else if (DungeonFiles.IsHostTypeKey(key)) result.Errors.Add("typeOverrides." + type + ": \"" + key + "\" is the host's, the same in every room (Server > Maps and dungeons)");
+            }
+        }
+    }
+
     // floor.pieces: {p, q, id, name?, rot?}, two slots to a tile in each direction, on a tile of the room (its own frame, like the drawing).
     private static void CheckFloorPieces(JsonObject root, FloorDrawing drawing, RoomParse result)
     {
@@ -47,6 +74,7 @@ internal static class RoomContent
         RoomScript.Check(root, type, result);
         if (root["spawn"] != null) result.Warnings.Add("\"spawn\" is ignored: the dungeon always begins in the middle of the start room");
         CheckFloorPieces(root, drawing, result);
+        CheckTypeOverrides(root, result);
 
         var points = Names(root, "points", result);
         var areas = Names(root, "areas", result);
@@ -170,14 +198,18 @@ internal static class RoomContent
             foreach (JsonObject gate in Items(root, section, null)) Add(gate["type"]);
         }
         foreach (string scripted in RoomScript.TypesUsed(root)) used.Add(scripted);
+        if (root["typeOverrides"] is JsonObject overrides)
+        {
+            foreach (string type in overrides.Select(p => p.Key)) used.Add(type);
+        }
         return used;
     }
 
     private static string Why(string key) => key switch
     {
-        "types" => "the unit types live in the dungeon's _dungeon.json, and a room only names them",
+        "types" => "the unit types live in the dungeon's _dungeonassets.json, and a room names them (and changes one with \"typeOverrides\")",
         "lines" or "checkpoints" => "the generator makes the checkpoints of the dungeon, one for each room",
-        "values" or "terrain" or "territory" or "key" or "portalItem" or "quest" or "nextDungeon" => "it belongs to the whole dungeon (_dungeon.json)",
+        "values" or "terrain" or "territory" or "key" or "portalItem" or "quest" or "nextDungeon" => "it belongs to the whole dungeon (_dungeonassets.json)",
         _ => ""
     };
 

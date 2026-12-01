@@ -8,7 +8,7 @@ internal sealed record MapArea(string Name, double MinU, double MaxU, double Min
 
 // "Copy from a map...": a new room of a procedural dungeon made from an area of a fixed dungeon map. The tiles of the map's floor inside the area are the
 // shape (the room's own wall ring closes it), every enemy of the map inside the area is placed, and the unit types they use that the dungeon does not
-// have yet are offered to be copied into its _dungeon.json. Doors are not copied (a fixed room's doors are part of its walls): the new room gets one in the
+// have yet are offered to be copied into its _dungeonassets.json. Doors are not copied (a fixed room's doors are part of its walls): the new room gets one in the
 // middle of each side where it can, and the room editor opens on it to be fixed.
 internal static class MapRegionCopier
 {

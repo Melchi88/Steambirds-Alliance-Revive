@@ -4,13 +4,13 @@ using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.UI;
 
-// "Copy from a map...": pick a map of a fixed dungeon and one of its areas (a room), the type the new room will have, and the room is made from it
-// (MapRegionCopier): the shape and the enemies of the area, with the unit types the dungeon lacks copied into its settings after a question.
-// The caller opens the room editor on the result.
-internal sealed class CopyRegionForm : Form
+// "Copy from a map..." of the Room editor, inside the Rooms tab (no window): pick a map of a fixed dungeon and one of its areas (a room), the type the new room
+// will have, and the room is made from it (MapRegionCopier): the shape and the enemies of the area, with the unit types the dungeon lacks copied into its
+// settings (_dungeonassets.json) after a question. The Rooms tab opens the result for the details.
+internal sealed class CopyRegionPanel : UserControl
 {
-    private readonly string dungeon;
-    private readonly RoomLimits limits;
+    private string dungeon = "";
+    private RoomLimits limits = new RoomLimits();
     private readonly ThemedComboBox mapBox;
     private readonly DataGridView grid;
     private readonly ThemedComboBox typeBox;
@@ -18,27 +18,19 @@ internal sealed class CopyRegionForm : Form
     private readonly List<ProceduralDungeonMaker.Look> maps;
     private List<MapArea> areas = new List<MapArea>();
 
-    public RoomModel? Result { get; private set; }
+    // The room that was copied (the caller opens it) and the cancel button.
+    public event Action<RoomModel>? Copied;
+    public event Action? Cancelled;
 
-    public CopyRegionForm(string dungeon, RoomLimits limits)
+    public CopyRegionPanel()
     {
-        this.dungeon = dungeon;
-        this.limits = limits;
-        Text = L.T("Copy a room from a map");
-        StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(640, 460);
-        ClientSize = new Size(720, 520);
-        ShowInTaskbar = false;
-
         maps = ProceduralDungeonMaker.Looks();
         mapBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 340 };
         foreach (ProceduralDungeonMaker.Look map in maps) mapBox.Items.Add(map.Name + "  (" + map.Map + ")");
         typeBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 140 };
         foreach (RoomType type in Enum.GetValues(typeof(RoomType))) typeBox.Items.Add(ProceduralRules.FolderName(type));
-        typeBox.SelectedIndex = 1;
-        message = Ui.Wrapping(L.T("An area of the map becomes a room: the tiles of the floor inside it are the shape (a room is at most 6 x 6 tiles), the enemies inside it are placed, and a door goes in the middle of each side. The room editor opens on it to move the doors and fix the rest."), 660, gray: true);
-        message.Dock = DockStyle.Bottom;
-        message.Height = 70;
+        typeBox.SelectedIndex = (int)RoomType.Common;
+        message = Ui.Wrapping(L.T("An area of the map becomes a room: the tiles of the floor inside it are the shape (a room is at most 6 x 6 tiles), the enemies inside it are placed, and a door goes in the middle of each side. Open the room afterwards to move the doors and fix the rest."), 900, gray: true);
 
         grid = new DataGridView
         {
@@ -59,22 +51,32 @@ internal sealed class CopyRegionForm : Form
         mapBox.SelectedIndexChanged += (_, _) => FillAreas();
 
         ThemedButton ok = Ui.Primary(L.T("Copy"), (_, _) => Make());
-        ThemedButton cancel = Ui.Button(L.T("Cancel"), (_, _) => DialogResult = DialogResult.Cancel);
-        var top = Ui.WrapFlow(Ui.Text(L.T("Map:")), mapBox, Ui.Text(L.T("Type of the new room:")), typeBox);
+        ThemedButton cancel = Ui.Button(L.T("Cancel"), (_, _) => Cancelled?.Invoke());
+        var top = Ui.WrapFlow(Ui.Text(L.T("Map:")), mapBox, Ui.Text(L.T("Type of the new room:")), typeBox, ok, cancel);
         top.Dock = DockStyle.Top;
-        top.Padding = new Padding(4);
-        var buttons = Ui.Flow(ok, cancel);
-        buttons.Dock = DockStyle.Bottom;
-        buttons.FlowDirection = FlowDirection.RightToLeft;
-        buttons.Height = 46;
+        message.Dock = DockStyle.Bottom;
+        message.Height = 48;
+        var framed = Ui.Framed(grid);
+        framed.Dock = DockStyle.Fill;
 
-        Controls.Add(Ui.Framed(grid));
-        Controls.Add(message);
-        Controls.Add(buttons);
-        Controls.Add(top);
-        CancelButton = cancel;
-        Theme.AttachWindow(this);
+        var card = new Card { Title = L.T("Copy a room from a map"), Dock = DockStyle.Fill, Margin = Padding.Empty };
+        var body = new Panel { Dock = DockStyle.Fill };
+        body.Controls.Add(framed);
+        body.Controls.Add(message);
+        body.Controls.Add(top);
+        card.Controls.Add(body);
+        Controls.Add(card);
+        Height = 320;
         if (mapBox.Items.Count > 0) mapBox.SelectedIndex = 0;
+    }
+
+    // Starts a copy into this dungeon.
+    public void Begin(string dungeonFolder, RoomLimits roomLimits)
+    {
+        dungeon = dungeonFolder;
+        limits = roomLimits;
+        FillAreas();
+        Ui.SetStatus(message, L.T("An area of the map becomes a room: the tiles of the floor inside it are the shape (a room is at most 6 x 6 tiles), the enemies inside it are placed, and a door goes in the middle of each side. Open the room afterwards to move the doors and fix the rest."), TextRole.Muted);
     }
 
     private void FillAreas()
@@ -91,7 +93,7 @@ internal sealed class CopyRegionForm : Form
 
     private void Make()
     {
-        if (grid.CurrentRow == null || grid.CurrentRow.Index >= areas.Count || mapBox.SelectedIndex < 0) return;
+        if (dungeon.Length == 0 || grid.CurrentRow == null || grid.CurrentRow.Index >= areas.Count || mapBox.SelectedIndex < 0) return;
         MapArea area = areas[grid.CurrentRow.Index];
         string map = maps[mapBox.SelectedIndex].Map;
         if (!ProceduralRules.TryParseType(typeBox.SelectedItem as string, out RoomType type)) return;
@@ -104,7 +106,7 @@ internal sealed class CopyRegionForm : Form
         }
         catch (Exception e)
         {
-            Ui.ShowError(this, e.Message);
+            Ui.ShowError(FindForm(), e.Message);
             return;
         }
         JsonObject known = settings["types"] as JsonObject ?? new JsonObject();
@@ -121,21 +123,21 @@ internal sealed class CopyRegionForm : Form
         if (missing.Count > 0)
         {
             string names = string.Join(", ", missing.Select(p => p.Key));
-            if (!Ui.Confirm(this, L.F("The enemies of this area use {0} unit type(s) the dungeon does not have yet: {1}.\n\nCopy them from the map into the settings of the dungeon (_dungeon.json)?", missing.Count, names))) return;
+            if (!Ui.Confirm(FindForm(), L.F("The enemies of this area use {0} unit type(s) the dungeon does not have yet: {1}.\n\nCopy them from the map into the settings of the dungeon (_dungeonassets.json)?", missing.Count, names))) return;
             foreach ((string name, JsonNode? type_) in missing) known[name] = type_?.DeepClone();
             settings["types"] = known;
             try
             {
-                DungeonSettingsFile.Write(dungeon, settings, bom);
+                // only the creator's file: a type that came from a map has its AI of the game's, and the host's file is the host's
+                DungeonSettingsFile.WriteAssets(dungeon, settings, bom);
             }
             catch (Exception e)
             {
-                Ui.ShowError(this, L.F("Could not save {0}:\n{1}", DungeonSettingsFile.FileName, e.Message));
+                Ui.ShowError(FindForm(), L.F("Could not save {0}:\n{1}", DungeonSettingsFile.AssetsFileName, e.Message));
                 return;
             }
         }
-        Result = model;
-        DialogResult = DialogResult.OK;
+        Copied?.Invoke(model);
     }
 
     private static string Slug(string name)

@@ -1,18 +1,20 @@
 # Procedural dungeons
 
 Written on 1/12/2026 (0.10.0). A procedural dungeon is not one map file: the server makes a layout for each dungeon that starts, from the
-**rooms** of a folder (`server\procedural_dungeons\<dungeon>\`) and the settings of the dungeon (`_dungeon.json`), and plays it like a fixed map.
+**rooms** of a folder (`server\procedural_dungeons\<dungeon>\`) and the settings of the dungeon (two files, `_dungeonassets.json` and `_dungeonhost.json`), and plays it like a fixed map.
 Everything here is in English; the launcher texts are translated in `Launcher\lang\pt-BR.json`.
 
 Code: `Shared\Procedural\` (compiled into the server and the launcher: room files, generator, assembler), `Server\Dungeons\DungeonServer.Procedural.cs`
-(the layout of an instance), `DungeonServer.Reveal.cs` (fog of war), `Launcher\UI\ProceduralPreviewForm.cs`, `DungeonSettingsForm.cs`,
-`RoomSheetForm.cs`, `RoomEditorForm.cs` (the tools).
+(the layout of an instance), `DungeonServer.Reveal.cs` (fog of war); the tools of the launcher: `Launcher\UI\MapsPage.Procedural.cs` and
+`ProceduralHostPanel.cs` (Server), `RoomEditorTab.cs`, `RoomSheetPanel.cs`, `DungeonAssetsPanel.cs` (Room editor), `ProceduralPreviewPanel.cs` (both),
+`RoomEditorForm.cs` (the room editor window).
 
 ## The folder of a dungeon
 
 ```
 procedural_dungeons\dungeon_bomb\
-  _dungeon.json          the settings of the dungeon (the host's: the launcher edits it)
+  _dungeonassets.json    the creator's settings: the look, the unit types, the unit that closes a gate, the geometry limits (comes in the zip, replaced by an update)
+  _dungeonhost.json      the host's settings: the AI of the units, the gates, the shape of the dungeon (copied from server\defaults when missing, never replaced)
   start\ common\ loot\ miniboss\ boss\ trophy\      the rooms, one file each, by type
 ```
 
@@ -35,18 +37,29 @@ enemies of the rooms of `maps\dungeon_bomb.json` on plain rectangular floors, tw
   the tile): turned and moved with the room (slot `(p, q)` -> `(-q - 1, p)` per quarter turn, `rot` + 90 per turn), on a tile of the room. The rotation follows the
   map format's rule and has not been seen in the game.
 - not in a room: `types`, `lines`, `checkpoints`, `values`, `terrain`, `territory`, `key`, `portalItem`, `quest`, `nextDungeon` (the dungeon decides them).
-  Unit types are the dungeon's (`_dungeon.json`); a room that names a type the dungeon does not have is left out of the draw, with the reason.
+  Unit types are the dungeon's (`_dungeonassets.json`); a room that names a type the dungeon does not have is left out of the draw, with the reason.
+- `typeOverrides`: `{ "<unit type>": { <fields> } }`, what this room changes of a unit type: its health, its role, what it shoots, its barks... (any field of
+  the type except `template` and the host's fields below). The assembler makes the type `r5b2.<type>` of it for that room (the dungeon's type with the room's
+  fields on top and the host's AI under it), and everything the room says about the type (enemies, waves, gates, script spawns, `death:<type>`) follows.
 - `weight` (how likely among the rooms of its type), `unique`, `name`, `author`, `note`.
 
-A room with an error is left out of the draw (the server logs why; the launcher shows it in red in Rooms...).
+A room with an error is left out of the draw (the server logs why; the launcher shows it in red in the Rooms page of the Room editor).
 
-## `_dungeon.json`
+## The two settings files
 
-The terrain and territory of the dungeon, the `types` its rooms may name (the same fields as a map's `types`), the `doors` (`gateType`, `gates.mode`
-`none` / `bosses` / `random` / `all`, `density`, `lootGate`) and the `generator`: the direction of the route (`any`, `random`, `east`, `west`, `north`,
-`south` and how hard it pulls), the main path, minibosses, loot rooms (`lootRooms`), trophy rooms, branches (`perRoom`), corridors (straight 1-2 tiles,
-L 1-3, Z 2-3, one tile wide, `chance` of a corridor where rooms could touch), loops (`touching`, `maxTiles`, `reconnectChance`), the room and layout
-limits and the search limits. Every value is optional (the defaults are `Shared\Procedural\DungeonSettings.cs`). In the launcher: *Generator settings...*.
+One for who makes the dungeon, one for who hosts it (`Shared\Procedural\DungeonFiles.cs` merges them into the one object the generator, the assembler and the
+server read, and takes it apart again for the launcher's forms). A field in the wrong file is an error that names the right one.
+
+| `_dungeonassets.json` (the creator's) | `_dungeonhost.json` (the host's) |
+|---|---|
+| name, terrain, territory, key item, `values`, `floor` (the art) | `types.<id>`: the AI (`ai`), the `formation`, what the unit leaves when it dies (`onDeath`, `sequence`, `durationSeconds`, `visualEffect`) and what it summons (`periodicSummon`): the same in every room |
+| `types`: every other field of a unit type (what a room may change) | `doors.gates` (`mode` `none` / `bosses` / `random` / `all`, `density`) and `doors.lootGate` |
+| `doors.gateType` (the unit that closes a gate) | `generator`: the direction of the route, `mainPath`, `minibosses`, `lootRooms`, `trophyRooms`, `branches`, `corridors.chance`, `loops` (`min`, `max`, `touching`, `reconnectChance`) |
+| `generator`: `minRoomTiles`, `maxRoomTiles`, `maxExtentTiles`, the search limits, `corridors` (`straightMax`, `lMax`, `zMax`, `maxBends`), `loops.maxTiles` | |
+
+Every value is optional (the defaults are `Shared\Procedural\DungeonSettings.cs`). A type with no AI or formation in the host's file runs the generic chase, and
+*Check dungeon* says so. The AI of a unit is never per room: it is chosen once per dungeon in Server > Maps and dungeons > Procedural. What a room may change is the rest of the
+type (`typeOverrides`).
 
 ## What the generator makes
 
@@ -69,25 +82,57 @@ In the dungeon: `/room`, `/room 3b2`, `/boss`, `/seed`, `/restart`, `/restart ne
 
 ## The tools of the launcher
 
-Server > Maps and dungeons, with a procedural dungeon selected:
+Two places, kept apart, because most people who run a server never make assets (the launcher opens on a welcome page with nothing loaded: PLAY builds the
+Client and Server tabs, CREATE builds the editors, among them the Room editor). Nothing in the Server tab makes a room or a dungeon; nothing in the Room
+editor starts a server. No step of this is a window: everything is a tab, a sub-tab or a drop-down (only the room editor of one room, *Edit...*, is still a
+window; see *Not done*).
+
+### Server > Maps and dungeons (using a dungeon)
+
+The table has, after *In the Nexus* and *Health ×* (which every dungeon has), the switch **Procedural** and one cell, **Map file / Rooms folder**: the map
+file of a fixed dungeon, or the folder of rooms of a procedural one. *Seed* and *Reroll* exist only on a procedural row. The value of the other kind is kept
+(switching Procedural back and forth loses nothing), and the server still plays the map file when the folder cannot generate. With a procedural row selected:
 
 | button | what it does |
 |---|---|
 | Reroll (in the row) | another layout that really generates; its seed goes into the row |
-| Full preview... | the layout drawn tile by tile (numbers of the checkpoints, corridors, loops, gates, route), the list of rooms, the real map, zoom and move with the mouse, Play test of the layout |
-| New dungeon... | makes a folder: its `_dungeon.json` (terrain, territory and floor taken from a dungeon of the game) and one 3 x 3 room of each type, or a copy of another procedural dungeon |
-| Generator settings... | the form of `_dungeon.json` (the gates are a slider: no gates, boss and minibosses, some at random, every room; the unit table has *Edit all fields...*, every field of a type as text; *Restore defaults* puts back the release's file, or the generator defaults) |
-| Rooms... | the **sheet** of the rooms: one row per type (start, common, loot, miniboss, boss, trophy), every room drawn at the same scale with its doors, a red or yellow dot when the server leaves it out or warns, and at the end of each row an empty frame *+ New <type> room* (a click makes one); click selects, double-click edits, *List* shows the table, a filter by type; *New room...*, *Copy from a map...* (an area of a fixed dungeon's map becomes a room: its floor, its enemies, and the unit types they use copied into `_dungeon.json` after a question), *Duplicate*, *Delete*, *Check dungeon...* (reads the folder as the server does, makes 300 layouts, assembles each map and runs the map editor's checks on it, lists the rooms that never come out) |
-| the room editor (*Edit...*) | the shape in whole tiles (the wall ring closes by itself), the doors, the enemies, name, type, weight, wall thickness; checked after every change by the server's own parser; **the neighbors**: for a door of the room, every room of the folder the generator could hang there (turned, touching or through a straight, L or Z corridor, with the same gaps), drawn translucent next to the room, with arrows to go through them (none = the door could never open); *Edit as text...* (the whole file: waves, gates, script, decoration, notes); *Play test this room* (the game on a map made of this room alone: doors closed, you start in the middle, a boss room has its exit) |
+| Use this seed | the seed of the layout in the card at the right goes into the row |
+| Procedural settings... | goes to the **Procedural** tab of the page, on this dungeon |
+| Open in the Room editor | the Room editor tab on this dungeon; it exists only once CREATE was opened |
+
+The **Procedural** tab is the host's side of a dungeon (`_dungeonhost.json`, its own *Save* and *Restore defaults*; a drop-down picks the dungeon): *Route*,
+*Side rooms*, *Corridors and loops*, *Gates* (a slider: no gates, boss and minibosses, some at random, every room), *Units* (the AI or the formation of each
+unit type; below the table, as text, what the unit leaves when it dies and what it summons) and *Preview* (the layout drawn tile by tile with the numbers of
+the checkpoints, corridors, loops, gates and route, the list of rooms, the real map, zoom and move with the mouse, *Play test this layout*). *Restore
+defaults* puts back the release's file, or the gates and the shape of the dungeon to the generator's defaults. The creator's file is never written from here.
+
+### Room editor tab (CREATE: making a dungeon)
+
+A drop-down at the top picks the dungeon (a folder of `server\procedural_dungeons`); the pages work on it:
+
+| page | what it does |
+|---|---|
+| Rooms | the **sheet** of the rooms: one row per type (start, common, loot, miniboss, boss, trophy), every room drawn at the same scale with its doors, a red or yellow dot when the server leaves it out or warns, and at the end of each row an empty frame *+ New <type> room* (a click makes one); click selects, double-click edits, *List* shows the table, a filter by type. *New room...* opens a panel in the page (type, name, size from 2 x 2 to 6 x 6 tiles, the sides with a door) and makes the room; *Copy from a map...* (an area of a fixed dungeon's map becomes a room: its floor, its enemies, and the unit types they use copied into `_dungeonassets.json` after a question); *Edit...*, *Duplicate*, *Delete* |
+| Dungeon | the creator's file (`_dungeonassets.json`, its own *Save*): *Look* (name, terrain, territory, key item, the unit that closes a gate), *Limits* (room and layout sizes, corridor shapes, the search limits) and *Unit types* (the base types the rooms may name: id, name, game unit, add and remove; below the table, as text, every field of the type except the host's) |
+| Check | reads the folder as the server does, makes 300 layouts, assembles each map and runs the map editor's checks on it, lists the rooms that never come out |
+| Preview | the same preview as the Server tab's, for the files as they are saved |
+| New dungeon | makes a folder: its two settings files (terrain, territory and floor taken from a dungeon of the game) and one 3 x 3 room of each type, or a copy of another procedural dungeon |
+
+The room editor (*Edit...*): the shape in whole tiles (the wall ring closes by itself), the doors, the enemies, name, type, weight, wall thickness; checked
+after every change by the server's own parser; **the neighbors**: for a door of the room, every room of the folder the generator could hang there (turned,
+touching or through a straight, L or Z corridor, with the same gaps), drawn translucent next to the room, with arrows to go through them (none = the door
+could never open); *Edit as text...* (the whole file: waves, gates, script, decoration, notes); *Play test this room* (the game on a map made of this room
+alone: doors closed, you start in the middle, a boss room has its exit).
 
 ## Release
 
-The release zip carries `server\procedural_dungeons\` with the rooms; the `_dungeon.json` of each dungeon goes to
+The release zip carries `server\procedural_dungeons\` with the rooms; the `_dungeonhost.json` of each dungeon goes to
 `server\defaults\procedural_dungeons\<dungeon>\` and is copied next to the rooms only when it is missing (`SettingsDefaults`), so an update never
-replaces the values a host chose in the form. A room of the zip is replaced on an update: a community room goes in its own folder or with its own id.
+replaces the values a host chose in the form; the `_dungeonassets.json` stays with the rooms and an update replaces it. `recomplauncher.json` lists the host file of every
+shipped dungeon in `saves`, and the release script warns when one is missing. A room of the zip is replaced on an update: a community room goes in its own folder or with its own id.
 
 ## Not done
 
 The room editor does not draw inner walls (a room that has them keeps its drawing), and waves, gates and scripts are edited as text (*Edit as text...*), not drawn.
-Rooms with several encounters are edited with the mouse only on their first one. The editor is a set of windows of the launcher (Rooms..., the room editor), not a
-mode of the map editor tab. Nothing here has been played in the game yet.
+Rooms with several encounters are edited with the mouse only on their first one. The room editor of one room is still a window of the launcher, not a
+mode of the Map editor tab (the plan is to open a room there, with its tools). Nothing here has been played in the game yet.

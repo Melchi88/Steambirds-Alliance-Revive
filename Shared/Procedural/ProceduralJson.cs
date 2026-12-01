@@ -39,6 +39,16 @@ internal static class ProceduralJson
         return node is JsonValue v && v.TryGetValue(out value);
     }
 
+    // `source` on top of `target`: objects are merged key by key (recursively), anything else is replaced.
+    public static void DeepMerge(JsonObject target, JsonObject source)
+    {
+        foreach ((string key, JsonNode? value) in source)
+        {
+            if (value is JsonObject nested && target[key] is JsonObject existing) DeepMerge(existing, nested);
+            else target[key] = value?.DeepClone();
+        }
+    }
+
     public static bool Bool(JsonNode? node, out bool value)
     {
         value = false;

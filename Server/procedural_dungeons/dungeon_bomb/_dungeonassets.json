@@ -1,5 +1,5 @@
 {
-  "format": "steambirds-dungeon",
+  "format": "steambirds-dungeon-assets",
   "version": 1,
   "name": "Bomb Factory",
   "terrain": "DungeonBomb",
@@ -23,20 +23,14 @@
       17633
     ]
   },
+  "note": "The creator's side of the procedural Bomb Factory: the look (terrain, territory, floor), the base unit types the rooms may name, the unit that closes a gate and the limits the rooms and the generator need. The host's side (AI of the units, gates, shape of the dungeon) is _dungeonhost.json.",
   "types": {
     "fatblimp": {
       "name": "Overseer Charles",
       "template": "fatblimp",
       "miniboss": true,
-      "ai": "generic_circle",
       "aggroRadius": 45,
       "firstShotDelay": 1.5,
-      "periodicSummon": {
-        "type": "homingbomb",
-        "seconds": 7,
-        "count": 1,
-        "max": 3
-      },
       "note": "Overseer Charles: no weapons; here he drops a homing bomb every 7 s (reconstruction)."
     },
     "bombboss": {
@@ -45,25 +39,15 @@
       "boss": true,
       "aggroRadius": 60,
       "firstShotDelay": 2.0,
-      "onDeath": "bombbossDEATH",
       "barks": {
         "onWake": "bombboss",
         "onDeath": "bombbossDEATH"
-      },
-      "ai": "dungeon_bomb_bombboss",
-      "periodicSummon": {
-        "type": "bombbossexploder",
-        "seconds": 5,
-        "count": 2,
-        "max": 6
       },
       "note": "The Bomb Maker has no weapons (0 gunMounts): its attack is the rain of robot mines (bombbossexploder). The cadence is a reconstruction."
     },
     "bombbarrel": {
       "name": "Stored Bomb",
       "template": "bombbarrel",
-      "ai": "generic_idle",
-      "onDeath": "bombbarrelboom",
       "note": "Visible barrel. When destroyed it releases the ring of bullets (bombbarrelboom).",
       "chainReaction": {
         "radius": 13,
@@ -73,21 +57,17 @@
     "bombbarrelboom": {
       "name": "Stored Bomb",
       "template": "bombbarrelboom",
-      "ai": "generic_turret",
       "aggroRadius": 0,
       "firstShotDelay": 0.0,
       "shotRange": 999,
       "excludeFromRoomClear": true,
-      "durationSeconds": 1.5,
       "note": "Invisible shooter of the original: it only exists for an instant after the barrel explodes, fires the ring and vanishes. It is not placed loose in the rooms."
     },
     "homingbomb": {
       "name": "Loose Bomb",
       "template": "homingbomb",
-      "ai": "generic_kamikaze",
       "preferredDistance": 6,
       "aggroRadius": 30,
-      "onDeath": "bombbarrelboom",
       "note": "Homing bomb: no weapon in the client. It dives at the player and explodes on touch (ring of bullets of bombbarrelboom).",
       "chainReaction": {
         "radius": 13,
@@ -97,240 +77,139 @@
     "bomberjet": {
       "name": "bomberjet",
       "template": "bomberjet",
-      "ai": "generic_kamikaze",
       "preferredDistance": 6,
       "aggroRadius": 30,
-      "onDeath": "bombbarrelboom",
       "note": "Bomber jet: no weapon in the client. It dives at the player and explodes on touch."
     },
     "homingbomblayer": {
       "name": "Bomb Carrier",
       "template": "homingbomblayer",
-      "ai": "generic_chase",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "periodicSummon": {
-        "type": "homingbomb",
-        "seconds": 6,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      },
       "note": "No weapon in the client: it drops a Loose Bomb every 6 s (reconstruction)."
     },
     "homingbomblayercenter": {
       "name": "Bomb Carrier",
       "template": "homingbomblayercenter",
-      "ai": "generic_chase",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "periodicSummon": {
-        "type": "homingbomb",
-        "seconds": 6,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      },
       "note": "No weapon in the client: it drops a Loose Bomb every 6 s (reconstruction)."
     },
     "flakblimp": {
       "name": "Munitions Engineer",
       "template": "flakblimp",
-      "ai": "generic_chase",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "periodicSummon": {
-        "type": "flakblimpexploder",
-        "seconds": 9,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      },
       "note": "No weapon in the client: it drops a robot mine every 9 s (reconstruction)."
     },
     "flakblimpbig": {
       "name": "Big Red",
       "template": "flakblimpbig",
-      "ai": "generic_chase",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "periodicSummon": {
-        "type": "flakblimpexploderstrong",
-        "seconds": 9,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      },
       "note": "No weapon in the client: it drops a strong robot mine every 9 s (reconstruction)."
     },
     "bombdungeontreasureBIG_reward": {
       "name": "Big Treasure",
       "template": "bombdungeontreasureBIG_reward",
-      "ai": "generic_idle",
       "opensAfterHitSeconds": 1.5
     },
     "bombdungeontreasureBIG_dud": {
       "name": "Treasure",
       "template": "bombdungeontreasureBIG_dud",
-      "ai": "generic_idle",
       "opensAfterHitSeconds": 1.5
     },
     "altar": {
       "name": "Guard Barracks",
-      "template": "altar",
-      "ai": "generic_idle"
+      "template": "altar"
     },
     "bombbossDEATH": {
       "name": "The Bomb Maker",
       "template": "bombbossDEATH",
-      "ai": "generic_idle",
       "invulnerable": true
     },
     "bombbossexploder": {
       "name": "The Bomb Maker",
       "template": "bombbossexploder",
-      "ai": "generic_chase",
       "preferredDistance": 2.0,
       "aggroRadius": 28
     },
     "bombbossexploderBIG": {
       "name": "The Bomb Maker",
       "template": "bombbossexploderBIG",
-      "ai": "generic_chase",
       "preferredDistance": 7,
       "aggroRadius": 28
     },
     "bombdungeondestroyablewall": {
       "name": "bombdungeondestroyablewall",
-      "template": "bombdungeondestroyablewall",
-      "ai": "generic_idle"
+      "template": "bombdungeondestroyablewall"
     },
     "bombdungeondestroyablewallstrong": {
       "name": "bombdungeondestroyablewallstrong",
-      "template": "bombdungeondestroyablewallstrong",
-      "ai": "generic_idle"
+      "template": "bombdungeondestroyablewallstrong"
     },
     "bombdungeontreasure": {
       "name": "Treasure",
       "template": "bombdungeontreasure",
-      "ai": "generic_idle",
       "opensAfterHitSeconds": 1.5
     },
     "bombdungeontreasureBIG": {
       "name": "Big Treasure",
       "template": "bombdungeontreasureBIG",
-      "ai": "generic_idle",
       "health": 1000,
       "dpsChest": {
         "seconds": 25,
         "reward": "bombdungeontreasureBIG_reward",
         "fail": "bombdungeontreasureBIG_dud"
       },
-      "note": "DPS chest: it starts counting at the first shot; breaking it in 25 s swaps it for bombdungeontreasureBIG_reward, otherwise bombdungeontreasureBIG_dud. Health and time are reconstructions (adjust \u0027health\u0027 and \u0027dpsChest.seconds\u0027 as you like)."
+      "note": "DPS chest: it starts counting at the first shot; breaking it in 25 s swaps it for bombdungeontreasureBIG_reward, otherwise bombdungeontreasureBIG_dud. Health and time are reconstructions (adjust 'health' and 'dpsChest.seconds' as you like)."
     },
     "bomberjetexploder": {
       "name": "bomberjetexploder",
       "template": "bomberjetexploder",
-      "ai": "generic_turret",
       "aggroRadius": 30
     },
     "bombfactoryworker": {
       "name": "Factory Worker",
       "template": "bombfactoryworker",
-      "ai": "generic_chase",
       "preferredDistance": 7,
       "aggroRadius": 28
     },
     "bombguard": {
       "name": "Ammunitions Guard",
       "template": "bombguard",
-      "ai": "generic_turret",
       "aggroRadius": 30
     },
     "bombturret": {
       "name": "Factory Turret",
       "template": "bombturret",
-      "ai": "generic_turret",
       "aggroRadius": 30
     },
     "flakblimpexploder": {
       "name": "Munitions Engineer",
       "template": "flakblimpexploder",
-      "ai": "generic_chase",
       "preferredDistance": 2.0,
       "aggroRadius": 28
     },
     "flakblimpexploderstrong": {
       "name": "Munitions Engineer",
       "template": "flakblimpexploderstrong",
-      "ai": "generic_chase",
       "preferredDistance": 2.0,
       "aggroRadius": 28
     }
   },
   "doors": {
-    "gateType": "bombdungeondestroyablewallstrong",
-    "gates": {
-      "mode": "bosses",
-      "density": 0.35
-    },
-    "lootGate": true
+    "gateType": "bombdungeondestroyablewallstrong"
   },
-  "note": "Settings of the procedural Bomb Factory: terrain, territory, the unit types the rooms may name, the gates and the generator. Every value of the generator section is optional (these are the defaults).",
   "generator": {
-    "mainPath": {
-      "min": 4,
-      "max": 6
-    },
-    "minibosses": {
-      "min": 1,
-      "max": 2
-    },
-    "direction": {
-      "side": "any",
-      "strength": 0.8
-    },
-    "lootRooms": {
-      "min": 1,
-      "max": 4,
-      "perRooms": 2.5,
-      "branchLength": {
-        "min": 0,
-        "max": 1
-      },
-      "window": {
-        "from": 0,
-        "to": 1
-      },
-      "lateBias": 4,
-      "minibossBias": 3
-    },
-    "trophyRooms": {
-      "min": 0,
-      "max": 2
-    },
-    "branches": {
-      "min": 1,
-      "max": 3,
-      "length": {
-        "min": 1,
-        "max": 3
-      },
-      "perRoom": 2
-    },
     "corridors": {
       "straightMax": 2,
       "lMax": 3,
       "zMax": 3,
-      "maxBends": 2,
-      "chance": 0.25
+      "maxBends": 2
     },
     "loops": {
-      "min": 0,
-      "max": 3,
-      "touching": true,
-      "maxTiles": 10,
-      "reconnectChance": 0.5
+      "maxTiles": 10
     },
     "minRoomTiles": 2,
     "maxRoomTiles": 6,

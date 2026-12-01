@@ -13,6 +13,7 @@ internal static class Icons
     public const string MapEditor = "";
     public const string EnemyAi = "";
     public const string Formation = "\uE902";
+    public const string RoomEditor = "\uE70F";   // Edit (a pencil)
     public const string Settings = "";
 
     // Sub-tabs and pages.

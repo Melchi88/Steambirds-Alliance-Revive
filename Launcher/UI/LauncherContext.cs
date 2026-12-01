@@ -184,6 +184,18 @@ internal sealed class LauncherContext : IDisposable
     // Lists and tables read from the game's configBinary (fallback lists when the game is not found).
     public GameConfig GameData { get; private set; } = GameConfig.Empty();
 
+    // True once CREATE has been clicked and the editors are built. The pages that link to an editor (Open in the editor...) only show their
+    // links then; Settings shows its Units tab then.
+    public bool CreateLoaded { get; private set; }
+    public event Action? CreateLoadedChanged;
+
+    public void SetCreateLoaded()
+    {
+        if (CreateLoaded) return;
+        CreateLoaded = true;
+        CreateLoadedChanged?.Invoke();
+    }
+
     // Set by the main window: selects the Settings tab (the Client tab links to it).
     public Action? OpenSettingsTab { get; set; }
 
@@ -196,6 +208,9 @@ internal sealed class LauncherContext : IDisposable
     // Opens a map file of the server in the Map editor tab and goes to it (set by MainForm; the argument is the map id,
     // the file name without .json). Null when the editor could not be built.
     public Action<string>? OpenMapInEditor { get; set; }
+
+    // Selects the Room editor tab on the procedural dungeon with this folder name (set by MainForm once CREATE was opened; null before).
+    public Action<string>? OpenRoomEditor { get; set; }
 
     // True while the launcher is closing (the report is then written by MainForm itself).
     public bool ShuttingDown { get; set; }

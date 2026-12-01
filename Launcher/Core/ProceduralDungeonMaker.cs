@@ -3,7 +3,7 @@ using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.Core;
 
-// "New dungeon...": makes the folder of a procedural dungeon, server\procedural_dungeons\<folder>\ with its _dungeon.json and one room of each type (so it can
+// "New dungeon...": makes the folder of a procedural dungeon, server\procedural_dungeons\<folder>\ with its two settings files and one room of each type (so it can
 // generate at once, and the rooms are there to be edited), or a copy of the folder of another procedural dungeon. The terrain, the territory, the key item
 // and the floor of the dungeon are the ones of a map of the game (the terrain decides how the dungeon looks and plays in the client).
 internal static class ProceduralDungeonMaker
@@ -56,7 +56,7 @@ internal static class ProceduralDungeonMaker
                 string source = Path.Combine(LauncherPaths.ProceduralFolder, copyFrom);
                 if (!Directory.Exists(source)) return L.F("There is no folder procedural_dungeons\\{0} to copy.", copyFrom);
                 CopyFolder(source, target);
-                string settings = DungeonSettingsFile.PathOf(folder);
+                string settings = DungeonSettingsFile.AssetsPath(folder);
                 if (File.Exists(settings))
                 {
                     JsonObject copied = DungeonSettingsFile.Read(folder, out bool bom);
@@ -76,7 +76,8 @@ internal static class ProceduralDungeonMaker
             if (look != null) LendLook(root, look);
             root["types"] = new JsonObject();
             root["doors"] = new JsonObject { ["gates"] = new JsonObject { ["mode"] = "bosses", ["density"] = 0.35 }, ["lootGate"] = true };
-            root["note"] = "Settings of this procedural dungeon: the terrain, the unit types its rooms may name, the gates and the generator. Every value of the generator is optional.";
+            root["note"] = "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.";
+            root["hostNote"] = "The host's side of this procedural dungeon: the AI and formation of every unit type (the same in every room), the gates and the shape of the dungeons it makes. The creator's side is in _dungeonassets.json.";
             List<string> errors = DungeonSettingsFile.Check(root);
             if (errors.Count > 0) return string.Join("; ", errors);
             DungeonSettingsFile.Write(folder, root, false);

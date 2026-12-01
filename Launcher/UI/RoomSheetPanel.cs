@@ -4,10 +4,12 @@ using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.UI;
 
-// The rooms of a procedural dungeon (procedural_dungeons\<dungeon>\<type>\*.json) in one list: type, name, size, doors, enemies and what the server's
-// own check says about each (a room with an error is left out of the draw, so it shows here in red). The room selected is drawn at the right; New room,
-// Edit (or a double-click), Duplicate and Delete work on the files. Edit opens the room editor.
-internal sealed class RoomSheetForm : Form
+// "Rooms" page of the Room editor tab: the rooms of a procedural dungeon (procedural_dungeons\<dungeon>\<type>\*.json) in one sheet or list: type, name,
+// size, doors, enemies and what the server's own check says about each (a room with an error is left out of the draw, so it shows here in red). The room
+// selected is drawn at the right; New room, Copy from a map (both open a panel inside this page, not a window), Edit (or a double-click), Duplicate and
+// Delete work on the files. The details of a room (the shape, the doors, the enemies) are edited in the room editor, which still opens in a window of its own
+// for now (it moves into the Map editor tab in a later step of 0.10.0).
+internal sealed class RoomSheetPanel : UserControl
 {
     private sealed class Entry
     {
@@ -18,8 +20,8 @@ internal sealed class RoomSheetForm : Form
         public string Warning = "";
     }
 
-    private readonly string dungeon;
-    private readonly LauncherContext? context;      // opens the game for the Play test of a room (null: no Play test)
+    private readonly LauncherContext context;
+    private string dungeon = "";
     private readonly DataGridView grid;
     private readonly RoomCanvas preview;
     private readonly Label detail;
@@ -27,26 +29,24 @@ internal sealed class RoomSheetForm : Form
     private readonly ThemedButton editButton;
     private readonly ThemedButton duplicateButton;
     private readonly ThemedButton deleteButton;
+    private readonly ThemedButton newButton;
+    private readonly ThemedButton copyButton;
     private readonly RoomSheetView sheet;
     private readonly Control gridCard;
     private readonly Control sheetCard;
     private readonly ThemedComboBox typeFilter;
+    private readonly NewRoomPanel newRoomPanel;
+    private readonly CopyRegionPanel copyPanel;
     private bool syncing;
     private readonly List<Entry> entries = new List<Entry>();
     private RoomLimits limits = new RoomLimits();
 
-    // True when something was saved, copied or deleted (the caller draws its layout again).
-    public bool Changed { get; private set; }
+    // Something was saved, copied or deleted (the preview and the check of the dungeon are out of date).
+    public event Action? Changed;
 
-    public RoomSheetForm(string dungeon, LauncherContext? context = null)
+    public RoomSheetPanel(LauncherContext context)
     {
-        this.dungeon = dungeon;
         this.context = context;
-        Text = L.F("Rooms of the procedural dungeon: {0}", dungeon);
-        StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(1000, 600);
-        ClientSize = new Size(1240, 760);
-        ShowInTaskbar = false;
 
         grid = new DataGridView
         {
@@ -85,14 +85,13 @@ internal sealed class RoomSheetForm : Form
         right.Controls.Add(Ui.Framed(preview));
         right.Controls.Add(detail);
 
-        ThemedButton newButton = Ui.Primary(L.T("New room..."), (_, _) => NewRoom());
+        newButton = Ui.Primary(L.T("New room..."), (_, _) => NewRoom());
         editButton = Ui.Button(L.T("Edit..."), (_, _) => EditSelected());
         duplicateButton = Ui.Button(L.T("Duplicate"), (_, _) => DuplicateSelected());
         deleteButton = Ui.Danger(L.T("Delete"), (_, _) => DeleteSelected());
         ThemedButton reload = Ui.Button(L.T("Reload"), (_, _) => Reload());
-        ThemedButton check = Ui.Button(L.T("Check dungeon..."), (_, _) => CheckDungeon());
-        ThemedButton copyMap = Ui.Button(L.T("Copy from a map..."), (_, _) => CopyFromMap());
-        new ToolTip { AutoPopDelay = 12000 }.SetToolTip(copyMap, L.T("Makes a room from an area of a fixed dungeon's map: its floor, its enemies and the unit types they use."));
+        copyButton = Ui.Button(L.T("Copy from a map..."), (_, _) => CopyFromMap());
+        context.ToolTip.SetToolTip(copyButton, L.T("Makes a room from an area of a fixed dungeon's map: its floor, its enemies and the unit types they use."));
         ThemedButton view = Ui.Button(L.T("List"), null);
         view.Click += (_, _) =>
         {
@@ -107,11 +106,18 @@ internal sealed class RoomSheetForm : Form
         typeFilter.SelectedIndex = 0;
         typeFilter.SelectedIndexChanged += (_, _) => sheet.Filter = typeFilter.SelectedIndex <= 0 ? null : (RoomType)(typeFilter.SelectedIndex - 1);
         summary = Ui.Note("");
-        var toolbar = Ui.WrapFlow(newButton, copyMap, editButton, duplicateButton, deleteButton, reload, check, view, typeFilter, summary,
-            Ui.Help(L.T("The rooms of the folder, by type. The generator draws from the rooms in the list that have no error (a room in red is left out until it is fixed). Edit opens the room editor: the shape in whole tiles, the doors and the enemies. A room is a file: copy a whole folder to make another dungeon."),
+        var toolbar = Ui.WrapFlow(newButton, copyButton, editButton, duplicateButton, deleteButton, reload, view, typeFilter, summary,
+            Ui.Help(L.T("The rooms of the folder, by type. The generator draws from the rooms in the list that have no error (a room in red is left out until it is fixed). New room asks for the type, the size and the doors; Edit opens the room: the shape in whole tiles, the doors and the enemies. A room is a file: copy a whole folder to make another dungeon."),
                 L.T("Rooms of a procedural dungeon")));
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(4);
+
+        newRoomPanel = new NewRoomPanel { Visible = false };
+        newRoomPanel.RoomRequested += NewRoomCreated;
+        newRoomPanel.Cancelled += HideActions;
+        copyPanel = new CopyRegionPanel { Dock = DockStyle.Top, Visible = false };
+        copyPanel.Copied += model => { HideActions(); OpenRoom(model, null); };
+        copyPanel.Cancelled += HideActions;
 
         var content = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 680f));
@@ -121,20 +127,40 @@ internal sealed class RoomSheetForm : Form
         left.Controls.Add(gridCard);
         content.Controls.Add(left, 0, 0);
         content.Controls.Add(right, 1, 0);
+        // the panels of New room and Copy from a map open between the toolbar and the rooms
         Controls.Add(content);
+        Controls.Add(newRoomPanel);
+        Controls.Add(copyPanel);
         Controls.Add(toolbar);
-        Theme.AttachWindow(this);
-        Shown += (_, _) => Reload();
+        SetDungeon("");
+    }
+
+    public string Dungeon => dungeon;
+
+    // The dungeon whose rooms are listed ("" = none).
+    public void SetDungeon(string folder)
+    {
+        dungeon = folder;
+        bool has = folder.Length > 0;
+        newButton.Enabled = copyButton.Enabled = has;
+        HideActions();
+        Reload();
+    }
+
+    private void HideActions()
+    {
+        newRoomPanel.Visible = false;
+        copyPanel.Visible = false;
     }
 
     // ------------------------------------------------------------------ the list
 
-    private void Reload()
+    public void Reload()
     {
         entries.Clear();
         limits = ReadLimits();
         string root = Path.Combine(LauncherPaths.ProceduralFolder, dungeon);
-        if (Directory.Exists(root))
+        if (dungeon.Length > 0 && Directory.Exists(root))
         {
             foreach (string typeFolder in Directory.GetDirectories(root).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
             {
@@ -201,7 +227,7 @@ internal sealed class RoomSheetForm : Form
         SelectEntry(kept);
         int bad = entries.Count(e => e.Problem.Length > 0);
         var counts = string.Join(", ", Enum.GetValues(typeof(RoomType)).Cast<RoomType>().Select(t => entries.Count(e => e.Type == t && e.Problem.Length == 0) + " " + ProceduralRules.FolderName(t)));
-        Ui.SetStatus(summary, L.F("{0} room(s), {1} in the draw ({2}){3}", entries.Count, entries.Count - bad, counts, bad > 0 ? L.F("; {0} with an error", bad) : ""), bad > 0 ? TextRole.Warn : TextRole.Muted);
+        Ui.SetStatus(summary, dungeon.Length == 0 ? "" : L.F("{0} room(s), {1} in the draw ({2}){3}", entries.Count, entries.Count - bad, counts, bad > 0 ? L.F("; {0} with an error", bad) : ""), bad > 0 ? TextRole.Warn : TextRole.Muted);
         ShowSelected();
     }
 
@@ -224,6 +250,7 @@ internal sealed class RoomSheetForm : Form
 
     private RoomLimits ReadLimits()
     {
+        if (dungeon.Length == 0) return new RoomLimits();
         try
         {
             JsonObject root = DungeonSettingsFile.Read(dungeon, out _);
@@ -239,17 +266,23 @@ internal sealed class RoomSheetForm : Form
 
     // ------------------------------------------------------------------ the buttons
 
+    // The room editor (still a window): the room is a file once it is saved there. `path` is null for a room that does not exist yet.
+    private void OpenRoom(RoomModel model, string? path)
+    {
+        using var editor = new RoomEditorForm(dungeon, model, path, context);
+        if (editor.ShowDialog(FindForm()) == DialogResult.OK) Changed?.Invoke();
+        Reload();
+    }
+
     private void EditSelected()
     {
         if (grid.CurrentRow?.Tag is not Entry entry) return;
         if (entry.Model == null)
         {
-            Ui.ShowError(this, L.F("The room cannot be opened: {0}", entry.Problem));
+            Ui.ShowError(FindForm(), L.F("The room cannot be opened: {0}", entry.Problem));
             return;
         }
-        using var editor = new RoomEditorForm(dungeon, entry.Model, entry.Path, context);
-        if (editor.ShowDialog(this) == DialogResult.OK) Changed = true;
-        Reload();
+        OpenRoom(entry.Model, entry.Path);
     }
 
     // The row of the list (and the card of the sheet) of a room.
@@ -273,43 +306,29 @@ internal sealed class RoomSheetForm : Form
         ShowSelected();
     }
 
-    // A room made from an area of a map: the window copies it, the room editor opens on it (it is a file once it is saved there).
+    // A room made from an area of a map: the panel copies it, the room editor opens on it (it is a file once it is saved there).
     private void CopyFromMap()
     {
-        using var copy = new CopyRegionForm(dungeon, limits);
-        if (copy.ShowDialog(this) != DialogResult.OK || copy.Result == null) return;
-        using var editor = new RoomEditorForm(dungeon, copy.Result, null, context);
-        if (editor.ShowDialog(this) == DialogResult.OK) Changed = true;
-        Reload();
-    }
-
-    private void CheckDungeon()
-    {
-        using var form = new DungeonCheckForm(dungeon);
-        form.ShowDialog(this);
+        if (dungeon.Length == 0) return;
+        HideActions();
+        copyPanel.Begin(dungeon, limits);
+        copyPanel.Visible = true;
     }
 
     private void NewRoom(RoomType? preset = null)
     {
-        using var ask = new Form { Text = L.T("New room"), FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(360, 150), MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false };
-        var typeBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 14, Top = 30, Width = 330 };
-        foreach (RoomType type in Enum.GetValues(typeof(RoomType))) typeBox.Items.Add(ProceduralRules.FolderName(type));
-        typeBox.SelectedIndex = preset != null ? (int)preset.Value : 1;
-        var nameBox = new ThemedTextBox { Left = 14, Top = 82, Width = 330, Text = "" };
-        var ok = Ui.Primary(L.T("Create"), (_, _) => ask.DialogResult = DialogResult.OK);
-        ok.Left = 164; ok.Top = 112;
-        var cancel = Ui.Button(L.T("Cancel"), (_, _) => ask.DialogResult = DialogResult.Cancel);
-        cancel.Left = 262; cancel.Top = 112;
-        ask.Controls.AddRange(new Control[] { new Label { Text = L.T("Type of room:"), Left = 14, Top = 10, AutoSize = true }, typeBox, new Label { Text = L.T("Name:"), Left = 14, Top = 62, AutoSize = true }, nameBox, ok, cancel });
-        ask.AcceptButton = null;
-        Theme.AttachWindow(ask);
-        if (ask.ShowDialog(this) != DialogResult.OK || !ProceduralRules.TryParseType(typeBox.SelectedItem as string, out RoomType chosen)) return;
+        if (dungeon.Length == 0) return;
+        HideActions();
+        newRoomPanel.Begin(preset, limits);
+        newRoomPanel.Visible = true;
+    }
 
-        string name = nameBox.Text.Trim().Length > 0 ? nameBox.Text.Trim() : L.T("New room");
-        string id = UniqueId(ProceduralRules.FolderName(chosen) + "_" + Slug(name), chosen);
-        using var editor = new RoomEditorForm(dungeon, RoomModel.NewRoom(chosen, id, name), null, context);
-        if (editor.ShowDialog(this) == DialogResult.OK) Changed = true;
-        Reload();
+    private void NewRoomCreated(RoomType type, string name, int width, int height, List<Side> doorSides)
+    {
+        string roomName = name.Length > 0 ? name : L.T("New room");
+        string id = UniqueId(ProceduralRules.FolderName(type) + "_" + Slug(roomName), type);
+        HideActions();
+        OpenRoom(NewRoomPanel.Build(type, id, roomName, width, height, doorSides), null);
     }
 
     private void DuplicateSelected()
@@ -322,11 +341,11 @@ internal sealed class RoomSheetForm : Form
             copy.Id = id;
             copy.Name = (copy.Name.Length > 0 ? copy.Name : id) + " " + L.T("(copy)");
             copy.Save(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(entry.Path)!, id + ".json"));
-            Changed = true;
+            Changed?.Invoke();
         }
         catch (Exception e)
         {
-            Ui.ShowError(this, L.F("Could not copy the room: {0}", e.Message));
+            Ui.ShowError(FindForm(), L.F("Could not copy the room: {0}", e.Message));
         }
         Reload();
     }
@@ -334,15 +353,15 @@ internal sealed class RoomSheetForm : Form
     private void DeleteSelected()
     {
         if (grid.CurrentRow?.Tag is not Entry entry) return;
-        if (!Ui.Confirm(this, L.F("Delete the room file {0}? This cannot be undone.", System.IO.Path.GetFileName(entry.Path)))) return;
+        if (!Ui.Confirm(FindForm(), L.F("Delete the room file {0}? This cannot be undone.", System.IO.Path.GetFileName(entry.Path)))) return;
         try
         {
             File.Delete(entry.Path);
-            Changed = true;
+            Changed?.Invoke();
         }
         catch (Exception e)
         {
-            Ui.ShowError(this, L.F("Could not delete the room: {0}", e.Message));
+            Ui.ShowError(FindForm(), L.F("Could not delete the room: {0}", e.Message));
         }
         Reload();
     }

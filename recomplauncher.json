@@ -44,6 +44,7 @@
     "{install}/server/progression.json",
     "{install}/server/quests.json",
     "{install}/server/social.json",
+    "{install}/server/procedural_dungeons/dungeon_bomb/_dungeonhost.json",
     "{install}/server/stores.json",
     "{install}/server/unit-origins.json",
     "{install}/server/world.json"

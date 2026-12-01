@@ -1,0 +1,188 @@
+{
+  "format": "steambirds-dungeon-host",
+  "version": 1,
+  "types": {
+    "fatblimp": {
+      "ai": "generic_circle",
+      "periodicSummon": {
+        "type": "homingbomb",
+        "seconds": 7,
+        "count": 1,
+        "max": 3
+      }
+    },
+    "bombboss": {
+      "onDeath": "bombbossDEATH",
+      "ai": "dungeon_bomb_bombboss",
+      "periodicSummon": {
+        "type": "bombbossexploder",
+        "seconds": 5,
+        "count": 2,
+        "max": 6
+      }
+    },
+    "bombbarrel": {
+      "ai": "generic_idle",
+      "onDeath": "bombbarrelboom"
+    },
+    "bombbarrelboom": {
+      "ai": "generic_turret",
+      "durationSeconds": 1.5
+    },
+    "homingbomb": {
+      "ai": "generic_kamikaze",
+      "onDeath": "bombbarrelboom"
+    },
+    "bomberjet": {
+      "ai": "generic_kamikaze",
+      "onDeath": "bombbarrelboom"
+    },
+    "homingbomblayer": {
+      "ai": "generic_chase",
+      "periodicSummon": {
+        "type": "homingbomb",
+        "seconds": 6,
+        "count": 1,
+        "max": 2,
+        "countsForRoomClear": false
+      }
+    },
+    "homingbomblayercenter": {
+      "ai": "generic_chase",
+      "periodicSummon": {
+        "type": "homingbomb",
+        "seconds": 6,
+        "count": 1,
+        "max": 2,
+        "countsForRoomClear": false
+      }
+    },
+    "flakblimp": {
+      "ai": "generic_chase",
+      "periodicSummon": {
+        "type": "flakblimpexploder",
+        "seconds": 9,
+        "count": 1,
+        "max": 2,
+        "countsForRoomClear": false
+      }
+    },
+    "flakblimpbig": {
+      "ai": "generic_chase",
+      "periodicSummon": {
+        "type": "flakblimpexploderstrong",
+        "seconds": 9,
+        "count": 1,
+        "max": 2,
+        "countsForRoomClear": false
+      }
+    },
+    "bombdungeontreasureBIG_reward": {
+      "ai": "generic_idle"
+    },
+    "bombdungeontreasureBIG_dud": {
+      "ai": "generic_idle"
+    },
+    "altar": {
+      "ai": "generic_idle"
+    },
+    "bombbossDEATH": {
+      "ai": "generic_idle"
+    },
+    "bombbossexploder": {
+      "ai": "generic_chase"
+    },
+    "bombbossexploderBIG": {
+      "ai": "generic_chase"
+    },
+    "bombdungeondestroyablewall": {
+      "ai": "generic_idle"
+    },
+    "bombdungeondestroyablewallstrong": {
+      "ai": "generic_idle"
+    },
+    "bombdungeontreasure": {
+      "ai": "generic_idle"
+    },
+    "bombdungeontreasureBIG": {
+      "ai": "generic_idle"
+    },
+    "bomberjetexploder": {
+      "ai": "generic_turret"
+    },
+    "bombfactoryworker": {
+      "ai": "generic_chase"
+    },
+    "bombguard": {
+      "ai": "generic_turret"
+    },
+    "bombturret": {
+      "ai": "generic_turret"
+    },
+    "flakblimpexploder": {
+      "ai": "generic_chase"
+    },
+    "flakblimpexploderstrong": {
+      "ai": "generic_chase"
+    }
+  },
+  "doors": {
+    "gates": {
+      "mode": "bosses",
+      "density": 0.35
+    },
+    "lootGate": true
+  },
+  "generator": {
+    "mainPath": {
+      "min": 4,
+      "max": 6
+    },
+    "minibosses": {
+      "min": 1,
+      "max": 2
+    },
+    "direction": {
+      "side": "any",
+      "strength": 0.8
+    },
+    "lootRooms": {
+      "min": 1,
+      "max": 4,
+      "perRooms": 2.5,
+      "branchLength": {
+        "min": 0,
+        "max": 1
+      },
+      "window": {
+        "from": 0,
+        "to": 1
+      },
+      "lateBias": 4,
+      "minibossBias": 3
+    },
+    "trophyRooms": {
+      "min": 0,
+      "max": 2
+    },
+    "branches": {
+      "min": 1,
+      "max": 3,
+      "length": {
+        "min": 1,
+        "max": 3
+      },
+      "perRoom": 2
+    },
+    "corridors": {
+      "chance": 0.25
+    },
+    "loops": {
+      "min": 0,
+      "max": 3,
+      "touching": true,
+      "reconnectChance": 0.5
+    }
+  },
+  "note": "What the units of this dungeon do, and the shape of the dungeons it makes: the host's file (Server > Maps and dungeons > Procedural). The AI, the formation, what a unit leaves when it dies and what it summons are the same in every room. The creator's side is in _dungeonassets.json."
+}

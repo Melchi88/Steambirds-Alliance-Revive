@@ -15,7 +15,7 @@ public static class SettingsDefaults
     public const string FolderName = "defaults";
 
     // Copies every *.json of <serverFolder>\defaults to <serverFolder> when the file there does not exist; the ones in a subfolder keep it
-    // (defaults\procedural_dungeons\dungeon_bomb\_dungeon.json goes to server\procedural_dungeons\dungeon_bomb\: the settings of a
+    // (defaults\procedural_dungeons\dungeon_bomb\_dungeonhost.json goes to server\procedural_dungeons\dungeon_bomb\: the settings of a
     // procedural dungeon are the host's, the rooms next to them are the release's).
     // Returns the names copied (with the subfolder). Never throws: a file that cannot be copied (locked, no permission, or another process
     // copied it a moment ago) is skipped and tried again at the next start.

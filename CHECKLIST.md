@@ -21,18 +21,18 @@
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
 | 7 | Open world (islands) | 5 | 4 | 3 |
-| 8 | Dungeons and tutorials | 4 | 14 | 4 |
+| 8 | Dungeons and tutorials | 6 | 14 | 4 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
 | 12 | Server switching | 2 | 1 | 2 |
 | 13 | Audio, interface and extras | 4 | 1 | 0 |
 | 14 | Code and repository | 7 | 1 | 0 |
-| 15 | Base launcher — Client tab (intermediate goal) | 6 | 2 | 0 |
+| 15 | Base launcher — Client tab (intermediate goal) | 7 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 7 | 7 | 0 |
-| | **Total** | **80** | **96** | **24** |
+| | **Total** | **83** | **96** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -190,7 +190,9 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it; no shipped map has one yet and docking in a dungeon was not played
 - [ ] 🟡 Entering a dungeon: carriers of the Nexus and the world (used on 23/11); `key_*` keys and `/dungeon NAME` not played
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
-- [ ] 🟡 Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, full preview window with Play test, `_dungeon.json` form, scripts in rooms, a closed carrier when the folder cannot generate; the whole Bomb Factory played on 1/12 with test rooms; the fog of war (`fogOfWar`, every dungeon) and the Play test of a layout need to be played; the first layout is made before the first login (the carrier waits for it); the 20 pilot rooms of the Bomb Factory, the room sheet and editor (neighbors of a door, text, Play test of one room, Check dungeon, New dungeon, Copy from a map) and `floor.pieces` in rooms exist but have not been played; waves, gates and scripts of a room are edited as text
+- [ ] 🟡 Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test (a tab in Server and in the Room editor), the Procedural tab of the Server page (the host's file), the Room editor tab (the creator's file), scripts in rooms, a closed carrier when the folder cannot generate; the whole Bomb Factory played on 1/12 with test rooms; the fog of war (`fogOfWar`, every dungeon) and the Play test of a layout need to be played; the first layout is made before the first login (the carrier waits for it); the 20 pilot rooms of the Bomb Factory, the room sheet and editor (neighbors of a door, text, Play test of one room, Check, New dungeon, New room, Copy from a map) and `floor.pieces` in rooms exist but have not been played; waves, gates and scripts of a room are edited as text
+- [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played
+- [x] Server only uses a procedural dungeon and the Room editor tab makes it: the table (Map file / Rooms folder in one cell, Seed and Reroll only on procedural rows), the Procedural tab of the Server page (the host's file), and the Room editor tab (Rooms, Dungeon, Check, Preview, New dungeon); no window but the room editor of one room (checked in the real window)
 - [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
 - [ ] Special mechanics: drill (The Dig), Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
@@ -264,8 +266,9 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 
 ## 15. Base launcher — Client tab (intermediate goal)
 
-- [x] Launcher with the tabs Client, Server, Map editor, Enemy AI, Formation and Settings (`Launcher\`, WinForms .NET 8); the launcher starts the server and opens the game
+- [x] Launcher with the tabs Client, Server, Map editor, Room editor, Enemy AI, Formation and Settings (`Launcher\`, WinForms .NET 8); the launcher starts the server and opens the game
 - [x] Settings tab: light and dark theme, game folder, shortcuts to folders and files
+- [x] The launcher starts on a welcome page with nothing loaded; PLAY (Client, Server) and CREATE (the editors) are big header buttons that build their tabs when clicked; Settings > General can open PLAY at start; tabs found by key; editor links only after CREATE (checked in the real window)
 - [x] Languages: English by default and `lang\pt-BR.json`; `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
 - [x] Server list on the local network (UDP broadcast 6444) and on VPNs (Radmin, Hamachi, ZeroTier) and Connect by IP
@@ -314,7 +317,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [ ] 🟡 Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members; needs to be played
 - [ ] 🟡 Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
-- [ ] 🟡 Room editor of procedural dungeons (windows of the launcher: sheet of rooms, shape, doors, enemies, neighbors of a door, text of the whole file, Play test of one room, Check dungeon, New dungeon, Copy from a map): checked in the real window, not played; no inner walls, waves and scripts as text, not a mode of the map editor tab
+- [ ] 🟡 Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; the room editor of one room is still a window: shape, doors, enemies, neighbors of a door, text of the whole file, Play test of one room): checked in the real window, not played; no inner walls, waves and scripts as text, not yet a mode of the Map editor tab
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's World map tab.
 

@@ -372,7 +372,7 @@ internal sealed class RoomEditorForm : Form
         }
         catch (Exception)
         {
-            // a folder without a good _dungeon.json: the default limits
+            // a folder without a good _dungeonassets.json: the default limits
         }
         return new RoomLimits();
     }

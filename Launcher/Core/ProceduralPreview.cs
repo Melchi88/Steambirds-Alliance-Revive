@@ -51,7 +51,7 @@ internal static class ProceduralPreview
         }
     }
 
-    // Why the folder cannot make a layout (the check the server makes, DungeonServer.FolderProblem): no folder, a wrong _dungeon.json, no usable
+    // Why the folder cannot make a layout (the check the server makes, DungeonServer.FolderProblem): no folder, a wrong settings file, no usable
     // boss room... Null = it can.
     public static string? ProblemOf(string name)
     {

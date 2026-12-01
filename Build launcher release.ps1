@@ -268,20 +268,26 @@ foreach ($name in $releaseFolders) {
     Say ("  server\{0}\: {1} file(s)" -f $name, $count)
 }
 
-# The settings of a procedural dungeon (_dungeon.json) are the host's, like the other host settings: the launcher edits them (Server > Maps
-# and dungeons > Generator settings), so an update must not replace them. They go into server\defaults\procedural_dungeons\<dungeon>\
-# (copied to server\ only when missing: SettingsDefaults) and the rooms next to them stay where they are in the zip.
+# A procedural dungeon has two settings files. _dungeonassets.json is the creator's (the look, the unit types, the limits): it stays next to the rooms in the
+# zip and an update replaces it. _dungeonhost.json is the host's (the AI of the units, the gates, the shape of the dungeon), like the other host settings:
+# the launcher edits it (Server > Maps and dungeons), so an update must not replace it. It goes into server\defaults\procedural_dungeons\<dungeon>\ (copied
+# to server\ only when missing: SettingsDefaults), and recomplauncher.json lists it in "saves".
 $stageDungeons = Join-Path $stageServer "procedural_dungeons"
+$hostFilesOfDungeons = @()
 if (Test-Path -LiteralPath $stageDungeons) {
     $moved = 0
-    foreach ($file in @(Get-ChildItem -LiteralPath $stageDungeons -Recurse -File -Filter "_dungeon.json")) {
+    foreach ($file in @(Get-ChildItem -LiteralPath $stageDungeons -Recurse -File -Filter "_dungeonhost.json")) {
         $relative = $file.FullName.Substring($stageServer.Length).TrimStart('\')
         $target = Join-Path $stageServer ("defaults\" + $relative)
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
         Move-Item -LiteralPath $file.FullName -Destination $target -Force
+        $hostFilesOfDungeons += ($relative -replace '\\', '/')
         $moved++
     }
-    Say ("  server\defaults\procedural_dungeons\: {0} _dungeon.json file(s)" -f $moved)
+    Say ("  server\defaults\procedural_dungeons\: {0} _dungeonhost.json file(s)" -f $moved)
+    foreach ($dungeon in @(Get-ChildItem -LiteralPath $stageDungeons -Directory)) {
+        if (-not (Test-Path -LiteralPath (Join-Path $dungeon.FullName "_dungeonassets.json"))) { Say "  WARNING: Server\procedural_dungeons\$($dungeon.Name) has no _dungeonassets.json" Yellow }
+    }
 }
 
 # Data folders without code that are neither released nor known as private: maybe a new folder the server needs.
@@ -319,6 +325,11 @@ if (-not (Test-Path -LiteralPath $manifestSource)) { Fail "recomplauncher.json w
 try { $manifest = Get-Content -LiteralPath $manifestSource -Raw | ConvertFrom-Json }
 catch { Fail "recomplauncher.json is not valid JSON: $($_.Exception.Message)" }
 if ($manifest.format -ne 1) { Fail "recomplauncher.json: format must be 1." }
+# The host file of every shipped procedural dungeon is a save (the player's choices survive an update).
+foreach ($hostFile in $hostFilesOfDungeons) {
+    $wanted = "{install}/server/" + $hostFile
+    if (@($manifest.saves) -notcontains $wanted) { Say "  WARNING: recomplauncher.json has no save for $wanted (an update would put the shipped file back)" Yellow }
+}
 CopyFileTo $manifestSource (Join-Path $stage "recomplauncher.json")
 # Every program the manifest starts must be in the package, or Play and the setup step do nothing.
 foreach ($stepName in @("start", "prepare")) {

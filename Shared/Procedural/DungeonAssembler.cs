@@ -30,7 +30,7 @@ public sealed class AssembledMap
 //     when the room before is cleared;
 //   - one checkpoint per room, in the order of RoomLabels (0 1 2 3 3a1 3a2 3b1 4 ...), that counts when a plane is inside the
 //     room (`area`: its tiles; `activeAtV` is huge on purpose, so a server that only knows lines never counts it);
-//   - the start: the middle of the start room; the exit of the boss room; the `types` of `_dungeon.json`;
+//   - the start: the middle of the start room; the exit of the boss room; the `types` of the dungeon (assets and host merged, plus the room versions of a type a room changed);
 //   - `layout`: how it was made (seed, rooms with their labels, parents, files, turns and gates; the corridors).
 // The same layout, folder and settings always give the same text.
 public static class DungeonAssembler
@@ -66,6 +66,7 @@ public static class DungeonAssembler
         var collisions = new JsonArray();
         var signs = new JsonArray();
         var script = new JsonObject();     // the scripts of the rooms, merged (RoomScript.Merge)
+        var derivedTypes = new JsonObject();     // the unit types a room changed (typeOverrides), one per room that changes them: r5b2.<type>
         JsonObject? exit = null;
 
         int rooms = builder.Rooms.Count;
@@ -83,6 +84,20 @@ public static class DungeonAssembler
             prefixes[i] = names;
             frames[i] = frame;
             encounterRooms[i] = new List<string>();
+
+            // what this room changes of a unit type: the room's version of the type, with the host's AI and the rest of the dungeon's type under it
+            if (src["typeOverrides"] is JsonObject overrides && source["types"] is JsonObject dungeonTypes)
+            {
+                foreach ((string typeId, JsonNode? over) in overrides)
+                {
+                    if (over is not JsonObject fields || dungeonTypes[typeId] is not JsonObject baseType) continue;
+                    var derived = (JsonObject)baseType.DeepClone();
+                    DeepMerge(derived, fields);
+                    string derivedId = names.Name(typeId);
+                    derivedTypes[derivedId] = derived;
+                    names.MapType(typeId, derivedId);
+                }
+            }
 
             if (src["points"] is JsonObject srcPoints)
                 foreach ((string name, JsonNode? p) in srcPoints) points[names.Name(name)] = Place((JsonObject)p!, frame);
@@ -277,7 +292,9 @@ public static class DungeonAssembler
         root["gates"] = gates;
         root["sideGates"] = sideGates;
         root["signs"] = signs;
-        root["types"] = source["types"] is JsonObject types ? types.DeepClone() : new JsonObject();
+        JsonObject allTypes = source["types"] is JsonObject types ? (JsonObject)types.DeepClone() : new JsonObject();
+        foreach ((string derivedId, JsonNode? derived) in derivedTypes) allTypes[derivedId] = derived?.DeepClone();
+        root["types"] = allTypes;
         root["encounters"] = encounters;
         if (exit != null) root["exit"] = exit;
         if (script.Count > 0)
@@ -347,6 +364,7 @@ public static class DungeonAssembler
     // A group of enemies of an encounter (or of a wave): the positions move, the route and the wake condition are renamed.
     private static void Group(JsonObject placed, NameRewriter names, RoomFrame frame)
     {
+        if (placed["type"] != null) placed["type"] = names.Type(Text(placed["type"]));
         if (placed["wakes"] != null) placed["wakes"] = names.Condition(Text(placed["wakes"]));
         if (Text(placed["route"]).Length > 0) placed["route"] = names.Name(Text(placed["route"]));
         if (placed["pos"] is JsonArray pos)
@@ -366,6 +384,7 @@ public static class DungeonAssembler
         foreach (string key in new[] { "sj", "siFrom", "siTo", "si", "sjFrom", "sjTo" }) copy.Remove(key);
         (bool row, int cell, int low, int high) = frame.Gate(isRow, fixedCell, from, to);
         copy["name"] = names.Name(Text(gate["name"]));
+        if (Text(gate["type"]).Length > 0) copy["type"] = names.Type(Text(gate["type"]));
         if (Text(gate["room"]).Length > 0) copy["room"] = names.Name(Text(gate["room"]));
         if (gate["opensWhen"] != null) copy["opensWhen"] = names.Condition(Text(gate["opensWhen"]));
         if (row)

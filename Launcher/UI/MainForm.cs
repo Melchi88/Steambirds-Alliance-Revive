@@ -4,9 +4,13 @@ using SteambirdsLauncher.EnemyAi;
 
 namespace SteambirdsLauncher.UI;
 
-// Main window: a header with the main tabs (Client, Server, Map editor, Enemy AI, Settings) and the state of the server
-// and of the game.
-// Changing the launcher language builds the tabs again; the server, the game and the consoles keep running
+// Main window: a header with two big buttons, PLAY and CREATE, the Settings tab at the right end and the state of the server and of
+// the game. Nothing but the welcome page is built when the launcher opens:
+//   PLAY   builds the Client and Server tabs (and the button gives its place to them);
+//   CREATE builds the editors (Map editor, Room editor, Enemy AI, Formation) and the Units page of Settings, in the same way.
+// A group that was built never goes back to a button until the launcher is opened again. Tabs are found by key ("client", "server", "map", "room", "ai",
+// "formation", "settings"), never by position, because which of them exist depends on what was clicked.
+// Changing the launcher language builds the loaded tabs again; the server, the game and the consoles keep running
 // (they live in LauncherContext).
 internal sealed class MainForm : Form
 {
@@ -15,19 +19,21 @@ internal sealed class MainForm : Form
     private readonly string? settingsWarning;
     private readonly string? languageWarning;
     private MainNav? nav;
-    private int settingsIndex;
-    private int aiIndex;
+    private bool playLoaded;
+    private bool createLoaded;
     private ClientTab? clientTab;
 
     // The map editor keeps its map (and the undo history) when the launcher builds the tabs again (new language).
     private MapEditorTab? editorTab;
     private MapSession? editorSession;
 
+    // The Room editor tab, kept only to select a dungeon in it (the files are the state).
+    private RoomEditorTab? roomEditorTab;
+
     // The Enemy AI tab keeps its files (and what is not saved yet) in the same way.
     private readonly AiStore aiStore = new AiStore(LauncherPaths.AiFolder);
     private AiTab? aiTab;
     private FormationTab? formationTab;
-    private int formationIndex;
     private bool aiStoreLoaded;
 
     public MainForm()
@@ -60,9 +66,10 @@ internal sealed class MainForm : Form
             setup.ShowDialog();
         }
         context.LoadGameDataNow();
-        context.OpenSettingsTab = () => nav?.Select(settingsIndex);
+        context.OpenSettingsTab = () => nav?.Select("settings");
 
-        BuildTabs(settings.SelectedTab);
+        BuildTabs(null);
+        if (settings.PlayOnStart) LoadPlay();
         ResumeLayout(false);
         PerformLayout();
 
@@ -90,32 +97,24 @@ internal sealed class MainForm : Form
         FormClosing += HandleClosing;
     }
 
-    // Builds (or builds again) the tabs in the current language.
-    private void BuildTabs(int selected)
+    // Builds (or builds again) the header in the current language: the welcome page, then for each group its tabs when it was loaded and its button when
+    // it was not. `selectedKey` is the tab to open again (null: the welcome page).
+    private void BuildTabs(string? selectedKey)
     {
         MainNav? old = nav;
         SuspendLayout();
         try
         {
             var newNav = new MainNav { Dock = DockStyle.Fill, Version = LauncherInfo.Version };
+            newNav.AddWelcome(new WelcomePage { Dock = DockStyle.Fill });
 
-            // Play and host first, then the two tools for making content, then the settings at the right end.
-            clientTab = new ClientTab(context) { Dock = DockStyle.Fill };
-            newNav.AddPage(L.T("Client"), clientTab, icon: Icons.Play);
-            newNav.AddPage(L.T("Server"), new ServerTab(context) { Dock = DockStyle.Fill }, icon: Icons.Server);
+            if (playLoaded) newNav.AddPages(PlayPages());
+            else newNav.AddGroupButton("play", L.T("PLAY"), primary: true, LoadPlay);
+            if (createLoaded) newNav.AddPages(CreatePages(), dividerBefore: true);
+            else newNav.AddGroupButton("create", L.T("CREATE"), primary: false, LoadCreate, dividerBefore: true);
 
-            // The AI tab is built before the map editor: the editor asks it for the list of AIs.
-            Control ai = BuildAiTab();
-            Control editor = BuildEditor();
-            newNav.AddPage(L.T("Map editor"), editor, MainNav.Side.Left, dividerBefore: true, icon: Icons.MapEditor);
-            newNav.AddPage(L.T("Enemy AI"), ai, icon: Icons.EnemyAi);
-            aiIndex = 3;
-            formationIndex = 4;
-            newNav.AddPage(L.T("Formation"), BuildFormationTab(), icon: Icons.Formation);
-
-            newNav.AddPage(L.T("Settings"), new SettingsTab(context, OnLanguageChanged) { Dock = DockStyle.Fill }, MainNav.Side.Right, icon: Icons.Settings);
-            settingsIndex = 5;
-            newNav.Select(selected >= 0 && selected < 6 ? selected : 0);
+            newNav.AddPage("settings", L.T("Settings"), new SettingsTab(context, OnLanguageChanged) { Dock = DockStyle.Fill }, MainNav.Side.Right, icon: Icons.Settings);
+            newNav.Select(selectedKey != null && newNav.Has(selectedKey) ? selectedKey : "welcome");
             newNav.SetStatus(0, "", "", TextRole.Muted);
 
             Controls.Add(newNav);
@@ -133,6 +132,59 @@ internal sealed class MainForm : Form
         }
         Text = LauncherInfo.Title + "  " + LauncherInfo.Version;
         RefreshStatus();
+    }
+
+    // ------------------------------------------------------------------ the two groups
+
+    // PLAY: the Client and Server tabs.
+    private List<MainNav.NavPage> PlayPages()
+    {
+        clientTab = new ClientTab(context) { Dock = DockStyle.Fill };
+        return new List<MainNav.NavPage>
+        {
+            new MainNav.NavPage("client", L.T("Client"), clientTab, Icons.Play),
+            new MainNav.NavPage("server", L.T("Server"), new ServerTab(context) { Dock = DockStyle.Fill }, Icons.Server)
+        };
+    }
+
+    // CREATE: the editors. The AI tab is built before the map editor: the editor asks it for the list of AIs.
+    private List<MainNav.NavPage> CreatePages()
+    {
+        Control ai = BuildAiTab();
+        Control editor = BuildEditor();
+        return new List<MainNav.NavPage>
+        {
+            new MainNav.NavPage("map", L.T("Map editor"), editor, Icons.MapEditor),
+            new MainNav.NavPage("room", L.T("Room editor"), BuildRoomEditor(), Icons.RoomEditor),
+            new MainNav.NavPage("ai", L.T("Enemy AI"), ai, Icons.EnemyAi),
+            new MainNav.NavPage("formation", L.T("Formation"), BuildFormationTab(), Icons.Formation)
+        };
+    }
+
+    private void LoadPlay()
+    {
+        if (nav == null || playLoaded) return;
+        playLoaded = true;
+        nav.SetButtonTitle("play", L.T("LOADING..."));
+        nav.ReplaceButton("play", PlayPages());
+        RefreshStatus();
+    }
+
+    private void LoadCreate()
+    {
+        if (nav == null || createLoaded) return;
+        createLoaded = true;
+        Cursor = Cursors.WaitCursor;
+        nav.SetButtonTitle("create", L.T("LOADING..."));
+        try
+        {
+            nav.ReplaceButton("create", CreatePages());
+        }
+        finally
+        {
+            Cursor = Cursors.Default;
+        }
+        context.SetCreateLoaded();
     }
 
     // The Enemy AI tab. Like the map editor, a failure here only shows in its own tab.
@@ -168,16 +220,16 @@ internal sealed class MainForm : Form
     // Selects the Enemy AI tab (on one AI when its id is given).
     private void OpenAi(string? id)
     {
-        if (nav == null || nav.PageCount < 6) return;
-        nav.Select(aiIndex);
+        if (nav == null || !nav.Has("ai")) return;
+        nav.Select("ai");
         if (!string.IsNullOrWhiteSpace(id)) aiTab?.OpenBrain(id);
     }
 
     // Selects the Formation tab (on one formation when its id is given).
     private void OpenFormation(string? id)
     {
-        if (nav == null) return;
-        nav.Select(formationIndex);
+        if (nav == null || !nav.Has("formation")) return;
+        nav.Select("formation");
         if (!string.IsNullOrWhiteSpace(id)) formationTab?.ShowId(id);
     }
 
@@ -185,8 +237,8 @@ internal sealed class MainForm : Form
     // (an empty name just goes to the tab).
     private void OpenAiForType(string typeName, System.Text.Json.Nodes.JsonObject type, Action beforeChange, Action afterChange)
     {
-        if (nav == null || nav.PageCount < 6) return;
-        nav.Select(aiIndex);
+        if (nav == null || !nav.Has("ai")) return;
+        nav.Select("ai");
         if (typeName.Length > 0) aiTab?.OpenType(typeName, type, beforeChange, afterChange);
     }
 
@@ -244,8 +296,40 @@ internal sealed class MainForm : Form
         }
     }
 
+    // The Room editor tab (the assets of the procedural dungeons). Like the other editors, a failure here only shows in its own tab.
+    private Control BuildRoomEditor()
+    {
+        try
+        {
+            roomEditorTab = new RoomEditorTab(context) { Dock = DockStyle.Fill };
+            context.OpenRoomEditor = OpenRoomEditor;
+            return roomEditorTab;
+        }
+        catch (Exception error)
+        {
+            roomEditorTab = null;
+            context.OpenRoomEditor = null;
+            CrashLog.Report(error, showDialog: false);
+            return new Label
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(16),
+                Tag = TextRole.Bad,
+                Text = L.F("The Room editor tab could not open:\n\n{0}\n\nThe details were saved in {1}.", error.Message, LauncherPaths.ErrorLogFile)
+            };
+        }
+    }
+
+    // "Open in the Room editor" of the Server tab and of the previews: the Room editor tab on this dungeon.
+    private void OpenRoomEditor(string dungeonFolder)
+    {
+        if (nav == null || roomEditorTab == null || !nav.Has("room")) return;
+        roomEditorTab.OpenDungeon(dungeonFolder);
+        nav.Select("room");
+    }
+
     // "Open in the editor" of the Maps and dungeons page: the map editor tab with this map of the server loaded
-    // (it first asks about the changes the editor has not saved). The editor is the third tab.
+    // (it first asks about the changes the editor has not saved).
     private void OpenMapInEditor(string mapId)
     {
         if (nav == null || editorTab == null) return;
@@ -256,7 +340,7 @@ internal sealed class MainForm : Form
             return;
         }
         if (!editorTab.OpenServerMap(path)) return;
-        nav.Select(2);
+        nav.Select("map");
     }
 
     // The language changes after the Settings tab handled its event: the tabs are built again right after.
@@ -267,7 +351,7 @@ internal sealed class MainForm : Form
             L.SaveMissing();
             L.Load(context.Settings.Language, out string? error);
             if (error != null) Ui.ShowError(this, error);
-            BuildTabs(settingsIndex);
+            BuildTabs(nav?.SelectedKey ?? "settings");
             context.ClientNotice(L.F("launcher language: {0}", L.Code));
         }));
     }
@@ -366,7 +450,6 @@ internal sealed class MainForm : Form
         s.WindowY = normal.Y;
         s.WindowWidth = normal.Width;
         s.WindowHeight = normal.Height;
-        s.SelectedTab = nav?.SelectedPage ?? 0;
         context.SaveSettings();
         refreshTimer.Stop();
         L.SaveMissing();

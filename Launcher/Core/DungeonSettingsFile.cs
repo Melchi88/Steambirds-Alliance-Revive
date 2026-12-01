@@ -5,12 +5,18 @@ using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.Core;
 
-// server\procedural_dungeons\<folder>\_dungeon.json: the settings of a procedural dungeon (terrain, the unit types its rooms may name,
-// the gates and everything the generator does; docs/procedural-dungeons.md). The launcher edits it in DungeonSettingsForm; the server
-// and the preview read it through Shared\Procedural (DungeonSettings). Saving keeps every field the form does not show.
+// The settings of a procedural dungeon, two files in server\procedural_dungeons\<folder>\ (Shared\Procedural\DungeonFiles.cs, docs/procedural-dungeons.md):
+//   _dungeonassets.json   the creator's: the look, the unit types, the unit that closes a gate and the geometry limits
+//   _dungeonhost.json     the host's: the AI and formation of every unit type, the gates and the shape of the dungeon
+// The forms of the launcher edit one merged tree: Read puts the two files together, Write takes the tree apart again (DungeonFiles.Split decides what
+// goes where). Saving keeps every field a form does not show, except the keys the host's file holds that this version does not know.
 internal static class DungeonSettingsFile
 {
-    public const string FileName = "_dungeon.json";
+    public const string AssetsFileName = DungeonFiles.AssetsFile;
+    public const string HostFileName = DungeonFiles.HostFile;
+
+    // For messages that are about both files.
+    public const string FileName = AssetsFileName + " / " + HostFileName;
 
     private static readonly JsonSerializerOptions WriteOptions = new JsonSerializerOptions
     {
@@ -18,16 +24,28 @@ internal static class DungeonSettingsFile
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public static string PathOf(string folder) => Path.Combine(LauncherPaths.ProceduralFolder, folder, FileName);
+    public static string AssetsPath(string folder) => Path.Combine(LauncherPaths.ProceduralFolder, folder, AssetsFileName);
+    public static string HostPath(string folder) => Path.Combine(LauncherPaths.ProceduralFolder, folder, HostFileName);
 
-    // The file as a tree. Throws when it is missing or is not a JSON object (the caller shows the message).
+    // The host file the release ships for a dungeon (null in a tree that has no server\defaults).
+    public static string? ShippedHostPath(string folder)
+    {
+        string path = Path.Combine(LauncherPaths.ServerFolder, SteambirdsShared.SettingsDefaults.FolderName, "procedural_dungeons", folder, HostFileName);
+        return File.Exists(path) ? path : null;
+    }
+
+    // The two files as one tree. Throws when the assets file is missing, a file is not a JSON object or a field is in the wrong file (the caller shows
+    // the message). A missing host file is the defaults.
     public static JsonObject Read(string folder, out bool hasBom)
     {
-        string path = PathOf(folder);
-        if (!File.Exists(path)) throw new FileNotFoundException(L.F("There is no {0} in procedural_dungeons\\{1}.", FileName, folder));
-        string text = TextFiles.ReadKeepingBom(path, out hasBom);
-        JsonNode? node = JsonNode.Parse(text, null, JsoncFile.ParseOptions);
-        return node as JsonObject ?? throw new FormatException(L.F("{0} is not a JSON object", FileName));
+        string assetsPath = AssetsPath(folder);
+        if (!File.Exists(assetsPath)) throw new FileNotFoundException(L.F("There is no {0} in procedural_dungeons\\{1}.", AssetsFileName, folder));
+        string assetsText = TextFiles.ReadKeepingBom(assetsPath, out hasBom);
+        string? hostText = File.Exists(HostPath(folder)) ? TextFiles.ReadShared(HostPath(folder)) : null;
+        var errors = new List<string>();
+        JsonObject? merged = DungeonFiles.MergeTexts(assetsText, hostText, errors);
+        if (merged == null) throw new FormatException(string.Join("\n", errors));
+        return merged;
     }
 
     // What the generator would make of this tree: the errors the server would stop at. Empty = fine.
@@ -36,7 +54,10 @@ internal static class DungeonSettingsFile
         var errors = new List<string>();
         try
         {
-            DungeonSettings.Parse(root.ToJsonString(), errors);
+            // through the two files and back, as the server reads them
+            DungeonFiles.Split(root, out JsonObject assets, out JsonObject host);
+            JsonObject? merged = DungeonFiles.MergeTexts(assets.ToJsonString(), host.ToJsonString(), errors);
+            if (merged != null) DungeonSettings.Parse(merged.ToJsonString(), errors);
         }
         catch (Exception e)
         {
@@ -45,6 +66,51 @@ internal static class DungeonSettingsFile
         return errors;
     }
 
-    public static void Write(string folder, JsonObject root, bool hasBom) =>
-        TextFiles.WriteAtomic(PathOf(folder), root.ToJsonString(WriteOptions) + Environment.NewLine, hasBom);
+    // Takes the tree apart and writes both files.
+    public static void Write(string folder, JsonObject root, bool hasBom)
+    {
+        WriteAssets(folder, root, hasBom);
+        WriteHost(folder, root);
+    }
+
+    // Only the creator's file (the Room editor edits that side; the host's file is not touched).
+    public static void WriteAssets(string folder, JsonObject root, bool hasBom)
+    {
+        DungeonFiles.Split(root, out JsonObject assets, out _);
+        Directory.CreateDirectory(Path.Combine(LauncherPaths.ProceduralFolder, folder));
+        TextFiles.WriteAtomic(AssetsPath(folder), assets.ToJsonString(WriteOptions) + Environment.NewLine, hasBom);
+    }
+
+    // Only the host's file (Server > Procedural edits that side; the creator's file is not touched, so a dungeon the creator is changing is not overwritten).
+    public static void WriteHost(string folder, JsonObject root)
+    {
+        DungeonFiles.Split(root, out _, out JsonObject host);
+        Directory.CreateDirectory(Path.Combine(LauncherPaths.ProceduralFolder, folder));
+        TextFiles.WriteAtomic(HostPath(folder), host.ToJsonString(WriteOptions) + Environment.NewLine, false);
+    }
+
+    // Puts the host's side of the settings back as the release ships it (the host's file in server\defaults\procedural_dungeons\<folder>), or, in a tree
+    // with no such file, the gates and the shape of the dungeon back to their defaults (the AI of the units stays). The creator's side is not touched and
+    // nothing is written. Throws with the reason when the shipped file cannot be read.
+    public static JsonObject RestoredHost(JsonObject root, string folder)
+    {
+        string? shipped = ShippedHostPath(folder);
+        DungeonFiles.Split(root, out JsonObject assets, out JsonObject host);
+        JsonObject restored;
+        if (shipped != null)
+        {
+            restored = JsonNode.Parse(TextFiles.ReadShared(shipped), null, JsoncFile.ParseOptions) as JsonObject
+                ?? throw new FormatException(L.F("{0} is not a JSON object", HostFileName));
+        }
+        else
+        {
+            host.Remove("generator");
+            host.Remove("doors");
+            restored = host;
+        }
+        var problems = new List<string>();
+        JsonObject merged = DungeonFiles.Merge(assets, restored, problems);
+        if (problems.Count > 0) throw new FormatException(string.Join("\n", problems));
+        return merged;
+    }
 }

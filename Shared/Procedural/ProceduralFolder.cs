@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 
 namespace SteambirdsProcedural;
 
 // The rooms of one procedural dungeon: `procedural_dungeons\<dungeon>\{start,common,loot,miniboss,boss,trophy}\*.json` plus
-// `_dungeon.json`. The type of a room is the folder it is in, the id is the file name. A file that starts with `_` is ignored,
+// `_dungeonassets.json` and `_dungeonhost.json` (DungeonFiles). The type of a room is the folder it is in, the id is the file name. A file that starts with `_` is ignored,
 // and a room that does not pass its checks is skipped with a warning: one broken file never takes the dungeon down.
 public sealed class ProceduralFolder
 {
@@ -47,19 +48,26 @@ public sealed class ProceduralFolder
             return folder;
         }
 
-        string settingsFile = System.IO.Path.Combine(folderPath, "_dungeon.json");
-        if (File.Exists(settingsFile))
+        string assetsFile = System.IO.Path.Combine(folderPath, DungeonFiles.AssetsFile);
+        string hostFile = System.IO.Path.Combine(folderPath, DungeonFiles.HostFile);
+        if (!File.Exists(assetsFile)) folder.Warnings.Add("there is no " + DungeonFiles.AssetsFile + ": the default settings are used");
+        if (!File.Exists(hostFile)) folder.Warnings.Add("there is no " + DungeonFiles.HostFile + ": the default settings are used (no AI for the unit types: they run the generic chase)");
+        var errors = new List<string>();
+        JsonObject? merged = DungeonFiles.MergeTexts(File.Exists(assetsFile) ? ReadText(assetsFile) : null, File.Exists(hostFile) ? ReadText(hostFile) : null, errors);
+        if (merged != null)
         {
-            var errors = new List<string>();
-            DungeonSettings? settings = DungeonSettings.Parse(ReadText(settingsFile), errors);
-            if (settings == null) folder.Errors.AddRange(errors);
-            else folder.Settings = settings;
+            DungeonSettings? settings = DungeonSettings.Parse(merged.ToJsonString(), errors);
+            if (settings != null) folder.Settings = settings;
         }
-        else
-        {
-            folder.Warnings.Add("there is no _dungeon.json: the default settings are used");
-        }
+        folder.Errors.AddRange(errors);
         if (folder.Errors.Count > 0) return folder;
+
+        // A type nobody gave an AI or a formation runs the generic chase: right for an enemy, a surprise for a wall or a barrel.
+        foreach (string id in folder.Settings.TypeNames)
+        {
+            if (folder.Settings.Source["types"] is JsonObject types && types[id] is JsonObject type && type["ai"] == null && type["formation"] == null)
+                folder.Warnings.Add("the unit type '" + id + "' has no AI or formation in " + DungeonFiles.HostFile + ": it runs the generic chase");
+        }
 
         RoomLimits limits = folder.Settings.ToRoomLimits();
         foreach (RoomType type in Enum.GetValues(typeof(RoomType)))
@@ -104,7 +112,7 @@ public sealed class ProceduralFolder
         List<string> missing = room.TypesUsed.Where(t => !known.Contains(t)).OrderBy(t => t, StringComparer.Ordinal).ToList();
         if (missing.Count > 0)
         {
-            Warnings.Add("room skipped, " + room.Id + ": it names unit types that are not in the \"types\" of _dungeon.json (" + string.Join(", ", missing) + ")");
+            Warnings.Add("room skipped, " + room.Id + ": it names unit types that are not in the \"types\" of " + DungeonFiles.AssetsFile + " (" + string.Join(", ", missing) + ")");
             return;
         }
         rooms[room.Type].Add(room);
@@ -125,7 +133,7 @@ public sealed class ProceduralFolder
         if (Settings.Generator.LootRooms.Min > 0 && Usable(RoomType.Loot) == 0)
             problems.Add("no usable room in the \"loot\" folder (every dungeon has loot rooms; set generator.lootRooms.min to 0 to go without them)");
         string gateType = Settings.Doors.GateType;
-        if (gateType.Length > 0 && !Settings.TypeNames.Contains(gateType)) problems.Add("doors.gateType '" + gateType + "' is not one of the \"types\" of _dungeon.json");
+        if (gateType.Length > 0 && !Settings.TypeNames.Contains(gateType)) problems.Add("doors.gateType '" + gateType + "' is not one of the \"types\" of " + DungeonFiles.AssetsFile);
         return problems;
     }
 }

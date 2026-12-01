@@ -17,6 +17,9 @@ internal sealed class SettingsTab : UserControl
     private readonly ThemedComboBox gameLanguage;
     private readonly HelpButton gameLanguageHelp;
     private readonly StatusPill folderPill;
+    private ThemedTabControl tabs = null!;
+    private TabPage filesPage = null!;
+    private TabPage? unitsPage;
     private bool loading;
 
     public SettingsTab(LauncherContext context, Action languageChanged)
@@ -92,8 +95,27 @@ internal sealed class SettingsTab : UserControl
         Ui.AddRow(presenceTable, Ui.Flow(presenceSwitch));
         Ui.AddRow(presenceTable, presenceStatus);
 
+        // What the launcher opens on start: the welcome page (PLAY and CREATE are chosen by hand) or PLAY at once.
+        var playOnStart = new ThemedCheckBox
+        {
+            Text = L.T("Open PLAY when the launcher starts"),
+            OffText = L.T("Open PLAY when the launcher starts"),
+            Checked = settings.PlayOnStart,
+            Switch = true
+        };
+        playOnStart.CheckedChanged += (_, _) =>
+        {
+            settings.PlayOnStart = playOnStart.Checked;
+            context.SaveSettings();
+        };
+        TableLayoutPanel startTable = Ui.Table(1);
+        startTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        Ui.AddRow(startTable, Ui.Wrapping(L.T("The launcher starts on a welcome page with nothing loaded. With this on, it opens PLAY (the Client and Server tabs) by itself. CREATE (the editors) is always opened by hand."), 420, true));
+        Ui.AddRow(startTable, Ui.Flow(playOnStart));
+
         var generalPage = Page(L.T("General"),
             Stack(Columns(Ui.Group(L.T("Appearance"), appearance), Ui.Group(L.T("Language"), languageTable)),
+                  Ui.Group(L.T("When the launcher starts"), startTable),
                   Ui.Group(L.T("Community"), communityTable),
                   Ui.Group(L.T("Discord Rich Presence"), presenceTable)));
 
@@ -202,28 +224,38 @@ internal sealed class SettingsTab : UserControl
         var launcherFolder = Ui.Note(L.F("Launcher folder: {0}", LauncherPaths.BaseFolder));
         launcherFolder.Margin = new Padding(3, 4, 3, 3);
 
-        var filesPage = Page(L.T("Folders and files"), Stack(
+        filesPage = Page(L.T("Folders and files"), Stack(
             Ui.Group(L.T("Folders"), folders),
             Ui.Group(L.T("Logs"), logFiles),
             Ui.Group(L.T("Server files"), configFiles),
             launcherFolder));
 
-        // ------------------------------------------------------------ units: where each unit of the game comes from
-        var unitsPage = new TabPage(L.T("Units")) { Padding = new Padding(2, 14, 2, 4) };
-        unitsPage.Controls.Add(new UnitOriginsPage());
-
-        var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.AddRange(new[] { generalPage, gamePage, serverPage, unitsPage, filesPage });
+        tabs = new ThemedTabControl { Dock = DockStyle.Fill };
+        tabs.TabPages.AddRange(new[] { generalPage, gamePage, serverPage, filesPage });
         tabs.SetIcon(generalPage, Icons.General);
         tabs.SetIcon(gamePage, Icons.Game);
         tabs.SetIcon(serverPage, Icons.Server);
-        tabs.SetIcon(unitsPage, Icons.Enemies);
         tabs.SetIcon(filesPage, Icons.Files);
         Controls.Add(tabs);
+
+        // The Units page governs what the pickers of the editors list: it only exists once CREATE has been opened.
+        if (context.CreateLoaded) ShowCreatorPages();
+        context.CreateLoadedChanged += ShowCreatorPages;
+        Disposed += (_, _) => context.CreateLoadedChanged -= ShowCreatorPages;
 
         context.GameFolderChanged += OnGameFolderChanged;
         context.GameDataChanged += FillGameLanguages;
         UpdateFolderPill();
+    }
+
+    // The pages of Settings that belong to CREATE (Units: where each unit of the game comes from), before "Folders and files".
+    private void ShowCreatorPages()
+    {
+        if (unitsPage != null || IsDisposed) return;
+        unitsPage = new TabPage(L.T("Units")) { Padding = new Padding(2, 14, 2, 4) };
+        unitsPage.Controls.Add(new UnitOriginsPage());
+        tabs.TabPages.Insert(tabs.TabPages.IndexOf(filesPage), unitsPage);
+        tabs.SetIcon(unitsPage, Icons.Enemies);
     }
 
     // A sub-tab whose content scrolls when the window is small.
