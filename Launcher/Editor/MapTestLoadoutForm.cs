@@ -27,6 +27,8 @@ internal sealed class MapTestLoadoutForm : Form
     private readonly List<MapTestLoadoutFile.PlaneClass> classes;
     private readonly MapTestLoadoutFile.Loadout loadout;
     private readonly ThemedComboBox planeBox;
+    private readonly ThemedCheckBox godModeBox;
+    private readonly NumberBox speedBox;
     private readonly Dictionary<string, ThemedComboBox> slotBoxes = new Dictionary<string, ThemedComboBox>(StringComparer.OrdinalIgnoreCase);
     private bool filling;
 
@@ -43,16 +45,28 @@ internal sealed class MapTestLoadoutForm : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
-        ClientSize = new Size(640, 300);
+        ClientSize = new Size(640, 350);
         Padding = new Padding(12);
 
-        Label note = Ui.Wrapping(L.T("The plane and the equipment the Play test uses. Each list has the strongest item of the plane, one item of each element and one item per tier. \"Default\" is the equipment the test pilot always had (tier 10). It applies the next time the game is opened with Play test."), 610, gray: true);
+        Label note = Ui.Wrapping(L.T("The plane and the equipment the Play test uses. Each list has the strongest item of the plane, one item of each element and one item per tier. \"Default\" is the equipment the test pilot always had (tier 10). God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test."), 610, gray: true);
         note.Dock = DockStyle.Top;
 
         planeBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 420 };
         foreach (MapTestLoadoutFile.PlaneClass planeClass in classes)
             planeBox.Items.Add(new Option(planeClass.Id, planeClass.Id == DefaultPlane ? L.F("{0} (default)", planeClass.Name) : planeClass.Name));
         planeBox.SelectedIndexChanged += (_, _) => { if (!filling) FillSlots(keepChoices: false); };
+
+        godModeBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.GodMode };
+        speedBox = new NumberBox
+        {
+            Minimum = (decimal)MapTestLoadoutFile.MinimumSpeedMultiplier,
+            Maximum = (decimal)MapTestLoadoutFile.MaximumSpeedMultiplier,
+            Increment = 0.5m,
+            DecimalPlaces = 1,
+            Value = (decimal)Math.Clamp(loadout.SpeedMultiplier, MapTestLoadoutFile.MinimumSpeedMultiplier, MapTestLoadoutFile.MaximumSpeedMultiplier),
+            Width = 110,
+            Anchor = AnchorStyles.Left
+        };
 
         TableLayoutPanel table = Ui.Table(2);
         table.Dock = DockStyle.Top;
@@ -65,6 +79,8 @@ internal sealed class MapTestLoadoutForm : Form
             slotBoxes[slot] = box;
             Ui.AddRow(table, Ui.Text(SlotTitle(slot)), box);
         }
+        Ui.AddRow(table, Ui.Bold(L.T("God mode")), godModeBox);
+        Ui.AddRow(table, Ui.Bold(L.T("Plane speed multiplier")), speedBox);
 
         ThemedButton save = Ui.Primary(L.T("Save"), (_, _) => Accept());
         ThemedButton reset = Ui.Button(L.T("Back to default"), (_, _) => ResetToDefault());
@@ -166,6 +182,8 @@ internal sealed class MapTestLoadoutForm : Form
         filling = true;
         planeBox.SelectedIndex = IndexOfPlane(DefaultPlane);
         filling = false;
+        godModeBox.Checked = false;
+        speedBox.Value = (decimal)MapTestLoadoutFile.MinimumSpeedMultiplier;
         loadout.Items.Clear();
         FillSlots(keepChoices: false);
     }
@@ -173,6 +191,8 @@ internal sealed class MapTestLoadoutForm : Form
     private void Accept()
     {
         loadout.Plane = (planeBox.SelectedItem as Option)?.Id ?? "";
+        loadout.GodMode = godModeBox.Checked;
+        loadout.SpeedMultiplier = (float)speedBox.Value;
         loadout.Items.Clear();
         foreach (string slot in MapTestLoadoutFile.Slots)
         {
@@ -180,7 +200,8 @@ internal sealed class MapTestLoadoutForm : Form
             if (id.Length > 0) loadout.Items[slot] = id;
         }
         // The default plane with the default equipment is no choice at all: the file goes away.
-        if (loadout.Items.Count == 0 && string.Equals(loadout.Plane, DefaultPlane, StringComparison.OrdinalIgnoreCase)) loadout.Plane = "";
+        if (loadout.Items.Count == 0 && !loadout.GodMode && loadout.SpeedMultiplier <= MapTestLoadoutFile.MinimumSpeedMultiplier &&
+            string.Equals(loadout.Plane, DefaultPlane, StringComparison.OrdinalIgnoreCase)) loadout.Plane = "";
         DialogResult = DialogResult.OK;
     }
 

@@ -8,10 +8,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.24.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.25.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.24.0";
+    private const string Version = "1.25.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> swallowPlaylistError;
@@ -160,6 +160,7 @@ public class QuieterPlugin : BaseUnityPlugin
             ReduceHarmonyLog();
 
         var harmony = new Harmony("local.steambirds.quieter");
+        MapTestCheats.Apply(harmony, Logger);
 
         if (swallowPlaylistError.Value)
         {

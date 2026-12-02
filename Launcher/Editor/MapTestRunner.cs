@@ -63,10 +63,13 @@ internal static class MapTestRunner
             return false;
         }
 
+        MapTestLoadoutFile.Loadout loadout = MapTestLoadoutFile.Load();
         var target = new GameTarget
         {
             IsThisPc = true,
             IsMapTest = true,
+            MapTestGodMode = loadout.GodMode,
+            MapTestSpeedMultiplier = loadout.SpeedMultiplier,
             Host = "localhost",
             HttpPort = MapTestPorts.Http,
             NexusPort = MapTestPorts.Nexus,

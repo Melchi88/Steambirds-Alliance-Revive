@@ -3209,10 +3209,12 @@
   "This dungeon is an arena or only boss fights: it has no rooms to build, so it cannot be procedural.": "",
   "Test loadout": "",
   "Test loadout...": "",
-  "The plane and the equipment the Play test uses. Each list has the strongest item of the plane, one item of each element and one item per tier. \"Default\" is the equipment the test pilot always had (tier 10). It applies the next time the game is opened with Play test.": "",
+  "The plane and the equipment the Play test uses. Each list has the strongest item of the plane, one item of each element and one item per tier. \"Default\" is the equipment the test pilot always had (tier 10). God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test.": "",
   "{0} (default)": "",
   "Default": "",
   "Back to default": "",
+  "God mode": "",
+  "Plane speed multiplier": "",
   "Main gun": "",
   "Secondary attack": "",
   "Engine": "",
@@ -3233,5 +3235,5 @@
   "The server was not found at:\n{0}": "",
   "The server took too long to list the items.": "",
   "The server could not list the items:\n{0}": "",
-  "- Tools, Test loadout... chooses another plane and other equipment for the test pilot. Each slot lists the strongest item of the plane, one item of each element and one item per tier. It applies the next time the game is opened with Play test.": ""
+  "- Tools, Test loadout... chooses another plane and other equipment for the test pilot, enables God mode (the test plane loses no health) and raises its normal speed from 1x to at most 5x. These choices apply the next time the game is opened with Play test.": ""
 }

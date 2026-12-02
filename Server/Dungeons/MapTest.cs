@@ -9,6 +9,7 @@ using Lidgren.Network;
 //   - the accounts live in "maptest\accounts" (never in "accounts"): a new one gets a walker with strong equipment,
 //     the EULA and the privacy policy already accepted, and the tutorial counts as done, so there is nothing to set up; a plane that dies is replaced by a new one at the next arrival;
 //     the editor's "Test loadout" window can choose the plane and the items instead (maptest\loadout.json, MapTestLoadout.cs);
+//     the launcher also passes its client-only God mode and plane-speed settings to the plugin when opening the test;
 //   - dungeons.json is ignored: the only dungeon is this map, whatever its terrain (the "terrain" of the map file).
 // The map file is read from the path given (not from the maps folder), and read again when it changes: save in the editor and
 // type /restart in the game to see the new version.

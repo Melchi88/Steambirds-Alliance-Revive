@@ -3413,10 +3413,12 @@
   "This dungeon is an arena or only boss fights: it has no rooms to build, so it cannot be procedural.": "Esta dungeon é uma arena ou só tem lutas de chefe: não tem salas para montar, então não pode ser procedural.",
   "Test loadout": "Loadout do teste",
   "Test loadout...": "Loadout do teste...",
-  "The plane and the equipment the Play test uses. Each list has the strongest item of the plane, one item of each element and one item per tier. \"Default\" is the equipment the test pilot always had (tier 10). It applies the next time the game is opened with Play test.": "O avião e o equipamento que o Play test usa. Cada lista tem o item mais forte do avião, um item de cada elemento e um item por tier. \"Padrão\" é o equipamento que o piloto de teste sempre teve (tier 10). Vale na próxima vez que o jogo for aberto com o Play test.",
+  "The plane and the equipment the Play test uses. Each list has the strongest item of the plane, one item of each element and one item per tier. \"Default\" is the equipment the test pilot always had (tier 10). God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test.": "O avião e o equipamento que o Play test usa. Cada lista tem o item mais forte do avião, um item de cada elemento e um item por tier. \"Padrão\" é o equipamento que o piloto de teste sempre teve (tier 10). O modo deus impede a perda de vida; a velocidade do avião pode aumentar até 5x. As opções valem na próxima vez que o jogo for aberto com o Play test.",
   "{0} (default)": "{0} (padrão)",
   "Default": "Padrão",
   "Back to default": "Voltar ao padrão",
+  "God mode": "Modo deus",
+  "Plane speed multiplier": "Multiplicador de velocidade do avião",
   "Main gun": "Arma principal",
   "Secondary attack": "Ataque secundário",
   "Engine": "Motor",
@@ -3437,5 +3439,5 @@
   "The server was not found at:\n{0}": "O servidor não foi encontrado em:\n{0}",
   "The server took too long to list the items.": "O servidor demorou demais para listar os itens.",
   "The server could not list the items:\n{0}": "O servidor não conseguiu listar os itens:\n{0}",
-  "- Tools, Test loadout... chooses another plane and other equipment for the test pilot. Each slot lists the strongest item of the plane, one item of each element and one item per tier. It applies the next time the game is opened with Play test.": "- Tools, Loadout do teste... escolhe outro avião e outro equipamento para o piloto de teste. Cada slot lista o item mais forte do avião, um item de cada elemento e um item por tier. Vale na próxima vez que o jogo for aberto com o Play test."
+  "- Tools, Test loadout... chooses another plane and other equipment for the test pilot, enables God mode (the test plane loses no health) and raises its normal speed from 1x to at most 5x. These choices apply the next time the game is opened with Play test.": "- Tools, Loadout do teste... escolhe outro avião e outro equipamento para o piloto de teste, ativa o modo deus (o avião não perde vida) e aumenta sua velocidade normal de 1x até 5x. As opções valem na próxima vez que o jogo for aberto com o Play test."
 }

@@ -11,9 +11,10 @@ using System.Text.Json.Nodes;
 //                                            - "strongest": the strongest item the class can use,
 //                                            - "element": the best item of each element (fire, ice, lightning, poison, water),
 //                                            - "tier": one item for each tier 0 to 10.
-//   maptest\loadout.json                   what the window saved: { "plane": "walker", "items": { "MainGun": "machinegun_apache" } }
-//                                          Read at every login of the test pilot (MapTest.PrepareAccount), so a change applies the
-//                                          next time the game is opened. A slot left out keeps the default (tier 10 equipment).
+//   maptest\loadout.json                   what the window saved: plane and equipment for the test server, plus client-only
+//                                          godMode and speedMultiplier settings (read by the launcher when it opens the game).
+//                                          The server reads plane and equipment at every login; a slot left out keeps the
+//                                          default (tier 10 equipment).
 //
 // "Strongest" is an estimate: the highest tier first (obsolete items, cosmetic trails and the tier 999 engines never count), then the
 // damage per second of the guns, plus the size of the stat mods for items that are not weapons.

@@ -11,8 +11,9 @@ namespace SteambirdsLauncher.Core;
 //   catalog\maptest_loadout_options.json   the short lists of the window: per plane class and slot the strongest item, one item of each
 //                                          element and one per tier. Written by "SteambirdsServer.exe --test-loadout-options", which
 //                                          reads the game's configBinary and exits (EnsureOptionsAsync runs it when the file is old).
-//   maptest\loadout.json                   the choice: { "plane": "walker", "items": { "MainGun": "machinegun_apache" } }. The test
-//                                          server reads it at every login, so it applies the next time the game is opened.
+//   maptest\loadout.json                   the choice: plane and equipment for the test server, plus godMode and speedMultiplier
+//                                          for the client plugin. The server reads its choices at every login; the launcher
+//                                          passes the client-only cheats when it opens the game.
 public static class MapTestLoadoutFile
 {
     // EquipmentSlot names of the four equipment slots, in the order the window shows them.
@@ -40,7 +41,12 @@ public static class MapTestLoadoutFile
     {
         public string Plane { get; set; } = "";
         public Dictionary<string, string> Items { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public bool GodMode { get; set; }
+        public float SpeedMultiplier { get; set; } = 1f;
     }
+
+    public const float MinimumSpeedMultiplier = 1f;
+    public const float MaximumSpeedMultiplier = 5f;
 
     public static string OptionsPath => LauncherPaths.ServerFile(Path.Combine("catalog", "maptest_loadout_options.json"));
     public static string LoadoutPath => LauncherPaths.ServerFile(Path.Combine("maptest", "loadout.json"));
@@ -158,6 +164,10 @@ public static class MapTestLoadoutFile
             if (!File.Exists(LoadoutPath)) return loadout;
             if (JsonNode.Parse(File.ReadAllText(LoadoutPath)) is not JsonObject root) return loadout;
             loadout.Plane = Text(root["plane"]);
+            loadout.GodMode = root["godMode"] is JsonValue godMode && godMode.TryGetValue(out bool enabled) && enabled;
+            if (root["speedMultiplier"] is JsonValue speed && speed.TryGetValue(out float multiplier) &&
+                float.IsFinite(multiplier))
+                loadout.SpeedMultiplier = Math.Clamp(multiplier, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
             if (root["items"] is JsonObject items)
             {
                 foreach (KeyValuePair<string, JsonNode?> pair in items)
@@ -177,14 +187,20 @@ public static class MapTestLoadoutFile
     // No plane and no items: the file goes away, so the test pilot is the default one (a walker in tier 10 equipment).
     public static void Save(Loadout loadout)
     {
-        if (loadout.Plane.Length == 0 && loadout.Items.Count == 0)
+        if (loadout.Plane.Length == 0 && loadout.Items.Count == 0 && !loadout.GodMode &&
+            loadout.SpeedMultiplier <= MinimumSpeedMultiplier)
         {
             if (File.Exists(LoadoutPath)) File.Delete(LoadoutPath);
             return;
         }
         var items = new JsonObject();
         foreach (KeyValuePair<string, string> pair in loadout.Items) items[pair.Key] = pair.Value;
-        var root = new JsonObject { ["plane"] = loadout.Plane, ["items"] = items };
+        var root = new JsonObject();
+        if (loadout.Plane.Length > 0) root["plane"] = loadout.Plane;
+        if (items.Count > 0) root["items"] = items;
+        if (loadout.GodMode) root["godMode"] = true;
+        if (loadout.SpeedMultiplier > MinimumSpeedMultiplier)
+            root["speedMultiplier"] = Math.Clamp(loadout.SpeedMultiplier, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
         Directory.CreateDirectory(Path.GetDirectoryName(LoadoutPath)!);
         File.WriteAllText(LoadoutPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
     }
