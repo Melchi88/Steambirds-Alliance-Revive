@@ -475,6 +475,25 @@ public static class PlayerRelay
         return result;
     }
 
+    // Connected players in the same gameplay room, including players who have not spawned a plane yet.
+    public static List<NetConnection> RoomMembers(NetServer server, NetConnection? connection)
+    {
+        var result = new List<NetConnection>();
+        if (connection == null) return result;
+        lock (Gate)
+        {
+            if (!members.TryGetValue(connection.RemoteUniqueIdentifier, out Member? member) ||
+                member.Connection != connection || member.Server != server) return result;
+            foreach (Member other in members.Values)
+            {
+                if (other.Server == server && other.Room == member.Room &&
+                    other.Connection.Status == NetConnectionStatus.Connected)
+                    result.Add(other.Connection);
+            }
+        }
+        return result;
+    }
+
     // ------------------------------------------------------------------ data of other players
 
     // ServerRequestRemotePlayerData for ANOTHER account: answers when that account is online on this server.

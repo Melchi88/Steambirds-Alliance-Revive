@@ -128,7 +128,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Drops of 40 bosses and minibosses with the meowzaDB rates (`loot_tables\meowzadb\`, `tools\import_meowzadb_drops.ps1`)
 - [x] Per-player loot with several players; moving items between the plane and the storage; recycling (`mulching`, `newscrap`); tested on 23/11
 - [ ] 🟡 Pickup notices (`22110`, `22111`, `14528`)
-- [ ] 🟡 Move, equip, drop and favorite items (`17407`, `60901`...)
+- [ ] 🟡 Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); drop/trash need in-game verification
 - [ ] 🟡 Consume and sort items (`60902`, `60903`)
 - [ ] 🟡 Inventory replies (`37467`, `37468`, `16147`) and audit (`61999`)
 - [ ] 🟡 Ingredients and reforging at the Workshop (`12157`, `12155`/`12156`, `61591`)

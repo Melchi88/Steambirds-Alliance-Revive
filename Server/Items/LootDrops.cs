@@ -8,7 +8,7 @@ using Lidgren.Network;
 // the item id (the server answers ClientInvAdd, or ClientNoRoomForPickup), ServerReportItemPickup (also for
 // health and steam) and then ServerRequestKill(LootBagDestroyed) for the bag.
 //
-// Like in the original, every player gets their own bags (each connection here is one player's instance).
+// Enemy loot stays private to its player. Inventory drops can be shared with the player's gameplay room.
 public static class LootDrops
 {
     public const int PrefabLootBag = 8;                 // prefab_table.txt: 8 lootbag
@@ -21,12 +21,14 @@ public static class LootDrops
     {
         public int ShortId;
         public NetServer Server = null!;
-        public NetConnection Connection = null!;
+        public NetConnection Owner = null!;
+        public List<NetConnection> Viewers = new List<NetConnection>();
         public StoredItem Item = null!;
         public float X;
         public float Y;
         public double ExpiresAt;
         public bool Collected;
+        public bool ShareWithRoom;
         public string Source = "";
     }
 
@@ -81,9 +83,14 @@ public static class LootDrops
     // ------------------------------------------------------------------ bags
 
     // Creates a bag holding the item at (x, y). Also used to drop an item from the inventory.
-    public static int SpawnBag(NetServer server, NetConnection connection, StoredItem item, float x, float y, double now, string source)
+    public static int SpawnBag(NetServer server, NetConnection connection, StoredItem item, float x, float y, double now, string source,
+        bool shareWithRoom = false)
     {
         float lifetime = ItemSettingsFile.Current.LootBagLifetime > 0f ? ItemSettingsFile.Current.LootBagLifetime : ItemCatalog.LootBagLifetime;
+        List<NetConnection> viewers = shareWithRoom
+            ? PlayerRelay.RoomMembers(server, connection)
+            : new List<NetConnection> { connection };
+        if (!viewers.Contains(connection)) viewers.Add(connection);
         int shortId;
         lock (gate)
         {
@@ -93,11 +100,13 @@ public static class LootDrops
             {
                 ShortId = shortId,
                 Server = server,
-                Connection = connection,
+                Owner = connection,
+                Viewers = viewers,
                 Item = item,
                 X = x,
                 Y = y,
                 ExpiresAt = now + lifetime + 1.0,
+                ShareWithRoom = shareWithRoom,
                 Source = source
             };
         }
@@ -140,34 +149,36 @@ public static class LootDrops
         WriteScaled(m, 0f, 1024f);
         WriteScaled(m, 0f, 1024f);
         WriteScaled(m, 0f, 32f);
-        if (connection.Status == NetConnectionStatus.Connected)
-            server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
+        SendToViewers(server, viewers, m);
         return shortId;
     }
 
-    // ServerRequestAddInventoryItem: the bag must belong to this player and hold this item. The bag is marked
+    // ServerRequestAddInventoryItem: the bag must be visible to this player and hold this item. The bag is marked
     // as collected (the ServerRequestKill that follows removes it).
-    public static bool TryTakeForPickup(NetConnection connection, int bagShortId, string itemId, out StoredItem item, out float x, out float y)
+    public static bool TryTakeForPickup(NetConnection connection, int bagShortId, string itemId, out StoredItem item, out float x,
+        out float y, out bool shared)
     {
         lock (gate)
         {
             item = null!;
             x = 0f;
             y = 0f;
-            if (!bags.TryGetValue(bagShortId, out Bag? bag) || bag.Connection != connection || bag.Collected) return false;
+            shared = false;
+            if (!bags.TryGetValue(bagShortId, out Bag? bag) || !bag.Viewers.Contains(connection) || bag.Collected) return false;
             if (!string.Equals(bag.Item.Id, itemId, StringComparison.Ordinal)) return false;
             bag.Collected = true;
             item = bag.Item;
             x = bag.X;
             y = bag.Y;
+            shared = bag.ShareWithRoom;
             return true;
         }
     }
 
     // The item went back to the bag (cargo full): a new bag is dropped in the same place, so it is not lost.
-    public static void ReturnToWorld(NetServer server, NetConnection connection, StoredItem item, float x, float y, double now)
+    public static void ReturnToWorld(NetServer server, NetConnection connection, StoredItem item, float x, float y, double now, bool shared)
     {
-        SpawnBag(server, connection, item, x, y, now, "returned (cargo full)");
+        SpawnBag(server, connection, item, x, y, now, "returned (cargo full)", shared);
     }
 
     // What a bag holds (ServerReportItemPickup checks). Null when the bag is unknown.
@@ -175,7 +186,7 @@ public static class LootDrops
     {
         lock (gate)
         {
-            return bags.TryGetValue(bagShortId, out Bag? bag) && bag.Connection == connection ? bag.Item : null;
+            return bags.TryGetValue(bagShortId, out Bag? bag) && bag.Viewers.Contains(connection) ? bag.Item : null;
         }
     }
 
@@ -186,18 +197,17 @@ public static class LootDrops
         Bag? bag;
         lock (gate)
         {
-            if (!bags.TryGetValue(shortId, out bag) || bag.Connection != connection) return false;
+            if (!bags.TryGetValue(shortId, out bag) || !bag.Viewers.Contains(connection)) return false;
+            ItemDef? def = ItemCatalog.Get(bag.Item.DefId);
+            bool clientPickupOnly = def != null && (def.SlotValue == ItemCatalog.SlotHealth || def.SlotValue == ItemCatalog.SlotEnergy);
+            if (!bag.Collected && !clientPickupOnly)
+            {
+                log("LOOT", "bag " + shortId + " kill request rejected before inventory pickup");
+                return true;
+            }
             bags.Remove(shortId);
         }
         SendKill(bag, KillReasonLootBagDestroyed, now);
-        if (!bag.Collected)
-        {
-            // Health and steam are picked up by the client alone; equipment without ServerRequestAddInventoryItem
-            // means the item was lost.
-            ItemDef? def = ItemCatalog.Get(bag.Item.DefId);
-            bool stat = def != null && (def.SlotValue == ItemCatalog.SlotHealth || def.SlotValue == ItemCatalog.SlotEnergy);
-            if (!stat) log("LOOT", "bag " + shortId + " (" + bag.Item.DefId + ") collected without an inventory request: item discarded");
-        }
         return true;
     }
 
@@ -223,13 +233,17 @@ public static class LootDrops
         if (connection == null) return;
         lock (gate)
         {
-            foreach (int id in bags.Values.Where(b => b.Connection == connection).Select(b => b.ShortId).ToList()) bags.Remove(id);
+            foreach (Bag bag in bags.Values.ToList())
+            {
+                bag.Viewers.Remove(connection);
+                if (bag.Viewers.Count == 0) bags.Remove(bag.ShortId);
+            }
         }
     }
 
     public static int CountFor(NetConnection connection)
     {
-        lock (gate) return bags.Values.Count(b => b.Connection == connection);
+        lock (gate) return bags.Values.Count(b => b.Owner == connection);
     }
 
     // Removes every bag of this player (admin command).
@@ -238,7 +252,7 @@ public static class LootDrops
         List<Bag> mine;
         lock (gate)
         {
-            mine = bags.Values.Where(b => b.Connection == connection).ToList();
+            mine = bags.Values.Where(b => b.Owner == connection).ToList();
             foreach (Bag bag in mine) bags.Remove(bag.ShortId);
         }
         foreach (Bag bag in mine) SendKill(bag, KillReasonFizzled, now);
@@ -248,7 +262,8 @@ public static class LootDrops
     // KillUnitsBatch with one bag (KillInfoSerializer: reason, x and y in 16 bits, rotation in 8 bits, hit result).
     private static void SendKill(Bag bag, byte reason, double now)
     {
-        if (bag.Connection.Status != NetConnectionStatus.Connected) return;
+        List<NetConnection> viewers = bag.Viewers.Where(c => c.Status == NetConnectionStatus.Connected).ToList();
+        if (viewers.Count == 0) return;
         NetOutgoingMessage m = bag.Server.CreateMessage();
         m.Write(MsgKillUnitsBatch);
         m.WriteVariableUInt32(2u);
@@ -259,7 +274,14 @@ public static class LootDrops
         m.WriteRangedSingle(Math.Clamp(bag.Y, -2000f, 2000f), -2000f, 2000f, 16);
         m.WriteRangedSingle(0f, -180f, 180f, 8);
         m.Write((byte)0);
-        bag.Server.SendMessage(m, bag.Connection, NetDeliveryMethod.ReliableOrdered, 0);
+        SendToViewers(bag.Server, viewers, m);
+    }
+
+    private static void SendToViewers(NetServer server, List<NetConnection> viewers, NetOutgoingMessage message)
+    {
+        List<NetConnection> connected = viewers.Where(c => c.Status == NetConnectionStatus.Connected).ToList();
+        if (connected.Count == 1) server.SendMessage(message, connected[0], NetDeliveryMethod.ReliableOrdered, 0);
+        else if (connected.Count > 1) server.SendMessage(message, connected, NetDeliveryMethod.ReliableOrdered, 0);
     }
 
     // ScaledHelper.WriteScaled: variable int of floor(value * scale).

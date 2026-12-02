@@ -78,6 +78,12 @@ public static partial class InventoryHandler
     private static void Remove(NetServer server, NetConnection connection, string tag, ushort rpc, string characterId, InvPos pos,
         byte destination, double now)
     {
+        if (destination != DestinationDrop && destination != DestinationTrash)
+        {
+            Send(server, connection, m => InventoryWire.WriteRpcInt(m, rpc, Refused));
+            log("INVENTORY", tag + " removal refused: invalid destination " + destination);
+            return;
+        }
         EnsureKnownPlane(characterId);
         // The recycle entry of the inventory menu ("context_menu_inventory_drop") sends Trash (InventoryDisplay -> TrashItemInCargoSlot) and
         // then prints the mulch outcome ("notify_mulch_outcome"): Trash is the recycling. The item is destroyed and pays its mulch value
@@ -126,8 +132,8 @@ public static partial class InventoryHandler
 
         if (toWorld)
         {
-            // Drop: the item goes back to the world in a bag at the plane (it can be picked up again after a second).
-            int bag = LootDrops.SpawnBag(server, connection, removed, planeX, planeY, now, "dropped by the player");
+            // Inventory drops are visible and collectible by the other players in this gameplay room.
+            int bag = LootDrops.SpawnBag(server, connection, removed, planeX, planeY, now, "dropped by the player", shareWithRoom: true);
             log("INVENTORY", tag + " " + removed + " dropped into the world (bag " + bag + ") of " + pos);
         }
         else

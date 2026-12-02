@@ -15,5 +15,6 @@ Base: 0.10.0 (01/12/2026).
 ## Server
 
 - Map test mode (`--test-map`): the test pilot flies the plane class of `maptest\loadout.json` (a new plane of that class is made when the test account has none) and wears the items of the loadout over the default tier 10 set, slot by slot; an item that does not exist or that the class cannot wear is skipped with a log line. `--test-loadout-options` writes the lists of the Test loadout window and exits. "Strongest" is an estimate: the highest tier (guns may come from the special tier 100, engines and armor only from tiers 0 to 10), then damage per second and stat mods.
+- Inventory drops are shared with connected players in the same Nexus, open-world or dungeon room and can be collected into their cargo; enemy and quest loot remains private per player. Trash continues to recycle items and pay mulch when enabled; invalid remove destinations are refused.
 
 ## Fixes

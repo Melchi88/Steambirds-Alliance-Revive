@@ -84,7 +84,7 @@ public static partial class InventoryHandler
     private static void Pickup(NetServer server, NetConnection connection, string role, string itemId, int bagShortId, float px, float py, double now)
     {
         string tag = "[" + role + "]";
-        if (!LootDrops.TryTakeForPickup(connection, bagShortId, itemId, out StoredItem item, out float x, out float y))
+        if (!LootDrops.TryTakeForPickup(connection, bagShortId, itemId, out StoredItem item, out float x, out float y, out bool shared))
         {
             log("LOOT", tag + " bag pickup request " + bagShortId + " (item " + itemId + "): unknown bag or already collected");
             return;
@@ -115,7 +115,7 @@ public static partial class InventoryHandler
         string? characterId = Game.GetPlaneCharacterId(connection);
         if (characterId == null)
         {
-            LootDrops.ReturnToWorld(server, connection, item, x, y, now);
+            LootDrops.ReturnToWorld(server, connection, item, x, y, now, shared);
             log("LOOT", tag + " pickup without a live plane: " + item.DefId + " went back to the world");
             return;
         }
@@ -132,7 +132,7 @@ public static partial class InventoryHandler
         if (!placed.Valid)
         {
             Send(server, connection, InventoryWire.WriteClientNoRoomForPickup);
-            LootDrops.ReturnToWorld(server, connection, item, x, y, now);
+            LootDrops.ReturnToWorld(server, connection, item, x, y, now, shared);
             log("LOOT", tag + " cargo full: " + item.DefId + " went back to the world");
             return;
         }
