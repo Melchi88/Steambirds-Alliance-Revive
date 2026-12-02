@@ -16,3 +16,5 @@ Base: 0.10.0 (01/12/2026).
 - Map test mode (`--test-map`): the test pilot flies the plane class of `maptest\loadout.json` (a new plane of that class is made when the test account has none) and wears the items of the loadout over the default tier 10 set, slot by slot; an item that does not exist or that the class cannot wear is skipped with a log line. `--test-loadout-options` writes the lists of the Test loadout window and exits. "Strongest" is an estimate: the highest tier (guns may come from the special tier 100, engines and armor only from tiers 0 to 10), then damage per second and stat mods.
 
 ## Fixes
+
+- Enemy AI editor: deleting the last state or rebuilding an AI to have no states no longer crashes the simulator; empty AIs now compile with an explicit error and keep a safe empty runtime.

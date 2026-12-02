@@ -391,6 +391,12 @@ public sealed class AiLibrary
             Formation = (file.Formation ?? "").Trim()
         };
         brain.States = new AiCompiledState[states.Count];
+        if (states.Count == 0)
+        {
+            problems.Add(new AiProblem(true, where, "has no states"));
+            brain.Initial = -1;
+            return brain;
+        }
         for (int i = 0; i < states.Count; i++)
         {
             AiStateFile s = states[i];
