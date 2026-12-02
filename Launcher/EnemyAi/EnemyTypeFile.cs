@@ -94,6 +94,24 @@ internal static class EnemyTypeFile
         Core.TextFiles.WriteAtomic(Path, text.Substring(0, start) + body + text.Substring(end), bom);
     }
 
+    // Sets the AI of one enemy type without changing the rest of enemies.json or removing comments.
+    // A formation and an AI are alternatives, so setting an AI turns the type's formation field off.
+    public static void SetAi(string id, string ai)
+    {
+        string text = Core.TextFiles.ReadKeepingBom(Path, out bool bom);
+        if (!TryObject(text, "types", out int start, out int end))
+            throw new FormatException("enemies.json has no types object.");
+        string body = text.Substring(start, end - start);
+        if (!TryProperty(body, id, out _, out int valueStart, out int valueEnd))
+            throw new FormatException("enemies.json has no type \"" + id + "\".");
+
+        string typeObject = body.Substring(valueStart, valueEnd - valueStart);
+        typeObject = SetProperty(typeObject, "ai", Quote(ai), true);
+        typeObject = RemoveProperty(typeObject, "formation");
+        body = body.Substring(0, valueStart) + typeObject + body.Substring(valueEnd);
+        Core.TextFiles.WriteAtomic(Path, text.Substring(0, start) + body + text.Substring(end), bom);
+    }
+
     // The type object with the five fields of the form set (the rest of the object is kept as it is). Name and template are always
     // written; ai, boss and deathUnit only when they have a value or the object already has the field (so a cleared one is reset).
     private static string Merge(string typeObject, Row row)
@@ -107,6 +125,28 @@ internal static class EnemyTypeFile
     }
 
     private static string Quote(string text) => "\"" + Escape(text) + "\"";
+
+    private static string RemoveProperty(string objectText, string key)
+    {
+        if (!TryProperty(objectText, key, out int keyStart, out _, out int valueEnd))
+            return objectText;
+        int cut = keyStart;
+        while (cut > 0 && (objectText[cut - 1] == ' ' || objectText[cut - 1] == '\t')) cut--;
+        if (cut > 0 && objectText[cut - 1] == '\n') cut--;
+        if (cut > 0 && objectText[cut - 1] == '\r') cut--;
+
+        int after = valueEnd;
+        while (after < objectText.Length && (objectText[after] == ' ' || objectText[after] == '\t')) after++;
+        if (after < objectText.Length && objectText[after] == ',') after++;
+        int note = after;
+        while (note < objectText.Length && (objectText[note] == ' ' || objectText[note] == '\t')) note++;
+        if (note + 1 < objectText.Length && objectText[note] == '/' && objectText[note + 1] == '/')
+        {
+            while (note < objectText.Length && objectText[note] != '\n' && objectText[note] != '\r') note++;
+            after = note;
+        }
+        return objectText.Substring(0, cut) + objectText.Substring(after);
+    }
 
     // Sets a field of an object text: in place when the field is there, else added after the last field when addWhenMissing.
     private static string SetProperty(string objectText, string key, string rawValue, bool addWhenMissing)

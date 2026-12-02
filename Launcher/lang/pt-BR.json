@@ -1511,6 +1511,8 @@
   "Steam is closed: open Steam and log in before playing.": "A Steam está fechada: abra a Steam e faça login antes de jogar.",
   "This PC, the servers of the local network and of VPNs like Radmin and Hamachi show up here by themselves. A server that is not found is joined with Connect by IP: type the IP of the server PC and, when it is not 6443, the login port after a colon.": "Este PC e os servidores da rede local e de VPNs como Radmin e Hamachi aparecem aqui sozinhos. Um servidor que não aparece entra com Conectar por IP: digite o IP do PC do servidor e, quando não for 6443, a porta de login depois de dois pontos.",
   "Back to the unit's AI": "Voltar à IA da unidade",
+  "Set as the default AI for this unit": "Definir como IA padrão desta unidade",
+  "Sets this AI as the default for this unit and adds it to the unit's specific AI list. For dungeons it does not change every dungeon map.": "Define esta IA como padrão da unidade e a adiciona à lista de IAs específicas dela. Em dungeons não altera todos os mapas de dungeon.",
   "The unit the simulator flies. \"type:\" entries are the enemy types of enemies.json, with the AI the server really gives them; the other entries are plain game units (no AI of their own, good to try any AI on).": "A unidade que o simulador pilota. As entradas \"tipo:\" são os tipos de inimigo do enemies.json, com a IA que o servidor realmente dá a eles; as outras são unidades comuns do jogo (sem IA própria, boas para testar qualquer IA).",
   "Stops testing the loaded file on this unit and goes back to the AI the unit really uses.": "Para de testar o arquivo carregado nesta unidade e volta para a IA que a unidade realmente usa.",
   "Load on the unit": "Carregar na unidade",

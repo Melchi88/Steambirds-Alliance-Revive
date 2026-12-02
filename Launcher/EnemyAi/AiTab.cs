@@ -33,6 +33,7 @@ internal sealed class AiTab : Panel
     private readonly MenuStrip menu;
     private readonly Button copyIdButton;
     private readonly Button renameButton;
+    private readonly Button setDefaultButton;
     private readonly Label fileLabel;
     private readonly ComboBox aiBox;
     private readonly Button loadOtherButton;
@@ -100,6 +101,7 @@ internal sealed class AiTab : Panel
             if (current != null) Clipboard.SetText(current.Id);
         });
         renameButton = Ui.Button(L.T("Rename..."), (_, _) => RenameCurrent());
+        setDefaultButton = Ui.Button(L.T("Set as the default AI for this unit"), (_, _) => SetAsDefault());
         fileLabel = new Label { AutoSize = true, Margin = new Padding(8, 8, 3, 3), Tag = TextRole.Muted };
         backButton = Ui.Button(L.T("Back to the unit's AI"), (_, _) => BackToOwn());
         banner = Ui.Wrapping("", 800, false);
@@ -107,10 +109,11 @@ internal sealed class AiTab : Panel
         context.ToolTip.SetToolTip(loadOtherButton, L.T("Loads an AI that is not made for this unit, or a file from anywhere on this computer, on the unit."));
         context.ToolTip.SetToolTip(copyIdButton, L.T("Copies the id of the file that is open."));
         context.ToolTip.SetToolTip(renameButton, L.T("Gives the open file another name (F2). The name of an AI is its file name, and everything that points to the old name is updated: unit types, maps, formations, the open world and other AIs."));
+        context.ToolTip.SetToolTip(setDefaultButton, L.T("Sets this AI as the default for this unit and adds it to the unit's specific AI list. For dungeons it does not change every dungeon map."));
         context.ToolTip.SetToolTip(fileLabel, L.T("The file that is open, inside the ai folder of the server."));
         context.ToolTip.SetToolTip(backButton, L.T("Stops testing the loaded file on this unit and goes back to the AI the unit really uses."));
         var unitBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(0, 4, 0, 0) };
-        unitBar.Controls.AddRange(new Control[] { Ui.Flow(Ui.Bold(L.T("AI")), aiBox), loadOtherButton, renameButton, copyIdButton, backButton, fileLabel, banner });
+        unitBar.Controls.AddRange(new Control[] { Ui.Flow(Ui.Bold(L.T("AI")), aiBox), loadOtherButton, setDefaultButton, renameButton, copyIdButton, backButton, fileLabel, banner });
         unitBar.SetFlowBreak(fileLabel, true);
 
         // ---- left: the units, with the same folders and filter as the old unit drop-down
@@ -713,11 +716,67 @@ internal sealed class AiTab : Panel
         saveAsItem.Enabled = editing;
         exportItem.Enabled = pickedOk;
         copyIdButton.Enabled = current != null;
+        setDefaultButton.Enabled = pickedOk && picked!.Kind == AiKind.Brain && choice != null && UnitForAi().Length > 0;
         backButton.Visible = loaded != null;
         saveItem.Enabled = editing && (current!.Dirty || current.IsNew);
         revertItem.Enabled = editing && current!.Dirty && !current.IsNew;
         saveAllItem.Enabled = store.AnyDirty;
     }
+
+    // Sets the open brain as the unit's specific AI. A generic brain becomes a saved copy made for the unit; an already specific
+    // brain gets the unit in "units". Dungeon maps are intentionally not rewritten here: every dungeon file would need to be found.
+    private void SetAsDefault()
+    {
+        if (picked == null || picked.Kind != AiKind.Brain || choice == null) return;
+        string unit = UnitForAi();
+        if (unit.Length == 0) return;
+        try
+        {
+            AiDoc defaultDoc = picked;
+            if (store.IsProtected(picked))
+            {
+                defaultDoc = store.AddSpecific(picked,
+                    (JsonObject)picked.Root.DeepClone(),
+                    AiStore.SpecificName(AiKind.Brain, unit),
+                    unit,
+                    FolderForAi(),
+                    true);
+            }
+            else
+            {
+                var units = Json.Strings(defaultDoc.Root["units"]).ToList();
+                if (!units.Contains(unit, StringComparer.OrdinalIgnoreCase))
+                {
+                    units.Add(unit);
+                    defaultDoc.Root["units"] = new JsonArray(units.Select(name => (JsonNode?)JsonValue.Create(name)).ToArray());
+                }
+                if (defaultDoc.Dirty || defaultDoc.IsNew) store.Save(defaultDoc);
+            }
+
+            loaded = defaultDoc;
+            SelectNode(defaultDoc);
+
+            if (mapType != null && mapChoice != null)
+            {
+                if (!IsDungeonChoice())
+                    FollowOnMap(defaultDoc);
+            }
+            else if (!IsWorldEnemy && !IsDungeonChoice() && choice.IsType)
+            {
+                EnemyTypeFile.SetAi(choice.TypeId, defaultDoc.Id);
+            }
+
+            FillUnits(true);
+            Rebind(false);
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is System.Text.Json.JsonException)
+        {
+            Ui.ShowError(this, L.F("Could not set \"{0}\" as the default AI: {1}", picked.Id, e.Message));
+        }
+    }
+
+    private bool IsDungeonChoice() =>
+        choice != null && choice.AiFolder.StartsWith("dungeons/", StringComparison.OrdinalIgnoreCase);
 
     private void OnEdited()
     {

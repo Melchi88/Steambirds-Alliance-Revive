@@ -87,6 +87,8 @@
   "Appears while a file is loaded on the unit. It stops the test and shows the unit's own AI again. If the file has changes that are not saved it asks what to do first.": "",
   "At least one mount has to shoot. To stop shooting in this state, turn off \"Shoots\".": "",
   "Back to the unit's AI": "",
+  "Set as the default AI for this unit": "",
+  "Sets this AI as the default for this unit and adds it to the unit's specific AI list. For dungeons it does not change every dungeon map.": "",
   "behind, front, left, right, ring or around. A formation point is point:formation/id (x to the right, y in front). member:id puts the units in the places of a summoned piece of the formation (see the Members tab). Empty means behind.": "",
   "Born": "",
   "Born together with the leader, when the formation is created.": "",
