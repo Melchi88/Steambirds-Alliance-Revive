@@ -4,6 +4,7 @@
 
 ## Map editor
 
+- added an **Invisible walls** tool for drawing solid collision rectangles on the canvas, including on maps without floor such as the Nexus. Collision rectangles can be selected, moved, resized and edited in **Points > Invisible walls**.
 - Choose the plane and equipment used by **Play test**, with optional God mode and a plane speed multiplier up to 5x.
 - Set an enemy's default AI directly from the Enemy AI tab for the selected map, biome or global enemy type.
 
