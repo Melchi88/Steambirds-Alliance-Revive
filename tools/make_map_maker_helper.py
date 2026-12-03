@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Generates the catalog maps for people who make maps (Server/maps):
 
-  map_maker_floors.json   every floor piece of the game (center, cliff_*, runway): one tile each, tiles side by side.
-  map_maker_decor.json    every other ground asset (props, walls, statues, forests...), in a grid.
-  map_maker_enemies.json  every enemy unit of units_config.txt in a grid, the bosses in a second grid above it. Each one waits
-                          asleep and only wakes up when it takes damage (script spawn, "asleep": true, "wakeRadius": 0, no
-                          group, so only the one that was hit wakes up).
+  map_maker_floors.json   every floor piece of the game (center, cliff_*, runway), grouped by the map editor's area, ground tag and kind.
+  map_maker_decor.json    every other ground asset (props, walls, statues, forests...), with the same editor groups.
+  map_maker_enemies.json  every enemy unit of units_config.txt, grouped by the dungeons and biomes in unit-origins.json. A unit
+                          assigned to several places appears in each group; units without an origin appear under Unassigned.
+                          Each one waits asleep and only wakes up when it takes damage (script spawn, "asleep": true,
+                          "wakeRadius": 0, no group, so only the one that was hit wakes up).
   map_maker_effects.json  every looping visual effect of the client (configBinary "statefulEffects") on a still drone, so the
                           shield bubbles, damage zones, detection rings and the other looks can be compared side by side.
                           The name written on the floor is the exact effect name (Shield look / visualEffect).
 
 Every item has a floor text in front of it (signs: the client shows the key itself when the lore table has no such key) with
-the name of the floor piece / decoration / unit / effect. Each map is a compact grid on a floor of its own with walls all
-around it. The plane starts in the middle: floors and decor have an empty strip across the middle of the grid; the enemies map
-starts between the normal units (below) and the bosses (above); the effects map starts under the shield row. /room N jumps to
-a group of rows.
+the name of the floor piece / decoration / unit / effect. Each map is on a floor of its own with walls all around it. The ground
+catalogs use four lanes, one group after another in each lane, and the plane starts between the lanes; the enemies map has a clear
+starting gap between its origin groups; the effects map starts under the shield row. /room N jumps to a group or row.
 
 Reads the game's own data from Server/data (ground_assets.txt, units_config.txt) and the configBinary (Server/data, or the
 installed game): those files are gitignored, so the maps are made on the PC that has them.
@@ -37,6 +37,17 @@ GAME = os.environ.get("STEAMBIRDS_GAME", r"C:\Program Files (x86)\Steam\steamapp
 
 FLOOR_KINDS = ("center", "cliff_inside", "cliff_outside", "cliff_side")
 KIND = re.compile(r"([^_]*?)_([^_]*?|[^_]*?_[^_]*?)(?:_([0-9]+)|)$")   # same as Server/World/WorldData.cs
+GROUND_AREAS = ("Open world", "Bosses", "Dungeons", "Rebel City", "Other")
+GROUND_KINDS = ("Floor", "Walls", "Cliffs", "Decoration", "Props", "Other pieces")
+OPEN_WORLD_TAGS = {
+    "lowlands", "lowlands2", "lowlands3", "lowlandsfence", "lowlands2fence", "midlands", "midlands2", "midlands3",
+    "highlands", "highlands2", "highlands3", "highmountains", "mountains", "beach", "beachy", "ruins", "water",
+    "canyonfloor", "overworld"
+}
+GROUND_COLUMNS = 8
+GROUND_LANES = 4
+GROUND_LANE_GAP = 60.0
+GROUND_SECTION_GAP = 18.0
 TERRITORY = 67           # territory of the maps (as Iron Lair)
 TERRAIN = "DungeonSneezy"
 DRAWING_PIECES = [58814, 28963, 64648]   # the floor of Iron Lair (territory 67): the plain floor under the catalog items
@@ -64,6 +75,53 @@ def read_assets():
     return floors, decor
 
 
+def ground_area(name):
+    tag = name.split("_", 1)[0].lower()
+    if tag in ("rebelcity", "nexus"):
+        return "Rebel City"
+    if tag.endswith("boss"):
+        return "Bosses"
+    if tag.startswith("dungeon") or tag == "tut03":
+        return "Dungeons"
+    if tag in OPEN_WORLD_TAGS:
+        return "Open world"
+    return "Other"
+
+
+def ground_kind(name):
+    key = name.lower()
+    if "prop" in key or key.startswith("rebelcity") or key.startswith("nexus_lamps"):
+        return "Props"
+    if "_center" in key:
+        return "Floor"
+    if "cliff" in key:
+        return "Cliffs"
+    if "wall" in key:
+        return "Walls"
+    if "decor" in key:
+        return "Decoration"
+    return "Other pieces"
+
+
+def natural_key(name):
+    return tuple((0, int(part)) if part.isdigit() else (1, part.casefold())
+                 for part in re.split(r"(\d+)", name))
+
+
+def ground_asset_groups(assets):
+    grouped = {}
+    for name, asset_id in assets:
+        key = (ground_area(name), name.split("_", 1)[0].lower(), ground_kind(name))
+        grouped.setdefault(key, []).append((name, asset_id))
+    area_order = {name: index for index, name in enumerate(GROUND_AREAS)}
+    kind_order = {name: index for index, name in enumerate(GROUND_KINDS)}
+    return [
+        (key, sorted(members, key=lambda item: natural_key(item[0])))
+        for key, members in sorted(grouped.items(), key=lambda item: (
+            area_order[item[0][0]], item[0][1].casefold(), kind_order[item[0][2]]))
+    ]
+
+
 def read_enemies():
     rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(DATA, "units_config.txt"), encoding="utf8") if l.startswith("unit\t")]
     normal, bosses, seen = [], [], set()
@@ -82,6 +140,59 @@ def read_enemies():
     normal.sort(key=str.lower)
     bosses.sort(key=str.lower)
     return normal, bosses
+
+
+def read_unit_origins():
+    path = os.path.join(ROOT, "Server", "unit-origins.json")
+    try:
+        with open(path, encoding="utf8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        sys.exit("cannot read Server/unit-origins.json: %s" % e)
+    if not isinstance(data, dict) or not isinstance(data.get("units"), dict):
+        sys.exit("Server/unit-origins.json must contain a 'units' object")
+    return {name.casefold(): entry for name, entry in data["units"].items() if isinstance(name, str) and isinstance(entry, dict)}
+
+
+def dungeon_places(origins):
+    names = {}
+    path = os.path.join(ROOT, "Server", "dungeons.json")
+    try:
+        with open(path, encoding="utf8") as f:
+            text = f.read()
+        names = {map_name[len("dungeon_"):]: name for map_name, name in
+                 re.findall(r'"map"\s*:\s*"(dungeon_[^"]+)"\s*,\s*"name"\s*:\s*"([^"]+)"', text)}
+    except OSError:
+        pass
+
+    ids = ["tutorial"]
+    if os.path.isdir(MAPS):
+        ids.extend(os.path.splitext(name)[0][len("dungeon_"):]
+                   for name in sorted(os.listdir(MAPS), key=str.casefold)
+                   if name.startswith("dungeon_") and name.endswith(".json"))
+    known = {place.casefold() for place in ids}
+    extra = {place for entry in origins.values() for place in entry.get("dungeons", [])
+             if isinstance(place, str) and place.casefold() not in known}
+    ids.extend(sorted(extra, key=str.casefold))
+    return [(place, names.get(place, "Tutorial" if place == "tutorial" else place)) for place in ids]
+
+
+def biome_places(origins):
+    path = os.path.join(ROOT, "Server", "world-enemy-defaults.json")
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf8") as f:
+                regions = json.load(f).get("regions", {})
+            ordered = [(key, region.get("zone") or key) for key, region in regions.items() if isinstance(region, dict)]
+        except (OSError, json.JSONDecodeError, AttributeError) as e:
+            sys.exit("cannot read Server/world-enemy-defaults.json: %s" % e)
+    else:
+        ordered = []
+    known = {place.casefold() for place, _ in ordered}
+    extra = {place for entry in origins.values() for place in entry.get("world", [])
+             if isinstance(place, str) and place.casefold() not in known}
+    ordered.extend((place, place) for place in sorted(extra, key=str.casefold))
+    return ordered
 
 
 def jd(obj):
@@ -162,6 +273,10 @@ def drawing(shape):
 
 
 def write_map(file_id, name, note, shape, pieces, decor, signs, points, spawn, spawns, types, checkpoints, max_enemies, script_note=None):
+    note = {
+        "map_maker_floors": "Catalog of every floor tile of the game. Assets are grouped like the map editor: area, ground tag and asset kind. Each group has a heading; the tile name is written on the floor in front of it. /room N jumps to groups and rows. Nothing ends the map: leave with /leave.",
+        "map_maker_decor": "Catalog of every decoration in the game. Assets are grouped like the map editor: area, ground tag and asset kind. Each group has a heading and /room N checkpoints. Nothing ends the map: leave with /leave.",
+    }.get(file_id, note)
     draw, (umin, umax, vmin, vmax) = drawing(shape)
     L = []
     L.append("{")
@@ -192,7 +307,15 @@ def write_map(file_id, name, note, shape, pieces, decor, signs, points, spawn, s
     L.append('  "lines": {},')
     L.append('  "values": {"tier": 1' + (', "maxEnemies": %d' % max_enemies if max_enemies else "") + "},")
     L.append('  "checkpoints": [')
-    L.append(",\n".join("    " + jd({"name": n, "activeAtV": av, "u": 0.0, "v": round(cv, 1), "rot": 315}) for n, av, cv in checkpoints))
+    checkpoint_items = []
+    for checkpoint in checkpoints:
+        if len(checkpoint) == 3:
+            name, active_at_v, v = checkpoint
+            u = 0.0
+        else:
+            name, active_at_v, u, v = checkpoint
+        checkpoint_items.append({"name": name, "activeAtV": active_at_v, "u": round(u, 1), "v": round(v, 1), "rot": 315})
+    L.append(",\n".join("    " + jd(checkpoint) for checkpoint in checkpoint_items))
     L.append("  ],")
     L.append('  "gates": [],')
     L.append('  "sideGates": [],')
@@ -228,95 +351,191 @@ def bounding_box(*groups):
     return min(us), max(us), min(vs), max(vs)
 
 
+def ground_layout(groups, pitch, row_pitch):
+    layouts = []
+    for key, members in groups:
+        grid = Grid(len(members), pitch, row_pitch)
+        grid.cols = min(GROUND_COLUMNS, len(members))
+        grid.rows = math.ceil(len(members) / grid.cols)
+        grid.height = grid.rows * row_pitch
+        layouts.append({"key": key, "members": members, "grid": grid,
+                        "height": GROUND_SECTION_GAP + grid.height})
+
+    lanes = [[] for _ in range(min(GROUND_LANES, len(layouts)))]
+    target_height = sum(layout["height"] for layout in layouts) / len(lanes)
+    lane_index = 0
+    lane_height = 0.0
+    for index, layout in enumerate(layouts):
+        lanes_left = len(lanes) - lane_index
+        groups_left = len(layouts) - index
+        if lane_index < len(lanes) - 1 and lane_height > 0 and lane_height + layout["height"] > target_height and groups_left >= lanes_left:
+            lane_index += 1
+            lane_height = 0.0
+        lanes[lane_index].append(layout)
+        lane_height += layout["height"]
+
+    lane_width = GROUND_COLUMNS * pitch
+    lane_step = lane_width + GROUND_LANE_GAP
+    centers = [(index - (len(lanes) - 1) / 2) * lane_step for index in range(len(lanes))]
+    checkpoints = [("start", -NEVER, 0.0, 0.0)]
+    placements = []
+    max_height = max(sum(layout["height"] for layout in lane) for lane in lanes)
+    group_number = 0
+    for lane_index, lane in enumerate(lanes):
+        lane_height = sum(layout["height"] for layout in lane)
+        cursor = -lane_height / 2
+        center = centers[lane_index]
+        for layout in lane:
+            group_number += 1
+            area, tag, kind = layout["key"]
+            grid = layout["grid"]
+            title = "%s > %s > %s (%d)" % (area.upper(), tag, kind, len(layout["members"]))
+            grid.v_start = cursor + GROUND_SECTION_GAP + row_pitch / 2
+            placements.append((center, title, layout["members"], grid))
+            for row in range(0, grid.rows, 5):
+                checkpoints.append(("ground_%02d_row_%d" % (group_number, row + 1), NEVER, center,
+                                    grid.row_v(row) - row_pitch * 0.9))
+            cursor += layout["height"]
+
+    left = centers[0] - lane_width / 2 - MARGIN
+    right = centers[-1] + lane_width / 2 + MARGIN
+    shape = [(left, right, -max_height / 2 - MARGIN, max_height / 2 + MARGIN)]
+    return placements, checkpoints, shape
+
+
 def make_floors(floors):
-    # One tile per piece (the four slots of the tile), tiles side by side; every second tile row is free for the names.
-    # The middle of the grid has a free strip of 4 tile rows: the plane starts there.
     pitch, row_pitch = 12.0, 24.0
-    grid = Grid(len(floors), pitch, row_pitch)
-    grid = Grid(len(floors), pitch, row_pitch, gap_row=grid.rows // 2, gap=48.0)
-    grid.v_start = round((-grid.height / 2 + row_pitch / 2) / 12.0) * 12.0
-    spawn_v = grid.plaza_v()
-    pieces, signs, spots = [], [{"key": "FLOORS: %d floor pieces (one tile each)" % len(floors), "u": 0.0,
-                                 "v": round(spawn_v + 10, 1), "radius": 40, "rot": 0}], []
-    for i, (name, asset_id) in enumerate(floors):
-        u, v, row = grid.place(i)
-        a = int(math.floor(u / 12.0))                    # tile of the piece (u is its center, the tile is 12 u wide)
-        b = int(round(v / 12.0))
-        for k in (0, 1):
-            for l in (0, 1):
-                pieces.append({"p": 2 * a + k, "q": 2 * b + l, "id": asset_id, "name": name, "rot": 0})
-        signs.append({"key": name, "u": 12 * a + 6, "v": 12 * b - 6, "radius": 7, "rot": 0})
-        spots += [(12 * a, 12 * b - 8), (12 * a + 12, 12 * b + 12)]
-    cps = [("start", -NEVER, spawn_v)] + row_checkpoints(grid, 4, "floors")
-    box = bounding_box(spots, [(0, spawn_v)])
+    groups = ground_asset_groups(floors)
+    placements, checkpoints, shape = ground_layout(groups, pitch, row_pitch)
+    pieces = []
+    signs = [{"key": "FLOORS: %d floor tiles in editor groups" % len(floors), "u": 0.0,
+              "v": 14.0, "radius": 40, "rot": 0}]
+    for center, title, members, grid in placements:
+        signs.append({"key": title, "u": round(center, 1),
+                      "v": round(grid.v_start - row_pitch, 1), "radius": 45, "rot": 0})
+        for i, (name, asset_id) in enumerate(members):
+            local_u, v, _ = grid.place(i)
+            a = int(math.floor((center + local_u) / 12.0))
+            b = int(round(v / 12.0))
+            for k in (0, 1):
+                for l in (0, 1):
+                    pieces.append({"p": 2 * a + k, "q": 2 * b + l, "id": asset_id, "name": name, "rot": 0})
+            signs.append({"key": name, "u": 12 * a + 6, "v": 12 * b - 6, "radius": 7, "rot": 0})
     path = write_map("map_maker_floors", "Map Maker: Floors",
                      "Catalog of every floor piece of the game (generated by tools/make_map_maker_helper.py from the game data). The plane starts in the middle; the pieces are in rows, one tile each, with the name written on the floor in front of it, on a plain floor with walls all around. /room N jumps to a group of rows. Nothing ends this map: leave with /leave.",
-                     [margin_rect(box)], pieces, [], signs, {}, spawn_v, [], {}, cps, 0)
-    return path, len(pieces) // 4, grid
+                     shape, pieces, [], signs, {}, 0.0, [], {}, checkpoints, 0)
+    return path, len(floors), len(groups)
 
 
 def make_decor(decor):
     pitch, row_pitch = 17.0, 18.0
-    grid = Grid(len(decor), pitch, row_pitch)
-    grid = Grid(len(decor), pitch, row_pitch, gap_row=grid.rows // 2, gap=44.0)
-    grid.v_start = -grid.height / 2 + row_pitch / 2
-    spawn_v = grid.plaza_v()
-    out, spots = [], []
-    signs = [{"key": "DECORATION: %d decorations" % len(decor), "u": 0.0, "v": round(spawn_v + 10, 1), "radius": 40, "rot": 0}]
-    for i, (name, asset_id) in enumerate(decor):
-        u, v, row = grid.place(i)
-        out.append({"id": asset_id, "name": name, "u": u, "v": v, "z": 0.5, "rot": 0})
-        signs.append({"key": name, "u": u, "v": round(v - 5, 1), "radius": 9, "rot": 0})
-        spots += [(u - pitch / 2, v - 8), (u + pitch / 2, v + 8)]
-    cps = [("start", -NEVER, spawn_v)] + row_checkpoints(grid, 4, "decor")
-    box = bounding_box(spots, [(0, spawn_v)])
+    groups = ground_asset_groups(decor)
+    placements, checkpoints, shape = ground_layout(groups, pitch, row_pitch)
+    out = []
+    signs = [{"key": "DECORATION: %d assets in editor groups" % len(decor), "u": 0.0,
+              "v": 14.0, "radius": 40, "rot": 0}]
+    for center, title, members, grid in placements:
+        signs.append({"key": title, "u": round(center, 1),
+                      "v": round(grid.v_start - row_pitch, 1), "radius": 45, "rot": 0})
+        for i, (name, asset_id) in enumerate(members):
+            local_u, v, _ = grid.place(i)
+            u = center + local_u
+            out.append({"id": asset_id, "name": name, "u": round(u, 1), "v": v, "z": 0.5, "rot": 0})
+            signs.append({"key": name, "u": round(u, 1), "v": round(v - 5, 1), "radius": 9, "rot": 0})
     path = write_map("map_maker_decor", "Map Maker: Decoration",
                      "Catalog of every decoration of the game (generated by tools/make_map_maker_helper.py from the game data). The plane starts in the middle; the decorations are in rows, with the name written on the floor in front of each, on a plain floor with walls all around. /room N jumps to a group of rows. Nothing ends this map: leave with /leave.",
-                     [margin_rect(box)], [], out, signs, {}, spawn_v, [], {}, cps, 0)
-    return path, len(out), grid
+                     shape, [], out, signs, {}, 0.0, [], {}, checkpoints, 0)
+    return path, len(decor), len(groups)
 
 
-def make_enemies(normal, bosses):
-    points, spawns, types, signs, spots = {}, [], {}, [], []
-    plaza = 60.0
-    main = Grid(len(normal), 10.0, 10.0)
-    boss_grid = Grid(len(bosses), 16.0, 16.0)
-    total = main.height + plaza + boss_grid.height
-    main.v_start = -total / 2 + main.row_pitch / 2
-    spawn_v = main.top() + plaza / 2
-    boss_grid.v_start = main.top() + plaza + boss_grid.row_pitch / 2
+def make_enemies(normal, bosses, origins, dungeons, biomes):
+    points, spawns, types, signs = {}, [], {}, []
+    all_names = normal + bosses
+    grouped = {}
 
-    signs.append({"key": "ENEMIES: %d units (below), asleep until they are hit" % len(normal), "u": -45.0, "v": round(spawn_v, 1), "radius": 45, "rot": 0})
-    signs.append({"key": "BOSSES: %d units (above), asleep until they are hit" % len(bosses), "u": 45.0, "v": round(spawn_v, 1), "radius": 45, "rot": 0})
+    def add_group(kind, place, label, unit):
+        key = (kind, place)
+        grouped.setdefault(key, {"label": label, "units": []})["units"].append(unit)
 
-    def put(grid, names):
-        for i, name in enumerate(names):
+    for name in all_names:
+        origin = origins.get(name.casefold(), {})
+        assigned = False
+        for place in origin.get("dungeons", []):
+            if isinstance(place, str):
+                label = next((title for dungeon, title in dungeons if dungeon.casefold() == place.casefold()), place)
+                display = label if label.casefold() == place.casefold() else "%s (%s)" % (label, place)
+                add_group("dungeon", place, display, name)
+                assigned = True
+        for place in origin.get("world", []):
+            if isinstance(place, str):
+                label = next((title for biome, title in biomes if biome.casefold() == place.casefold()), place)
+                display = label if label.casefold() == place.casefold() else "%s (%s)" % (label, place)
+                add_group("world", place, display, name)
+                assigned = True
+        if origin.get("generic") is True:
+            add_group("generic", "generic", "Generic", name)
+            assigned = True
+        if not assigned:
+            add_group("unassigned", "unassigned", "Unassigned", name)
+
+    ordered_groups = []
+    for place, label in dungeons:
+        key = ("dungeon", place)
+        if key in grouped:
+            ordered_groups.append((key, grouped.pop(key)))
+    for place, label in biomes:
+        key = ("world", place)
+        if key in grouped:
+            ordered_groups.append((key, grouped.pop(key)))
+    for key in (("generic", "generic"), ("unassigned", "unassigned")):
+        if key in grouped:
+            ordered_groups.append((key, grouped.pop(key)))
+    ordered_groups.extend(sorted(grouped.items(), key=lambda item: (item[0][0], item[0][1].casefold())))
+
+    section_gap = 20.0
+    center_gap = 60.0
+    layouts = [(key, group, Grid(len(group["units"]), 10.0, 10.0)) for key, group in ordered_groups]
+    for _, group, grid in layouts:
+        grid.cols = min(36, len(group["units"]))
+        grid.rows = math.ceil(len(group["units"]) / grid.cols)
+        grid.height = grid.rows * grid.row_pitch
+    center_after = (len(layouts) + 1) // 2
+    total = sum(section_gap + grid.height for _, _, grid in layouts) + center_gap
+    cursor = -total / 2
+    max_width = 0.0
+    spawn_v = 0.0
+    checkpoints = [("start", -NEVER, 0.0)]
+
+    for group_index, (key, group, grid) in enumerate(layouts):
+        if group_index == center_after:
+            spawn_v = cursor + center_gap / 2
+            cursor += center_gap
+        title = "%s (%d units)" % (key[0].upper(), len(group["units"])) if key[0] in ("generic", "unassigned") else \
+            "%s: %s (%d units)" % (key[0].upper(), group["label"], len(group["units"]))
+        signs.append({"key": title, "u": 0.0, "v": round(cursor + section_gap / 2, 1), "radius": 55, "rot": 0})
+        grid.v_start = cursor + section_gap + grid.row_pitch / 2
+        max_width = max(max_width, grid.cols * grid.pitch / 2)
+        for row in range(0, grid.rows, 5):
+            checkpoints.append((key[0] + "_" + key[1] + "_row_" + str(row + 1), NEVER,
+                                grid.row_v(row) - grid.row_pitch * 0.9))
+        for i, name in enumerate(group["units"]):
             u, v, row = grid.place(i)
             pid = "e%04d" % len(points)
             points[pid] = {"u": u, "v": v, "rot": 135}
             types[name] = {"name": name, "template": name, "ai": "generic_chase"}
             spawns.append({"name": pid, "type": name, "point": pid, "area": "all", "asleep": True, "wakeRadius": 0})
             signs.append({"key": name, "u": u, "v": round(v - 6, 1), "radius": grid.pitch * 0.55, "rot": 0})
-            spots.append((u - grid.pitch / 2, v - 8))
-            spots.append((u + grid.pitch / 2, v + 8))
-
-    put(main, normal)
-    put(boss_grid, bosses)
-    cps = [("start", -NEVER, spawn_v)] + row_checkpoints(main, 7, "enemies") + row_checkpoints(boss_grid, 3, "bosses")
-    # The floor follows the content and narrows where the bosses are, so nobody gets lost: a wide room for the normal units, a
-    # neck with the start in it (just wide enough for the two titles) and a narrow room for the bosses.
-    main_w = main.cols * main.pitch / 2 + MARGIN
-    boss_w = boss_grid.cols * boss_grid.pitch / 2 + MARGIN
-    neck_w = max(boss_w, 80.0)
-    shape = [
-        (-main_w, main_w, main.bottom() - MARGIN, main.top() + 12),                     # normal units
-        (-neck_w, neck_w, main.top() - 12, boss_grid.bottom() + 12),                     # the neck (the start)
-        (-boss_w, boss_w, boss_grid.bottom() - 12, boss_grid.top() + MARGIN),            # bosses
-    ]
+        cursor += section_gap + grid.height
+    signs.append({"key": "%d enemy units grouped by origin" % len(all_names), "u": -55.0,
+                  "v": round(spawn_v, 1), "radius": 55, "rot": 0})
+    checkpoints[0] = ("start", -NEVER, spawn_v)
+    bottom = -total / 2 - MARGIN
+    top = total / 2 + MARGIN
+    shape = [(-max_width - MARGIN, max_width + MARGIN, bottom, top)]
     path = write_map("map_maker_enemies", "Map Maker: Enemies",
-                     "Catalog of every enemy unit of the game (generated by tools/make_map_maker_helper.py from the game data). The plane starts between the normal units (below) and the bosses (above); the name of each unit is written on the floor in front of it, on a plain floor with walls all around that narrows where the bosses are. They wait asleep and only wake up when they take damage (script spawns, no group; values.maxEnemies lifts the usual limit of 140 living enemies). /room N jumps to a group of rows. Nothing ends this map: leave with /leave.",
-                     shape, [], [], signs, points, spawn_v, spawns, types, cps, len(normal) + len(bosses) + 20)
-    return path, len(spawns), main, boss_grid
+                     "Catalog of every enemy unit of the game, grouped by the dungeons and biomes in Server/unit-origins.json (generated by tools/make_map_maker_helper.py from the game data). Units assigned to several places appear in each group; units without an origin appear under Unassigned. Each unit's name is written on the floor in front of it. Enemies wait asleep and only wake up when they take damage (script spawns, no group; values.maxEnemies lifts the usual limit of 140 living enemies). /room N jumps to a group of rows. Nothing ends this map: leave with /leave.",
+                     shape, [], [], signs, points, spawn_v, spawns, types, checkpoints, len(spawns) + 20)
+    return path, len(spawns), len(ordered_groups)
 
 
 # ---------------------------------------------------------------- effects catalog (configBinary statefulEffects)
@@ -626,12 +845,15 @@ def make_effects(names):
 def main():
     floors, decor = read_assets()
     normal, bosses = read_enemies()
-    path, count, g = make_floors(floors)
-    print("floors  %d pieces, %d x %d tiles -> %s" % (count, g.cols, g.rows, path))
-    path, count, g = make_decor(decor)
-    print("decor   %d decorations, %d x %d -> %s" % (count, g.cols, g.rows, path))
-    path, count, g, bg = make_enemies(normal, bosses)
-    print("enemies %d units (%d bosses), %d x %d + %d x %d -> %s" % (count, len(bosses), g.cols, g.rows, bg.cols, bg.rows, path))
+    origins = read_unit_origins()
+    dungeons = dungeon_places(origins)
+    biomes = biome_places(origins)
+    path, count, groups = make_floors(floors)
+    print("floors  %d tiles in %d groups -> %s" % (count, groups, path))
+    path, count, groups = make_decor(decor)
+    print("decor   %d assets in %d groups -> %s" % (count, groups, path))
+    path, count, groups = make_enemies(normal, bosses, origins, dungeons, biomes)
+    print("enemies %d appearances in %d groups -> %s" % (count, groups, path))
     effects_file = config_binary_path()
     if not effects_file:
         print("effects skipped: configBinary not found (Server\\data or the game folder)")
