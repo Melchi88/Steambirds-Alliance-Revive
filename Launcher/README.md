@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Launcher
 
-Launcher of the project (version 0.10.0). It opens on a **welcome page with nothing loaded** and two big buttons in the header: **PLAY** builds the Client and Server tabs, **CREATE** builds the editors (Map editor, Room editor, Enemy AI, Formation, and the *Units* page of Settings). A button gives its place to its tabs when it is clicked and does not come back until the launcher is opened again; **Settings** (right end) is always there, and *Settings → General → Open PLAY when the launcher starts* opens PLAY by itself. The header also shows the state of the server and of the game:
+Launcher of the project (version 0.10.1). It opens on a **welcome page with nothing loaded** and two big buttons in the header: **PLAY** builds the Client and Server tabs, **CREATE** builds the editors (Map editor, Room editor, Enemy AI, Formation, and the *Units* page of Settings). A button gives its place to its tabs when it is clicked and does not come back until the launcher is opened again; **Settings** (right end) is always there, and *Settings → General → Open PLAY when the launcher starts* opens PLAY by itself. The header also shows the state of the server and of the game:
 
 - **Client**: three sub-tabs and a **Play bar** that stays in view.
   - *Servers*: lists the servers (this PC, the local network and VPNs like Radmin and Hamachi, or a typed IP).

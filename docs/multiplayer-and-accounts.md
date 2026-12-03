@@ -1,6 +1,6 @@
 # Multiplayer, per-player accounts and the launcher
 
-Login, accounts and relay below. The current launcher is **0.10.0** (01/12/2026; 0.11.0 in progress); the section on screens stops at 0.5.0, and what came later is in `Launcher/README.md` and in the notes `docs/update-notes-0.6.0.md` onward. Server **v11** and launcher **0.3.0** (16/11/2026, tested on 22/11 with two PCs), reviewed on 29/11/2026. What exists: several PCs join the same server, each player with their own account, and the players see each other in the Nexus, the open world and the dungeons (`PlayerRelay`; the tutorial stays private). What does not exist: server switching between different hosts, a player limit per dungeon and a queue. Friends and flocks are in `docs/social.md`; the open world is in `docs/open-world.md`.
+Login, accounts and relay below. The current launcher is **0.10.1** (in progress); the section on screens stops at 0.5.0, and what came later is in `Launcher/README.md` and in the notes `docs/update-notes-0.6.0.md` onward. Server **v11** and launcher **0.3.0** (16/11/2026, tested on 22/11 with two PCs), reviewed on 29/11/2026. What exists: several PCs join the same server, each player with their own account, and the players see each other in the Nexus, the open world and the dungeons (`PlayerRelay`; the tutorial stays private). What does not exist: server switching between different hosts, a player limit per dungeon and a queue. Friends and flocks are in `docs/social.md`; the open world is in `docs/open-world.md`.
 
 ## Login flow
 

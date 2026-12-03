@@ -42,7 +42,7 @@ Written on 15/11/2026 (v8) and updated on 29/11/2026. Tested in the game on 15/1
 
 ## Map test mode (23/11)
 
-`SteambirdsServer.exe --test-map "<map.json>"` starts only the Nexus (login port) and the dungeon server, with that map as the only dungeon: used by the **Play test** button of the map editor. Details in `docs/map-format.md` ("Map test") and `Server\Dungeons\MapTest.cs`.
+`SteambirdsServer.exe --test-map "<map.json>"` starts only the Nexus (login port) and the dungeon server, with that map as the only dungeon: used by the **Play test** button of the map editor. The test loadout selects the pilot plane and equipment; God mode and a 1x–5x speed multiplier are client-side cheats enabled only for map tests. Details in `docs/map-format.md` ("Map test") and `Server\Dungeons\MapTest.cs`.
 
 ## Storage carrier before a boss (30/11)
 

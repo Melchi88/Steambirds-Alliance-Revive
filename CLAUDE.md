@@ -27,8 +27,8 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.10.0** (released 01/12/2026; notes `docs/update-notes-0.10.0.md`, GitHub text `docs/release-notes-0.10.0.md`), plugin Steambirds Quieter **1.24.0**, client build
-  **201219.1413**. **0.11.0 is in progress** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
+- Version: launcher **0.10.0** (released 01/12/2026) and **0.10.1 in progress** (notes `docs/update-notes-0.10.1.md`, GitHub text `docs/release-notes-0.10.1.md`), plugin Steambirds Quieter **1.24.0**, client build
+  **201219.1413**. **0.11.0 has not started** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md` and `docs/release-notes-0.10.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
 - **`CHECKLIST.md` (repo root) is the source of truth**: done / partial / missing per area, and the suggested MVP order.
@@ -69,7 +69,8 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.8.1.md` | patch 0.8.1 (27/11/2026): short log, English |
 | `docs/update-notes-0.9.0.md`, `docs/release-notes-0.9.0.md` | 0.9.0, released 29/11/2026: full log (English and Portuguese) and the English GitHub text |
 | `docs/update-notes-0.10.0.md`, `docs/release-notes-0.10.0.md` | 0.10.0, released 01/12/2026: full log and the GitHub text (English only) |
-| `docs/update-notes-0.11.0.md` | 0.11.0, open until release: every later change is written here (English only) |
+| `docs/update-notes-0.10.1.md`, `docs/release-notes-0.10.1.md` | 0.10.1, in progress: full log and the GitHub text (English only) |
+| `docs/update-notes-0.11.0.md` | 0.11.0, not started; open its update log when work begins |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
 
@@ -200,8 +201,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - Never commit game files (assets, DLLs, `configBinary`, decompiled code); `.gitignore` covers them.
   Commit / push only when the user asks.
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
-- **0.11.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
-  `docs/update-notes-0.11.0.md` (in English, in the right section), in the same change. At the release the file is closed and
+- **0.10.1 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
+  `docs/update-notes-0.10.1.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
   every update (so host-edited files never go in it: see `server\defaults\`), and the project must not update itself.

@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 01/12/2026** — launcher **0.10.0**, Steambirds Quieter plugin **1.24.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is in progress** (`docs\update-notes-0.11.0.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 03/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.24.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The next version, 0.11.0, has not started. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -128,7 +128,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Drops of 40 bosses and minibosses with the meowzaDB rates (`loot_tables\meowzadb\`, `tools\import_meowzadb_drops.ps1`)
 - [x] Per-player loot with several players; moving items between the plane and the storage; recycling (`mulching`, `newscrap`); tested on 23/11
 - [ ] 🟡 Pickup notices (`22110`, `22111`, `14528`)
-- [ ] 🟡 Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); drop/trash need in-game verification
+- [ ] 🟡 Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); shared drops and trash need in-game verification
 - [ ] 🟡 Consume and sort items (`60902`, `60903`)
 - [ ] 🟡 Inventory replies (`37467`, `37468`, `16147`) and audit (`61999`)
 - [ ] 🟡 Ingredients and reforging at the Workshop (`12157`, `12155`/`12156`, `61591`)
@@ -317,7 +317,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [ ] 🟡 Map editor: world floor (`floor.worldTile`, 0.10.0): a map can use the ground of the open world (pieces by weight and scatter); checked in the editor window and with a server test program, not played in the game
 - [ ] 🟡 Map editor: rotation of decorations and buildings (not checked against the game); enemies and encounters per map (`types`, `encounters`); no tab to edit the `script`
 - [ ] 🟡 Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects; the last three need to be played
-- [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): starts a server with only the map; Test loadout window picks the plane and equipment; tested only with a test client
+- [ ] 🟡 Play test button (`SteambirdsServer.exe --test-map`): Test loadout picks plane/equipment and enables God mode or 1–5x speed; tested only with a test client
 - [ ] 🟡 AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2; **Set as the default AI for this unit** writes the map, biome or `enemies.json` default and marks the specific AI for the unit
 - [ ] 🟡 Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members; needs to be played
 - [ ] 🟡 Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
