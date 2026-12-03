@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "new_spotter_ai",
+  "name": "new_spotter_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "chase", "turnMult": 1}, "fire": {"enabled": true, "range": 20}}],
+  "units": ["spotter"]
+}

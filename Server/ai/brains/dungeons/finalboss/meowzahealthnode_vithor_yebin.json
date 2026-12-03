@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "kind": "steambirds-ai-package",
+  "name": "meowzahealthnode AI",
+  "brains": {
+    "meowzahealthnode_ai": {
+      "format": 1,
+      "id": "meowzahealthnode_ai",
+      "name": "meowzahealthnode AI",
+      "author": "",
+      "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+      "initial": "Start, no shield",
+      "states": [
+        {
+          "id": "Start, no shield",
+          "move": {"mode": "builtin", "builtin": "chase"},
+          "fire": {"enabled": true},
+          "transitions": [
+            {"to": "1 dead, shield", "when": [{"type": "siblingsAtMost", "value": 3}]}
+          ]
+        },
+        {
+          "id": "1 dead, shield",
+          "move": {"mode": "builtin", "distance": 14, "speed": 0.7},
+          "fire": {"enabled": true},
+          "shield": true,
+          "shieldSeconds": 15,
+          "transitions": [
+            {"to": "2 dead, shield", "when": [{"type": "siblingsAtMost", "value": 2}]}
+          ]
+        },
+        {
+          "id": "2 dead, shield",
+          "move": {"mode": "builtin", "distance": 14, "speed": 0.7},
+          "fire": {"enabled": true},
+          "shield": true,
+          "shieldSeconds": 15,
+          "transitions": [
+            {"to": "last alive, shield", "when": [{"type": "siblingsAtMost", "value": 1}]}
+          ]
+        },
+        {
+          "id": "last alive, shield",
+          "move": {"mode": "builtin", "distance": 14, "speed": 0.7},
+          "fire": {"enabled": true},
+          "shield": true,
+          "shieldSeconds": 15
+        }
+      ],
+      "units": ["meowzahealthnode"]
+    }
+  },
+  "behaviors": {}
+}

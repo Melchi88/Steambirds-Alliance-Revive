@@ -1,0 +1,237 @@
+{
+  "format": 1,
+  "id": "dungeon_finalboss2_meowza2",
+  "name": "Godleader Meowza 2 (phases)",
+  "author": "Yebin",
+  "description": "Meowza 2 começa protegida e invoca cinco protetores. Ela fica vulnerável depois que todos os protetores morrem.",
+  "units": ["meowza2"],
+  "initial": "protected",
+  "states": [
+    {
+      "id": "protected",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "shield": true,
+      "summon": "meowzahealthnode",
+      "summonAi": "meowzahealthnode_ai",
+      "summonRole": "m2",
+      "summonCount": 5,
+      "summonEvery": 0,
+      "summonMax": 5,
+      "transitions": [
+        {
+          "to": "phase1",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "meowzahealthnode"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase1",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_frost_1",
+      "summonCount": 2,
+      "transitions": [
+        {
+          "to": "phase2",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase2",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_firering",
+      "summonCount": 1,
+      "transitions": [
+        {
+          "to": "phase3",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase3",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_orochi_2",
+      "summonCount": 2,
+      "transitions": [
+        {
+          "to": "phase4",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase4",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_lasereye",
+      "summonCount": 4,
+      "transitions": [
+        {
+          "to": "phase5",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase5",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_lightningspiral",
+      "summonCount": 2,
+      "transitions": [
+        {
+          "to": "phase6",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase6",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_claw_2",
+      "summonCount": 2,
+      "transitions": [
+        {
+          "to": "phase7",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase7",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_infinity_2",
+      "summonCount": 1,
+      "transitions": [
+        {
+          "to": "phase8",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase8",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_hunter",
+      "summonCount": 3,
+      "message": "Meowzaghasts!",
+      "transitions": [
+        {
+          "to": "phase9",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase9",
+      "move": {
+        "mode": "builtin",
+        "builtin": "turret"
+      },
+      "fire": {
+        "enabled": true
+      },
+      "summon": "meowza2_nuke",
+      "summonCount": 1
+    }
+  ]
+}

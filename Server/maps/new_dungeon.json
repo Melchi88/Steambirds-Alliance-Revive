@@ -1,0 +1,79 @@
+{
+  "format": "steambirds-map",
+  "version": 1,
+  "id": "new_dungeon",
+  "name": "New dungeon",
+  "terrain": "DungeonBomb",
+  "note": "",
+  "source": "Made with the map editor of the launcher.",
+  "key": "",
+  "portalItem": "",
+  "exit": {"point": "portal", "when": "cleared:room"},
+  "territory": 41,
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [17626, 17623, 17624, 17621, 17622, 17619, 17620, 17633],
+    "pieces": [],
+    "drawing": {
+      "siStart": -12,
+      "sjStart": -4,
+      "legend": ". free floor, # wall, - no floor. First line = last sj row (the far end of the map).",
+      "lines": [
+        "############----########",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#...........####.......#",
+        "#......................#",
+        "#......................#",
+        "#...........####.......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "#..........#----#......#",
+        "############----########"
+      ]
+    }
+  },
+  "decor": [
+    {"id": 5143, "name": "beach_center_05", "u": 21, "v": 15, "z": 0.5, "rot": 45},
+    {"id": 55363, "name": "beachy_cliff_side_01", "u": 21, "v": 21, "z": 0.5, "rot": 45},
+    {"id": 32, "name": "beach_missile_01", "u": 27.5, "v": 15, "z": 0.5, "rot": 45}
+  ],
+  "buildings": [],
+  "points": {"portal": {"u": -30.5, "v": -6, "rot": 0}},
+  "groups": {},
+  "areas": {"area": {"minU": -32.5, "maxU": -3, "minV": -2, "maxV": 33}},
+  "lines": {},
+  "values": {"tier": 5},
+  "checkpoints": [{"name": "checkpoint", "u": 16, "v": 6.5, "rot": 315, "activeAtU": 12}],
+  "gates": [],
+  "sideGates": [],
+  "signs": [],
+  "types": {"sprinkler": {"name": "Noble cocozao", "template": "sprinkles", "ai": "generic_chase"}},
+  "encounters": [
+    {
+      "room": "room",
+      "area": "area",
+      "wakes": "onEnter",
+      "enemies": [
+        {
+          "type": "sprinkler",
+          "pos": [
+            {"u": -18.5, "v": 14, "rot": 135},
+            {"u": -10, "v": 19, "rot": 135},
+            {"u": -11.5, "v": 8.5, "rot": 135},
+            {"u": -25.5, "v": 18.5, "rot": 135},
+            {"u": -25, "v": 8.5, "rot": 135}
+          ]
+        }
+      ]
+    }
+  ],
+  "spawn": {"u": 28.5, "v": -2, "rot": 315}
+}

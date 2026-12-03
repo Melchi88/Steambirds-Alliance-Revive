@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "new_navi_ai",
+  "name": "new_navi_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "approach", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2}, "fire": {"enabled": true, "range": 8}}],
+  "units": ["navi"]
+}

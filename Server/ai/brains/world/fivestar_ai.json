@@ -1,0 +1,17 @@
+{
+  "name": "fivestar_ai",
+  "author": "",
+  "description": "",
+  "initial": "attack",
+  "states": [
+    {
+      "id": "attack",
+      "move": {"mode": "hold", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1, "face": false},
+      "fire": {"enabled": true, "range": 20},
+      "transitions": []
+    }
+  ],
+  "units": ["fivestar"],
+  "format": 1,
+  "id": "fivestar_ai"
+}

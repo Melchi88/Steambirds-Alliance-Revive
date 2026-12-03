@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "navi_defense_bugai",
+  "name": "navi_defense_bugai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "Shielded",
+  "states": [
+    {
+      "id": "Shielded",
+      "move": {"mode": "approach", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2},
+      "fire": {"enabled": true, "range": 8},
+      "transitions": [
+        {"to": "Unshielded", "when": [{"type": "timeInState", "value": 0.5}]}
+      ]
+    },
+    {
+      "id": "Unshielded",
+      "move": {"mode": "approach", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2},
+      "fire": {"enabled": true, "range": 8},
+      "transitions": []
+    }
+  ],
+  "units": ["navi"]
+}

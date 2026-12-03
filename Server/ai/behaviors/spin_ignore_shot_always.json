@@ -1,0 +1,9 @@
+{
+  "name": "Spin_Ignore_Shot_always",
+  "author": "",
+  "description": "",
+  "move": {"mode": "hold", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1, "face": false, "turnMult": 1},
+  "fire": {"enabled": true, "range": 30},
+  "format": 1,
+  "id": "spin_ignore_shot_always"
+}

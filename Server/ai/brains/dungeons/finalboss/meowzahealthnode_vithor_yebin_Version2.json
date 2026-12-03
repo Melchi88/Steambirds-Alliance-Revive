@@ -1,0 +1,247 @@
+{
+  "format": 1,
+  "kind": "steambirds-ai-package",
+  "name": "Meowza Health Node",
+  "author": "Yebin",
+  "description": "Protetor que orbita o boss e alterna escudos de 15 segundos conforme os irmãos morrem.",
+  "brains": {
+    "meowzahealthnode_ai": {
+      "format": 1,
+      "id": "meowzahealthnode_ai",
+      "name": "Meowza Health Node",
+      "author": "Yebin",
+      "description": "Orbita o summoner e ganha escudo sempre que o próximo protetor morre.",
+      "units": ["meowzahealthnode"],
+      "initial": "four_alive",
+      "states": [
+        {
+          "id": "four_alive",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "transitions": [
+            {
+              "to": "shield_after_death",
+              "when": [
+                {
+                  "type": "siblingsAtMost",
+                  "value": 3,
+                  "unit": "meowzahealthnode"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shield_after_death",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "shield": true,
+          "shieldSeconds": 15,
+          "transitions": [
+            {
+              "to": "three_alive",
+              "when": [
+                {
+                  "type": "timeInState",
+                  "value": 15
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "three_alive",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "transitions": [
+            {
+              "to": "shield_after_second_death",
+              "when": [
+                {
+                  "type": "siblingsAtMost",
+                  "value": 2,
+                  "unit": "meowzahealthnode"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shield_after_second_death",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "shield": true,
+          "shieldSeconds": 15,
+          "transitions": [
+            {
+              "to": "two_alive",
+              "when": [
+                {
+                  "type": "timeInState",
+                  "value": 15
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "two_alive",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "transitions": [
+            {
+              "to": "shield_after_third_death",
+              "when": [
+                {
+                  "type": "siblingsAtMost",
+                  "value": 1,
+                  "unit": "meowzahealthnode"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shield_after_third_death",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "shield": true,
+          "shieldSeconds": 15,
+          "transitions": [
+            {
+              "to": "one_alive",
+              "when": [
+                {
+                  "type": "timeInState",
+                  "value": 15
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "one_alive",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "transitions": [
+            {
+              "to": "shield_after_fourth_death",
+              "when": [
+                {
+                  "type": "siblingsAtMost",
+                  "value": 0,
+                  "unit": "meowzahealthnode"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shield_after_fourth_death",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          },
+          "shield": true,
+          "shieldSeconds": 15,
+          "transitions": [
+            {
+              "to": "none_alive",
+              "when": [
+                {
+                  "type": "timeInState",
+                  "value": 15
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "none_alive",
+          "move": {
+            "mode": "orbit",
+            "around": "summoner",
+            "lock": true,
+            "distance": 14,
+            "faceForward": true,
+            "speed": 0.7
+          },
+          "fire": {
+            "enabled": true
+          }
+        }
+      ]
+    }
+  },
+  "behaviors": {}
+}

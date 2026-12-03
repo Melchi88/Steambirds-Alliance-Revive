@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "starfighter_drone_ai_3",
+  "name": "starfighter_drone_ai_3",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "orbitLeader", "builtin": "chase", "distance": 9, "deviation": 70, "spin": -1, "farFactor": 2, "speed": 0.7},
+      "fire": {"enabled": true, "range": 10},
+      "shield": true
+    }
+  ],
+  "units": ["starfighter"]
+}

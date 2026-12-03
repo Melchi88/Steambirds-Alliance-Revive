@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "scavenger_drone_leader",
+  "name": "scavenger_drone_leader",
+  "author": "",
+  "description": "",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "starfighterleader",
+    "ai": "new_starfighterleader_ai"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "orbit",
+      "unit": "starfighter",
+      "ai": "starfighter_drone_ai_3",
+      "role": "orbit",
+      "place": {
+        "kind": "free",
+        "x": 0,
+        "y": -4,
+        "radius": 1.5,
+        "spin": 40,
+        "angle": 50,
+        "count": 10,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "when": {
+        "died": "leader"
+      },
+      "do": "killAll"
+    }
+  ],
+  "leaderAi": "new_starfighterleader_ai"
+}
