@@ -2,13 +2,15 @@
   "format": 1,
   "id": "dungeon_finalboss2_meowza2",
   "name": "dungeon_finalboss2_meowza2",
-  "author": "Steambirds Revive",
-  "description": "The phases of Godleader Meowza as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_finalboss2.json).",
-  "units": ["meowza2"],
-  "initial": "main",
+  "author": "Yebin",
+  "description": "Godleader Meowza 2 starts shielded and summons five protectors. It can be hurt once all of them are dead; then the phases follow its health.",
+  "units": [
+    "meowza2"
+  ],
+  "initial": "protected",
   "states": [
     {
-      "id": "main",
+      "id": "protected",
       "move": {
         "mode": "builtin",
         "builtin": "turret"
@@ -16,13 +18,21 @@
       "fire": {
         "enabled": true
       },
+      "shield": true,
+      "summon": "meowzahealthnode",
+      "summonAi": "meowzahealthnode_ai",
+      "summonRole": "m2",
+      "summonCount": 5,
+      "summonEvery": 0,
+      "summonMax": 5,
       "transitions": [
         {
           "to": "phase1",
           "when": [
             {
-              "type": "healthBelow",
-              "value": 0.9
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "meowzahealthnode"
             }
           ]
         }

@@ -18,5 +18,16 @@
     ]
   },
   "note": "The creator's side of this procedural dungeon: the look (terrain, territory, floor), the unit types its rooms may name, the unit that closes a gate and the limits the rooms and the generator need. Every value of the generator is optional.",
-  "types": {}
+  "types": {},
+  "generator": {
+    "minRoomTiles": 3,
+    "maxRoomTiles": 10,
+    "maxExtentTiles": 70,
+    "corridors": {
+      "straightMax": 1,
+      "lMax": 1,
+      "zMax": 2,
+      "maxBends": 0
+    }
+  }
 }

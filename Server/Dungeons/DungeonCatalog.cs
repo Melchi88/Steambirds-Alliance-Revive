@@ -49,13 +49,13 @@ public static class DungeonCatalog
         // How near (tiles) the plane must be to a piece of the floor for it to be told. A little more than the screen shows.
         public float FogOfWarTiles { get; set; } = 5f;
         // Map files (maps folder, without .json) of the Nexus (Rebel City) and of the walker tutorial. Empty or missing
-        // file = the original map ("nexus" / "tutorial_walker"). A community version is made in the map editor.
+        // file = the default map (DefaultNexusMap / "tutorial_walker"). Another version is made in the map editor.
         public string NexusMap { get; set; } = DefaultNexusMap;
         public string TutorialMap { get; set; } = DefaultTutorialMap;
         public List<Entry> Dungeons { get; set; } = new List<Entry>();
     }
 
-    public const string DefaultNexusMap = "nexus";
+    public const string DefaultNexusMap = SteambirdsShared.DefaultMaps.Nexus;
     public const string DefaultTutorialMap = "tutorial_walker";
 
     // Why a procedural dungeon has no layout to play (null = it has one). Set by the dungeon server.
@@ -270,7 +270,7 @@ public static class DungeonCatalog
     public static float FogOfWarTiles => Math.Clamp(Reload().FogOfWarTiles, 2f, 12f);
 
     // Map file of the Nexus / of the tutorial chosen by the host (dungeons.json). A name without a file falls back to
-    // the original map (logged once), so a typo never takes the Nexus or the tutorial down.
+    // the default map (logged once), so a typo never takes the Nexus or the tutorial down.
     public static string NexusMapId => ChosenMap(Reload().NexusMap, DefaultNexusMap, "nexusMap");
     public static string TutorialMapId => ChosenMap(Reload().TutorialMap, DefaultTutorialMap, "tutorialMap");
 
@@ -285,7 +285,7 @@ public static class DungeonCatalog
         {
             if (missingMapsLogged.Add(field + ":" + id))
                 logger("DUNGEON", FileName + ": \"" + field + "\" = \"" + id + "\" has no file in the maps folder (" +
-                    Maps.FilePath(id) + "): the original map '" + fallback + "' is used");
+                    Maps.FilePath(id) + "): the default map '" + fallback + "' is used");
         }
         return fallback;
     }

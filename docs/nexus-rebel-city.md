@@ -2,7 +2,7 @@
 
 Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 (4th version; adjustments in 4.1 to 4.4); updated on 29/11/2026. The plan did not change in 0.6.0–0.8.0. The floor collision (`collisions` in the map) is still untested in the game (`docs/dungeon-tuning.md`).
 
-**Since v5, the plan is in `Server\maps\nexus.json`** (format in `docs/map-format.md`).
+**Since v5, the plan is in `Server\maps\nexus.json`** (format in `docs/map-format.md`). This page describes that file; the default Nexus since 0.11.0 is the community version `nexus_by_ulisesvolador.json` (see below).
 - The file uses u = A + 3 and v = B + 3 relative to the coordinates (A, B) of this page.
 - `Nexus.cs` only reads the file and sends floor, decorations, buildings and collisions. In the file the fields are in English (`floor`, `decor`, `buildings`, `spawn`, `collisions`; `docs/map-format.md`).
 - The tools `preview2.py` and `encostar.py` (from an old chat) are not in the repository; the map is edited in the launcher's map editor.
@@ -144,4 +144,4 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
 - Nexus collisions (22/11) and Mission Transport: not tested in the game.
 - Missing on the server: Pub quests (empty list; Workshop crafting exists since 28/11, not tested in the game), real missions on the carrier (today only dungeons) and the Combat Sim. Stores, storage, Pilot School and Flock Hall exist on the server and still need tests in the game (`CHECKLIST.md`, sections 6 and 10).
 
-- The map file is chosen by `nexusMap` of `dungeons.json` (default `nexus`; 24/11, "Maps and dungeons" screen of the launcher). A name without a file goes back to `nexus`.
+- The map file is chosen by `nexusMap` of `dungeons.json` (24/11, "Maps and dungeons" screen of the launcher). Since 0.11.0 the default is `nexus_by_ulisesvolador`, a recreation by Ulisesvolador made on top of the project's `nexus`, which stays in the list. A name without a file goes back to the default (`Shared\Maps\DefaultMaps.cs`).

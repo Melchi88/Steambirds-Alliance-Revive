@@ -73,6 +73,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.10.1.md`, `docs/release-notes-0.10.1.md` | 0.10.1, in progress: full log and the GitHub text (English only) |
 | `docs/update-notes-0.11.0.md` | 0.11.0, in progress: full log (English only) |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
+| `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default, what reaches existing installs (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
 
 ## Repository layout
@@ -119,8 +120,9 @@ Maintained 100% by the community, with some additions and improvements.
   The title of an AI, behavior or formation is its **file name** (the id): the `name` inside the file is rewritten to match, and Rename
   (F2) in the Enemy AI and Formation tabs also rewrites every reference (maps, `world-enemies.json`, other AIs and formations:
   `Launcher\EnemyAi\AiReferences.cs`, `Launcher\Core\JsonStringRefs.cs`).
-- `Shared\Defaults\` — `SettingsDefaults.cs`, compiled into `Server`, `Launcher` and `GameFiles` too: copies `server\defaults\*.json` (the release
-  zip's host settings) to `server\` only when the file is missing, so an update never replaces the host's values.
+- `Shared\Defaults\` — `SettingsDefaults.cs`, compiled into `Server`, `Launcher` and `GameFiles` too: creates in `server\` the files of
+  `server\defaults\` (the release zip's host settings, maps, rooms, AI files and loot tables) only when they are missing, so an update never
+  replaces what the player made or changed; data files are given once (`defaults-delivered.txt`), so a deleted one stays deleted.
 - `Shared\Maps\` — `DungeonBuildings.cs`: which buildings a dungeon map may place (only the storage carrier, prefab 21), compiled into `Server` (it sends the carrier) and `Launcher` (the map editor places and checks it), so the two cannot disagree.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.
@@ -166,10 +168,13 @@ dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 The user's scripts are **interactive** (`Read-Host`). Do not run them yourself unless the user asks, or the session hangs:
 
 - `Build launcher.ps1` — publishes server and launcher (self-contained) into `Launcher\dist`, copies maps, data,
-  configs and the plugin. Log: `Launcher\build\build.log`.
+  configs and the plugin. Log: `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings are only **created**
+  in `dist\server`, never replaced (they may be the user's work; the build lists the ones that differ): when a data file of
+  `Server\` changes and the user has to test it, apply the change to the dist copy too, after a backup in `dist\server\_backup`,
+  and never over a file the user edited. Only the generated `data\` and `catalog\` and the READMEs still follow the newer file.
 - `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins`.
 - `Build launcher release.ps1` — builds `Release\SteambirdsLauncher-<version>-win-x64.zip` for GitHub Releases (launcher,
-  server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings in `server\defaults\`, maps; refuses to zip game files,
+  server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings and data folders in `server\defaults\`; refuses to zip game files,
   accounts or logs). A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
 - `Push to GitHub.ps1 "message"` — commit on `main` and push `main`. If another branch is checked out, it switches to `main` first and refuses to run while that branch has commits `main` does not. It never creates or pushes another branch.
 - `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-WhatIf` only lists them).
@@ -206,7 +211,7 @@ In-game testing is done by the user. When they report a test, read `server-repor
   `docs/update-notes-0.10.1.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
-  every update (so host-edited files never go in it: see `server\defaults\`), and the project must not update itself.
+  every update (so nothing a player may edit goes in it next to the server: see `server\defaults\`), and the project must not update itself.
 - When a feature, file or command changes, update the docs in the same change: `CHECKLIST.md`, the matching `docs\` note, the
   READMEs and `Chat commands.md`. (A big part of the docs went stale between 16/11 and 23/11 because they were not.)
 - Changes to the launcher or the editors are checked in the real window too (run the apphost `SteambirdsLauncher.exe` from a scratch

@@ -6,11 +6,12 @@
 #     SteambirdsLauncher\SteambirdsGameFiles.exe    takes the game files from the player's own copy of the game
 #     SteambirdsLauncher\plugin\QuieterPlugin.dll   the plugin the launcher / SteambirdsGameFiles.exe install in the game
 #     SteambirdsLauncher\lang\                      launcher languages (English is built in)
-#     SteambirdsLauncher\server\SteambirdsServer.exe  the server the launcher starts, next to appsettings.json, maps\,
-#                                                    loot_tables\ and ai\
-#     SteambirdsLauncher\server\defaults\           the host settings (network.json, progression.json, items.json...): the server
-#                                                    and the launcher copy each one to server\ only when it is missing, so an
-#                                                    update never replaces the values the host chose
+#     SteambirdsLauncher\server\SteambirdsServer.exe  the server the launcher starts, next to appsettings.json
+#     SteambirdsLauncher\server\defaults\           everything a player may change: the host settings (network.json,
+#                                                    progression.json, items.json...), maps\, procedural_dungeons\, ai\ and
+#                                                    loot_tables\. The launcher, the server and SteambirdsGameFiles.exe create each
+#                                                    file in server\ only when it is missing, so an update never replaces
+#                                                    what the player made or changed
 #     SteambirdsLauncher\recomplauncher.json        the manifest of RecompLauncher (docs\recomplauncher.md), next to the exe
 #     SteambirdsLauncher\README.md, SteambirdsGameFiles-README.md, LICENSE
 #
@@ -42,6 +43,8 @@ $logFile          = Join-Path $buildFolder "release.log"
 
 # Data folders of Server\ that go into the release. A new data folder must be added here on purpose (the script warns
 # about folders without code that are not in this list), so nothing private or from the game leaks by accident.
+# Players edit these files, so they go into server\defaults\ (created in server\ only when missing, never replaced:
+# Shared\Defaults\SettingsDefaults.cs); only their README files stay next to the server.
 $releaseFolders   = @("maps", "loot_tables", "ai", "procedural_dungeons")
 
 # Host settings in the root of Server\: they go into server\defaults\ of the release, never next to the server. An update that
@@ -144,15 +147,6 @@ function CopyFileTo($source, $target) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
     Copy-Item -LiteralPath $source -Destination $target -Force
     $script:copiedFiles++
-}
-
-function CopyFolderTo($source, $target) {
-    $files = @(Get-ChildItem -LiteralPath $source -File -Recurse -ErrorAction SilentlyContinue)
-    foreach ($file in $files) {
-        $relative = $file.FullName.Substring($source.Length).TrimStart('\')
-        CopyFileTo $file.FullName (Join-Path $target $relative)
-    }
-    return $files.Count
 }
 
 # ---------------------------------------------------------------- game files check
@@ -259,32 +253,30 @@ foreach ($file in @(Get-ChildItem -LiteralPath $langSource -File -ErrorAction Si
 }
 Say "  lang\: $langCount file(s)"
 
-# Server data: the folders and settings the server reads from its own folder.
+# Server data: the folders the server reads from its own folder. Players change these files (the launcher's editors write them),
+# so a file in the zip next to the server would replace their work on every update: they go into server\defaults\, from where each
+# one is created in server\ only when missing (SettingsDefaults). The README files are ours and stay next to the server.
 $stageServer = Join-Path $stage "server"
+$stageDefaults = Join-Path $stageServer "defaults"
 foreach ($name in $releaseFolders) {
     $source = Join-Path $serverFolder $name
     if (-not (Test-Path -LiteralPath $source)) { Say "  WARNING: Server\$name does not exist" Yellow; continue }
-    $count = CopyFolderTo $source (Join-Path $stageServer $name)
-    Say ("  server\{0}\: {1} file(s)" -f $name, $count)
+    $files = @(Get-ChildItem -LiteralPath $source -File -Recurse -ErrorAction SilentlyContinue)
+    foreach ($file in $files) {
+        $relative = $file.FullName.Substring($serverFolder.Length).TrimStart('\')
+        $base = if ($file.Extension -ieq ".md") { $stageServer } else { $stageDefaults }
+        CopyFileTo $file.FullName (Join-Path $base $relative)
+    }
+    Say ("  server\defaults\{0}\: {1} file(s)" -f $name, $files.Count)
 }
 
-# A procedural dungeon has two settings files. _dungeonassets.json is the creator's (the look, the unit types, the limits): it stays next to the rooms in the
-# zip and an update replaces it. _dungeonhost.json is the host's (the AI of the units, the gates, the shape of the dungeon), like the other host settings:
-# the launcher edits it (Server > Maps and dungeons), so an update must not replace it. It goes into server\defaults\procedural_dungeons\<dungeon>\ (copied
-# to server\ only when missing: SettingsDefaults), and recomplauncher.json lists it in "saves".
-$stageDungeons = Join-Path $stageServer "procedural_dungeons"
+# A procedural dungeon needs its _dungeonassets.json (the creator's settings); its _dungeonhost.json is the host's and recomplauncher.json lists it in "saves".
+$stageDungeons = Join-Path $stageDefaults "procedural_dungeons"
 $hostFilesOfDungeons = @()
 if (Test-Path -LiteralPath $stageDungeons) {
-    $moved = 0
     foreach ($file in @(Get-ChildItem -LiteralPath $stageDungeons -Recurse -File -Filter "_dungeonhost.json")) {
-        $relative = $file.FullName.Substring($stageServer.Length).TrimStart('\')
-        $target = Join-Path $stageServer ("defaults\" + $relative)
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-        Move-Item -LiteralPath $file.FullName -Destination $target -Force
-        $hostFilesOfDungeons += ($relative -replace '\\', '/')
-        $moved++
+        $hostFilesOfDungeons += ($file.FullName.Substring($stageDefaults.Length).TrimStart('\') -replace '\\', '/')
     }
-    Say ("  server\defaults\procedural_dungeons\: {0} _dungeonhost.json file(s)" -f $moved)
     foreach ($dungeon in @(Get-ChildItem -LiteralPath $stageDungeons -Directory)) {
         if (-not (Test-Path -LiteralPath (Join-Path $dungeon.FullName "_dungeonassets.json"))) { Say "  WARNING: Server\procedural_dungeons\$($dungeon.Name) has no _dungeonassets.json" Yellow }
     }

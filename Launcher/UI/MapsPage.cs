@@ -6,8 +6,8 @@ namespace SteambirdsLauncher.UI;
 
 // "Maps and dungeons" page of the Server tab.
 //  - Map of each dungeon, when it opens, whether it is on and how much health its enemies have (dungeons.json).
-//  - Nexus and tutorial maps: map file of each one (dungeons.json "nexusMap" / "tutorialMap"; the originals are
-//    maps\nexus.json and maps\tutorial_walker.json).
+//  - Nexus and tutorial maps: map file of each one (dungeons.json "nexusMap" / "tutorialMap"; the defaults are
+//    SteambirdsShared.DefaultMaps.Nexus and maps\tutorial_walker.json).
 //  - "Open in the editor": loads the selected map (Nexus, tutorial or the dungeon of the selected row) in the Map editor tab.
 //  - Map preview: the card at the right of the table draws the map of the selected row (or of the Nexus / tutorial choice
 //    last touched) with the editor's own canvas (Editor\MapThumbnail.cs).
@@ -72,7 +72,7 @@ internal sealed partial class MapsPage : UserControl
             MarkDirty();
             RequestPreview(SelectedText(tutorialMap));
         };
-        tip.SetToolTip(nexusMap, L.T("Map file of the Nexus (Rebel City). The original is nexus. To make another version, open nexus in the Map editor, change it and use Save as."));
+        tip.SetToolTip(nexusMap, L.T("Map file of the Nexus (Rebel City). The default is nexus_by_ulisesvolador, a community version; nexus is the project's rebuild. To make another version, open one in the Map editor, change it and use Save as."));
         tip.SetToolTip(tutorialMap, L.T("Map file of the tutorial (Training Grounds). The original is tutorial_walker. To make another version, open it in the Map editor, change it and use Save as."));
 
         nexusMap.Margin = new Padding(3, 4, 3, 3);

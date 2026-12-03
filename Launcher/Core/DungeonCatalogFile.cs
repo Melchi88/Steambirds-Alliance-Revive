@@ -16,8 +16,8 @@ public static class DungeonCatalogFile
     // Format of "opensAt" accepted by the server (DateTime.TryParse with the invariant culture, local time).
     public const string OpensAtFormat = "yyyy-MM-dd HH:mm";
 
-    // The original maps of the Nexus and of the tutorial (the server uses them when the fields are empty).
-    public const string DefaultNexusMap = "nexus";
+    // The default maps of the Nexus and of the tutorial (the server uses them when the fields are empty).
+    public const string DefaultNexusMap = SteambirdsShared.DefaultMaps.Nexus;
     public const string DefaultTutorialMap = "tutorial_walker";
 
     public sealed class Dungeon

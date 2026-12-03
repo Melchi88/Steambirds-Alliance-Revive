@@ -57,7 +57,11 @@
     "{install}/server/procedural_dungeons/dungeon_thief/_dungeonhost.json",
     "{install}/server/stores.json",
     "{install}/server/unit-origins.json",
-    "{install}/server/world.json"
+    "{install}/server/world.json",
+    "{install}/server/maps",
+    "{install}/server/procedural_dungeons",
+    "{install}/server/ai",
+    "{install}/server/loot_tables"
   ],
 
   "folders": {

@@ -13,7 +13,7 @@ Code: `Shared\Procedural\` (compiled into the server and the launcher: room file
 
 ```
 procedural_dungeons\dungeon_bomb\
-  _dungeonassets.json    the creator's settings: the look, the unit types, the unit that closes a gate, the geometry limits (comes in the zip, replaced by an update)
+  _dungeonassets.json    the creator's settings: the look, the unit types, the unit that closes a gate, the geometry limits (created from server\defaults when missing, never replaced)
   _dungeonhost.json      the host's settings: the AI of the units, the gates, the shape of the dungeon (copied from server\defaults when missing, never replaced)
   start\ common\ loot\ miniboss\ boss\ trophy\      the rooms, one file each, by type
 ```
@@ -152,10 +152,11 @@ What is different from a map:
 
 ## Release
 
-The release zip carries `server\procedural_dungeons\` with the rooms; the `_dungeonhost.json` of each dungeon goes to
-`server\defaults\procedural_dungeons\<dungeon>\` and is copied next to the rooms only when it is missing (`SettingsDefaults`), so an update never
-replaces the values a host chose in the form; the `_dungeonassets.json` stays with the rooms and an update replaces it. `recomplauncher.json` lists the host file of every
-shipped dungeon in `saves`, and the release script warns when one is missing. A room of the zip is replaced on an update: a community room goes in its own folder or with its own id.
+The release zip carries the whole folder (rooms, `_dungeonassets.json`, `_dungeonhost.json`) in `server\defaults\procedural_dungeons\`, and each file is
+created in `server\procedural_dungeons\` only when it is not there (`SettingsDefaults`, `docs\recomplauncher.md`): an update never replaces a room or a
+setting that a creator or a host changed, and a shipped room that was deleted stays deleted (`server\defaults-delivered.txt`). Rooms a release adds appear;
+a change to a shipped room does not reach a PC that already has it. `recomplauncher.json` lists the whole folder and the host file of every shipped dungeon
+in `saves`, and the release script warns when a host file is missing there.
 
 ## Not done
 

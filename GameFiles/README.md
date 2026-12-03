@@ -87,7 +87,7 @@ dotnet run --project GameFiles -- --server Server --editor-assets Launcher\edito
 | `ExportRun.cs` | opening the game in export mode and waiting for `export_done.txt` |
 | `GameDataCopy.cs` | copying the files to the server and the editor |
 | `PrepareStamp.cs` | `--prepare`: what the last complete export was made from ("Already built") |
-| `..\Shared\Defaults\SettingsDefaults.cs` | shared with the server and the launcher: creates the host settings from `server\defaults\` when they are missing (a release package, where this tool may run first) |
+| `..\Shared\Defaults\SettingsDefaults.cs` | shared with the server and the launcher: creates the host settings and the server's data from `server\defaults\` when they are missing (a release package, where this tool may run first) |
 | `ConsoleUi.cs` | console and log |
 
 The pictures are drawn by the plugin, inside the game, because only the game knows how to read its own assets

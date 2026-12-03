@@ -2,7 +2,7 @@ using Lidgren.Network;
 
 // Nexus = Rebel City, the Open Beta city (client 201219.1413).
 //
-// The map is in maps\nexus.json (format in maps\README.md): runway pieces in each slot, decor with
+// The map is a file of maps\ (the default is SteambirdsShared.DefaultMaps.Nexus; format in docs\map-format.md): runway pieces in each slot, decor with
 // exact position (runway ends, city, hills, rocks under the island), the buildings and the spawn point.
 // The server reloads the file when it changes (applies to the next player who joins).
 //
@@ -10,7 +10,7 @@ using Lidgren.Network;
 // ClientMapInfo and the game's meshes) is in the file itself and in docs/nexus-rebel-city.md in the project.
 public static class Nexus
 {
-    // Map file of the Nexus: "nexusMap" of dungeons.json ("nexus" = the original Rebel City).
+    // Map file of the Nexus: "nexusMap" of dungeons.json ("nexus" = the project's rebuild of Rebel City).
     public static string MapId => DungeonCatalog.NexusMapId;
 
     // shortId of the first building (the others follow the order of the file).

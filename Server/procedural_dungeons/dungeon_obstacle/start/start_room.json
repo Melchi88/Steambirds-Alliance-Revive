@@ -25,19 +25,6 @@
       ]
     }
   },
-  "doors": [
-    {
-      "id": "d4",
-      "side": "+u",
-      "tile": 1,
-      "thickness": 1
-    }
-  ],
-  "points": {
-    "center": {
-      "u": 18,
-      "v": 18,
-      "rot": 45
-    }
-  }
+  "doors": [{"id": "d4", "side": "+u", "tile": 1, "thickness": 1}],
+  "points": {"center": {"u": 18, "v": 18, "rot": 45}}
 }

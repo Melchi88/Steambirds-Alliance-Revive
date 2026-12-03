@@ -1775,7 +1775,7 @@
   "Discord Rich Presence": "",
   "Accounts with username and password": "",
   "On: a new Steam player registers in the game (name, e-mail, password) and the game's own login screen takes username and password. Accounts that already exist keep logging in through Steam. Off: one account per Steam ID, no passwords.": "",
-  "Map file of the Nexus (Rebel City). The original is nexus. To make another version, open nexus in the Map editor, change it and use Save as.": "",
+  "Map file of the Nexus (Rebel City). The default is nexus_by_ulisesvolador, a community version; nexus is the project's rebuild. To make another version, open one in the Map editor, change it and use Save as.": "",
   "Map file of the tutorial (Training Grounds). The original is tutorial_walker. To make another version, open it in the Map editor, change it and use Save as.": "",
   "Open in the editor": "",
   "Open the selected dungeon in the editor": "",

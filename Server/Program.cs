@@ -57,10 +57,11 @@ public static partial class Program
 
     public static void Main(string[] args)
     {
-        // Release packages carry the host settings in defaults\ (so an update never replaces the host's values):
-        // copy the ones that do not exist yet. Without a defaults folder (the project tree) nothing happens.
-        foreach (string name in SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory()))
-            Log("SETTINGS", name + " created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\" + name + " (edit and save: the server reloads it by itself)");
+        // Release packages carry the host settings, maps, rooms, AI files and loot tables in defaults\ (so an update never replaces
+        // what the host made or changed): create the ones that do not exist yet. Without a defaults folder (the project tree) nothing happens.
+        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory());
+        if (created.Count > 0)
+            Log("SETTINGS", "created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));
 
         // One-shot run for the launcher's "Test loadout" window: writes the short item lists it offers and exits (no server).
         if (MapTestLoadout.HandleExportCommand(args, Log)) return;

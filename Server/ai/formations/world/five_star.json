@@ -41,7 +41,7 @@
     {
       "id": "star",
       "unit": "fivestar",
-      "ai": "world_formation_turret",
+      "ai": "fivestar_ai",
       "role": "star",
       "place": {
         "kind": "points",

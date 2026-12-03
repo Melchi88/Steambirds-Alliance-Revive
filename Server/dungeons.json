@@ -7,9 +7,9 @@
     "rot": 0,
     "note": "First carrier at (u, v) of the Nexus map; the others follow every 'step'. It stays outside the city, on the lower side (negative v)."
   },
-  "nexusMap": "nexus",
+  "nexusMap": "nexus_by_ulisesvolador",
   "tutorialMap": "tutorial_walker",
-  "mapsNote": "Map files (maps folder, without .json) of the Nexus (Rebel City) and of the walker tutorial (Training Grounds). Make another version in the Map editor (open nexus or tutorial_walker, change it, Save as) and put its name here. A name without a file falls back to the original map.",
+  "mapsNote": "Map files (maps folder, without .json) of the Nexus (Rebel City) and of the walker tutorial (Training Grounds). The default Nexus is nexus_by_ulisesvolador, a community version; nexus is the project's rebuild. Make another version in the Map editor (open one, change it, Save as) and put its name here. A name without a file falls back to the default map.",
   "maxPlayers": 10,
   "autoExitSeconds": 180,
   "entryMode": "both",

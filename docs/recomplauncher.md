@@ -30,7 +30,7 @@ choose the folder): nothing in the launcher depends on RecompLauncher.
 | Game path (`config`) | yes | `config[launcher].game_path` = `gameFolder` of `{install}/launcher.json`. No code change in the launcher |
 | Setup step (`prepare`) | yes | `SteambirdsGameFiles.exe --prepare --game {input:game}`; `done` = `server/data/configBinary` and `units_config.txt` |
 | Settings (`settings`) | yes | four settings of `launcher.json`: start the server with the game, theme, launcher language, Discord Rich Presence |
-| Saves (`saves`) | yes | `server/accounts`, `flocks.json` and the ten host settings (`crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `world`) |
+| Saves (`saves`) | yes | `server/accounts`, `flocks.json`, the host settings (`crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` |
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
 | Looks | off | `looks.allowed = false`: the program RecompLauncher starts is the launcher, not the game |
 | System | yes | Windows 10 or later |
@@ -73,24 +73,41 @@ Standard is not met (see "Not met yet" below; the launcher, the server and the t
 The game client itself (Unity) writes `Player.log` to `%USERPROFILE%\AppData\LocalLow\SpryFox\Steambirds Alliance\` and its
 preferences to the registry. That is the original game, not ours.
 
-### Host settings and updates
+### Player files and updates
 
-An update unpacks over the game's folder, so a settings file inside the zip replaces the host's copy on every update. The zip
-therefore does **not** carry `server\progression.json`, `items.json`, `enemies.json`, `dungeons.json`, `network.json`,
-`stores.json`, `social.json`, `world.json`, `crafting.json`, `quests.json` and `unit-origins.json` next to the server. It carries them in `server\defaults\`, and
-`Shared\Defaults\SettingsDefaults.cs` (compiled into the server, the launcher and `SteambirdsGameFiles.exe`) copies each one to `server\` **only when it
-is missing**, at the first start of whichever runs first. Nothing already there is overwritten. In the project tree and in
-`Launcher\dist` there is no `defaults\` folder, so nothing changes there. The `_dungeonhost.json` of each procedural dungeon (`server\procedural_dungeons\<dungeon>\`, the host's side of its settings) goes the same way, into `server\defaults\procedural_dungeons\<dungeon>\` (the rooms and the creator's `_dungeonassets.json` next to it stay in the zip, and are replaced by an update); each shipped dungeon adds its `_dungeonhost.json` to `saves`: `CopyMissing` copies the files of `defaults\` with their subfolders.
+An update unpacks over the game's folder, so a file inside the zip next to the server replaces the player's copy on every
+update. The zip therefore carries **nothing a player may change** there: the host settings (`progression.json`, `items.json`,
+`enemies.json`, `dungeons.json`, `network.json`, `stores.json`, `social.json`, `world.json`, `crafting.json`, `quests.json`,
+`unit-origins.json`), `maps\`, `procedural_dungeons\`, `ai\` and `loot_tables\` are all in `server\defaults\` (the README files of
+those folders stay next to the server). `Shared\Defaults\SettingsDefaults.cs` (compiled into the server, the launcher and
+`SteambirdsGameFiles.exe`) creates each file in `server\`, with its subfolder, **only when it is not there**, at the first start of
+whichever runs first. Nothing already there is overwritten. In the project tree and in `Launcher\dist` there is no `defaults\`
+folder, so nothing happens there (`Build launcher.ps1` has the same rule for `dist`).
 
-Why not just stop shipping them and rely on the defaults the server writes by itself: eight of the ten files can be written by the
-server, and at least four of them differ from the shipped ones (checked on 29/11/2026, for the first six: the shipped `stores.json` sells the flock
-founder token, the shipped `world.json` has another `maxDistance`, `items.json` and `network.json` differ in a key or a comment).
-`dungeons.json` and `enemies.json` are never written by the server. `defaults\` keeps a first install identical to the old zip.
-A new host setting file has to be added to `$hostSettingFiles` in `Build launcher release.ps1`; the script warns about a root
-`Server\*.json` that is in neither list.
+- **Settings** (the root files and each `_dungeonhost.json`) come back whenever they are missing: deleting one goes back to the
+  release's values.
+- **Data** (maps, rooms, `_dungeonassets.json`, AI files, loot tables) is given **once**: `server\defaults-delivered.txt` lists
+  what this PC already got, so a file the player deletes stays deleted. Removing that list brings every missing file back.
 
-What an update still replaces: files of the zip that the host edited in place (`maps\`, `ai\`, `loot_tables\` and
-`server\appsettings.json`). Save edits under a new name; files with names the release does not ship stay.
+What this costs: an update **does not change a file the player already has**, even when nobody touched it. Files a release adds
+are created; a fix to a shipped map, room, AI file or loot table reaches only a PC that does not have the file (delete it to get
+the new one), and a file a release removes or renames stays on the old installs.
+
+The first update from a release that still shipped the data next to the server (up to 0.10.x) depends on RecompLauncher. Its
+guide says a file the last release had and the new one lacks "goes with the update, unless the game changed it" (DEVELOPERS.md,
+read on 03/12/2026): the untouched ones would be removed and created again from `defaults\`, and the edited ones kept. That was
+**not tried**: back up `server\maps`, `procedural_dungeons`, `ai` and `loot_tables` before that one update. Unzipping a release
+over an old folder by hand removes nothing.
+
+Why not just stop shipping the host settings and rely on the ones the server writes by itself: eight of the first ten can be
+written by the server, and at least four of them differ from the shipped ones (checked on 29/11/2026, for the first six: the
+shipped `stores.json` sells the flock founder token, the shipped `world.json` has another `maxDistance`, `items.json` and
+`network.json` differ in a key or a comment). `dungeons.json` and `enemies.json` are never written by the server. `defaults\`
+keeps a first install identical to the shipped files. A new host setting file has to be added to `$hostSettingFiles` in
+`Build launcher release.ps1` (the script warns about a root `Server\*.json` that is in neither list), a new data folder to
+`$releaseFolders`.
+
+An update still replaces the programs, `lang\`, `plugin\`, the READMEs and `server\appsettings.json`.
 
 ## Updates: none inside the project
 

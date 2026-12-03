@@ -11,13 +11,15 @@
 # The .exe files are self-contained: whoever receives the dist folder does not need to install .NET.
 #
 # Run it again whenever the server, plugin or launcher code changes. Data copied into dist\server:
-#   - maps, data, loot_tables, ai (enemy AI files, which the Enemy AI tab edits) and configs (progression.json,
-#     items.json, stores.json, dungeons.json, enemies.json): copied when missing in dist or when the Server file is
-#     newer. Any other folder of Server\ without code is picked up automatically. Before a file is replaced, the
-#     version the launcher had goes to dist\server\_backup\<date>.
+#   - maps, procedural_dungeons (rooms), ai (enemy AI files), loot_tables and the configs (progression.json, items.json,
+#     network.json...): created ONLY when dist does not have the file. What is already there is yours (the launcher's editors
+#     work on these files) and is never replaced, even when the Server file is newer; the build lists the ones that differ.
+#     To take the project's version of one, delete it in dist and build again. Any other folder of Server\ without code is
+#     picked up automatically with the same rule.
+#   - data and catalog (generated from the game, not edited by hand) and the README files: also replaced when the Server
+#     file is newer, after the dist version goes to dist\server\_backup\<date>. appsettings.json is always copied.
 #   - accounts: the server keeps one per player in server\accounts\<key> (account.json, inventory.json, acceptances.json).
 #     The accounts folder is never copied (dist keeps its own).
-#   - network.json (name, ports and who can join): copied like the other configs.
 #   - game data: configBinary (from the installed game, Steambirds_Data\StreamingAssets) and portraits_config.txt
 #     (from the game's BepInEx folder) go to dist\server\data, so a host PC WITHOUT the game still has items, loot,
 #     XP tables, skills and unlocks. dist is in .gitignore: these game files never go to GitHub.
@@ -203,6 +205,9 @@ function CloseDistPrograms() {
 $script:newFiles = 0
 $script:updated = 0
 $script:unchanged = 0
+$script:kept = @()
+# Folders of Server\ that are generated from the game: nobody edits them by hand, so a newer project copy replaces dist's.
+$generatedFolders = @("data", "catalog")
 $copyStamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $distServerFolder = Join-Path $distFolder "server"
 $backupFolder = Join-Path $distServerFolder ("_backup\" + $copyStamp)
@@ -236,6 +241,19 @@ function CopyIfNewer($source, $target, $relative) {
     $script:newFiles++
 }
 
+# For the files a player makes or changes (rooms, maps, AI, loot tables, settings): creates the file when dist does not have
+# it and never replaces one that is there.
+function CopyIfMissing($source, $target, $relative) {
+    if (Test-Path -LiteralPath $target) {
+        if (SameContent $source $target) { $script:unchanged++ }
+        else { $script:kept += $relative }
+        return
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+    Copy-Item -LiteralPath $source -Destination $target -Force
+    $script:newFiles++
+}
+
 function CopyServerData() {
     Say ""
     Say "=== Server data -> dist\server ===" Cyan
@@ -250,7 +268,9 @@ function CopyServerData() {
         $files = @(Get-ChildItem -LiteralPath $folder.FullName -File -Recurse -ErrorAction SilentlyContinue)
         foreach ($file in $files) {
             $relative = $file.FullName.Substring($serverFolder.Length).TrimStart('\')
-            CopyIfNewer $file.FullName (Join-Path $distServerFolder $relative) $relative
+            $target = Join-Path $distServerFolder $relative
+            if (($generatedFolders -contains $folder.Name) -or ($file.Extension -ieq ".md")) { CopyIfNewer $file.FullName $target $relative }
+            else { CopyIfMissing $file.FullName $target $relative }
         }
         Say ("  folder {0}: {1} file(s)" -f $folder.Name, $files.Count)
     }
@@ -261,7 +281,9 @@ function CopyServerData() {
         ($_.Name -ne "appsettings.Development.json") -and ($_.Name -ne "appsettings.json") -and ($_.Name -ne "flocks.json")
     })
     foreach ($file in $rootFiles) {
-        CopyIfNewer $file.FullName (Join-Path $distServerFolder $file.Name) $file.Name
+        $target = Join-Path $distServerFolder $file.Name
+        if ($file.Extension -ieq ".md") { CopyIfNewer $file.FullName $target $file.Name }
+        else { CopyIfMissing $file.FullName $target $file.Name }
     }
     $appsettings = Join-Path $serverFolder "appsettings.json"
     if (Test-Path -LiteralPath $appsettings) { Copy-Item -LiteralPath $appsettings -Destination $distServerFolder -Force }
@@ -273,7 +295,11 @@ function CopyServerData() {
         Say "  accounts: $accountCount player account(s) in server\accounts (kept)"
     }
 
-    Say ("  {0} new file(s), {1} updated, {2} unchanged" -f $script:newFiles, $script:updated, $script:unchanged)
+    Say ("  {0} new file(s), {1} updated, {2} unchanged, {3} kept as they are in dist" -f $script:newFiles, $script:updated, $script:unchanged, $script:kept.Count)
+    if ($script:kept.Count -gt 0) {
+        Say "  These files of dist\server differ from the project's and were NOT replaced (delete one in dist and build again to take the project's):" Yellow
+        foreach ($name in $script:kept) { Say "    $name" }
+    }
 }
 
 # ---------------------------------------------------------------- game data from the installed game

@@ -20,8 +20,9 @@ internal static class Program
             return;
         }
 
-        // Release packages carry the host settings in server\defaults (so an update never replaces the host's values):
-        // copy the ones that do not exist yet, so the settings pages find them before the first server start.
+        // Release packages carry the host settings, maps, rooms, AI files and loot tables in server\defaults (so an update never
+        // replaces what the player made or changed): create the ones that do not exist yet, so the launcher's pages find them
+        // before the first server start.
         SteambirdsShared.SettingsDefaults.CopyMissing(LauncherPaths.ServerFolder);
 
         Application.SetHighDpiMode(HighDpiMode.SystemAware);
