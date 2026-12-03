@@ -151,6 +151,8 @@ internal static class SettingLabels
             "Server messages in the game chat when a wave starts or a boss shows up."),
         ["mountSync"] = new SettingInfo("Gun mounts follow each other",
             "A gun mount starts its burst some seconds after the mount it follows reloads, as the game's config says (the Blizzard's seven mounts one after the other, a warning mount and then the attack). Off: every mount of a unit fires on its own clock, all at once."),
+        ["elementalSusceptibility"] = new SettingInfo("Enemy weakness and resistance to elements",
+            "The elemental part of a hit is multiplied by what the enemy takes from that element, as the game's unit files say: weakness x2, weak x1.5, resist x0.5, resist more x0.25, armor x0 (a flamer takes double from water and half from fire). An element the unit does not list takes x0.99. Off: every enemy takes the element as it comes."),
         ["globalHealthMultiplier"] = new SettingInfo("Health multiplier of all enemies",
             "Multiplies the health of every enemy of the server (tutorial, Nexus and dungeons). 1 = the game's health; in the dungeons it is multiplied by the health multiplier of each dungeon (Maps and dungeons tab)."),
     };

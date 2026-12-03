@@ -364,6 +364,13 @@ public static partial class Enemies
                 targetVel = velMax;
                 break;
 
+            case "drill":
+                // The tunneling drill: the dungeon server sets where it goes and when it stops. No aggro, no dodging, no separation.
+                targetX = enemy.HasDest ? enemy.DestX : enemy.X + MathF.Sin(enemy.Rot * Rad);
+                targetY = enemy.HasDest ? enemy.DestY : enemy.Y + MathF.Cos(enemy.Rot * Rad);
+                targetVel = enemy.DrillHold || !enemy.HasDest ? 0f : velMax;
+                break;
+
             case "kamikaze":
                 // Bomb: goes straight for the player (a little ahead of where the plane is going) at 60% of its top
                 // speed, so it can be outrun and shot down; it explodes on contact (see Update).
@@ -448,7 +455,7 @@ public static partial class Enemies
         }
 
         // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it.
-        if (!slide)
+        if (!slide && mode != "drill")
         {
             foreach (Enemy outro in inst.Enemies.Values)
             {
@@ -525,6 +532,7 @@ public static partial class Enemies
     private static string FlightMode(Enemy enemy, string behavior, float velMax)
     {
         if (behavior == "route" && enemy.Type.RoutePoints is { Count: > 1 }) return "route";
+        if (behavior == "drill") return "drill";
         if (velMax <= 0.05f) return "turret";
         return behavior == "escort" ? "escort" : (enemy.Aggro ? behavior : "patrol");
     }

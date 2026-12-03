@@ -30,6 +30,7 @@ public static partial class DungeonServer
         if (s.ByZone) RefreshZoneCheckpoint(s, log);
 
         UpdateConditionalRooms(s, now, log);
+        UpdateDrill(s, now, log);
         UpdateWaves(s, now, log);
         UpdateClears(s, now, log);
         UpdateGates(s, now, log);
@@ -88,7 +89,7 @@ public static partial class DungeonServer
         {
             if (!room.Spawned && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
 
-            if (!room.Awake && WakesOnEntry(room) && room.Area.Contains(pa, pb, WakeMargin))
+            if (!room.Awake && WakesOnEntry(s, room) && room.Area.Contains(pa, pb, WakeMargin))
             {
                 if (!room.Spawned) SpawnRoom(s, room, now, log);
                 WakeRoom(s, room, now, log);
@@ -218,11 +219,12 @@ public static partial class DungeonServer
         }
     }
 
-    private static bool WakesOnEntry(RoomState room)
+    private static bool WakesOnEntry(Session s, RoomState room)
     {
         string when = (room.Encounter.Wakes ?? "").Trim().ToLowerInvariant();
-        // "script" and "drill" (The Dig drill) are not scripted yet: they also wake up when the player comes in.
-        return when.Length == 0 || when == "onenter" || when == "script" || when == "drill";
+        // "script" is not scripted yet: it also wakes up when the player comes in. "drill" wakes when the drill gets there (DungeonServer.Drill.cs),
+        // unless the map has no drill: then the player's entry wakes it, so the room is never dead.
+        return when.Length == 0 || when == "onenter" || when == "script" || (when == "drill" && s.Drill == null);
     }
 
     // The enemies of the room appear in their places, waiting (they wake up with the room or with a shot).

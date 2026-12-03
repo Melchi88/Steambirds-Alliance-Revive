@@ -56,7 +56,10 @@ public static partial class Game
         // Bullets of the turrets of the server: the server already took their damage off (Enemies.Allies.cs).
         if (owner != j.PlaneShortId && Enemies.IsAllyUnit(msg.SenderConnection, owner)) return;
 
-        float totalDamage = (damage + Math.Max(0f, elementalDamage)) * Math.Max(1, multiple);
+        // The elemental part takes the enemy's weakness or resistance to that element (GameData\ElementSusceptibility.cs), like the
+        // client's UnitScript.takeDamage does on its own copy of the unit: 2 for a weakness, 0.5 for a resistance, 0 for an armor.
+        float elementMultiplier = elementalDamage > 0f ? Enemies.ElementMultiplier(msg.SenderConnection, target, effect) : 1f;
+        float totalDamage = (damage + Math.Max(0f, elementalDamage) * elementMultiplier) * Math.Max(1, multiple);
 
         // Damage boost of damage clouds/blasts (walker Attack Area): kept by the server, see Skills\DamageBoost.cs.
         // Only hits of the player's own plane (owner = shortId of the plane), like the main gun boost of the client.
@@ -88,7 +91,11 @@ public static partial class Game
             if (bonus > 1f)
                 text += ", damage bonus x" + CopperReader.Num(bonus) + " (" + CopperReader.Num(damageWithoutBonus) + " -> " +
                     CopperReader.Num(totalDamage) + ")";
-            if (effect != 0) text += ", effect " + CopperReader.EffectName(effect) + " " + CopperReader.Num(elementalDamage);
+            if (effect != 0)
+            {
+                text += ", effect " + CopperReader.EffectName(effect) + " " + CopperReader.Num(elementalDamage);
+                if (Math.Abs(elementMultiplier - 1f) > 0.005f) text += " x" + CopperReader.Num(elementMultiplier) + " (susceptibility)";
+            }
             text += ", result: " + CopperReader.DeathText(death);
             if (onEnemy != null) text += " | " + onEnemy;
             log("SHOT", text);

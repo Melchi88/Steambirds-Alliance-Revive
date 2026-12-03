@@ -325,6 +325,35 @@ public static partial class Enemies
         }
     }
 
+    // The destination of a "drill" unit and whether it stands still now (DungeonServer.Drill.cs sets both every tick).
+    public static void SetDrillTarget(NetConnection connection, int shortId, float x, float y, bool hold)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
+            enemy.HasDest = true;
+            enemy.DestX = x;
+            enemy.DestY = y;
+            enemy.DrillHold = hold;
+        }
+    }
+
+    // Health in points (GetHealth gives only the fraction): the drill digs a wall by taking away a share of its points every tick.
+    public static bool GetHealthPoints(NetConnection connection, int shortId, out float health, out float max)
+    {
+        health = 0f;
+        max = 0f;
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return false;
+            if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return false;
+            health = enemy.Health;
+            max = enemy.MaxHp;
+            return true;
+        }
+    }
+
     // Removes a whole group. destroyed = true: explodes (DestroyedFromDamage); false: disappears (Fizzled).
     public static int RemoveGroup(NetConnection connection, string group, bool destroyed, double now)
     {

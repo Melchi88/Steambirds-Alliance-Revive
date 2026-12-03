@@ -168,6 +168,8 @@ public static partial class DungeonServer
         public Dictionary<string, List<RoomState>>? ScriptGroupRooms;
         // The "script" of the map, if it has one (Scripting\MapScriptRunner.cs).
         public MapScriptRunner? Script;
+        // The tunneling drill of The Dig, if the map has one (DungeonServer.Drill.cs).
+        public DrillState? Drill;
 
         public readonly List<RoomState> Rooms = new List<RoomState>();
         public readonly Dictionary<string, RoomState> RoomsByName = new Dictionary<string, RoomState>(StringComparer.OrdinalIgnoreCase);

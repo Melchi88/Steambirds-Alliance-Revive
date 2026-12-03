@@ -28,7 +28,7 @@ Maintained 100% by the community, with some additions and improvements.
 ## Where things stand
 
 - Version: launcher **0.10.0** (released 01/12/2026) and **0.10.1 in progress** (notes `docs/update-notes-0.10.1.md`, GitHub text `docs/release-notes-0.10.1.md`), plugin Steambirds Quieter **1.24.0**, client build
-  **201219.1413**. **0.11.0 is also in progress (Map editor: Invisible walls)** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
+  **201219.1413**. **0.11.0 is also in progress (procedural dungeon rules, The Dig drill, element weakness)** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md` and `docs/release-notes-0.10.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
 - **`CHECKLIST.md` (repo root) is the source of truth**: done / partial / missing per area, and the suggested MVP order.
@@ -45,6 +45,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/dungeon-server.md` | dungeon server (port 1113): architecture, flow, Iron Lair / Bomb Factory test |
 | `docs/dungeons-190828.md` | the 17 recreated dungeons of build 190828; what is original and what is rebuilt |
 | `docs/dungeon-enemies-and-loot.md` | kamikaze bombs, weapon reach vs orbit distance, dungeon loot tables |
+| `docs/the-dig.md` | The Dig: the drill escort (phase 1 built 02/12/2026), what the videos and the game data say, the phases to come (English) |
 | `docs/dungeon-tuning.md` | 22/11 fixes: `dungeons.json` host settings, Mission Transport, 4x smaller maps, bullet limit, chain reaction, Nexus collision |
 | `docs/items-and-loot.md` | items, authoritative inventory, loot bags, workshop, bit-alignment fix |
 | `docs/progression.md` | plane and pilot XP, permadeath, skills, career rewards, `progression.json` |
@@ -70,7 +71,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.9.0.md`, `docs/release-notes-0.9.0.md` | 0.9.0, released 29/11/2026: full log (English and Portuguese) and the English GitHub text |
 | `docs/update-notes-0.10.0.md`, `docs/release-notes-0.10.0.md` | 0.10.0, released 01/12/2026: full log and the GitHub text (English only) |
 | `docs/update-notes-0.10.1.md`, `docs/release-notes-0.10.1.md` | 0.10.1, in progress: full log and the GitHub text (English only) |
-| `docs/update-notes-0.11.0.md` | 0.11.0, not started; open its update log when work begins |
+| `docs/update-notes-0.11.0.md` | 0.11.0, in progress: full log (English only) |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
 

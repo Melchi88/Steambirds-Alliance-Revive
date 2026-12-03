@@ -49,6 +49,9 @@ public static partial class Enemies
         // The gun mounts of a unit follow each other the way the game's config says (syncTo and syncOffset of the mount): a mount
         // starts its burst some time after the mount it follows reloads. Off = every mount fires on its own clock.
         public bool MountSync { get; set; } = true;
+        // The elemental damage of a player's hit is multiplied by the enemy's weakness or resistance to that element, as the game's
+        // unit files say (a flamer takes double from water and half from fire). Off = every enemy takes the element as it comes.
+        public bool ElementalSusceptibility { get; set; } = true;
         // Sparks, camera shake and banners the server asks the client for (ScreenEffects.cs).
         public ScreenEffects.Settings Effects { get; set; } = new ScreenEffects.Settings();
         public float GlobalHealthMultiplier { get; set; } = 1f;
@@ -305,6 +308,8 @@ public static partial class Enemies
         public bool Invulnerable;
         public double HitAt = -1;
         public bool HasDest;
+        // A "drill" unit (The Dig) flies at DestX/DestY at its top speed, or stands still while the dungeon holds it (DungeonServer.Drill.cs).
+        public bool DrillHold;
         public float DestX;
         public float DestY;
 
@@ -458,7 +463,7 @@ public static partial class Enemies
         NumberHandling = JsonNumberHandling.AllowReadingFromString
     };
 
-    private static readonly string[] Behaviors = { "chase", "circle", "charge", "turret", "patrol", "idle", "escort", "fixed", "kamikaze", "mine", "route" };
+    private static readonly string[] Behaviors = { "chase", "circle", "charge", "turret", "patrol", "idle", "escort", "fixed", "kamikaze", "mine", "route", "drill" };
 
     // ================================================================== global data
 

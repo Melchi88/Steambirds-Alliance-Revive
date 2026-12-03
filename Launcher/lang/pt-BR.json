@@ -2870,6 +2870,8 @@
   "Arrow": "Seta",
   "The picture of the player's plane in the test (a 2D picture of a plane of the game; it only changes how it looks).": "A imagem do avião do jogador no teste (uma imagem 2D de um avião do jogo; só muda a aparência).",
   "Gun mounts follow each other": "Mounts de arma seguem uns aos outros",
+  "Enemy weakness and resistance to elements": "Fraqueza e resistência dos inimigos a elementos",
+  "The elemental part of a hit is multiplied by what the enemy takes from that element, as the game's unit files say: weakness x2, weak x1.5, resist x0.5, resist more x0.25, armor x0 (a flamer takes double from water and half from fire). An element the unit does not list takes x0.99. Off: every enemy takes the element as it comes.": "A parte elemental de um tiro é multiplicada pelo que o inimigo sofre daquele elemento, como dizem os arquivos de unidade do jogo: fraqueza x2, fraco x1,5, resistente x0,5, muito resistente x0,25, blindado x0 (um flamer sofre o dobro de água e metade de fogo). Um elemento que a unidade não lista sofre x0,99. Desligado: todo inimigo sofre o elemento como ele vem.",
   "Shielded boxes": "Caixas escudo",
   "Storage carrier": "Porta-aviões",
   "Drag along a row (or a column) to place boxes with a shield: invulnerable boxes that close the way. A click makes one tile. No unit type has to be made first (the map gets one by itself). They stay closed until you say when they open, in the Gates tab (Opens when).": "Arraste ao longo de uma fileira (ou coluna) para colocar caixas com escudo: caixas invulneráveis que fecham o caminho. Um clique faz um tile. Não precisa criar um tipo de unidade antes (o mapa ganha um sozinho). Elas ficam fechadas até você dizer quando abrem, na aba Portões (Abre quando).",

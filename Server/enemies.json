@@ -23,6 +23,12 @@
   // mount of a unit fires on its own clock, all at once. A mount with a very long syncOffset (10000) is a spare that practically never fires.
   "mountSync": true,
 
+  // Weakness and resistance to elements, as the game's unit files say (namedSusceptibilities): the elemental part of a player's hit is
+  // multiplied by what the enemy takes from that element. A flamer takes double from water and half from fire; the whale shark is weak to
+  // shock. Weakness x2, weak x1.5, resist x0.5, resist more x0.25, armor x0; an element the unit does not list takes x0.99. false = every
+  // enemy takes the element as it comes (x1).
+  "elementalSusceptibility": true,
+
   // Small effects asked of the client (ScreenEffects.cs). damageSparks: spark where a player's turret hit an enemy.
   // remoteBulletKill: a player's bullet ends where it hit on the screens of the other players. missionAccomplished: the banner
   // when a dungeon is cleared. bossDeathShakeLevel / bossDeathShakeSeconds: camera shake when a boss dies and a dungeon is cleared (0 = off).

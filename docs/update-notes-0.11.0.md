@@ -4,6 +4,11 @@
 
 Base: 0.10.1.
 
+## Server
+
+- The Dig: **the tunneling drill moves** (`docs/the-dig.md`, phase 1). It is a unit with `"behavior": "drill"` that flies along its route at the speed of the game's unit, waits for a pilot, digs through the damageable gates (the stone walls) over `drillDigSeconds`, waits at locked gates, stops while the boss or miniboss of a room that wakes with `"drill"` is alive, and wakes those rooms when it comes into them. Settings in the map's `values`: `drillDigSeconds`, `drillStartRadius`, `drillStartDelay`. Not played yet; enemies still do not hurt it.
+- **Enemy weakness and resistance to elements**, as the game's unit files say (`namedSusceptibilities`): the elemental part of a player's hit is multiplied by what the enemy takes from that element (weakness x2, weak x1.5, resist x0.5, resist more x0.25, armor x0; an element the unit does not list takes x0.99). New host setting `elementalSusceptibility` in `enemies.json` (Server > difficulty page, `false` = off). Not played yet.
+
 ## Maps
 
 - Procedural dungeons: **the start room has one exit only**, in the generator, so it holds for every dungeon: the route leaves the start through one door, and no branch or loop ever uses its other doors (they stay wall). The doors a start room file has beyond the first are still allowed (the generator picks which one the route takes), but the shipped start rooms of the 11 dungeon folders now have a single door.

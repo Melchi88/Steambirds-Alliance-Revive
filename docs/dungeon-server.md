@@ -53,7 +53,7 @@ A dungeon map lists it in `buildings` (`prefab` 21, `u`, `v`, `rot`, and optiona
 ## To do
 
 - Retest the Bomb Factory after the 22/11 fixes and play it to the end; test the other dungeons one by one and turn them on in `dungeons.json`.
-- `nextDungeon`, special scripts (drill, Vaults key, altars, ambushes, conveyors, rails, vents; the file-based script engine, `docs/map-script.md`, already runs on the dungeon server and adds them as new verbs), dungeon modifiers, player limit per instance and a queue, the original AI from the 190426 states.
+- `nextDungeon`, special scripts (the drill of The Dig moves since 02/12, see `docs/the-dig.md`; Vaults key, altars, ambushes, conveyors, rails, vents; the file-based script engine, `docs/map-script.md`, already runs on the dungeon server and adds them as new verbs), dungeon modifiers, player limit per instance and a queue, the original AI from the 190426 states.
 
 ## What a player's game knows about the enemies (1/12/2026)
 

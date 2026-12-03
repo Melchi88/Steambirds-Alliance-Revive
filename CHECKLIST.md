@@ -17,11 +17,11 @@
 | 1 | Base: connection, login and account | 12 | 2 | 0 |
 | 2 | Plane, classes and hangar | 8 | 5 | 0 |
 | 3 | Pilot, permadeath and progression | 2 | 11 | 0 |
-| 4 | Combat and enemies | 6 | 9 | 0 |
+| 4 | Combat and enemies | 6 | 10 | 0 |
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
 | 7 | Open world (islands) | 5 | 4 | 3 |
-| 8 | Dungeons and tutorials | 7 | 14 | 4 |
+| 8 | Dungeons and tutorials | 7 | 15 | 4 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 11 | 8 | 0 |
-| | **Total** | **88** | **97** | **24** |
+| | **Total** | **88** | **99** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -109,6 +109,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] AI in files (`Server\ai`: behaviors, state AIs and formations; every unit runs an AI; reread when it changes); `docs/enemy-ai.md`
 - [ ] 🟡 Weapons read from the `configBinary` (spread, sprinkler, sync between weapons, `mountSync`; 0.9.0); needs to be played
 - [ ] 🟡 Original AI of each enemy: generic ones for the armed units; Ambassador, Inquisitor, train, Sergeant Pup, Five Star and the dungeon bosses were recreated by hand (Appendix C)
+- [ ] 🟡 Elemental weakness and resistance of the enemies (`namedSusceptibilities` of the `configBinary`, `enemies.json` `elementalSusceptibility`); needs to be played
 - [ ] 🟡 Damage of the poison clouds (with numbers) and of the bash to enemies; needs to be played (`Skills\CloudDamage.cs`)
 - [ ] 🟡 Class abilities on the server (medic heal, dagger knight shield shown by plugin 1.23.0, turrets and mines); the heal was tested on 23/11
 - [ ] 🟡 Visual rotation of the turrets (`FIELDMASK_GUNS`); needs to be played
@@ -196,7 +197,8 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
-- [ ] Special mechanics: drill (The Dig), Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
+- [ ] 🟡 The Dig drill, phase 1 (`docs/the-dig.md`): it follows its route, digs the stone walls, stops at each boss and wakes the rooms; the threat to the drill, defeat and repair are missing; needs to be played
+- [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
 - [ ] Dungeon modifiers (buffs `dungeonmod_*`)
 

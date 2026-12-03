@@ -270,7 +270,10 @@
     "side_gallery_3": 57.0
   },
   "values": {
-    "tier": 10
+    "tier": 10,
+    "drillDigSeconds": 30,
+    "drillStartRadius": 24,
+    "drillStartDelay": 5
   },
   "checkpoints": [
     {
@@ -453,7 +456,8 @@
     "escortmission": {
       "name": "ALLY: Tunneling Drill",
       "template": "escortmission",
-      "ai": "generic_patrol",
+      "behavior": "drill",
+      "freeRoam": true,
       "preferredDistance": 7,
       "aggroRadius": 28,
       "team": 1,
