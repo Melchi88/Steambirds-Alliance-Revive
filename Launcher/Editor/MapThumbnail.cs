@@ -25,6 +25,7 @@ internal static class MapThumbnail
             ShowLabels = false,
             ShowOverlay = false,
             ShowAreas = false,
+            ShowCollisions = false,
             ShowPoints = false,
             UsePictures = EditorAssets.Current.HasPictures
         };

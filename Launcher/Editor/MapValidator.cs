@@ -33,6 +33,7 @@ internal static class MapValidator
         check.Basics();
         check.Floor();
         check.Signs();
+        check.Collisions();
         if (document.IsDungeon) check.Dungeon();
         // Errors first (OrderBy is stable: the order of the check is kept inside each level).
         return issues.OrderBy(issue => issue.Level).ToList();
@@ -144,6 +145,17 @@ internal static class MapValidator
             {
                 if (Json.Str(sign, "key").Trim().Length > 0) continue;
                 Warn(L.T("Signs"), L.F("A sign at u {0}, v {1} has no text key, so it shows nothing.", Json.Num(sign, "u"), Json.Num(sign, "v")));
+            }
+        }
+
+        public void Collisions()
+        {
+            foreach (JsonObject collision in Json.Objects(Json.ArrOrNull(root, "collisions")))
+            {
+                if (Json.Num(collision, "maxU") <= Json.Num(collision, "minU") ||
+                    Json.Num(collision, "maxV") <= Json.Num(collision, "minV"))
+                    Error(L.F("Invisible wall {0}", Json.Str(collision, "name")),
+                        L.T("The collision rectangle is empty or upside down (the maximum must be bigger than the minimum)."));
             }
         }
 

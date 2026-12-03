@@ -314,6 +314,7 @@ internal sealed class MapEditorTab : UserControl
         Tool(EditorTool.Select, "Select / move", "Click selects, drag moves. Move the view with the middle button, the right button or Space+drag.");
         Tool(EditorTool.Floor, "Floor", "Left button paints floor tiles, right button erases. With \"Rectangle\" on, drag a rectangle.");
         Tool(EditorTool.Walls, "Walls", "Left button closes a wall cell, right button opens it. Walls only exist on tiles with floor.");
+        Tool(EditorTool.Collision, "Invisible walls", "Drag over the map to add a solid invisible rectangle aligned to 3 u sub-cells. Select one to move or resize it; edit its name and bounds in Points > Invisible walls.");
 
         Heading("Dungeon");
         Tool(EditorTool.Entrance, "Entrance", "Click to set where the planes appear (nascimento).");
@@ -448,7 +449,7 @@ internal sealed class MapEditorTab : UserControl
         bool Wanted(EditorTool tool) => tool switch
         {
             EditorTool.Door => room,
-            EditorTool.Entrance or EditorTool.Checkpoint or EditorTool.Line or EditorTool.Sign or EditorTool.ShieldBoxes => !room,
+            EditorTool.Entrance or EditorTool.Checkpoint or EditorTool.Line or EditorTool.Sign or EditorTool.ShieldBoxes or EditorTool.Collision => !room,
             EditorTool.Exit => !room || roomType == RoomType.Boss,
             _ => true
         };
@@ -602,6 +603,7 @@ internal sealed class MapEditorTab : UserControl
         view.DropDownItems.Add(Toggle(L.T("Walls"), canvas.ShowWalls, on => canvas.ShowWalls = on));
         view.DropDownItems.Add(Toggle(L.T("Grid"), canvas.ShowGrid, on => canvas.ShowGrid = on));
         view.DropDownItems.Add(Toggle(L.T("Areas and lines"), canvas.ShowAreas, on => canvas.ShowAreas = on));
+        view.DropDownItems.Add(Toggle(L.T("Invisible walls"), canvas.ShowCollisions, on => canvas.ShowCollisions = on));
         view.DropDownItems.Add(Toggle(L.T("Gates"), canvas.ShowGates, on => canvas.ShowGates = on));
         view.DropDownItems.Add(Toggle(L.T("Points"), canvas.ShowPoints, on => canvas.ShowPoints = on));
         view.DropDownItems.Add(Toggle(L.T("Enemies"), canvas.ShowUnits, on => canvas.ShowUnits = on));

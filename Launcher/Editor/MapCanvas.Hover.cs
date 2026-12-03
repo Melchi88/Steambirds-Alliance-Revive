@@ -83,6 +83,9 @@ internal sealed partial class MapCanvas
             case ObjectKind.Area:
                 kind = L.T("Area");
                 break;
+            case ObjectKind.Collision:
+                kind = L.T("Invisible wall");
+                break;
             case ObjectKind.Line:
                 kind = L.T("Line");
                 name += " (v " + Json.Num(item.Data, item.Name).ToString("0.#") + ")";

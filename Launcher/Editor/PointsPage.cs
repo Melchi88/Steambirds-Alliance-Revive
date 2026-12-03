@@ -23,6 +23,7 @@ internal sealed class PointsPage : EditorPage
     private readonly CollectionPanel pointsPanel;
     private readonly CollectionPanel groupsPanel;
     private readonly CollectionPanel areasPanel;
+    private readonly CollectionPanel collisionsPanel;
     private readonly CollectionPanel linesPanel;
     private readonly CollectionPanel valuesPanel;
     private readonly CollectionPanel routesPanel;
@@ -55,6 +56,14 @@ internal sealed class PointsPage : EditorPage
                 name => new JsonObject { ["minU"] = -6, ["maxU"] = 6, ["minV"] = -6, ["maxV"] = 6 },
                 (oldName, newName) => MapRefactor.Rename(Document, NameKind.Area, oldName, newName)),
             AreaFields(), "area", listHeight: 150);
+
+        collisionsPanel = new CollectionPanel(Session,
+            new ObjectArraySource(
+                () => Json.ArrOrNull(Root(), "collisions"),
+                () => Json.Arr(Root(), "collisions"),
+                "name",
+                name => new JsonObject { ["name"] = name, ["minU"] = 0, ["maxU"] = 3, ["minV"] = 0, ["maxV"] = 3 }),
+            CollisionFields(), "invisible wall", listHeight: 150);
 
         linesPanel = new CollectionPanel(Session,
             new NumberDictionarySource(
@@ -118,6 +127,7 @@ internal sealed class PointsPage : EditorPage
         Add("Points", pointsPanel);
         Add("Groups of points", groupsPanel);
         Add("Areas", areasPanel);
+        Add("Invisible walls", collisionsPanel);
         Add("Lines (v)", linesPanel);
         Add("Values", valuesPanel);
         Add("Routes", routesPanel);
@@ -157,6 +167,7 @@ internal sealed class PointsPage : EditorPage
         ["Points"] = "A named place on the map that other parts look up (the exit point, where a unit appears...).",
         ["Groups of points"] = "Several places under one name: a script or a spawn picks one of them.",
         ["Areas"] = "A rectangle. A room uses an area as the place where its enemies stay and fight.",
+        ["Invisible walls"] = "Solid rectangular scenery. These walls are invisible in the game and can also block planes where the map has no floor, such as the Nexus.",
         ["Lines (v)"] = "A height (v) on the map. A room can wake up when the plane crosses its line.",
         ["Values"] = "Named numbers that scripts and rules can read.",
         ["Routes"] = "A path of points that units of a group follow.",
@@ -175,7 +186,7 @@ internal sealed class PointsPage : EditorPage
     }
 
     // The kinds of data a room file does not have: the dungeon decides the lines, the values and the checkpoints, and a room has no signs.
-    private static readonly string[] NotInARoom = { "Lines (v)", "Values", "Checkpoints", "Signs" };
+    private static readonly string[] NotInARoom = { "Invisible walls", "Lines (v)", "Values", "Checkpoints", "Signs" };
 
     // Room mode: the list leaves out what a room does not have.
     public void SetRoomMode(bool on)
@@ -201,6 +212,7 @@ internal sealed class PointsPage : EditorPage
     {
         pointsPanel.UserSelected += item => ToCanvas(item, item?.Key);
         areasPanel.UserSelected += item => ToCanvas(item, item?.Key);
+        collisionsPanel.UserSelected += item => ToCanvas(item, null);
         checkpointsPanel.UserSelected += item => ToCanvas(item, null);
         signsPanel.UserSelected += item => ToCanvas(item, null);
         decorPanel.UserSelected += item => ToCanvas(item, null);
@@ -254,6 +266,8 @@ internal sealed class PointsPage : EditorPage
                 return Show(pointsPanel, p => p.SelectKey(item.Name));
             case ObjectKind.Area:
                 return Show(areasPanel, p => p.SelectKey(item.Name));
+            case ObjectKind.Collision:
+                return Show(collisionsPanel, p => p.SelectData(item.Data));
             case ObjectKind.Line:
                 return Show(linesPanel, p => p.SelectKey(item.Name));
             case ObjectKind.GroupPoint:
@@ -288,10 +302,10 @@ internal sealed class PointsPage : EditorPage
     {
         "u" => "Position along the u axis (to the right on the map). A tile is 12 u.",
         "v" => "Position along the v axis (up on the map, toward the back of the dungeon). A tile is 12 u.",
-        "minU" => "Left edge of the area (u).",
-        "maxU" => "Right edge of the area (u).",
-        "minV" => "Bottom edge of the area (v).",
-        "maxV" => "Top edge of the area (v).",
+        "minU" => "Left edge of the rectangle (u).",
+        "maxU" => "Right edge of the rectangle (u).",
+        "minV" => "Bottom edge of the rectangle (v).",
+        "maxV" => "Top edge of the rectangle (v).",
         "activeAtV" => "The checkpoint starts to work once a plane has passed this v.",
         "activeAtU" => "The checkpoint starts to work once a plane has passed this u.",
         _ => ""
@@ -337,6 +351,16 @@ internal sealed class PointsPage : EditorPage
         yield return Coordinate("maxU", "Max u");
         yield return Coordinate("minV", "Min v");
         yield return Coordinate("maxV", "Max v");
+    }
+
+    private static IEnumerable<FieldSpec> CollisionFields()
+    {
+        yield return new FieldSpec("name", "Name", FieldKind.Text) { Help = "A label to identify this invisible wall in the editor." };
+        yield return Coordinate("minU", "Min u");
+        yield return Coordinate("maxU", "Max u");
+        yield return Coordinate("minV", "Min v");
+        yield return Coordinate("maxV", "Max v");
+        yield return new FieldSpec("note", "Note", FieldKind.Text) { Help = "Free text for you. The server ignores it." };
     }
 
     private const string ActivateByV = "A line at v (a height)";
