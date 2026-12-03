@@ -12,7 +12,10 @@ namespace SteambirdsProcedural;
 //      when they fit that way and take the shortest corridor when they do not; now and then (corridors.chance) a connection
 //      takes a corridor of 1 tile although it could touch. With a `direction` the route is steered that way: it prefers the
 //      doors that face it and the rooms that go on that way;
-//   3. the branches: the loot rooms first, and they are required (a route that cannot carry them is thrown away and made again;
+//      The start room has one exit only: the route leaves through one of its doors and nothing else (no branch, no loop) uses
+//      the others, so they stay walls;
+//   3. the branches: first the trophy room behind the boss (required: the biggest trophy room of the folder, the last room of
+//      the dungeon, reached through the boss only), then the loot rooms, and they are required (a route that cannot carry them is thrown away and made again;
 //      a branch of the loot room alone is the last resort), then trophy rooms and plain dead ends. A route room may carry
 //      several branches (generator.branches.perRoom), one on each side for instance;
 //   4. the gates: which rooms get a gate at their entrance (doors.gates, doors[].gate), decided here so the loops can respect it;
@@ -112,6 +115,7 @@ public sealed class DungeonGenerator
     {
         public bool IsRoute;
         public int BranchAt = -1;
+        public List<RoomFile>? Only;     // when set, the rooms of the last step are taken from this list (the trophy room of the boss)
     }
 
     // One placement tried. False once the budget of the whole generation is gone.
@@ -185,6 +189,34 @@ public sealed class DungeonGenerator
     {
         var pool = folder.Rooms(type).Where(r => r.Weight > 0 && (!needTwoDoors || r.Doors.Count >= 2) &&
             !(r.Unique && run.Layout.Rooms.Any(p => p.Room.Id == r.Id))).ToList();
+        // The biggest trophy rooms are kept for the end of the dungeon (the one after the boss): a trophy room of a branch is
+        // never of the biggest size unless that is the only size there is.
+        if (type == RoomType.Trophy)
+        {
+            int biggest = BiggestTrophySize();
+            List<RoomFile> smaller = pool.Where(r => r.Footprint.Count < biggest).ToList();
+            if (smaller.Count > 0) pool = smaller;
+        }
+        return run.Rng.WeightedOrder(pool, r => r.Weight);
+    }
+
+    // Tiles of the biggest usable trophy room of the folder (0 when there is none).
+    private int BiggestTrophySize()
+    {
+        int biggest = 0;
+        foreach (RoomFile r in folder.Rooms(RoomType.Trophy))
+        {
+            if (r.Weight > 0 && r.Footprint.Count > biggest) biggest = r.Footprint.Count;
+        }
+        return biggest;
+    }
+
+    // The rooms that may close the dungeon behind the boss: the trophy rooms of the biggest size, at random by weight.
+    private List<RoomFile> FinalTrophyCandidates(Run run)
+    {
+        int biggest = BiggestTrophySize();
+        var pool = folder.Rooms(RoomType.Trophy).Where(r => r.Weight > 0 && r.Footprint.Count == biggest &&
+            !(r.Unique && run.Layout.Rooms.Any(p => p.Room.Id == r.Id))).ToList();
         return run.Rng.WeightedOrder(pool, r => r.Weight);
     }
 
@@ -245,7 +277,7 @@ public sealed class DungeonGenerator
         RoomType type = types[i];
         bool last = i == types.Count - 1;
         bool steer = chain.IsRoute && run.Heading.HasValue;
-        List<RoomFile> candidates = Candidates(run, type, !last);
+        List<RoomFile> candidates = last && chain.Only != null ? chain.Only : Candidates(run, type, !last);
         List<PlacedDoor> freeDoors = from.Doors.Where(d => d.Available).ToList();
         if (steer) freeDoors = run.Rng.WeightedOrder(freeDoors, d => DoorWeight(run, d.Side));
         else run.Rng.Shuffle(freeDoors);
@@ -294,6 +326,20 @@ public sealed class DungeonGenerator
         var carried = new Dictionary<int, int>();    // route room -> branches hanging on it (looked up by key only)
         run.Report.LootPlanned = 0;
         run.Report.LootFallbacks = 0;
+
+        // the trophy room behind the boss: required when the folder has a trophy room (a boss that cannot carry it throws the
+        // route away, like a loot room). It is the biggest trophy room of the folder and the last room of the dungeon.
+        if (folder.Usable(RoomType.Trophy) > 0)
+        {
+            int boss = routeLength - 1;
+            var chain = new Chain { IsRoute = false, BranchAt = boss, Only = FinalTrophyCandidates(run) };
+            if (chain.Only.Count == 0 || !PlaceChain(run, chain, run.Layout.Rooms[boss], new List<RoomType> { RoomType.Trophy }, 0))
+            {
+                why = run.Aborted ? "out of time" : "the trophy room behind the boss did not fit";
+                return false;
+            }
+            carried[boss] = 1;
+        }
 
         // loot rooms: required. The branch hangs on a route room inside the window, later rooms and the room before a
         // miniboss first; when nothing there takes it, any other room that can carry it; and when the branch of the wanted
@@ -424,12 +470,12 @@ public sealed class DungeonGenerator
         return false;
     }
 
-    // Branches hang on the start and on common rooms (the boss and the minibosses keep to the route), up to branches.perRoom on
-    // each, as long as the room still has a free door.
+    // Branches hang on common rooms (the start has one exit only, and the boss and the minibosses keep to the route), up to
+    // branches.perRoom on each, as long as the room still has a free door.
     private bool CanCarryBranch(Run run, int routeIndex, Dictionary<int, int> carried)
     {
         RoomType type = run.Roles[routeIndex].Type;
-        return (type == RoomType.Start || type == RoomType.Common) && carried.GetValueOrDefault(routeIndex) < g.BranchesPerRoom &&
+        return type == RoomType.Common && carried.GetValueOrDefault(routeIndex) < g.BranchesPerRoom &&
             run.Layout.Rooms[routeIndex].Doors.Any(d => d.Available);
     }
 
@@ -530,13 +576,22 @@ public sealed class DungeonGenerator
         }
     }
 
-    // A loop may not join a boss, miniboss or trophy room that is gated, may not join rooms that are already joined, and may
-    // not shorten the way from the start to the boss. It may pierce the gate of any other room.
+    // A loop may not join the start (one exit only), the trophy room behind the boss (it is reached through the boss), a boss,
+    // miniboss or trophy room that is gated, may not join rooms that are already joined, and may not shorten the way from the
+    // start to the boss. It may pierce the gate of any other room.
     private static bool LoopAllowed(Run run, PlacedDoor a, PlacedDoor b)
     {
+        if (IsSealed(run, a.Owner.Index) || IsSealed(run, b.Owner.Index)) return false;
         if (IsProtected(run, a.Owner.Index) || IsProtected(run, b.Owner.Index)) return false;
         if (run.Layout.Connections.Any(c => (c.From.Owner == a.Owner && c.To.Owner == b.Owner) || (c.From.Owner == b.Owner && c.To.Owner == a.Owner))) return false;
         return RouteDistance(run, a.Owner.Index, b.Owner.Index) >= RouteDistance(run, -1, -1);
+    }
+
+    // Rooms that keep the one door they were reached through: the start, and the trophy room behind the boss.
+    private static bool IsSealed(Run run, int room)
+    {
+        RoomRole role = run.Roles[room];
+        return role.Type == RoomType.Start || (role.Type == RoomType.Trophy && role.RouteIndex < 0 && role.BranchAt == run.RouteLength - 1);
     }
 
     private static bool IsProtected(Run run, int room)

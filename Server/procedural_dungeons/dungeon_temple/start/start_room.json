@@ -27,24 +27,6 @@
   },
   "doors": [
     {
-      "id": "d1",
-      "side": "-v",
-      "tile": 1,
-      "thickness": 1
-    },
-    {
-      "id": "d2",
-      "side": "+v",
-      "tile": 1,
-      "thickness": 1
-    },
-    {
-      "id": "d3",
-      "side": "-u",
-      "tile": 1,
-      "thickness": 1
-    },
-    {
       "id": "d4",
       "side": "+u",
       "tile": 1,

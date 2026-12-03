@@ -1,67 +1,49 @@
 {
- "format": "steambirds-room",
- "version": 1,
- "id": "bomb_start_entrance",
- "weight": 3,
- "unique": false,
- "floor": {
-  "drawing": {
-   "siStart": 0,
-   "sjStart": 0,
-   "lines": [
-    "########",
-    "#......#",
-    "#......#",
-    "#......#",
-    "#......#",
-    "#......#",
-    "#......#",
-    "########"
-   ]
-  }
- },
- "doors": [
-  {
-   "id": "d1",
-   "side": "-v",
-   "tile": 0,
-   "thickness": 1
+  "format": "steambirds-room",
+  "version": 1,
+  "id": "bomb_start_entrance",
+  "weight": 3,
+  "unique": false,
+  "floor": {
+    "drawing": {
+      "siStart": 0,
+      "sjStart": 0,
+      "lines": [
+        "########",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#......#",
+        "########"
+      ]
+    }
   },
-  {
-   "id": "d2",
-   "side": "+v",
-   "tile": 1,
-   "thickness": 1
+  "doors": [
+    {
+      "id": "d4",
+      "side": "+u",
+      "tile": 1,
+      "thickness": 1
+    }
+  ],
+  "points": {
+    "center": {
+      "u": 12.0,
+      "v": 12.0,
+      "rot": 45
+    }
   },
-  {
-   "id": "d3",
-   "side": "-u",
-   "tile": 0,
-   "thickness": 1
+  "areas": {
+    "hall": {
+      "minU": 0,
+      "maxU": 24,
+      "minV": 0,
+      "maxV": 24
+    }
   },
-  {
-   "id": "d4",
-   "side": "+u",
-   "tile": 1,
-   "thickness": 1
-  }
- ],
- "points": {
-  "center": {
-   "u": 12.0,
-   "v": 12.0,
-   "rot": 45
-  }
- },
- "areas": {
-  "hall": {
-   "minU": 0,
-   "maxU": 24,
-   "minV": 0,
-   "maxV": 24
-  }
- },
- "name": "Entrance",
- "author": "Steambirds Alliance Revive",
- "note": "Pilot room of the Bomb Factory: the enemies of the 'entrance' room of the fixed dungeon (maps\\dungeon_bomb.json) on a plain rectangular floor of 2 x 2 tiles, with a door in the middle of each side (two on a side of 4 tiles or more). Open it in the room editor to change the shape, the doors and the enemies."
+  "name": "Entrance",
+  "author": "Steambirds Alliance Revive",
+  "note": "Pilot room of the Bomb Factory: the enemies of the 'entrance' room of the fixed dungeon (maps\\dungeon_bomb.json) on a plain rectangular floor of 2 x 2 tiles, with a door in the middle of each side (two on a side of 4 tiles or more). Open it in the room editor to change the shape, the doors and the enemies."
 }

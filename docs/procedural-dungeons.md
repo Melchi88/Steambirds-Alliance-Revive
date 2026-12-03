@@ -63,7 +63,12 @@ type (`typeOverrides`).
 
 ## What the generator makes
 
-The same seed, rooms and settings always make the same layout, on every PC. The start of the map is always the middle of the start room. The rooms are
+The same seed, rooms and settings always make the same layout, on every PC. The start of the map is always the middle of the start room.
+**The start room has one exit only** (since 0.11.0): the route leaves through one of its doors and no branch or loop uses the others, so they stay wall.
+**The last room is a trophy room** (since 0.11.0): behind the boss hangs the biggest trophy room of the folder (the trophy rooms of the branches avoid that size
+when a smaller one exists), reached through the boss only (no loop joins it) and required (a boss that cannot carry it makes the route be made again). A folder
+with no trophy room has none. For a chest with a time limit in it, put a unit type with `dpsChest` in the room (the Bomb Factory's `bomb_trophy_vault_grand`: the
+first shot starts the clock, broken in time it becomes the reward, otherwise the dud with common loot). The rooms are
 numbered along the route (`0` the start ... the boss) and a branch room is `<route room><letter><step>` (`5b2`: the second room of the second branch
 off route room 5; the letters follow the doors from the left to the right of the way the route runs through the room). Every room has a checkpoint
 (`r5b2.zone N` areas); the checkpoint of the dungeon is the most advanced one of the players that are in it now and goes back when they do.

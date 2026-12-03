@@ -1,0 +1,95 @@
+{
+  "format": "steambirds-room",
+  "version": 1,
+  "id": "bomb_trophy_vault_grand",
+  "weight": 1,
+  "unique": false,
+  "floor": {
+    "drawing": {
+      "siStart": 0,
+      "sjStart": 0,
+      "lines": [
+        "################",
+        "################",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "##............##",
+        "################",
+        "################"
+      ]
+    }
+  },
+  "doors": [
+    {
+      "id": "d1",
+      "side": "-v",
+      "tile": 1,
+      "thickness": 2
+    },
+    {
+      "id": "d2",
+      "side": "+v",
+      "tile": 1,
+      "thickness": 2
+    },
+    {
+      "id": "d3",
+      "side": "-u",
+      "tile": 1,
+      "thickness": 2
+    },
+    {
+      "id": "d4",
+      "side": "+u",
+      "tile": 1,
+      "thickness": 2
+    }
+  ],
+  "points": {
+    "center": {
+      "u": 24.0,
+      "v": 24.0,
+      "rot": 45
+    }
+  },
+  "areas": {
+    "hall": {
+      "minU": 0,
+      "maxU": 48,
+      "minV": 0,
+      "maxV": 48
+    }
+  },
+  "encounters": [
+    {
+      "room": "hall",
+      "area": "hall",
+      "wakes": "onEnter",
+      "note": "Big Treasure (DPS chest): the first shot starts the clock; breaking the chest in time swaps it for bombdungeontreasureBIG_reward, otherwise the _dud (common loot) stays. This is the biggest trophy room of the folder, so the generator puts it behind the boss.",
+      "enemies": [
+        {
+          "type": "bombdungeontreasureBIG",
+          "pos": [
+            {
+              "u": 24.0,
+              "v": 25.5,
+              "rot": 135
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "name": "Vault (grand)",
+  "author": "Steambirds Alliance Revive",
+  "note": "Trophy room of the Bomb Factory behind the boss: a plain rectangular floor of 4 x 4 tiles, a door in the middle of each side and the Big Treasure (DPS chest) in the middle. The generator keeps the biggest trophy room of the folder for the end of the dungeon."
+}

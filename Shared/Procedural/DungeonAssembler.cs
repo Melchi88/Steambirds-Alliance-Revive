@@ -35,7 +35,7 @@ public sealed class AssembledMap
 // The same layout, folder and settings always give the same text.
 public static class DungeonAssembler
 {
-    public const int GeneratorVersion = 1;
+    public const int GeneratorVersion = 2;
     private const double NeverByHeight = 99999.0;
 
     public static AssembledMap Assemble(GeneratedLayout layout, ProceduralFolder folder, string mapId)
