@@ -13,6 +13,7 @@ internal static class MapEditorHelp
             "## A way to work",
             "- File, New map: start from a copy of a dungeon of the game, or from an empty dungeon.",
             "- Draw the floor and the walls with the tools of Terrain.",
+            "- Use Invisible walls to drag solid collision rectangles, including on maps with no floor such as the Nexus.",
             "- Put the entrance, the exit and the checkpoints (tools of Dungeon).",
             "- Make the unit types (Units tab), then the rooms (Rooms tab) and place the enemies with the Enemy tool.",
             "- Close the ways with gates (Gates tab and the Gate tool) and tell them when to open.",

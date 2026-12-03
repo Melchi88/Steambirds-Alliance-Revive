@@ -32,6 +32,7 @@ internal sealed partial class MapCanvas
     }
 
     private static readonly Color SelectionColor = Color.FromArgb(255, 214, 64);
+    private static readonly Color InvisibleWallColor = Color.FromArgb(235, 82, 72);
     private static readonly Color[] AreaColors =
     {
         Color.FromArgb(70, 160, 230), Color.FromArgb(230, 120, 70), Color.FromArgb(110, 200, 120),
@@ -419,13 +420,16 @@ internal sealed partial class MapCanvas
     {
         item.GetPosition(out double u, out double v);
         float x = ScreenX(u), y = ScreenY(v);
-        if (item.Kind != ObjectKind.Area && item.Kind != ObjectKind.Line && item.Kind != ObjectKind.Gate &&
+        if (!item.IsRectangle && item.Kind != ObjectKind.Line && item.Kind != ObjectKind.Gate &&
             (x < -80 || y < -80 || x > Width + 80 || y > Height + 80)) return;
 
         switch (item.Kind)
         {
             case ObjectKind.Area:
                 DrawArea(g, p, item);
+                break;
+            case ObjectKind.Collision:
+                DrawCollision(g, p, item);
                 break;
             case ObjectKind.Line:
                 DrawLine(g, p, item, y);
@@ -473,6 +477,17 @@ internal sealed partial class MapCanvas
         using (var pen = new Pen(Color.FromArgb(180, color), 1.5f) { DashStyle = DashStyle.Dash })
             g.DrawRectangle(pen, x0, y0, x1 - x0, y1 - y0);
         DrawLabel(g, p, item.Name, x0 + 3, y0 + 2, color);
+    }
+
+    private void DrawCollision(Graphics g, Theme.Palette p, MapObject item)
+    {
+        float x0 = ScreenX(Json.Num(item.Data, "minU")), x1 = ScreenX(Json.Num(item.Data, "maxU"));
+        float y0 = ScreenY(Json.Num(item.Data, "maxV")), y1 = ScreenY(Json.Num(item.Data, "minV"));
+        using (var fill = new SolidBrush(Color.FromArgb(38, InvisibleWallColor)))
+            g.FillRectangle(fill, x0, y0, x1 - x0, y1 - y0);
+        using (var pen = new Pen(Color.FromArgb(225, InvisibleWallColor), 1.8f) { DashStyle = DashStyle.Dash })
+            g.DrawRectangle(pen, x0, y0, x1 - x0, y1 - y0);
+        DrawLabel(g, p, item.Name, x0 + 3, y0 + 2, InvisibleWallColor);
     }
 
     private void DrawLine(Graphics g, Theme.Palette p, MapObject item, float y)
@@ -706,6 +721,7 @@ internal sealed partial class MapCanvas
         switch (item.Kind)
         {
             case ObjectKind.Area:
+            case ObjectKind.Collision:
             {
                 float x0 = ScreenX(Json.Num(item.Data, "minU")), x1 = ScreenX(Json.Num(item.Data, "maxU"));
                 float y0 = ScreenY(Json.Num(item.Data, "maxV")), y1 = ScreenY(Json.Num(item.Data, "minV"));
@@ -774,9 +790,30 @@ internal sealed partial class MapCanvas
         }
         if (drag == DragMode.Area)
         {
-            float sx0 = ScreenX(Math.Min(dragStartU, dragLastU)), sx1 = ScreenX(Math.Max(dragStartU, dragLastU));
-            float sy0 = ScreenY(Math.Max(dragStartV, dragLastV)), sy1 = ScreenY(Math.Min(dragStartV, dragLastV));
-            using var pen = new Pen(SelectionColor, 1.5f) { DashStyle = DashStyle.Dash };
+            double minU, maxU, minV, maxV;
+            if (tool == EditorTool.Collision)
+            {
+                int minSi = MapCoords.SubOf(Math.Min(dragStartU, dragLastU));
+                int maxSi = MapCoords.SubOf(Math.Max(dragStartU, dragLastU));
+                int minSj = MapCoords.SubOf(Math.Min(dragStartV, dragLastV));
+                int maxSj = MapCoords.SubOf(Math.Max(dragStartV, dragLastV));
+                minU = minSi * MapCoords.Sub;
+                maxU = (maxSi + 1) * MapCoords.Sub;
+                minV = minSj * MapCoords.Sub;
+                maxV = (maxSj + 1) * MapCoords.Sub;
+            }
+            else
+            {
+                minU = Math.Min(dragStartU, dragLastU);
+                maxU = Math.Max(dragStartU, dragLastU);
+                minV = Math.Min(dragStartV, dragLastV);
+                maxV = Math.Max(dragStartV, dragLastV);
+            }
+            float sx0 = ScreenX(minU), sx1 = ScreenX(maxU);
+            float sy0 = ScreenY(maxV), sy1 = ScreenY(minV);
+            Color color = tool == EditorTool.Collision ? InvisibleWallColor : SelectionColor;
+            using (var fill = new SolidBrush(Color.FromArgb(38, color))) g.FillRectangle(fill, sx0, sy0, sx1 - sx0, sy1 - sy0);
+            using var pen = new Pen(color, 1.5f) { DashStyle = DashStyle.Dash };
             g.DrawRectangle(pen, sx0, sy0, sx1 - sx0, sy1 - sy0);
             return;
         }
@@ -804,6 +841,15 @@ internal sealed partial class MapCanvas
                 double size = WallTileSized ? MapCoords.Tile : MapCoords.Sub;
                 Rectangle cell = CellRect(MapCoords.Floor(hoverU / size) * size, MapCoords.Floor(hoverV / size) * size, size);
                 g.DrawRectangle(hover, cell);
+                break;
+            }
+            case EditorTool.Collision:
+            {
+                Rectangle cell = CellRect(MapCoords.SubOf(hoverU) * MapCoords.Sub, MapCoords.SubOf(hoverV) * MapCoords.Sub, MapCoords.Sub);
+                using var fill = new SolidBrush(Color.FromArgb(38, InvisibleWallColor));
+                g.FillRectangle(fill, cell);
+                using var wall = new Pen(InvisibleWallColor, 1.5f) { DashStyle = DashStyle.Dash };
+                g.DrawRectangle(wall, cell);
                 break;
             }
             case EditorTool.Select:

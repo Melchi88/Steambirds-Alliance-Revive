@@ -5,6 +5,7 @@ namespace SteambirdsLauncher.Editor;
 internal enum ObjectKind
 {
     Area,
+    Collision,
     Line,
     Gate,
     Route,
@@ -57,6 +58,8 @@ internal sealed class MapObject
     public bool HasRotation => Kind is ObjectKind.Entrance or ObjectKind.Point or ObjectKind.GroupPoint or
         ObjectKind.Checkpoint or ObjectKind.Sign or ObjectKind.Unit or ObjectKind.Decor;
 
+    public bool IsRectangle => Kind is ObjectKind.Area or ObjectKind.Collision;
+
     public bool CanMove => true;
 
     public bool Same(MapObject? other)
@@ -81,6 +84,7 @@ internal sealed class MapObject
         switch (Kind)
         {
             case ObjectKind.Area:
+            case ObjectKind.Collision:
                 u = (Json.Num(Data, "minU") + Json.Num(Data, "maxU")) / 2;
                 v = (Json.Num(Data, "minV") + Json.Num(Data, "maxV")) / 2;
                 return;
@@ -106,6 +110,7 @@ internal sealed class MapObject
         switch (Kind)
         {
             case ObjectKind.Area:
+            case ObjectKind.Collision:
                 Data["minU"] = Json.Round(Json.Num(Data, "minU") + du);
                 Data["maxU"] = Json.Round(Json.Num(Data, "maxU") + du);
                 Data["minV"] = Json.Round(Json.Num(Data, "minV") + dv);
@@ -190,6 +195,10 @@ internal static class MapObjects
         JsonObject? areas = Json.ObjOrNull(root, "areas");
         foreach (KeyValuePair<string, JsonObject> pair in Json.ObjectProperties(areas))
             list.Add(new MapObject(ObjectKind.Area, pair.Value, pair.Key) { Dictionary = areas });
+
+        JsonArray? collisions = Json.ArrOrNull(root, "collisions");
+        foreach (JsonObject collision in Json.Objects(collisions))
+            list.Add(new MapObject(ObjectKind.Collision, collision, Json.Str(collision, "name")) { Container = collisions });
 
         JsonObject? lines = Json.ObjOrNull(root, "lines");
         if (lines != null)

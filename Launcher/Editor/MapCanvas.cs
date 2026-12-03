@@ -10,6 +10,7 @@ internal enum EditorTool
     Select,
     Floor,
     Walls,
+    Collision,
     Entrance,
     Exit,
     Point,
@@ -82,6 +83,7 @@ internal sealed partial class MapCanvas : Control
     public bool ShowWalls { get; set; } = true;
     public bool ShowGrid { get; set; } = true;
     public bool ShowAreas { get; set; } = true;
+    public bool ShowCollisions { get; set; } = true;
     public bool ShowGates { get; set; } = true;
     public bool ShowPoints { get; set; } = true;
     public bool ShowUnits { get; set; } = true;
@@ -317,6 +319,12 @@ internal sealed partial class MapCanvas : Control
                 }
                 else
                 {
+                    if (item.Kind == ObjectKind.Collision)
+                    {
+                        clone["name"] = Json.UniqueName(Json.Objects(item.Container).Select(g => Json.Str(g, "name")), Json.Str(clone, "name"));
+                        foreach (string key in new[] { "minU", "maxU", "minV", "maxV" })
+                            clone[key] = Json.Round(Json.Num(clone, key) + MapCoords.Sub);
+                    }
                     if (clone["u"] != null) clone["u"] = Json.Round(Json.Num(clone, "u") + MapCoords.Slot);
                     if (item.Kind == ObjectKind.Checkpoint)
                         clone["name"] = Json.UniqueName(Json.Objects(item.Container).Select(g => Json.Str(g, "name")), Json.Str(clone, "name"));
@@ -564,6 +572,7 @@ internal sealed partial class MapCanvas : Control
                 }
                 break;
             case EditorTool.Area:
+            case EditorTool.Collision:
                 drag = DragMode.Area;
                 break;
             case EditorTool.Gate:
@@ -633,7 +642,8 @@ internal sealed partial class MapCanvas : Control
                 ApplyRectangle();
                 break;
             case DragMode.Area:
-                CreateArea(dragStartU, dragStartV, u, v);
+                if (tool == EditorTool.Collision) CreateCollision(dragStartU, dragStartV, u, v);
+                else CreateArea(dragStartU, dragStartV, u, v);
                 break;
             case DragMode.GateLine:
                 CreateGate(dragStartU, dragStartV, u, v, tool == EditorTool.ShieldBoxes);
@@ -664,7 +674,7 @@ internal sealed partial class MapCanvas : Control
 
     private void BeginSelect(Point at, double u, double v)
     {
-        if (selected is { Kind: ObjectKind.Area })
+        if (selected is { IsRectangle: true })
         {
             int corner = HitAreaCorner(selected, at);
             if (corner >= 0)
@@ -687,7 +697,7 @@ internal sealed partial class MapCanvas : Control
 
         double du = u - dragLastU;
         double dv = v - dragLastV;
-        if (SnapStep > 0 && item.Kind != ObjectKind.Gate && item.Kind != ObjectKind.Area)
+        if (SnapStep > 0 && item.Kind != ObjectKind.Gate && !item.IsRectangle)
         {
             // Snap the position, not the movement: the object follows the cursor and lands on the step.
             item.GetPosition(out double cu, out double cv);
@@ -726,7 +736,7 @@ internal sealed partial class MapCanvas : Control
     private void ResizeSelected(double u, double v)
     {
         MapObject? item = selected;
-        if (item == null || item.Kind != ObjectKind.Area) return;
+        if (item == null || !item.IsRectangle) return;
         if (!dragChecked)
         {
             session.Checkpoint();
@@ -746,7 +756,7 @@ internal sealed partial class MapCanvas : Control
     private void NormalizeSelectedArea()
     {
         MapObject? item = selected;
-        if (item == null || item.Kind != ObjectKind.Area) return;
+        if (item == null || !item.IsRectangle) return;
         double minU = Json.Num(item.Data, "minU"), maxU = Json.Num(item.Data, "maxU");
         double minV = Json.Num(item.Data, "minV"), maxV = Json.Num(item.Data, "maxV");
         item.Data["minU"] = Math.Min(minU, maxU);
@@ -764,6 +774,7 @@ internal sealed partial class MapCanvas : Control
         return kind switch
         {
             ObjectKind.Area => ShowAreas,
+            ObjectKind.Collision => ShowCollisions,
             ObjectKind.Line => ShowAreas,
             ObjectKind.Gate => ShowGates,
             ObjectKind.Route => ShowPoints,
@@ -781,7 +792,7 @@ internal sealed partial class MapCanvas : Control
             MapObject item = list[i];
             if (only.HasValue && item.Kind != only.Value) continue;
             if (!IsKindVisible(item.Kind)) continue;
-            if (item.Kind == ObjectKind.Area || item.Kind == ObjectKind.Decor) continue;
+            if (item.IsRectangle || item.Kind == ObjectKind.Decor) continue;
             if (Hits(item, at)) return item;
         }
 
@@ -793,13 +804,13 @@ internal sealed partial class MapCanvas : Control
             if (only.HasValue && item.Kind != only.Value) continue;
             if (HitsDecor(item, at)) return item;
         }
-        if (only.HasValue && only.Value != ObjectKind.Area) return null;
+        if (only.HasValue && only.Value is not (ObjectKind.Area or ObjectKind.Collision)) return null;
 
-        // Areas last, by their border only (an area usually covers a whole room).
+        // Rectangles last, by their border only (an area usually covers a whole room).
         for (int i = list.Count - 1; i >= 0; i--)
         {
             MapObject item = list[i];
-            if (item.Kind != ObjectKind.Area || !ShowAreas) continue;
+            if (!item.IsRectangle || !IsKindVisible(item.Kind)) continue;
             float x0 = ScreenX(Json.Num(item.Data, "minU"));
             float x1 = ScreenX(Json.Num(item.Data, "maxU"));
             float y0 = ScreenY(Json.Num(item.Data, "maxV"));
@@ -807,7 +818,7 @@ internal sealed partial class MapCanvas : Control
             const float tolerance = 6;
             bool insideOuter = at.X >= x0 - tolerance && at.X <= x1 + tolerance && at.Y >= y0 - tolerance && at.Y <= y1 + tolerance;
             bool insideInner = at.X > x0 + tolerance && at.X < x1 - tolerance && at.Y > y0 + tolerance && at.Y < y1 - tolerance;
-            if (insideOuter && !insideInner) return item;
+            if (insideOuter && !insideInner && (!only.HasValue || item.Kind == only.Value)) return item;
         }
         return null;
     }
@@ -1156,6 +1167,31 @@ internal sealed partial class MapCanvas : Control
         areas[name] = area;
         objects = null;
         SetSelected(FindData(area));
+        session.Touch();
+        StructureChanged?.Invoke();
+        Tool = EditorTool.Select;
+    }
+
+    private void CreateCollision(double u0, double v0, double u1, double v1)
+    {
+        int minSi = MapCoords.SubOf(Math.Min(u0, u1));
+        int maxSi = MapCoords.SubOf(Math.Max(u0, u1));
+        int minSj = MapCoords.SubOf(Math.Min(v0, v1));
+        int maxSj = MapCoords.SubOf(Math.Max(v0, v1));
+        JsonArray collisions = Json.Arr(Doc.Root, "collisions");
+        string name = Json.UniqueName(Json.Objects(collisions).Select(item => Json.Str(item, "name")), "invisible wall");
+        var collision = new JsonObject
+        {
+            ["name"] = name,
+            ["minU"] = minSi * MapCoords.Sub,
+            ["maxU"] = (maxSi + 1) * MapCoords.Sub,
+            ["minV"] = minSj * MapCoords.Sub,
+            ["maxV"] = (maxSj + 1) * MapCoords.Sub
+        };
+        session.Checkpoint();
+        collisions.Add(collision);
+        objects = null;
+        SetSelected(FindData(collision));
         session.Touch();
         StructureChanged?.Invoke();
         Tool = EditorTool.Select;
