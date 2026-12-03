@@ -26,8 +26,9 @@ community-made project. The game itself is **not** included: you need your own c
 Not done yet: quests and missions, the Combat Sim, the original boss AI and most dungeon-specific scripts (only
 Iron Lair and Bomb Factory are switched on in `dungeons.json`; the others are ready to try). The last big in-game test is 23/11/2026:
 friends, the default flock, loot, and six dungeons. Whisper, flock chat, teleport, safe trade, most store shelves, dungeon keys and the
-0.6.0–0.10.0 editor work still need a game test. See [CHECKLIST.md](CHECKLIST.md), [0.8.0](docs/release-notes-0.8.0.md),
-[0.8.1](docs/update-notes-0.8.1.md), [0.9.0](docs/release-notes-0.9.0.md), [0.10.0](docs/release-notes-0.10.0.md) and [what is in progress for 0.11.0](docs/update-notes-0.11.0.md).
+0.6.0–0.10.1 editor work still need a game test. See [CHECKLIST.md](CHECKLIST.md), [0.8.0](docs/release-notes-0.8.0.md),
+[0.8.1](docs/update-notes-0.8.1.md), [0.9.0](docs/release-notes-0.9.0.md), [0.10.0](docs/release-notes-0.10.0.md),
+[0.10.1 in progress](docs/update-notes-0.10.1.md) and [the next version, 0.11.0](docs/update-notes-0.11.0.md).
 
 ## Play or host
 

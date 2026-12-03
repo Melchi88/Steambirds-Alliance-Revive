@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.10.0
 
-**Status: released (01/12/2026).** English notes for GitHub: `release-notes-0.10.0.md`. Later changes go to `update-notes-0.11.0.md`.
+**Status: released (01/12/2026).** English notes for GitHub: `release-notes-0.10.0.md`. Changes made after this release were retargeted to 0.10.1 (`update-notes-0.10.1.md`); new work after that release will go to 0.11.0.
 
 Base: 0.9.0 (29/11/2026). Client **201219.1413** is unchanged; plugin Steambirds Quieter goes from 1.22.0 to **1.24.0** (1.23.0: class ability fixes by Melchi; 1.24.0: effect pictures).
 
