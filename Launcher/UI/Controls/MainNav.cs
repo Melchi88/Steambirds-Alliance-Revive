@@ -4,9 +4,10 @@ using System.Reflection;
 
 namespace SteambirdsLauncher.UI;
 
-// Header of the main window: the project mark and name on the left, the main tabs (and PLAY / CREATE before they open),
-// then the server/game pills and Settings on the right. Always plate black, in both themes. The page of the selected
-// tab fills the rest of the window. PLAY and CREATE sit where the tabs will sit, so opening a group does not jump the bar.
+// Header of the main window: the project mark and name on the left, the server/game pills, the main tabs (and PLAY /
+// CREATE before they open), and Settings on the right. Always plate black, in both themes. The page of the selected
+// tab fills the rest of the window. The divider between the PLAY group and the CREATE group stays at a fixed place:
+// the PLAY side reserves the width of Client + Server from the start.
 internal sealed class MainNav : Control, IPageSwitcher
 {
     internal enum Side { Left, Right }
@@ -263,8 +264,37 @@ internal sealed class MainNav : Control, IPageSwitcher
 
         int leftEnd = x;
 
-        // Right side, from the edge inwards: Settings, then the server/game pills (only once PLAY was opened).
-        // Pills stay on the right so showing them does not shove PLAY / CREATE / the tabs.
+        // The state pills (server, game) sit on the left, between the name and the first tab. Space is reserved from
+        // the first status text so turning ShowPills on does not move the PLAY / CREATE divider.
+        int pillHeight = Dpi.Px(this, 26);
+        int pillTop = (h - pillHeight) / 2;
+        int serverPillWidth = PillWidth(0, layout.CompactPills);
+        int gamePillWidth = PillWidth(1, layout.CompactPills);
+        if (serverPillWidth > 0 || gamePillWidth > 0 || ShowPills)
+        {
+            // Game first, then server: the same order as the Client and Server tabs. Slot 0 is still the server, slot 1 the game.
+            var gamePill = new Rectangle(leftEnd, pillTop, gamePillWidth, pillHeight);
+            leftEnd += gamePillWidth + Dpi.Px(this, 8);
+            var serverPill = new Rectangle(leftEnd, pillTop, serverPillWidth, pillHeight);
+            leftEnd += serverPillWidth + Dpi.Px(this, 18);
+            if (ShowPills)
+            {
+                layout.Pills.Add(serverPill);
+                layout.Pills.Add(gamePill);
+            }
+            else
+            {
+                layout.Pills.Add(Rectangle.Empty);
+                layout.Pills.Add(Rectangle.Empty);
+            }
+        }
+        else
+        {
+            layout.Pills.Add(Rectangle.Empty);
+            layout.Pills.Add(Rectangle.Empty);
+        }
+
+        // Right side, from the edge inwards: Settings.
         int right = Width - Dpi.Px(this, 10);
         var rightRects = new List<Rectangle>();
         foreach (Item item in items.Where(i => i.Side == Side.Right && !i.Hidden).Reverse())
@@ -278,42 +308,39 @@ internal sealed class MainNav : Control, IPageSwitcher
             layout.Dividers.Add(right - Dpi.Px(this, 4));
             right -= Dpi.Px(this, 12);
         }
-
-        int pillHeight = Dpi.Px(this, 26);
-        int pillTop = (h - pillHeight) / 2;
-        if (ShowPills)
-        {
-            int server = PillWidth(0, layout.CompactPills);
-            int game = PillWidth(1, layout.CompactPills);
-            // Left to right: game, server, then Settings. Slot 0 is still the server, slot 1 the game.
-            right -= server;
-            var serverPill = new Rectangle(right, pillTop, server, pillHeight);
-            right -= Dpi.Px(this, 8) + game;
-            var gamePill = new Rectangle(right, pillTop, game, pillHeight);
-            right -= Dpi.Px(this, 12);
-            layout.Pills.Add(serverPill);
-            layout.Pills.Add(gamePill);
-        }
-        else
-        {
-            layout.Pills.Add(Rectangle.Empty);
-            layout.Pills.Add(Rectangle.Empty);
-        }
         layout.RightStart = right;
 
-        // PLAY / CREATE and the tabs share this left edge, so opening a group keeps the bar in place.
+        // Left tabs: PLAY group, fixed divider, CREATE group. The PLAY side keeps the width of Client + Server so the
+        // divider does not move when PLAY becomes those tabs.
         List<Item> leftItems = items.Where(i => i.Side == Side.Left && !i.Hidden).ToList();
-        foreach (Item item in leftItems)
+        int createAt = leftItems.FindIndex(i => i.DividerBefore);
+        List<Item> playItems = createAt < 0 ? leftItems : leftItems.Take(createAt).ToList();
+        List<Item> createItems = createAt < 0 ? new List<Item>() : leftItems.Skip(createAt).ToList();
+
+        int playContent = 0;
+        foreach (Item item in playItems) playContent += ItemWidth(item, itemPadding, stage);
+        int playGroup = Math.Max(playContent, ReservedPlayGroupWidth(itemPadding, stage));
+        int playStart = leftEnd;
+        int playX = playStart;
+        foreach (Item item in playItems)
         {
-            if (item.DividerBefore)
-            {
-                leftEnd += Dpi.Px(this, 8);
-                layout.Dividers.Add(leftEnd);
-                leftEnd += Dpi.Px(this, 10);
-            }
             int width = ItemWidth(item, itemPadding, stage);
-            layout.Items.Add(new Rectangle(leftEnd, 0, width, h));
-            leftEnd += width;
+            layout.Items.Add(new Rectangle(playX, 0, width, h));
+            playX += width;
+        }
+
+        if (createItems.Count > 0)
+        {
+            leftEnd = playStart + playGroup + Dpi.Px(this, 8);
+            layout.Dividers.Add(leftEnd);
+            leftEnd += Dpi.Px(this, 10);
+            foreach (Item item in createItems)
+            {
+                // DividerBefore was already used to split the groups; do not add another gap per item.
+                int width = ItemWidth(item, itemPadding, stage);
+                layout.Items.Add(new Rectangle(leftEnd, 0, width, h));
+                leftEnd += width;
+            }
         }
 
         // Items in the order they were added: left ones, then right ones.
@@ -344,6 +371,18 @@ internal sealed class MainNav : Control, IPageSwitcher
         return text + pad;
     }
 
+    // Width the PLAY side keeps empty until Client + Server replace the PLAY button (keeps the CREATE divider still).
+    private int ReservedPlayGroupWidth(int itemPadding, int stage) =>
+        TabWidth(L.T("Client"), Icons.Play, itemPadding) + TabWidth(L.T("Server"), Icons.Server, itemPadding);
+
+    private int TabWidth(string title, string icon, int itemPadding)
+    {
+        int text = TextRenderer.MeasureText(title, ItemFont, new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+        int iconSlot = Icons.Available && icon.Length > 0 ? Dpi.Px(this, 25) : 0;
+        return text + itemPadding + iconSlot;
+    }
+
     // Room an item gives to its icon (icon and gap), 0 when it has none.
     private int IconSlot(Item item) => Icons.Available && item.Icon.Length > 0 ? Dpi.Px(this, 25) : 0;
 
@@ -362,7 +401,8 @@ internal sealed class MainNav : Control, IPageSwitcher
     private int PillWidth(int slot, bool compact)
     {
         string text = compact ? pillShort[slot] : pillText[slot];
-        if (text.Length == 0 && !compact) text = pillText[slot];
+        if (text.Length == 0) text = pillText[slot];
+        if (text.Length == 0) return 0;
         return StatusPill.Measure(this, text, Font).Width;
     }
 
