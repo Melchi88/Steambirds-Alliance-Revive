@@ -238,19 +238,22 @@ internal static class ReleaseNotes
     public static void SelfTest()
     {
         IReadOnlyList<Document> current = Select(null, null);
-        Expect(current.Count == 1, "the page shows one release, the latest x.y.0");
-        Expect(current[0].VersionText == "0.11.0", "latest major is 0.11.0, got " + current[0].VersionText);
-        Expect(!current[0].Intro.Contains("docs/", StringComparison.Ordinal), "the intro does not point at the docs folder");
-        Expect(current[0].Sections.Any(s => s.Title == "Open world"), "open world section");
-        Section world = current[0].Sections.First(s => s.Title == "Open world");
+        Expect(current.Count == 2, "the page shows the latest patch above its x.y.0");
+        Expect(current[0].VersionText == "0.11.1", "latest patch is 0.11.1, got " + current[0].VersionText);
+        Expect(current[1].VersionText == "0.11.0", "latest major is 0.11.0, got " + current[1].VersionText);
+        Expect(!current[0].Intro.Contains("docs/", StringComparison.Ordinal), "the patch intro does not point at the docs folder");
+        Expect(current[0].Sections.Any(s => s.Title == "Launcher"), "0.11.1 launcher section");
+        Expect(current[0].FullLog?.Contains("Ko-fi sits next to Discord", StringComparison.Ordinal) == true, "the 0.11.1 long log is paired");
+        Expect(current[1].Sections.Any(s => s.Title == "Open world"), "open world section");
+        Section world = current[1].Sections.First(s => s.Title == "Open world");
         Expect(world.Lines.Count > 0 && world.Lines[0].Lead.StartsWith("Every other player", StringComparison.Ordinal), "the open-world lead");
-        Expect(current[0].FullLog?.Contains("Geometric steps", StringComparison.Ordinal) == true, "the long log is paired");
-        Section dig = current[0].Sections.First(s => s.Title == "The Dig");
+        Expect(current[1].FullLog?.Contains("Geometric steps", StringComparison.Ordinal) == true, "the 0.11.0 long log is paired");
+        Section dig = current[1].Sections.First(s => s.Title == "The Dig");
         Expect(dig.Lines[0].Lead.EndsWith(",", StringComparison.Ordinal) && dig.Lines[0].Rest.StartsWith("rebuilt", StringComparison.Ordinal),
             "punctuation stays on the bold lead");
 
         IReadOnlyList<Document> older = Select("0.10.1", "## Old\n\n- **Old** note.\n");
-        Expect(older.Count == 1 && older[0].VersionText == "0.11.0", "an older patch is not shown beside the newer release");
+        Expect(older.Count == 2 && older[0].VersionText == "0.11.1" && older[1].VersionText == "0.11.0", "an older patch is not shown beside the newer release");
 
         IReadOnlyList<Document> patch = Select("0.11.2", "## Fixes\n\n- **A fix** for the test.\n");
         Expect(patch.Count == 2 && patch[0].VersionText == "0.11.2" && patch[1].VersionText == "0.11.0", "a newer patch sits above its release");
@@ -260,7 +263,7 @@ internal static class ReleaseNotes
         Expect(next.Count == 1 && next[0].VersionText == "0.12.0", "a newer release replaces the previous notes");
 
         IReadOnlyList<Document> hidden = Select("0.13.0", "**Status: not released.**\n\n## Later\n\n- **Not yet.**\n");
-        Expect(hidden.Count == 1 && hidden[0].VersionText == "0.11.0", "a log that is not released stays off the page");
+        Expect(hidden.Count == 2 && hidden[0].VersionText == "0.11.1" && hidden[1].VersionText == "0.11.0", "a log that is not released stays off the page");
     }
 
     private static void Expect(bool ok, string what)

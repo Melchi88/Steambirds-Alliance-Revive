@@ -15,14 +15,14 @@ build that was checked, so the shape comes from the runs, not from a server dump
 (`youtu.be/0C8hNSoqu6o`, with a transcript) and three gameplay runs with no commentary (`youtu.be/i1sG-Dy0rKE`, `youtu.be/h24dC5g7ZEA`,
 `youtu.be/0bEoAr7VEMs`). The positions come from the minimap of the two 720p runs that have one (`h24dC5g7ZEA`, `0bEoAr7VEMs`): the circle was
 cropped out of each frame and the frames were laid along the direction the player moved. `i1sG-Dy0rKE` has no minimap, only static, and was not used.
-The minimap is a straight diagonal (the world's +v), the same width the whole way, with six widenings that stick out on both sides.
+The minimap is a straight diagonal (the world's +v), the same width the whole way.
 
 What those runs show, and what the map now is:
 
 - One straight corridor. The drill's route is the line `u = 0` from the entrance to the destination: every waypoint has the same `u`, so the drill never turns. The rock walls on both sides are parallel to that line.
-- Six widenings along that line, in the order the minimap measured them: a small repair bay, the long room of the Deep Leviathans (two of them, one each side of the line, because the objective is plural), the Stone Worm, two more repair bays, and the Buried Guardian. The entrance pad and the destination pad are a little wider than the corridor and are not those six.
+- The floor is one shaft of constant width (8 floor cells, `si` -4..3). Two minimap-only clips from different runs, measured on 04/12/2026, keep that width for the whole clip; the side bays from the earlier stitch are gone. The rooms stay in order along the shaft: a repair stretch, the Deep Leviathans (two of them, one each side of the line, inside the shaft), the Stone Worm, two more repair stretches, and the Buried Guardian.
 - Three stone walls (`stone wall 1`, `2`, `3`) seal the corridor, one in front of each fight. The old vault door after the guardian opens when it dies.
-- The repair drones stand off the line, in the three bays that are not fights. Abandoned Supplies sit on the line in front of the later walls. The Legendary Supplies are only on the last pad, after the guardian.
+- The repair drones stand just off the line, inside the shaft, on the three repair stretches. Abandoned Supplies sit on the line in front of the later walls. The Legendary Supplies are only at the end, after the guardian.
 - Mines on the line, turrets by the walls, and the grunt packs in the narrow stretches.
 
 From the review (the same points the frames agree with):
@@ -77,6 +77,6 @@ Out of this plan: the dungeon modifiers. The Dig is a fixed map. The drill's rou
 
 ## Calibration to do in the game
 
-- Total time of a run (the review says 10 to 12 minutes): the route is about 56 world units at the unit's speed (about a minute of travel), plus 3 walls of 30 seconds and 3 boss fights. The absolute length is not in the minimap (it only gave the order and the spacing of the six widenings); if a run is much shorter than the review, the line can be stretched without moving those rooms.
+- Total time of a run (the review says 10 to 12 minutes): the route is about 56 world units at the unit's speed (about a minute of travel), plus 3 walls of 30 seconds and 3 boss fights. The absolute length is not in the minimap (a clip shows only the part the player flew through); if a run is much shorter than the review, the line can be stretched without reordering the rooms.
 - The drill does not turn. Every waypoint is on `u = 0`, and the centerline of the floor is open from the entrance to the destination, including the rows the gates stand on.
 - Whether the walls open at the same time the drill reaches them (30 seconds of digging against the time it takes the pilots).

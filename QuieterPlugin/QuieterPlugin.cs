@@ -337,7 +337,7 @@ public class QuieterPlugin : BaseUnityPlugin
             }
         }
 
-        // 0.12.0: restore the legacy speed engines (tier 1..10, not obsolete, old superspeed curve) from the
+        // 0.11.1: restore the legacy speed engines (tier 1..10, not obsolete, old superspeed curve) from the
         // old depots. Build 201219 marks them as obsolete tier 999, which blocks normal engines from replacing
         // them in auto-equip and inventory comparisons.
         TryRestoreLegacySpeedEngines();
