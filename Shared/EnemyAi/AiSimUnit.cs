@@ -174,7 +174,8 @@ public sealed class AiSimUnit
         SpawnY = y;
         HomeX = x;
         HomeY = y;
-        Rot = AiMath.Heading(x, y, world.PlayerX, world.PlayerY);
+        // A steps path and a fixed pattern face up the map, not the player. An aimed gun still tracks on its mount.
+        Rot = Brain != null && Brain.BodyIgnoresPlayer() ? 0f : AiMath.Heading(x, y, world.PlayerX, world.PlayerY);
         MaxHealth = Math.Max(1f, Unit.MaxHealth * Math.Max(0.01f, Tuning.HealthMult));
         Health = MaxHealth;
         Dead = false;
@@ -361,10 +362,19 @@ public sealed class AiSimUnit
         switch (flight)
         {
             case "turret":
+                o.Hold = true;
+                o.TargetVel = 0f;
+                break;
             case "fixed":
             case "idle":
             case "mine":
+                // Stand where it was placed. The builtin case above aims the target at the player, and Steer would
+                // turn the body that way even with no speed (the Laser Fence must keep its pattern, not look at the player).
                 o.Hold = true;
+                o.Slide = true;
+                o.FaceRot = Rot;
+                o.TargetX = X;
+                o.TargetY = Y;
                 o.TargetVel = 0f;
                 break;
             case "charge":
@@ -449,7 +459,9 @@ public sealed class AiSimUnit
             float ty = world.PlayerY;
             float dist = AiMath.Distance(X, Y, tx, ty);
             float range = o.Range > 0f ? o.Range : (Tuning.ShotRange > 0f ? Tuning.ShotRange : AiGunAim.Range(m.Speed, m.Duration, m.Range));
-            if (dist > range) continue;
+            // Same rule as the server: a speed-0 JustShootDammit bullet is a marker left on the path (the Worker Bee's trail).
+            bool marker = m.Mode == 7 && m.Speed <= 0.05f;
+            if (!marker && dist > range) continue;
 
             if (lead > 0f && m.Speed > 0.5f)
             {
@@ -457,15 +469,19 @@ public sealed class AiSimUnit
                 tx += world.PlayerVX * t;
                 ty += world.PlayerVY * t;
             }
+            bool fixedMouth = o.UseBuiltin && (o.Builtin == "fixed" || o.Builtin == "mine" || o.Builtin == "idle");
             float relative = AiMath.AngleDifference(Rot, AiMath.Heading(X, Y, tx, ty));
-            if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
-                    out float rotation, AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi))
+            float rotation;
+            if (fixedMouth || marker) rotation = m.Angle;
+            else if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
+                    out rotation, AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi))
                 continue;
 
             // The bullets of one shot are centered on the mount direction and GunPattern.MultiSpread degrees apart (a 360 degree
-            // mount with several bullets throws a ring).
+            // mount with several bullets throws a ring). A speed of 0 stays put: the trail the Worker Bee leaves behind.
             int bullets = Math.Max(1, m.Multi);
             float bulletGap = GunPattern.Spread(m.Pattern, bullets, m.Arc);
+            float shotSpeed = m.Speed <= 0.05f ? 0f : m.Speed;
             for (int i = 0; i < bullets; i++)
             {
                 float spread = (i - (bullets - 1) * 0.5f) * bulletGap;
@@ -473,8 +489,8 @@ public sealed class AiSimUnit
                 world.Bullets.Add(new AiSimBullet
                 {
                     X = X, Y = Y,
-                    VX = MathF.Sin(heading) * Math.Max(1f, m.Speed),
-                    VY = MathF.Cos(heading) * Math.Max(1f, m.Speed),
+                    VX = MathF.Sin(heading) * shotSpeed,
+                    VY = MathF.Cos(heading) * shotSpeed,
                     Life = m.Duration > 0.05f ? m.Duration : 1.5f,
                     Gun = m.Index
                 });

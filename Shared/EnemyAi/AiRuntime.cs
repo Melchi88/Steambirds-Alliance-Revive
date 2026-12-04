@@ -117,6 +117,12 @@ public sealed class AiRuntime
     private double legDeadline;
     private float legX, legY, legHeading;
     private float zigSide = 1f;
+    // steps: 0 pick the first step, 1 walking it, 2 stopped at the corner while the body turns.
+    private int stepPhase;
+    private float cornerX, cornerY;
+    private float nextHeading;
+    private double turnDeadline;
+    private bool cornerDropped;
     // orbit lock: the slot on the circle, kept relative to the summoner's facing.
     private float lockAngle = float.NaN;
     private float lastSummonerRot = float.NaN;
@@ -197,6 +203,8 @@ public sealed class AiRuntime
         needLeg = true;
         pausing = false;
         paused = false;
+        stepPhase = 0;
+        cornerDropped = false;
         lockAngle = float.NaN;
         lastSummonerRot = float.NaN;
         summonerTurn = 1f;
@@ -211,6 +219,12 @@ public sealed class AiRuntime
         summonAt = new double[state.Summons.Length];
         for (int i = 0; i < state.Summons.Length; i++)
         {
+            // A corner line waits for a steps move to finish a straight step. It is not part of the state's clock.
+            if (AiSummonEntry.IsCorner(state.Summons[i].On))
+            {
+                summonAt[i] = double.MaxValue;
+                continue;
+            }
             QueueSummon(state.Summons[i], s);
             summonAt[i] = state.Summons[i].Every > 0f ? now + state.Summons[i].Every : double.MaxValue;
         }
@@ -372,6 +386,128 @@ public sealed class AiRuntime
         o.TargetVel = top * (distance > radius * Math.Max(1f, m.FarFactor) ? far : speed);
     }
 
+    // Straight steps of a fixed length, then a turn by a fixed angle. The destination never uses the player.
+    // The body stops at the corner and turns before the next step, so the path is the shape and not a rounded corner.
+    private void Steps(in AiSense s, AiMove m, float top, float speed, AiOutput o)
+    {
+        float turn = StepAngle(m);
+        float length = Math.Max(0.5f, m.Distance);
+        float pace = Math.Max(0.1f, top * speed);
+        o.Slide = true;
+
+        if (stepPhase == 0)
+        {
+            cornerX = s.X;
+            cornerY = s.Y;
+            legHeading = SnapHeading(s.Rot, turn);
+            zigSide = m.Spin < 0 ? -1f : 1f;
+            SetStepEnd(length);
+            stepPhase = 1;
+        }
+
+        if (stepPhase == 1)
+        {
+            float left = AiMath.Distance(s.X, s.Y, legX, legY);
+            if (left >= 0.2f)
+            {
+                o.TargetX = legX;
+                o.TargetY = legY;
+                o.TargetVel = pace;
+                o.FaceRot = legHeading;
+                return;
+            }
+            legsDone++;
+            stepPhase = 2;
+            cornerDropped = false;
+            nextHeading = NextStepHeading(m, turn);
+            pauseUntil = s.Now + Math.Max(0f, m.Pause);
+            turnDeadline = pauseUntil + 3.0;
+        }
+
+        float gap = AiMath.Distance(s.X, s.Y, legX, legY);
+        if (gap > 0.08f)
+        {
+            o.TargetX = legX;
+            o.TargetY = legY;
+            o.TargetVel = Math.Min(pace, gap * 6f);
+            o.FaceRot = nextHeading;
+            return;
+        }
+        if (!cornerDropped)
+        {
+            cornerDropped = true;
+            QueueCornerSummons(s);
+        }
+        bool facing = Math.Abs(AiMath.AngleDifference(s.Rot, nextHeading)) < 8f;
+        bool waited = s.Now >= pauseUntil;
+        if ((!facing && s.Now < turnDeadline) || (facing && !waited))
+        {
+            o.TargetX = legX;
+            o.TargetY = legY;
+            o.TargetVel = 0f;
+            o.FaceRot = nextHeading;
+            return;
+        }
+        cornerX = legX;
+        cornerY = legY;
+        legHeading = nextHeading;
+        SetStepEnd(length);
+        stepPhase = 1;
+        o.TargetX = legX;
+        o.TargetY = legY;
+        o.TargetVel = pace;
+        o.FaceRot = legHeading;
+    }
+
+    private void SetStepEnd(float length)
+    {
+        float rad = legHeading * AiMath.Rad;
+        legX = cornerX + MathF.Sin(rad) * length;
+        legY = cornerY + MathF.Cos(rad) * length;
+    }
+
+    private static float SnapHeading(float rot, float angle)
+    {
+        if (angle < 1f) return AiMath.NormalizeAngle(rot);
+        return AiMath.NormalizeAngle(MathF.Round(rot / angle) * angle);
+    }
+
+    // Degrees turned at each corner. Grid and an empty shape are the 90 degree square; custom reads Angle.
+    private static float StepAngle(AiMove m)
+    {
+        switch ((m.Shape ?? "").Trim().ToLowerInvariant())
+        {
+            case "hexagon": return 60f;
+            case "triangle": return 120f;
+            case "octagon": return 45f;
+            case "custom":
+                return m.Angle >= 1f && m.Angle <= 180f ? m.Angle : 90f;
+            default:
+                return 90f;
+        }
+    }
+
+    private float NextStepHeading(AiMove m, float angle)
+    {
+        string shape = (m.Shape ?? "").Trim().ToLowerInvariant();
+        float sign;
+        if (shape == "grid") sign = rng.Next(2) == 0 ? -1f : 1f;
+        else if (m.Spin < 0) sign = -1f;
+        else if (m.Spin > 0 || shape != "custom") sign = 1f;
+        else
+        {
+            zigSide = -zigSide;
+            sign = zigSide;
+        }
+        return AiMath.NormalizeAngle(legHeading + sign * angle);
+    }
+
+    private void QueueCornerSummons(in AiSense s)
+    {
+        foreach (AiSummonEntry line in Brain.States[stateIndex].Summons)
+            if (AiSummonEntry.IsCorner(line.On)) QueueSummon(line, s);
+    }
+
     private void Compute(in AiSense s, float dist)
     {
         AiOutput o = Out;
@@ -388,6 +524,7 @@ public sealed class AiRuntime
         // Periodic summons of the state, one clock per line.
         for (int i = 0; i < state.Summons.Length && i < summonAt.Length; i++)
         {
+            if (AiSummonEntry.IsCorner(state.Summons[i].On)) continue;
             if (state.Summons[i].Every <= 0f || s.Now < summonAt[i]) continue;
             summonAt[i] = s.Now + state.Summons[i].Every;
             QueueSummon(state.Summons[i], s);
@@ -649,6 +786,10 @@ public sealed class AiRuntime
                 break;
             }
 
+            case "steps":
+                Steps(s, m, top, speed, o);
+                break;
+
             case "builtin":
                 // The server flies it with its own code (Enemies.Think); the values below only say where to look.
                 o.UseBuiltin = true;
@@ -667,7 +808,7 @@ public sealed class AiRuntime
                 break;
         }
 
-        if (m.Mode != "zigzag")
+        if (m.Mode != "zigzag" && m.Mode != "steps")
         {
             if (m.Pause > 0f && (s.Now % (m.Pause * 2f)) < m.Pause) o.TargetVel = 0f;
             if (m.Jitter > 0f)

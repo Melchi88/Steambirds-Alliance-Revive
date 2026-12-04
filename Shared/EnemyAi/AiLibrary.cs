@@ -67,6 +67,17 @@ public sealed class AiBrain
             if (string.Equals(States[i].Id, stateId, StringComparison.Ordinal)) return i;
         return -1;
     }
+
+    // The body does not look at the player. A steps path faces along the step. The Laser Fence (grid) stands still and
+    // shoots a fixed pattern, so it faces up the map; other fixed flights are born facing the player, because that is
+    // how they shoot. A gun that aims still tracks the player on its own mount.
+    public bool BodyIgnoresPlayer()
+    {
+        if (string.Equals(Id, "grid", StringComparison.OrdinalIgnoreCase)) return true;
+        if (Initial < 0 || Initial >= States.Length) return false;
+        string mode = (States[Initial].Move.Mode ?? "").Trim().ToLowerInvariant();
+        return mode == "steps";
+    }
 }
 
 // All the AI files of a folder (ai\behaviors and ai\brains). Loading never throws: a file that cannot be read becomes a
@@ -299,7 +310,8 @@ public sealed class AiLibrary
                 Every = state.SummonEvery,
                 Max = state.SummonMax,
                 Distance = state.SummonDistance > 0f ? state.SummonDistance : 5f,
-                Angle = state.SummonAngle
+                Angle = state.SummonAngle,
+                On = state.SummonOn ?? ""
             }, problems, where));
         }
         return lines.ToArray();
@@ -327,8 +339,19 @@ public sealed class AiLibrary
             Every = every,
             Max = Math.Max(0, line.Max),
             Distance = line.Distance <= 0f ? 5f : line.Distance,
-            Angle = line.Angle
+            Angle = line.Angle,
+            On = CleanSummonOn(line.On, problems, where)
         };
+    }
+
+    // Empty and "timer" are the state's clock. "corner" waits for a steps move to finish a straight step.
+    private static string CleanSummonOn(string? on, List<AiProblem> problems, string where)
+    {
+        string text = (on ?? "").Trim().ToLowerInvariant();
+        if (text.Length == 0 || text == "timer" || text == "start") return "";
+        if (text == "corner") return "corner";
+        problems.Add(new AiProblem(false, where, "unknown summon timing \"" + text + "\": the line uses the timer"));
+        return "";
     }
 
     private static void CheckMove(List<AiProblem> problems, string where, AiMove? move)
@@ -342,6 +365,13 @@ public sealed class AiLibrary
         if (string.Equals(move.Mode, "builtin", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(move.Builtin) &&
             !AiCatalog.BuiltinFlights.Contains((move.Builtin ?? "").Trim().ToLowerInvariant()))
             problems.Add(new AiProblem(true, where, "unknown built-in flight \"" + move.Builtin + "\""));
+        if (string.Equals(move.Mode, "steps", StringComparison.Ordinal))
+        {
+            if (move.Distance <= 0f) problems.Add(new AiProblem(false, where, "steps with distance 0 or less"));
+            string shape = (move.Shape ?? "").Trim();
+            if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
+                problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
+        }
         if (move.SpeedMult <= 0f) problems.Add(new AiProblem(false, where, "speedMult 0 or less"));
     }
 

@@ -205,8 +205,12 @@ public static partial class Enemies
 
         enemy.Ai = AttachBrain(key, EffectiveAi(type), log);
 
-        // Spawns facing the player.
-        enemy.Rot =inst.HasPlayer ? Heading(x, y, inst.PlayerX, inst.PlayerY) : (float)(rng.NextDouble() * 360.0 - 180.0);
+        // Most units spawn facing the player. A steps path and a fixed pattern do not: they are born facing up the map,
+        // and a placement that passes its own rotation (CreateFromScript) still overwrites this. An aimed gun tracks
+        // the player on the mount, not by turning the body.
+        enemy.Rot = enemy.Ai != null && enemy.Ai.Brain.BodyIgnoresPlayer()
+            ? 0f
+            : inst.HasPlayer ? Heading(x, y, inst.PlayerX, inst.PlayerY) : (float)(rng.NextDouble() * 360.0 - 180.0);
 
         float health = type.Health > 0f ? type.Health : model.MaxHp;
         if (health <= 0f) health = 100f;

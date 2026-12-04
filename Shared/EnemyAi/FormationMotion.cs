@@ -13,7 +13,7 @@ public static class FormationMotion
     {
         if (slot.Kind == "chain")
         {
-            float behind = (slot.ChainIndex + 1) * Math.Max(0.4f, spacing);
+            float behind = ChainBehind(slot, spacing);
             float rad = leaderRot * AiMath.Rad;
             return new Pose
             {
@@ -86,6 +86,47 @@ public static class FormationMotion
         return new Pose { X = x, Y = y, Rot = rot, Speed = speed };
     }
 
+    // How far behind the leader this chain piece sits. Expand stores the sum of each member's gap; a slot built
+    // without that falls back to one formation spacing per car.
+    public static float ChainBehind(FormationSlot slot, float spacing)
+    {
+        if (slot.ChainDistance > 0.05f) return slot.ChainDistance;
+        return (Math.Max(0, slot.ChainIndex) + 1) * Math.Max(0.4f, spacing);
+    }
+
+    // The furthest chain piece. 0 when the group has no chain.
+    public static float ChainReach(IEnumerable<FormationSlot> slots, float spacing)
+    {
+        float reach = 0f;
+        foreach (FormationSlot slot in slots)
+        {
+            if (slot == null || slot.Kind != "chain") continue;
+            reach = Math.Max(reach, ChainBehind(slot, spacing));
+        }
+        return reach;
+    }
+
+    // How much of the leader's path to keep so the last car can still follow a curve.
+    public static float TrailNeeded(IEnumerable<FormationSlot> slots, float spacing, int pieceCount)
+    {
+        float reach = ChainReach(slots, spacing);
+        if (reach < 0.4f) reach = Math.Max(0, pieceCount) * Math.Max(0.4f, spacing);
+        return reach + Math.Max(0.4f, spacing) + 6f;
+    }
+
+    public static void TrimTrail(List<(float X, float Y)> trail, float headX, float headY, float needed)
+    {
+        if (trail.Count == 0) return;
+        float length = AiMath.Distance(trail[^1].X, trail[^1].Y, headX, headY);
+        int keepFrom = trail.Count - 1;
+        while (keepFrom > 0 && length < needed)
+        {
+            length += AiMath.Distance(trail[keepFrom].X, trail[keepFrom].Y, trail[keepFrom - 1].X, trail[keepFrom - 1].Y);
+            keepFrom--;
+        }
+        if (keepFrom > 0) trail.RemoveRange(0, keepFrom);
+    }
+
     // Point "distance" units behind the leader along the path it flew (oldest sample first is the far end).
     public static Pose AlongTrail(float leaderX, float leaderY, float leaderRot, float leaderSpeed,
         IReadOnlyList<(float X, float Y)> trail, float distance)
@@ -124,10 +165,7 @@ public static class FormationMotion
         float spacing, IReadOnlyList<(float X, float Y)> trail, IReadOnlyList<FormationPoint>? points, float time)
     {
         if (slot.Kind == "chain")
-        {
-            float behind = (slot.ChainIndex + 1) * Math.Max(0.4f, spacing);
-            return AlongTrail(leaderX, leaderY, leaderRot, leaderSpeed, trail, behind);
-        }
+            return AlongTrail(leaderX, leaderY, leaderRot, leaderSpeed, trail, ChainBehind(slot, spacing));
         if (slot.Kind == "ring")
             return Ring(leaderX, leaderY, leaderRot, leaderSpeed, slot.Radius, slot.Angle, slot.Spin, time);
         if (slot.Kind == "points")

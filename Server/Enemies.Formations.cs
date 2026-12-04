@@ -173,8 +173,10 @@ public static partial class Enemies
             if (state.Parts.Any(p => p.FormationSlot != null && p.FormationSlot.Kind == "chain"))
             {
                 float rad = leader.Rot * Rad;
-                float step = Math.Max(0.4f, def.Spacing) * 0.5f;
-                int samples = (state.Parts.Count + 1) * 2 + 2;
+                float reach = FormationMotion.ChainReach(state.Parts.Select(p => p.FormationSlot!), def.Spacing);
+                if (reach < 0.4f) reach = state.Parts.Count * Math.Max(0.4f, def.Spacing);
+                const float step = 0.5f;
+                int samples = Math.Clamp((int)MathF.Ceiling(reach / step) + 2, 4, 800);
                 for (int i = samples; i >= 1; i--)
                     state.Trail.Add((leader.X - MathF.Sin(rad) * step * i, leader.Y - MathF.Cos(rad) * step * i));
             }
@@ -276,7 +278,7 @@ public static partial class Enemies
         {
             (float X, float Y) last = f.Trail.Count > 0 ? f.Trail[^1] : (leader.X + 1000f, leader.Y);
             if (Distance(last.X, last.Y, leader.X, leader.Y) >= 0.5f) f.Trail.Add((leader.X, leader.Y));
-            float needed = (f.Parts.Count + 1) * Math.Max(0.4f, def.Spacing) + 6f;
+            float needed = FormationMotion.TrailNeeded(f.Parts.Select(p => p.FormationSlot!), def.Spacing, f.Parts.Count);
             float length = f.Trail.Count == 0 ? 0f : Distance(f.Trail[^1].X, f.Trail[^1].Y, leader.X, leader.Y);
             int keepFrom = f.Trail.Count - 1;
             while (keepFrom > 0 && length < needed)

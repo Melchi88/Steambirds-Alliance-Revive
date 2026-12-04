@@ -27,7 +27,7 @@ public sealed class FormationFile
     // When false, only an AI that names this file in its "formation" field brings it (the Ambassador body, the spirit-vessel example).
     public bool BindToUnit { get; set; } = true;
     public FormationWho Leader { get; set; } = new FormationWho();
-    // Chain pieces sit this many units behind the one in front (a train car is about 1.2 units wide).
+    // Default gap of a chain, used when a member's place distance is 0 (a train car is about 1.2 units wide).
     public float Spacing { get; set; } = 1.7f;
     // Points around the leader (x to the right, y in front). A member with place "points" walks them, stays on one, or orbits one.
     public List<FormationPoint> Points { get; set; } = new List<FormationPoint>();
@@ -45,6 +45,8 @@ public sealed class FormationFile
     {
         var slots = new List<FormationSlot>();
         int chain = 0;
+        float along = 0f;
+        float spacing = Math.Clamp(Spacing <= 0f ? 1.7f : Spacing, 0.4f, 30f);
         int n = 0;
         foreach (FormationMember member in Members ?? new List<FormationMember>())
         {
@@ -58,12 +60,21 @@ public sealed class FormationFile
             int count = usesCount ? Math.Clamp(place.Count <= 0 ? 1 : place.Count, 1, 30) : 1;
             string role = string.IsNullOrWhiteSpace(member.Role) ? (member.Id ?? "").Trim() : member.Role.Trim();
             if (role.Length == 0) role = (member.Unit ?? "").Trim();
+            float step = place.Distance > 0.05f ? Math.Clamp(place.Distance, 0.4f, 40f) : spacing;
             for (int i = 0; i < count; i++)
             {
                 n++;
                 string id = (member.Id ?? "").Trim();
                 if (id.Length == 0) id = "m" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 if (count > 1) id = id + "#" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                float chainDistance = 0f;
+                int chainIndex = -1;
+                if (kind == "chain")
+                {
+                    along += step;
+                    chainDistance = along;
+                    chainIndex = chain++;
+                }
                 slots.Add(new FormationSlot
                 {
                     Id = id,
@@ -72,7 +83,8 @@ public sealed class FormationFile
                     Role = role,
                     Summoned = member.Summoned,
                     Kind = kind,
-                    ChainIndex = kind == "chain" ? chain++ : -1,
+                    ChainIndex = chainIndex,
+                    ChainDistance = chainDistance,
                     X = place.X,
                     Y = place.Y,
                     Radius = place.Radius <= 0f ? 8f : place.Radius,
@@ -114,7 +126,8 @@ public sealed class FormationMember
 
 public sealed class FormationPlace
 {
-    // chain: behind the leader along the path it flew. slot: bolted to x (right) and y (front); a sudden turn carries it.
+    // chain: behind the leader along the path it flew. distance is the gap to the piece in front (0 uses the formation spacing).
+    // slot: bolted to x (right) and y (front); a sudden turn carries it.
     // follow: the same x and y, but the piece flies toward an area around that point and may stop to settle there
     // (a sudden turn does not teleport it, and a moving point does not make it loop all the way around).
     // ring: count pieces on a circle (radius, spin degrees per second, angle where the first sits).
@@ -127,6 +140,9 @@ public sealed class FormationPlace
     public float Spin { get; set; }
     public float Angle { get; set; }
     public int Count { get; set; } = 1;
+    // chain: map units behind the piece in front. Each copy of count uses this same gap. 0 uses the formation spacing.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Distance { get; set; }
     // points: patrol, fixed, toward, orbit. Empty on a points place means patrol.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public string Motion { get; set; } = "";
@@ -252,6 +268,8 @@ public sealed class FormationSlot
     public bool Summoned;
     public string Kind = "slot";
     public int ChainIndex = -1;
+    // Map units behind the leader along the path. 0 means this slot was not expanded: use ChainIndex times the formation spacing.
+    public float ChainDistance;
     public float X, Y, Radius = 8f, Spin, Angle;
     public int RingIndex, RingCount = 1;
     public string Motion = "";

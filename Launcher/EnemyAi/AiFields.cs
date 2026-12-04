@@ -25,15 +25,25 @@ internal static class AiFields
             AllowEmpty = false,
             Help = string.Join("\n", AiCatalog.MoveModes.Select(o => o.Id + ": " + L.T(o.Help)))
         };
+        yield return new FieldSpec("move.shape", "Shape", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.StepShapes,
+            AllowEmpty = true,
+            Help = "steps: the shape the straight steps trace. Square turns 90 degrees and closes, hexagon 60, triangle 120, octagon 45. Grid turns 90 degrees left or right at random, so it stays on a lattice and wanders. Custom uses Turn angle. Empty means square. The path does not follow the player. Gray for every other movement.",
+            EnabledWhen = UsedBy("steps")
+        };
         yield return Number("move.speed", "Speed (fraction of top speed)", 0.7, 0, 3, 0.05,
-            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "home"));
+            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "home", "steps", "path", "zigzag"));
         yield return new FieldSpec("move.farSpeed", "Speed when far (orbit)", FieldKind.OptionalNumber)
         {
             Help = "orbit: speed while the player is farther than distance x \"far factor\". Empty = the same speed.",
             EnabledWhen = UsedBy("orbit", "orbitLeader")
         };
         yield return Number("move.distance", "Distance", 14, 0, 500, 1,
-            "orbit: radius of the circle. wander: radius around home. zigzag: length of one dash.", UsedBy("orbit", "orbitLeader", "wander", "zigzag"));
+            "orbit: radius of the circle. wander: radius around home. zigzag: length of one dash. steps: length of one straight step.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps"));
+        yield return Number("move.angle", "Turn angle (degrees)", 90, 1, 180, 1,
+            "steps, Custom only: how many degrees the unit turns at each corner. 90 is a square, 60 a hexagon, 120 a triangle.",
+            StepsCustom);
         yield return Number("move.deviation", "Deviation (degrees)", 30, 0, 180, 5,
             "orbit: how many degrees ahead along the circle the unit aims. zigzag: degrees off the line to the player each dash.", UsedBy("orbit", "orbitLeader", "zigzag"));
         yield return Number("move.farFactor", "Far factor", 1.6, 1, 20, 0.1, "orbit: \"far\" starts at distance x this value.", UsedBy("orbit", "orbitLeader"));
@@ -41,8 +51,9 @@ internal static class AiFields
         yield return Number("move.interval", "Interval (s)", 5, 0.5, 120, 0.5, "wander: seconds between two destinations.", UsedBy("wander"));
         yield return new FieldSpec("move.spin", "Spin (1 right, -1 left, 0 random)", FieldKind.Int)
         {
-            Min = -1, Max = 1, Help = "orbit: 1 goes around clockwise, -1 counter-clockwise, 0 picks at random for each unit.",
-            EnabledWhen = UsedBy("orbit", "orbitLeader")
+            Min = -1, Max = 1,
+            Help = "orbit: 1 goes around clockwise, -1 counter-clockwise, 0 picks at random for each unit. steps: 1 turns right at each corner, -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, 0 alternates left and right. Grid ignores this.",
+            EnabledWhen = StepsOrOrbitSpin
         };
         yield return new FieldSpec("move.face", "Face the player (hold)", FieldKind.Bool)
         {
@@ -82,7 +93,9 @@ internal static class AiFields
             "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.");
         yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.");
         yield return Number("move.jitter", "Dash angle random", 0, 0, 90, 1, "zigzag: the dash angle varies by up to this many degrees.", UsedBy("zigzag"));
-        yield return Number("move.pause", "Pause between dashes (s)", 0, 0, 5, 0.1, "zigzag: it stops and faces the player between dashes.", UsedBy("zigzag"));
+        yield return Number("move.pause", "Pause between dashes (s)", 0, 0, 5, 0.1,
+            "zigzag: it stops and faces the player between dashes. steps: extra seconds stopped at each corner after the turn. 0 means only the time the turn itself takes.",
+            UsedBy("zigzag", "steps"));
         yield return new FieldSpec("move.loop", "Loop the path", FieldKind.Bool)
         {
             DefaultBool = true, Help = "path: off = stop at the last point.",
@@ -140,7 +153,7 @@ internal static class AiFields
         yield return new FieldSpec("summonPlace", "Place", FieldKind.EditableChoice)
         {
             Choices = () => UnitLists.Places(),
-            Help = "behind, front, left, right, ring or around. A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
+            Help = "behind, front, left, right, ring, around, or here (on the summoner, facing up the map, so a fixed gun keeps its pattern). A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
             EnabledWhen = SummonLive
         };
         yield return new FieldSpec("summonCount", "Amount each time", FieldKind.Int)
@@ -148,9 +161,17 @@ internal static class AiFields
             Min = 0, Max = 30, Default = 1,
             Help = "How many units appear each time. 0 summons nothing, and the other fields of this line stay gray. 1 to 30 summon that many."
         };
+        yield return new FieldSpec("summonOn", "Summon when", FieldKind.Choice)
+        {
+            Choices = () => new[] { "timer", "corner" },
+            ChoiceLabel = id => id == "corner" ? L.T("At each corner") : L.T("On a timer"),
+            AllowEmpty = true,
+            Help = "timer (or empty): when the state starts, then again every \"Again every\" seconds. corner: once each time a Walk a shape movement finishes a straight step. The Zookeeper's mine uses corner. Gray when this line summons nothing.",
+            EnabledWhen = SummonLive
+        };
         yield return Number("summonEvery", "Again every (s)", 0, 0, 600, 0.5,
-            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Gray when this line summons nothing.",
-            SummonLive);
+            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Gray for a corner summon, which ignores this, and when this line summons nothing.",
+            SummonRepeats);
         yield return new FieldSpec("summonMax", "At most alive", FieldKind.Int)
         {
             Min = 0, Max = 100,
@@ -270,6 +291,23 @@ internal static class AiFields
         return mode.Length > 0 ? mode : "orbit";
     }
 
+    private static string ShapeOf(JsonObject data)
+    {
+        string shape = Json.Str(Json.ObjOrNull(data, "move"), "shape");
+        return shape.Length > 0 ? shape : "square";
+    }
+
+    private static bool StepsCustom(JsonObject data) =>
+        ModeOf(data) == "steps" && ShapeOf(data).Equals("custom", StringComparison.OrdinalIgnoreCase);
+
+    // Spin is the orbit direction, and the way a shape turns. Grid picks the side itself.
+    private static bool StepsOrOrbitSpin(JsonObject data)
+    {
+        string mode = ModeOf(data);
+        if (mode is "orbit" or "orbitLeader") return true;
+        return mode == "steps" && !ShapeOf(data).Equals("grid", StringComparison.OrdinalIgnoreCase);
+    }
+
     // A movement field is active only for the modes that read it (the list is the "Uses:" of each mode in AiCatalog.MoveModes);
     // for the others it is greyed out.
     private static Func<JsonObject, bool> UsedBy(params string[] modes) => data => modes.Contains(ModeOf(data), StringComparer.Ordinal);
@@ -287,10 +325,17 @@ internal static class AiFields
         return place.Length == 0 ? "behind" : place;
     }
 
+    private static bool SummonRepeats(JsonObject data)
+    {
+        if (!SummonLive(data)) return false;
+        return !Json.Str(data, "summonOn").Equals("corner", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool SummonDistance(JsonObject data)
     {
         if (!SummonLive(data)) return false;
-        return !SummonPlaceOf(data).StartsWith("point:", StringComparison.OrdinalIgnoreCase);
+        string place = SummonPlaceOf(data);
+        return !place.StartsWith("point:", StringComparison.OrdinalIgnoreCase) && !AiSummonEntry.IsHere(place);
     }
 
     private static bool SummonAngle(JsonObject data)

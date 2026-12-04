@@ -363,6 +363,9 @@ public static partial class Enemies
             if (fresh == null) continue;
             fresh.Group = enemy.Group;
             fresh.Area = enemy.Area;
+            // "here" is the corner the summoner is standing on. Rotation 0 keeps a fixed four-way gun on the map axes
+            // (the Laser Fence's mount is 45 degrees, and four bullets 90 degrees apart then leave on the cardinals).
+            if (AiSummonEntry.IsHere(order.Place)) fresh.Rot = 0f;
             fresh.Summoner = enemy;
             fresh.SummonUnit = typeName;
             fresh.SummonRole = order.Role ?? "";
@@ -377,6 +380,12 @@ public static partial class Enemies
     private static void SummonOffset(Enemy enemy, AiSummonOrder order, int index, int count, out float x, out float y)
     {
         string place = (order.Place ?? "behind").ToLowerInvariant();
+        if (AiSummonEntry.IsHere(place))
+        {
+            x = enemy.X;
+            y = enemy.Y;
+            return;
+        }
         if (SummonAtPoint(enemy, place, out x, out y)) return;
         float distance = order.Distance <= 0f ? 5f : order.Distance;
         float step = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * 40f;

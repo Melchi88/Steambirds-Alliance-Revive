@@ -614,12 +614,15 @@ public static partial class Enemies
             float ty = inst.PlayerY;
             float dist = Distance(enemy.X, enemy.Y, tx, ty);
             float range = rangeOverride > 0f ? rangeOverride : enemy.Type.ShotRange > 0f ? enemy.Type.ShotRange : GunRange(m);
-            if (dist > range) continue;
+            // A bullet that does not travel (JustShootDammit, speed 0) is a marker left on the path, not a shot at the
+            // player. The Worker Bee's trail is that gun: it is laid along the steps whether or not the player is in range.
+            bool marker = m.Mode == 7 && m.Speed <= 0.05f;
+            if (!marker && dist > range) continue;
 
             float gunRotation;
-            if (IsFixedGun(enemy))
+            if (IsFixedGun(enemy) || marker)
             {
-                // Fixed cannon: the burst goes straight out of the gun's mouth, without looking for the player.
+                // Fixed cannon, or a stationary marker: the burst goes straight out of the gun's mouth.
                 gunRotation = m.Angle;
             }
             else

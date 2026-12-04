@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "grid",
+  "name": "grid",
+  "author": "Steambirds Revive",
+  "description": "Laser Fence (grid). It does not move or turn. Its gun fires four bullets 90 degrees apart, fixed to the mount (mount angle 45 degrees, so the shots leave on the four cardinals when the unit faces up the map). The Zookeeper leaves one at each corner of its square. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": ["grid"],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "builtin", "builtin": "fixed" },
+      "fire": { "enabled": true }
+    }
+  ]
+}

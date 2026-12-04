@@ -248,12 +248,24 @@ internal sealed class FormationCanvas : Control
         Changed?.Invoke();
     }
 
+    // Keep enough of the path for the last chain piece. A fixed cap of samples cuts a long snake off the curve.
+    private void KeepTrail(float lx, float ly)
+    {
+        float needed = 12f;
+        if (file != null)
+        {
+            List<FormationSlot> slots = file.Expand();
+            needed = FormationMotion.TrailNeeded(slots, file.Spacing, slots.Count);
+        }
+        FormationMotion.TrimTrail(trail, lx, ly, needed);
+    }
+
     private void StepBodies(float dt)
     {
         if (file == null) return;
         (float lx, float ly, float rot, float speed) = Leader();
         if (trail.Count == 0 || AiMath.Distance(trail[^1].X, trail[^1].Y, lx, ly) >= 0.5f) trail.Add((lx, ly));
-        if (trail.Count > 80) trail.RemoveRange(0, trail.Count - 80);
+        KeepTrail(lx, ly);
         foreach (FormationSlot slot in file.Expand())
         {
             FormationMotion.Pose target = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time);
@@ -358,7 +370,7 @@ internal sealed class FormationCanvas : Control
         }
         (float lx, float ly, float rot, float speed) = Leader();
         if (trail.Count == 0 || AiMath.Distance(trail[^1].X, trail[^1].Y, lx, ly) >= 0.5f) trail.Add((lx, ly));
-        if (trail.Count > 80) trail.RemoveRange(0, trail.Count - 80);
+        KeepTrail(lx, ly);
 
         if (file.Points.Count >= 2)
         {

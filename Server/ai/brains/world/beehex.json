@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "beehex",
+  "name": "beehex",
+  "author": "Steambirds Revive",
+  "description": "Worker Bee (beehex). It walks a hexagon in straight steps, turning 60 degrees at each corner, and it does not follow the player. Its trail gun (mount 1) has no bullet speed, so each shot stays where it was fired and the hexagon is drawn in projectiles. The aimed gun still shoots the player. The Bee Queen summons these. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": ["beehex"],
+  "initial": "hexagon",
+  "states": [
+    {
+      "id": "hexagon",
+      "graphX": 40,
+      "graphY": 40,
+      "move": {
+        "mode": "steps",
+        "shape": "hexagon",
+        "distance": 6,
+        "speed": 1,
+        "spin": 1
+      },
+      "fire": { "enabled": true, "guns": [0, 1], "range": 24 }
+    }
+  ]
+}

@@ -42,6 +42,9 @@ public sealed class AiMove
     // orbit: stay on a fixed angle of the circle (spinRate degrees per second, angle where it starts) instead of chasing a point ahead.
     public bool Lock { get; set; }
     public float Angle { get; set; }
+    // steps: which closed shape the straight steps trace. square, hexagon, triangle, octagon, grid (90 degrees, left or
+    // right at random) or custom (Angle is the turn, in degrees). Empty means square.
+    public string Shape { get; set; } = "";
     public float SpinRate { get; set; }
     public float FaceOffset { get; set; }
     // orbit with lock: face along the circle, the way the center turns, instead of faceOffset.
@@ -177,11 +180,22 @@ public sealed class AiSummonEntry
     public int Max { get; set; }
     public float Distance { get; set; } = 5f;
     public float Angle { get; set; }
+    // Empty or "timer": when the state starts, then every "every" seconds. "corner": once each time a steps move
+    // finishes a straight step (the Zookeeper's mine, left at the turn).
+    public string On { get; set; } = "";
 
     public const string MemberPrefix = "member:";
 
     public static bool IsMemberPlace(string? place) =>
         place != null && place.TrimStart().StartsWith(MemberPrefix, StringComparison.OrdinalIgnoreCase);
+
+    // A summon line that fires when a steps move reaches a corner, not on the state's timer.
+    public static bool IsCorner(string? on) =>
+        on != null && on.Trim().Equals("corner", StringComparison.OrdinalIgnoreCase);
+
+    // Left where the summoner is standing, facing up the map, so a fixed gun keeps the pattern it was built with.
+    public static bool IsHere(string? place) =>
+        place != null && place.Trim().Equals("here", StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class AiTransition
@@ -216,6 +230,8 @@ public sealed class AiStateFile
     public string? SummonPlace { get; set; }
     public float SummonDistance { get; set; }
     public float SummonAngle { get; set; }
+    // Empty or "timer": the line above. "corner": when a steps move finishes a straight step.
+    public string? SummonOn { get; set; }
     // Several lines: a phase can call different units, each with its own cap, AI and place.
     public List<AiSummonEntry>? Summons { get; set; }
 

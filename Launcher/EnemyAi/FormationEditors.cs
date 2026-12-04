@@ -230,12 +230,16 @@ internal sealed class MemberEditor : UserControl
     private readonly NumberBox spin = FormationFields.Number(0, -1440, 1440, 0.5m);
     private readonly NumberBox angle = FormationFields.Number(0, -360, 360, 1);
     private readonly NumberBox count = FormationFields.Number(1, 1, 30, 1);
+    private readonly NumberBox distance = FormationFields.Number(1.7m, 0.4m, 40m, 0.1m);
     private readonly ThemedTextBox point = new ThemedTextBox();
     private readonly NumberBox pause = FormationFields.Number(0, 0, 20, 0.5m);
     private readonly NumberBox speed = FormationFields.Number(4, 0, 40, 0.5m);
     private readonly NumberBox orbit = FormationFields.Number(0, 0, 40, 0.5m);
     private FormationMember? member;
     private bool filling;
+    // Shown in Distance while the member still inherits the formation Spacing (place distance 0).
+    private float chainSpacing = 1.7f;
+    private bool distanceEdited;
 
     // openAi: jumps to the Enemy AI tab on that AI file (null = no tab to jump to).
     private readonly Action<string>? openAi;
@@ -252,7 +256,7 @@ internal sealed class MemberEditor : UserControl
             new FormationFields.NamedChoice("birth", "With the leader", "Born together with the leader, when the formation is created."),
             new FormationFields.NamedChoice("summoned", "When the leader's AI summons it", "Not born with the leader. A summon line of the leader's AI (Phase summons tab) with the place member:<this id> creates it, and from then on it is a piece of the formation: placed by its place, shielded and killed by the links. Count is how many places it has."));
         kind = FormationFields.Choices(
-            new FormationFields.NamedChoice("chain", "Behind along the path", "Each copy follows the path the leader already flew, one Spacing apart (set on the Formation tab). Turning the leader does not swing it sideways."),
+            new FormationFields.NamedChoice("chain", "Behind along the path", "Each copy follows the path the leader already flew. Distance is the gap to the piece in front (0 uses Spacing on the Formation tab). Turning the leader does not swing it sideways."),
             new FormationFields.NamedChoice("slot", "Bolted to an offset", "Stuck at x (right of the leader) and y (in front; negative is behind), and it turns with the leader. A sudden 90 degree turn moves it there instantly."),
             new FormationFields.NamedChoice("follow", "Flies to an offset", "The destination is the same x and y. The piece flies toward an area around that point and may stop to settle there, so a moving point does not make it loop past and come all the way around. A sudden turn does not teleport it. The Sergeant Pup pods do this."),
             new FormationFields.NamedChoice("ring", "Circle around the leader", "Count copies stand on a circle around the leader. Radius is the size, Angle is where the first sits, and Spin turns the circle (degrees per second)."),
@@ -270,8 +274,9 @@ internal sealed class MemberEditor : UserControl
         Tip(ai, "AI file this piece runs. The list is the AIs made for this unit, then the generic ones. Empty uses the AI of the unit.");
         Tip(openAiButton, "Opens the AI of this piece in the Enemy AI tab. With no AI picked it opens the one the server gives a piece without one (world_formation_turret).");
         Tip(role, "A name a link or a summonsAtMost condition can filter on, for example pod or outer.");
-        Tip(kind, "Where this piece sits. chain follows behind (only Count is used; spacing is on the Formation tab). slot is bolted to x and y. follow uses the same x and y, but the piece flies toward an area around that point and may stop there. ring uses Count, Radius, Spin and Angle. points uses the polygon. free only uses Count.");
+        Tip(kind, "Where this piece sits. chain follows behind and uses Count and Distance (0 uses Spacing on the Formation tab). slot is bolted to x and y. follow uses the same x and y, but the piece flies toward an area around that point and may stop there. ring uses Count, Radius, Spin and Angle. points uses the polygon. free only uses Count.");
         Tip(count, "How many copies of this member are born. Used by chain, ring, free, and by points when Point is empty (each copy starts at the next vertex). A slot ignores it: the copies would sit on the same spot.");
+        Tip(distance, "How far this piece sits behind the one in front, in map units. Each copy of Count uses this same gap. Until you set it, the chain uses Spacing from the Formation tab. Only place chain reads this.");
         Tip(x, "Map units to the right of the leader. A slot is bolted there. follow flies toward an area around that point and may stop to settle there.");
         Tip(y, "Map units in front of the leader. Negative is behind. A slot is bolted there. follow flies toward an area around that point and may stop to settle there.");
         Tip(radius, "Size of the circle, in map units. Only a ring reads this.");
@@ -291,6 +296,7 @@ internal sealed class MemberEditor : UserControl
         FormationFields.Add(grid, L.T("Born"), FormationFields.Stack(born, tip));
         FormationFields.Add(grid, L.T("Place"), FormationFields.Stack(kind, tip));
         FormationFields.Add(grid, L.T("Count"), count, false);
+        FormationFields.Add(grid, L.T("Distance"), distance, false);
         FormationFields.Add(grid, "x", x, false);
         FormationFields.Add(grid, "y", y, false);
         FormationFields.Add(grid, L.T("Radius"), radius, false);
@@ -321,15 +327,37 @@ internal sealed class MemberEditor : UserControl
         motion.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         foreach (NumberBox box in new[] { x, y, radius, spin, angle, count, pause, speed, orbit })
             box.ValueChanged += (_, _) => Push();
+        distance.ValueChanged += (_, _) =>
+        {
+            if (!filling) distanceEdited = true;
+            Push();
+        };
         Show(null);
     }
 
     public event Action? Changed;
 
+    // The gap a chain member shows while its own distance is still 0.
+    public void SetChainSpacing(float spacing)
+    {
+        chainSpacing = Math.Clamp(spacing <= 0.05f ? 1.7f : spacing, 0.4f, 30f);
+    }
+
+    // Spacing on the Formation tab changed. A member that has not set Distance follows it.
+    public void ApplyChainSpacing(float spacing)
+    {
+        SetChainSpacing(spacing);
+        if (filling || member?.Place == null || distanceEdited || member.Place.Distance > 0.05f) return;
+        filling = true;
+        FormationFields.SetNumber(distance, chainSpacing);
+        filling = false;
+    }
+
     public void Show(FormationMember? next)
     {
         member = next;
         filling = true;
+        distanceEdited = false;
         bool on = next != null;
         Enabled = on;
         FormationPlace place = next?.Place ?? new FormationPlace();
@@ -346,6 +374,7 @@ internal sealed class MemberEditor : UserControl
         FormationFields.SetNumber(spin, place.Spin);
         FormationFields.SetNumber(angle, place.Angle);
         FormationFields.SetNumber(count, place.Count <= 0 ? 1 : place.Count);
+        FormationFields.SetNumber(distance, place.Distance > 0.05f ? place.Distance : chainSpacing);
         point.Text = place.Point;
         FormationFields.SetNumber(pause, place.Pause);
         FormationFields.SetNumber(speed, place.Speed <= 0f ? 4f : place.Speed);
@@ -379,6 +408,7 @@ internal sealed class MemberEditor : UserControl
         FormationFields.SetLive(born, hasUnit);
         FormationFields.SetLive(kind, hasUnit);
         FormationFields.SetLive(count, hasUnit && (place is "chain" or "ring" or "free" || (points && !namedPoint)));
+        FormationFields.SetLive(distance, hasUnit && place == "chain");
         FormationFields.SetLive(x, hasUnit && place is "slot" or "follow");
         FormationFields.SetLive(y, hasUnit && place is "slot" or "follow");
         FormationFields.SetLive(radius, hasUnit && place == "ring");
@@ -409,6 +439,9 @@ internal sealed class MemberEditor : UserControl
         member.Place.Spin = (float)spin.Value;
         member.Place.Angle = (float)angle.Value;
         member.Place.Count = (int)count.Value;
+        // 0 in the file means "use Spacing". Writing the number shown for that would freeze the gap.
+        if (distanceEdited || member.Place.Distance > 0.05f)
+            member.Place.Distance = (float)distance.Value;
         // Kept even while the fields are gray, so changing Place back still has them. The motion code ignores
         // the ones the current place does not read.
         member.Place.Motion = FormationFields.IdOf(motion);
@@ -664,6 +697,7 @@ internal sealed class SummonEditor : UserControl
     private readonly ThemedComboBox role = FormationFields.TypedChoice(UnitLists.Roles());
     private readonly ThemedComboBox place = FormationFields.TypedChoice(UnitLists.Places());
     private readonly NumberBox count = FormationFields.Number(1, 0, 30, 1);
+    private readonly ThemedComboBox when = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
     private readonly NumberBox every = FormationFields.Number(0, 0, 600, 0.5m);
     private readonly NumberBox max = FormationFields.Number(0, 0, 100, 1);
     private readonly NumberBox distance = FormationFields.Number(5, 0, 80, 0.5m);
@@ -689,19 +723,23 @@ internal sealed class SummonEditor : UserControl
         Tip(ai, "AI the summoned units run. Made for this unit first, then the generic ones. Empty uses the AI of the unit. Gray when this line summons nothing.");
         Tip(openAiButton, "Opens the AI the summoned units run in the Enemy AI tab. With no AI picked it opens the AI of the unit (its type in enemies.json, else generic_chase).");
         Tip(role, "Role name, so a summonsAtMost condition or a formation link can count only this kind. Pick one from the formations or type a new one.");
-        Tip(place, "behind, front, left, right, ring or around. A formation point is point:formation/id (x to the right, y in front). member:id puts the units in the places of a summoned piece of the formation (see the Members tab). Empty means behind.");
+        Tip(place, "here leaves it on the summoner, facing up the map. behind, front, left, right, ring or around. A formation point is point:formation/id (x to the right, y in front). member:id puts the units in the places of a summoned piece of the formation (see the Members tab). Empty means behind.");
         Tip(count, "How many appear each time. 0 summons nothing, and the other fields of this line stay gray. 1 to 30 summon that many.");
-        Tip(every, "Seconds before this line summons again. 0 means only when the state starts.");
+        Tip(when, "On a timer: when the state starts, then again every Again every seconds. At each corner: once each time a Walk a shape movement finishes a straight step.");
+        Tip(every, "Seconds before this line summons again. 0 means only when the state starts. Gray for At each corner, which ignores it.");
         Tip(max, "No new summons of this line while this many of them are alive. 0 means no limit.");
         Tip(distance, "How far from the summoner they appear. 0 means 5. Gray when Place is a formation point, which ignores this.");
         Tip(angle, "Where a ring or around starts, in degrees. Gray for every other place.");
         Refill(place, UnitLists.Places(points));
+        when.Items.Add(L.T("On a timer"));
+        when.Items.Add(L.T("At each corner"));
         TableLayoutPanel grid = FormationFields.Grid();
         FormationFields.Add(grid, L.T("Unit"), unit);
         FormationFields.Add(grid, L.T("AI"), FormationFields.Beside(ai, openAiButton));
         FormationFields.Add(grid, L.T("Role"), role);
         FormationFields.Add(grid, L.T("Place"), FormationFields.Stack(place, tip, SummonPlaceDetail));
         FormationFields.Add(grid, L.T("Count"), count, false);
+        FormationFields.Add(grid, L.T("Summon when"), when);
         FormationFields.Add(grid, L.T("Again every (s)"), every, false);
         FormationFields.Add(grid, L.T("At most alive"), max, false);
         FormationFields.Add(grid, L.T("Distance"), distance, false);
@@ -720,6 +758,7 @@ internal sealed class SummonEditor : UserControl
         role.TextChanged += (_, _) => Push();
         place.TextChanged += (_, _) => { FillFromMember(); ApplyUse(); Push(); };
         count.ValueChanged += (_, _) => { ApplyUse(); Push(); };
+        when.SelectedIndexChanged += (_, _) => { ApplyUse(); Push(); };
         foreach (NumberBox box in new[] { every, max, distance, angle })
             box.ValueChanged += (_, _) => Push();
         Show(null);
@@ -747,6 +786,7 @@ internal sealed class SummonEditor : UserControl
         string where = next == null ? "behind" : Json.Str(next, "place");
         place.Text = where.Length == 0 ? "behind" : where;
         FormationFields.SetNumber(count, next == null ? 1 : Json.Int(next, "count", 1));
+        when.SelectedIndex = next != null && Json.Str(next, "on").Equals("corner", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         FormationFields.SetNumber(every, next == null ? 0 : (float)Json.Num(next, "every"));
         FormationFields.SetNumber(max, next == null ? 0 : Json.Int(next, "max"));
         FormationFields.SetNumber(distance, next == null ? 5 : (float)Json.Num(next, "distance", 5));
@@ -758,6 +798,8 @@ internal sealed class SummonEditor : UserControl
     private string SummonPlaceDetail()
     {
         string where = place.Text.Trim().ToLowerInvariant();
+        if (where == "here")
+            return L.T("On the summoner, facing up the map. Distance and Angle are not used. A fixed gun keeps the pattern it was built with.");
         if (where.Length == 0 || where == "behind")
             return L.T("Behind the summoner, Distance away. Angle is not used. Empty means behind.");
         if (where == "front") return L.T("In front of the summoner, Distance away. Angle is not used.");
@@ -782,6 +824,8 @@ internal sealed class SummonEditor : UserControl
         bool memberPlace = AiSummonEntry.IsMemberPlace(where);
         bool live = on && (unit.Value.Length > 0 || memberPlace) && count.Value > 0;
         bool pointPlace = where.StartsWith("point:", StringComparison.OrdinalIgnoreCase);
+        bool here = where.Equals("here", StringComparison.OrdinalIgnoreCase);
+        bool corner = when.SelectedIndex == 1;
         bool ring = where.Equals("ring", StringComparison.OrdinalIgnoreCase) || where.Equals("around", StringComparison.OrdinalIgnoreCase);
         FormationFields.SetLive(unit, on);
         FormationFields.SetLive(count, on);
@@ -789,9 +833,10 @@ internal sealed class SummonEditor : UserControl
         FormationFields.SetLive(role, live);
         // The place can be chosen first (a summoned piece), before the unit is known.
         FormationFields.SetLive(place, on && count.Value > 0);
-        FormationFields.SetLive(every, live);
+        FormationFields.SetLive(when, live);
+        FormationFields.SetLive(every, live && !corner);
         FormationFields.SetLive(max, live);
-        FormationFields.SetLive(distance, live && !pointPlace && !memberPlace);
+        FormationFields.SetLive(distance, live && !pointPlace && !memberPlace && !here);
         FormationFields.SetLive(angle, live && ring);
         openAiButton.Enabled = live && openAi != null;
     }
@@ -842,6 +887,8 @@ internal sealed class SummonEditor : UserControl
         line["role"] = role.Text.Trim();
         line["place"] = place.Text.Trim().Length == 0 ? "behind" : place.Text.Trim();
         line["count"] = (int)count.Value;
+        if (when.SelectedIndex == 1) line["on"] = "corner";
+        else line.Remove("on");
         line["every"] = (double)every.Value;
         line["max"] = (int)max.Value;
         line["distance"] = (double)distance.Value;

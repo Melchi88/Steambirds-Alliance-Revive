@@ -52,12 +52,19 @@ public static class AiCatalog
             "Flies through the points of \"points\" (each one [x, y] relative to where the unit was born) and starts again. Uses: points, speed."),
         new AiOption("zigzag", "Zigzag toward the player",
             "Flies toward the player, swapping side every few seconds. Uses: deviation (how wide), interval, speed."),
+        new AiOption("steps", "Walk a shape",
+            "Straight steps of a fixed length, then a turn by a fixed angle, and the same again. The path does not follow the player. Square turns 90 degrees, hexagon 60, triangle 120, octagon 45. Grid turns 90 degrees left or right at random and stays on a lattice. Custom uses the angle you type. Spin 1 turns right and -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, spin 0 alternates. A summon line set to corner appears at each turn. Uses: shape, distance, angle, spin, pause, speed."),
         new AiOption("builtin", "Built-in flight",
             "Runs one of the server's built-in flights (the \"behavior\" of the unit type, or the one named in \"builtin\": chase, circle, charge, turret, route, kamikaze, patrol, escort). Uses: builtin, speedMult. In the simulator it is only an approximation.")
     };
 
     // The built-in flights a state can ask for (the behaviors of the server).
     public static readonly string[] BuiltinFlights = { "chase", "circle", "charge", "turret", "route", "kamikaze", "patrol", "escort", "fixed", "idle", "mine" };
+
+    // steps: the closed shapes and the two open ones (grid wanders, custom uses Angle).
+    public static readonly string[] StepShapes = { "square", "hexagon", "triangle", "octagon", "grid", "custom" };
+
+    public static bool IsStepShape(string? id) => StepShapes.Any(o => string.Equals(o, id, StringComparison.OrdinalIgnoreCase));
 
     public static readonly AiOption[] ConditionTypes =
     {
@@ -79,7 +86,7 @@ public static class AiCatalog
         new AiOption("siblingsAtMost", "Summoner's other summons alive at most",
             "For a summoned unit: the other live units its summoner summoned number at most this value. Unit, when set, counts only that summon type. True when this unit was not summoned."),
         new AiOption("legsDone", "Dashes done at least",
-            "True after this many zigzag dashes in the state, or after a path has reached this many points."),
+            "True after this many zigzag dashes in the state, after a path has reached this many points, or after a steps move has finished this many straight steps."),
         new AiOption("chance", "Chance per second (0-1)", "Every second the transition happens with this probability (0.5 = about once every two seconds).")
     };
 

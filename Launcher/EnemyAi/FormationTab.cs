@@ -151,7 +151,14 @@ internal sealed class FormationTab : UserControl
             Touch();
             FillPhases();
         };
-        spacing.ValueChanged += (_, _) => { if (!filling && current != null) { current.Spacing = (float)spacing.Value; Touch(); RefreshCanvas(); } };
+        spacing.ValueChanged += (_, _) =>
+        {
+            if (filling || current == null) return;
+            current.Spacing = (float)spacing.Value;
+            memberEditor.ApplyChainSpacing(current.Spacing);
+            Touch();
+            RefreshCanvas();
+        };
         bindToUnit.CheckedChanged += (_, _) => { if (!filling && current != null) { current.BindToUnit = bindToUnit.Checked; Touch(); } };
 
         memberEditor.Changed += () =>
@@ -194,7 +201,7 @@ internal sealed class FormationTab : UserControl
         tip.SetToolTip(idBox, L.T("The name of the formation is the name of its file. Rename (F2 in the list) changes it everywhere it is used: AIs, maps, enemies.json and the open world."));
         tip.SetToolTip(renameButton, L.T("Gives the file another name and updates every AI, map and list that points to the old one."));
         tip.SetToolTip(descriptionBox, L.T("What this formation is, in a few words. Shown to whoever you share the file with."));
-        tip.SetToolTip(spacing, L.T("How far apart the pieces of a chain sit, in map units. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
+        tip.SetToolTip(spacing, L.T("Default gap of a chain, in map units, when a member's Distance is 0. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
         tip.SetToolTip(leaderUnit, L.T("The game unit of the leader, the only one a map places. The list is the same as the Enemy AI unit picker."));
         tip.SetToolTip(leaderAi, L.T("The AI file the leader runs. The list is the AIs made for this unit, then the generic ones. Phase summons are stored on this AI."));
         context.ToolTip.SetToolTip(open, L.T("The AI file the leader runs. Open in Enemy AI jumps to that file. Phase summons are stored on this AI, not in the formation file."));
@@ -203,7 +210,7 @@ internal sealed class FormationTab : UserControl
         bindToUnit.Dock = DockStyle.Top;
         bindToUnit.MaximumSize = new Size(520, 0);
         page.Controls.Add(grid);
-        page.Controls.Add(FormationFields.Explain(page, L.T("The leader is the only unit a map, a biome or a dungeon places. Spacing is the gap of a chain and stays gray until a member uses place chain. The leader AI is the file that leader runs, including its phase summons.")));
+        page.Controls.Add(FormationFields.Explain(page, L.T("The leader is the only unit a map, a biome or a dungeon places. Spacing is the default gap of a chain when a member's Distance is 0, and it stays gray until a member uses place chain. The leader AI is the file that leader runs, including its phase summons.")));
         return page;
     }
 
@@ -220,7 +227,7 @@ internal sealed class FormationTab : UserControl
         page.Controls.Add(memberEditor);
         page.Controls.Add(buttons);
         page.Controls.Add(members);
-        page.Controls.Add(FormationFields.Explain(page, L.T("A member is one kind of piece born with the leader. Place decides which fields do anything: chain uses Count, slot uses x and y, ring uses Count, Radius, Spin and Angle, points uses the polygon, and free only uses Count. Gray fields are kept, but the formation does not read them.")));
+        page.Controls.Add(FormationFields.Explain(page, L.T("A member is one kind of piece born with the leader. Place decides which fields do anything: chain uses Count and Distance, slot uses x and y, ring uses Count, Radius, Spin and Angle, points uses the polygon, and free only uses Count. Gray fields are kept, but the formation does not read them.")));
         return page;
     }
 
@@ -535,6 +542,7 @@ internal sealed class FormationTab : UserControl
         leaderUnit.Value = file?.Leader?.Unit ?? "";
         AiFill.Apply(leaderAi, file?.Leader?.Unit ?? "", file?.LeaderAi ?? "");
         FormationFields.SetNumber(spacing, file?.Spacing ?? 1.7f);
+        memberEditor.SetChainSpacing(file?.Spacing ?? 1.7f);
         bindToUnit.Checked = file?.BindToUnit ?? true;
         members.Items.Clear();
         if (file != null)
@@ -830,8 +838,8 @@ internal sealed class FormationTab : UserControl
                 Place = new FormationPlace
                 {
                     Kind = place.Kind, X = place.X, Y = place.Y, Radius = place.Radius, Spin = place.Spin, Angle = place.Angle,
-                    Count = place.Count, Motion = place.Motion, Point = place.Point, Pause = place.Pause, Speed = place.Speed,
-                    OrbitRadius = place.OrbitRadius
+                    Count = place.Count, Distance = place.Distance, Motion = place.Motion, Point = place.Point, Pause = place.Pause,
+                    Speed = place.Speed, OrbitRadius = place.OrbitRadius
                 }
             };
             if (answer.Value.CountUp)
@@ -1084,11 +1092,12 @@ internal sealed class FormationTab : UserControl
                 ["every"] = Json.Num(state, "summonEvery"),
                 ["max"] = Json.Int(state, "summonMax"),
                 ["distance"] = Json.Num(state, "summonDistance", 5),
-                ["angle"] = Json.Num(state, "summonAngle")
+                ["angle"] = Json.Num(state, "summonAngle"),
+                ["on"] = Json.Str(state, "summonOn")
             });
         }
         state["summons"] = list;
-        foreach (string key in new[] { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle" })
+        foreach (string key in new[] { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonOn" })
             state.Remove(key);
         return list;
     }

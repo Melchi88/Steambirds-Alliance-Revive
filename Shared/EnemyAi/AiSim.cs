@@ -403,6 +403,7 @@ public sealed class AiSim
             if (setup == null && i == 0) Log("the summoned type '" + order.Type + "' is not known here: a dummy that stands still takes its place");
             units.Add(unit);
             unit.Spawn(x, y);
+            if (AiSummonEntry.IsHere(order.Place)) unit.Rot = 0f;
         }
     }
 
@@ -479,6 +480,12 @@ public sealed class AiSim
                 return;
             }
         }
+        if (AiSummonEntry.IsHere(place))
+        {
+            x = by.X;
+            y = by.Y;
+            return;
+        }
         float distance = order.Distance <= 0f ? 5f : order.Distance;
         float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * (place == "ring" ? 360f / count : 40f);
         float facing = place switch
@@ -502,8 +509,8 @@ public sealed class AiSim
         if (parts.Count == 0) return;
         if (formationTrail.Count == 0 || AiMath.Distance(formationTrail[^1].X, formationTrail[^1].Y, Main.X, Main.Y) >= 0.5f)
             formationTrail.Add((Main.X, Main.Y));
-        float needed = (parts.Count + 1) * Math.Max(0.4f, file.Spacing) + 6f;
-        TrimTrail(needed);
+        float needed = FormationMotion.TrailNeeded(parts.Select(p => p.Slot!), file.Spacing, parts.Count);
+        FormationMotion.TrimTrail(formationTrail, Main.X, Main.Y, needed);
 
         var actors = new List<FormationActor>();
         var byId = new Dictionary<string, AiSimUnit>(StringComparer.OrdinalIgnoreCase) { [ "leader" ] = Main };
@@ -597,19 +604,6 @@ public sealed class AiSim
         }
         // Every tick, including "off". Skipping the off left the last "on" stuck after the link stopped holding.
         who.SetShield(want, effect);
-    }
-
-    private void TrimTrail(float needed)
-    {
-        if (formationTrail.Count == 0) return;
-        float length = AiMath.Distance(formationTrail[^1].X, formationTrail[^1].Y, Main.X, Main.Y);
-        int keepFrom = formationTrail.Count - 1;
-        while (keepFrom > 0 && length < needed)
-        {
-            length += AiMath.Distance(formationTrail[keepFrom].X, formationTrail[keepFrom].Y, formationTrail[keepFrom - 1].X, formationTrail[keepFrom - 1].Y);
-            keepFrom--;
-        }
-        if (keepFrom > 0) formationTrail.RemoveRange(0, keepFrom);
     }
 
     internal void Log(string text)
