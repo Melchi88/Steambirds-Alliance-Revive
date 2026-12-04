@@ -28,7 +28,6 @@ Released 04/12/2026. Full logs: `docs/update-notes-0.11.0.md` and `docs/update-n
 
 - **Element weakness and resistance**, from the game's own unit files (weakness ×2, resist ×0.5, armor ×0). Server > difficulty can turn it off (`elementalSusceptibility`).
 - **Paths that do not chase you.** The Zookeeper walks a square and leaves a Laser Fence at each corner. The Bee Queen walks a hexagon and summons Worker Bees that walk their own and leave stationary shots. Reconstruction, not played yet.
-- **Godleader Meowza starts shielded** and summons five protectors. His phases start when they are all dead. Community AI by Yebin.
 
 ## Play
 
