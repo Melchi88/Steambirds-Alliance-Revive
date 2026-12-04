@@ -67,6 +67,10 @@ public sealed class LauncherSettings
     // Opens PLAY (the Client and Server tabs) by itself when the launcher starts. Off: the launcher starts on the welcome page.
     public bool PlayOnStart { get; set; }
 
+    // Looks for a newer GitHub release when the launcher opens and asks once. Off: Settings > General > Check now still looks.
+    // Ignored when RecompLauncher started the launcher (it brings each release itself).
+    public bool CheckForUpdates { get; set; } = true;
+
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
     {
         WriteIndented = true,

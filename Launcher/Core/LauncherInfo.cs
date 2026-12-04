@@ -14,6 +14,10 @@ public static class LauncherInfo
     // Invite to the community Discord of the project.
     public const string DiscordUrl = "https://discord.gg/sNwTk7T4mu";
 
+    // The release the launcher updates itself from (Settings > General). The zip name is SteambirdsLauncher-<version>-win-x64.zip.
+    public const string GitHubRepo = "Vithor14/Steambirds-Alliance-Revive";
+    public static string ReleasesUrl => "https://github.com/" + GitHubRepo + "/releases/latest";
+
     // Application ID of the project's app in the Discord Developer Portal (Rich Presence). It is public, not a secret.
     // Create the app at https://discord.com/developers/applications, copy its "Application ID" here and, in the app's
     // Rich Presence > Art Assets, upload Branding\icon.png with the key "logo". Empty = no Rich Presence (launcher.json

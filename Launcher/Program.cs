@@ -8,8 +8,29 @@ namespace SteambirdsLauncher;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--self-update-selftest")
+        {
+            try
+            {
+                SelfUpdate.RunSelfTest();
+                Environment.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine(e);
+                Environment.Exit(1);
+            }
+            return;
+        }
+        if (args.Length >= 2 && args[0] == "--apply-update")
+        {
+            Environment.Exit(SelfUpdate.ApplyFromFile(args[1], text =>
+                MessageBox.Show(text, LauncherInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Error)));
+            return;
+        }
+
         // One launcher per folder: two launchers would fight over the same server, ports and settings.
         string mutexName = "SteambirdsLauncher_" + StableHash(LauncherPaths.BaseFolder.ToLowerInvariant());
         using var mutex = new Mutex(true, mutexName, out bool isFirstInstance);

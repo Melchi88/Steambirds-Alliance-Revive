@@ -6,10 +6,26 @@ namespace SteambirdsLauncher.UI;
 // they build their tabs when they are clicked, so a player who only joins a friend's server never pays for the editors.
 internal sealed class WelcomePage : UserControl
 {
+    private readonly Control offerCard;
+    private readonly Label offerText;
+    private readonly ThemedButton offerButton;
+    private Action? updateClick;
+
     public WelcomePage()
     {
         Padding = new Padding(32, 28, 32, 16);
         AutoScroll = true;
+
+        offerText = Ui.Wrapping(L.F("You have version {0}.", LauncherInfo.Version), 760, gray: false);
+        Label offerKeep = Ui.Wrapping(L.T("Your settings, maps, rooms and enemy AI are not replaced."), 760, gray: true);
+        offerButton = Ui.Primary(L.T("Update"), (_, _) => updateClick?.Invoke());
+        offerButton.Visible = false;
+        TableLayoutPanel offerTable = Ui.Table(1);
+        offerTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        Ui.AddRow(offerTable, offerText);
+        Ui.AddRow(offerTable, offerKeep);
+        Ui.AddRow(offerTable, Ui.Flow(offerButton));
+        offerCard = Ui.Group(L.T("Updates"), offerTable);
 
         Label heading = Ui.Heading(L.T("Welcome to Steambirds Alliance Revive"));
         Label intro = Ui.Wrapping(L.T("Nothing is loaded until you choose, so the launcher opens fast. Pick what you want to do with the two big buttons at the top left."), 760, true);
@@ -30,12 +46,21 @@ internal sealed class WelcomePage : UserControl
 
         var stack = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1 };
         stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        foreach (Control c in new Control[] { heading, intro, cards, settings })
+        foreach (Control c in new Control[] { heading, intro, offerCard, cards, settings })
         {
             c.Dock = DockStyle.Top;
             c.Margin = new Padding(0, 0, 0, 12);
             stack.Controls.Add(c);
         }
         Controls.Add(stack);
+    }
+
+    // Status of the GitHub check. The Update button shows only when this install can take the newer release.
+    public void ShowStatus(string text, bool canUpdate, Action? onUpdate)
+    {
+        offerText.Text = text;
+        updateClick = onUpdate;
+        offerButton.Visible = canUpdate;
+        offerCard.Visible = true;
     }
 }

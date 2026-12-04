@@ -21,6 +21,12 @@ internal sealed class SettingsTab : UserControl
     private TabPage filesPage = null!;
     private TabPage? unitsPage;
     private bool loading;
+    private readonly Label updateStatus;
+    private readonly Label updateBlock;
+    private readonly Label updateHelp;
+    private readonly ThemedCheckBox checkOnStart;
+    private readonly ThemedButton checkUpdates;
+    private readonly ThemedButton installUpdate;
 
     public SettingsTab(LauncherContext context, Action languageChanged)
     {
@@ -113,9 +119,41 @@ internal sealed class SettingsTab : UserControl
         Ui.AddRow(startTable, Ui.Wrapping(L.T("The launcher starts on a welcome page with nothing loaded. With this on, it opens PLAY (the Client and Server tabs) by itself. CREATE (the editors) is always opened by hand."), 420, true));
         Ui.AddRow(startTable, Ui.Flow(playOnStart));
 
+        // A newer GitHub release. RecompLauncher brings its own, so the check stays off when it started the launcher.
+        updateHelp = Ui.Wrapping(L.T("When this is on, the launcher asks once at startup if GitHub has a newer release."), 640, true);
+        checkOnStart = new ThemedCheckBox
+        {
+            Text = L.T("Check for updates when the launcher opens"),
+            Checked = settings.CheckForUpdates,
+            Switch = true
+        };
+        checkOnStart.CheckedChanged += (_, _) =>
+        {
+            settings.CheckForUpdates = checkOnStart.Checked;
+            context.SaveSettings();
+        };
+        updateStatus = Ui.Wrapping(L.F("You have version {0}.", LauncherInfo.Version), 640, true);
+        updateBlock = Ui.Wrapping("", 640, true);
+        checkUpdates = Ui.Button(L.T("Check now"), async (_, _) => await context.CheckForUpdates());
+        installUpdate = Ui.Button(L.T("Update"), async (_, _) =>
+        {
+            SelfUpdate.Release? release = context.UpdateCheck?.Release;
+            if (release != null) await UpdateSession.Run(FindForm() ?? context.Owner, context, release);
+        });
+        ThemedButton openRelease = Ui.Quiet(L.T("Open the release page"), (_, _) =>
+            Ui.OpenUrl(FindForm(), context.UpdateCheck?.Release?.PageUrl ?? LauncherInfo.ReleasesUrl));
+        TableLayoutPanel updateTable = Ui.Table(1);
+        updateTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        Ui.AddRow(updateTable, updateHelp);
+        Ui.AddRow(updateTable, checkOnStart);
+        Ui.AddRow(updateTable, updateStatus);
+        Ui.AddRow(updateTable, updateBlock);
+        Ui.AddRow(updateTable, Ui.Flow(checkUpdates, installUpdate, openRelease));
+
         var generalPage = Page(L.T("General"),
             Stack(Columns(Ui.Group(L.T("Appearance"), appearance), Ui.Group(L.T("Language"), languageTable)),
                   Ui.Group(L.T("When the launcher starts"), startTable),
+                  Ui.Group(L.T("Updates"), updateTable),
                   Ui.Group(L.T("Community"), communityTable),
                   Ui.Group(L.T("Discord Rich Presence"), presenceTable)));
 
@@ -245,7 +283,27 @@ internal sealed class SettingsTab : UserControl
 
         context.GameFolderChanged += OnGameFolderChanged;
         context.GameDataChanged += FillGameLanguages;
+        context.UpdateCheckChanged += ShowUpdateStatus;
+        Disposed += (_, _) => context.UpdateCheckChanged -= ShowUpdateStatus;
         UpdateFolderPill();
+        ShowUpdateStatus();
+    }
+
+    private void ShowUpdateStatus()
+    {
+        if (IsDisposed) return;
+        SelfUpdate.BlockReason blocked = SelfUpdate.WhyBlocked();
+        bool recomp = blocked == SelfUpdate.BlockReason.RecompLauncher;
+        updateHelp.Visible = !recomp;
+        checkOnStart.Visible = !recomp;
+        checkUpdates.Enabled = !recomp && !context.UpdateCheckRunning;
+
+        updateStatus.Text = UpdateText.Status(context.UpdateCheckRunning, context.UpdateCheck);
+
+        string reason = SelfUpdate.BlockText(blocked);
+        updateBlock.Text = reason;
+        updateBlock.Visible = reason.Length > 0;
+        installUpdate.Enabled = UpdateText.CanInstall(context.UpdateCheckRunning, context.UpdateCheck);
     }
 
     // The pages of Settings that belong to CREATE (Units: where each unit of the game comes from), before "Folders and files".

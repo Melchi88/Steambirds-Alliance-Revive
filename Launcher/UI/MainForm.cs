@@ -21,7 +21,9 @@ internal sealed class MainForm : Form
     private MainNav? nav;
     private bool playLoaded;
     private bool createLoaded;
+    private bool offerUpdateWhenReady;
     private ClientTab? clientTab;
+    private WelcomePage? welcomePage;
 
     // The map editor keeps its map (and the undo history) when the launcher builds the tabs again (new language).
     private MapEditorTab? editorTab;
@@ -58,6 +60,7 @@ internal sealed class MainForm : Form
         }
 
         context = new LauncherContext(this, settings);
+        context.UpdateCheckChanged += OnUpdateCheckChanged;
 
         // No game in the game folder: ask how to get it before the main window opens.
         if (!GameInstall.HasGame(settings.GameFolder))
@@ -87,12 +90,17 @@ internal sealed class MainForm : Form
         context.ServerNotice(L.F("server data (maps, settings, accounts): {0}", LauncherPaths.ServerFolder));
         if (!context.GameData.Loaded) context.ClientNotice(L.F("game data not read ({0}): the lists of classes, currencies and game languages use the built-in values", context.GameData.Error));
 
-        Shown += (_, _) =>
+        Shown += async (_, _) =>
         {
             if (settingsWarning != null) Ui.ShowError(this, settingsWarning);
             if (languageWarning != null) Ui.ShowError(this, languageWarning);
             if (!File.Exists(LauncherPaths.ServerExe))
                 Ui.ShowError(this, L.F("The server folder was not found next to the launcher:\n{0}\n\nRun \"Build launcher.ps1\" in the project folder to build the full launcher.", LauncherPaths.ServerExe));
+            if (!SelfUpdate.RunsUnderRecompLauncher)
+            {
+                offerUpdateWhenReady = settings.CheckForUpdates;
+                await context.CheckForUpdates();
+            }
         };
         FormClosing += HandleClosing;
     }
@@ -106,7 +114,8 @@ internal sealed class MainForm : Form
         try
         {
             var newNav = new MainNav { Dock = DockStyle.Fill, Version = LauncherInfo.Version };
-            newNav.AddWelcome(new WelcomePage { Dock = DockStyle.Fill });
+            welcomePage = new WelcomePage { Dock = DockStyle.Fill };
+            newNav.AddWelcome(welcomePage);
 
             if (playLoaded) newNav.AddPages(PlayPages());
             else newNav.AddGroupButton("play", L.T("PLAY"), primary: true, LoadPlay);
@@ -132,7 +141,47 @@ internal sealed class MainForm : Form
             ResumeLayout(true);
         }
         Text = LauncherInfo.Title + "  " + LauncherInfo.Version;
+        RefreshUpdateOffer();
         RefreshStatus();
+    }
+
+    // A newer release, on the welcome page, and one question the first time the startup check finds one.
+    private void OnUpdateCheckChanged()
+    {
+        RefreshUpdateOffer();
+        if (context.UpdateCheckRunning || !offerUpdateWhenReady) return;
+        offerUpdateWhenReady = false;
+        if (!context.Settings.CheckForUpdates) return;
+        if (SelfUpdate.WhyBlocked() != SelfUpdate.BlockReason.None) return;
+        if (context.UpdateCheck is not { UpdateAvailable: true, Release: { } release }) return;
+        BeginInvoke(new Action(async () => await UpdateSession.Run(this, context, release)));
+    }
+
+    private void RefreshUpdateOffer()
+    {
+        if (welcomePage == null) return;
+        string status = UpdateText.Status(context.UpdateCheckRunning, context.UpdateCheck);
+        string block = SelfUpdate.BlockText(SelfUpdate.WhyBlocked());
+        if (block.Length > 0) status += "\n\n" + block;
+        bool canUpdate = UpdateText.CanInstall(context.UpdateCheckRunning, context.UpdateCheck);
+        SelfUpdate.Release? release = context.UpdateCheck?.Release;
+        welcomePage.ShowStatus(status, canUpdate, canUpdate && release != null
+            ? async () => await UpdateSession.Run(this, context, release)
+            : null);
+    }
+
+    // The update already asked about maps and AI that are not saved. Closing then must not ask again.
+    public bool ConfirmSavedForUpdate()
+    {
+        if (editorTab != null && !editorTab.ConfirmDiscard()) return false;
+        if (aiTab != null && !aiTab.ConfirmDiscard()) return false;
+        return true;
+    }
+
+    public void CloseForUpdate()
+    {
+        closingForUpdate = true;
+        Close();
     }
 
     // ------------------------------------------------------------------ the two groups
@@ -410,51 +459,60 @@ internal sealed class MainForm : Form
         if (s.WindowMaximized) WindowState = FormWindowState.Maximized;
     }
 
+    private bool closingForUpdate;
+
     private void HandleClosing(object? sender, FormClosingEventArgs e)
     {
-        // Maps of the editor that were not saved.
-        if (editorTab != null && !editorTab.ConfirmDiscard())
+        if (closingForUpdate)
         {
-            e.Cancel = true;
-            return;
+            context.ShuttingDown = true;
         }
-
-        // AI files that were not saved.
-        if (aiTab != null && !aiTab.ConfirmDiscard())
+        else
         {
-            e.Cancel = true;
-            return;
-        }
-
-        if (context.Server.IsActive)
-        {
-            bool gameOpen = context.Game.IsRunning(context.GameFolder);
-            string text = L.T("The server of this PC is running.") +
-                          (gameOpen ? " " + L.T("The game is open and will lose the connection.") : "") +
-                          "\n\n" + L.T("Stop the server and close the launcher?");
-            if (!Ui.Confirm(this, text))
+            // Maps of the editor that were not saved.
+            if (editorTab != null && !editorTab.ConfirmDiscard())
             {
                 e.Cancel = true;
                 return;
             }
 
-            context.ShuttingDown = true;
-            string? logPath = context.Server.SessionLogPath;
-            Cursor = Cursors.WaitCursor;
-            context.Server.StopAndWait(5000);
-            if (context.Settings.ReportOnServerStop)
+            // AI files that were not saved.
+            if (aiTab != null && !aiTab.ConfirmDiscard())
             {
-                try
+                e.Cancel = true;
+                return;
+            }
+
+            if (context.Server.IsActive)
+            {
+                bool gameOpen = context.Game.IsRunning(context.GameFolder);
+                string text = L.T("The server of this PC is running.") +
+                              (gameOpen ? " " + L.T("The game is open and will lose the connection.") : "") +
+                              "\n\n" + L.T("Stop the server and close the launcher?");
+                if (!Ui.Confirm(this, text))
                 {
-                    ReportWriter.Write(logPath, context.GameFolder);
+                    e.Cancel = true;
+                    return;
                 }
-                catch (Exception error)
+
+                context.ShuttingDown = true;
+                string? logPath = context.Server.SessionLogPath;
+                Cursor = Cursors.WaitCursor;
+                context.Server.StopAndWait(5000);
+                if (context.Settings.ReportOnServerStop)
                 {
-                    CrashLog.Report(error, showDialog: false);
+                    try
+                    {
+                        ReportWriter.Write(logPath, context.GameFolder);
+                    }
+                    catch (Exception error)
+                    {
+                        CrashLog.Report(error, showDialog: false);
+                    }
                 }
             }
+            context.ShuttingDown = true;
         }
-        context.ShuttingDown = true;
 
         LauncherSettings s = context.Settings;
         s.WindowMaximized = WindowState == FormWindowState.Maximized;

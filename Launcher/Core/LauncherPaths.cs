@@ -13,7 +13,11 @@ public static class LauncherPaths
     public static string BaseFolder { get; } = ResolveBaseFolder();
 
     public static string SettingsFile => Path.Combine(BaseFolder, "launcher.json");
-    public static string LangFolder => Path.Combine(BaseFolder, "lang");
+    // The update helper runs from a temp copy of the exe and reads the install's lang\ through this.
+    public static string? LangFolderOverride { get; set; }
+
+    public static string LangFolder =>
+        string.IsNullOrEmpty(LangFolderOverride) ? Path.Combine(BaseFolder, "lang") : LangFolderOverride;
     public static string LogsFolder => Path.Combine(BaseFolder, "logs");
     public static string ReportFile => Path.Combine(LogsFolder, "server-report.txt");
     public static string ErrorLogFile => Path.Combine(LogsFolder, "launcher-errors.txt");

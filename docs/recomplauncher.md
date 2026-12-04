@@ -109,12 +109,17 @@ keeps a first install identical to the shipped files. A new host setting file ha
 
 An update still replaces the programs, `lang\`, `plugin\`, the READMEs and `server\appsettings.json`.
 
-## Updates: none inside the project
+## Updates
 
-The project has no way of updating itself (searched in the launcher, the server, `SteambirdsGameFiles.exe` and the plugin: no HTTP client but
-the BepInEx download above and the launcher's calls to a server's `/revive/info`; no installer, ClickOnce or "check for updates"
-button; the launcher's *Update plugin* button copies the plugin that is in the package). So there is nothing to switch off when
-`RECOMPLAUNCHER=1`.
+A folder where a release was extracted can update itself: Settings > General checks the latest GitHub release and, on Update,
+downloads `SteambirdsLauncher-<version>-win-x64.zip`, checks the SHA-256 GitHub publishes with the file, and copies it over the
+install with the same rule as unpacking a release by hand (programs, `lang\`, `plugin\` and `server\defaults\` are replaced;
+accounts, maps, rooms, AI, loot tables, host settings and `launcher.json` are not). The running exe cannot replace itself, so a
+copy of it waits until the launcher has closed, applies the zip and opens the launcher again.
+
+That stays off when RecompLauncher started the program. RecompLauncher sets `RECOMPLAUNCHER=1`, and then the launcher does not
+check and does not offer Update: RecompLauncher brings each release. A checkout of the project, and a build that is not the
+published single-file exe, also refuse to replace themselves.
 
 ## Testing it
 

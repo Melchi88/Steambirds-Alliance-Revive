@@ -234,6 +234,40 @@ internal sealed class LauncherContext : IDisposable
         if (!Settings.Save(out string? error) && error != null) ServerNotice(error);
     }
 
+    // The latest GitHub release, for Settings > General. Null until a check finishes.
+    public SelfUpdate.CheckResult? UpdateCheck { get; private set; }
+    public bool UpdateCheckRunning { get; private set; }
+    public event Action? UpdateCheckChanged;
+    private bool updateCheckBusy;
+
+    public async Task CheckForUpdates()
+    {
+        if (SelfUpdate.RunsUnderRecompLauncher || updateCheckBusy) return;
+        updateCheckBusy = true;
+        PublishUpdateCheck(UpdateCheck, running: true);
+        SelfUpdate.CheckResult result;
+        try
+        {
+            result = await SelfUpdate.CheckAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            result = SelfUpdate.CheckResult.Failed(e.Message);
+        }
+        updateCheckBusy = false;
+        PublishUpdateCheck(result, running: false);
+    }
+
+    private void PublishUpdateCheck(SelfUpdate.CheckResult? result, bool running)
+    {
+        RunOnUi(() =>
+        {
+            UpdateCheck = result;
+            UpdateCheckRunning = running;
+            UpdateCheckChanged?.Invoke();
+        });
+    }
+
     public void SetGameFolder(string folder)
     {
         string trimmed = folder.Trim().TrimEnd('\\', '/');
