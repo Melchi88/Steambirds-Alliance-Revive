@@ -1196,7 +1196,7 @@
   "Portrait": "",
   "This pilot has no portrait yet: the server gives one the first time the player joins.": "",
   "new portrait for {0}: {1}; previous copy in {2}": "",
-  "What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, and the death window showing the numbers of the previous death from the second death on), hides the noise of the game logs and turns off the telemetry errors. Without it: the game still opens and you can play, but with those bugs and with a Player.log full of noise. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data.": "",
+  "What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), hides the noise of the game logs and turns off the telemetry errors. Without it: the game still opens and you can play, but with those bugs and with a Player.log full of noise. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data.": "",
   "The Quieter plugin fixes bugs of the game client and hides log noise. Without it the game works, with those bugs.": "",
   "Show player actions (info)": "",
   "Off: the console shows warnings, errors and the events of the server (players connecting and leaving, dungeons, portals, deaths). On: also every skill, shot and game message of the players. The log file always has everything.": "",

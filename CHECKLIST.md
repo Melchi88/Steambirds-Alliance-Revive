@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 03/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.24.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 03/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.25.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -129,7 +129,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Drops of 40 bosses and minibosses with the meowzaDB rates (`loot_tables\meowzadb\`, `tools\import_meowzadb_drops.ps1`)
 - [x] Per-player loot with several players; moving items between the plane and the storage; recycling (`mulching`, `newscrap`); tested on 23/11
 - [ ] 🟡 Pickup notices (`22110`, `22111`, `14528`)
-- [ ] 🟡 Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); shared drops and trash need in-game verification
+- [ ] 🟡 Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); plugin 1.25.0 restores the client's world drop (right-click, drag, cargo drop buttons); shared drops and trash need in-game verification
 - [ ] 🟡 Consume and sort items (`60902`, `60903`)
 - [ ] 🟡 Inventory replies (`37467`, `37468`, `16147`) and audit (`61999`)
 - [ ] 🟡 Ingredients and reforging at the Workshop (`12157`, `12155`/`12156`, `61591`)

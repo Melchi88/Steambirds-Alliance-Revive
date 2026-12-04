@@ -1,12 +1,16 @@
 # Steambirds Alliance Revive 0.10.1
 
-**Draft — not released.** Client **201219.1413** and Steambirds Quieter **1.24.0** are unchanged. This update adds:
+**Draft — not released.** Client **201219.1413**. Steambirds Quieter **1.25.0**. This update adds:
 
 ## Map editor
 
 - added an **Invisible walls** tool for drawing solid collision rectangles on the canvas, including on maps without floor such as the Nexus. Collision rectangles can be selected, moved, resized and edited in **Points > Invisible walls**.
 - Choose the plane and equipment used by **Play test**, with optional God mode and a plane speed multiplier up to 5x.
 - Set an enemy's default AI directly from the Enemy AI tab for the selected map, biome or global enemy type.
+
+## Client
+
+- Cargo items can be dropped into the world again (right-click, drag onto the world, or the cargo drop buttons). The inventory menu entry named drop still recycles the item. Needs the Quieter plugin 1.25.0.
 
 ## Server
 

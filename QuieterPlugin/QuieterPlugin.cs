@@ -31,7 +31,10 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> exportPortraits;
     private ConfigEntry<bool> fixDeathScreen;
     private ConfigEntry<bool> fixClassAbilities;
+    private ConfigEntry<bool> fixInventoryDrop;
 
+    // 1.25.0: cargo items can be dropped into the world again (right-click, drag onto the world drop zone, cargo
+    // drop buttons). Build 201219 left DropItemInCargoSlot unused; the inventory menu still recycles (ItemDropFix.cs).
     // 1.24.0: export mode also draws the looping visual effects (statefulEffects) for the effect pickers of the editors
     // (GameFilesExport.Effects.cs).
     // 1.23.0: class ability fixes (CloudEffectFixes.cs): damage boost, yellow numbers, poison numbers and bash damage.
@@ -130,6 +133,8 @@ public class QuieterPlugin : BaseUnityPlugin
             "From the second death on, the client shows the numbers of the previous death in the death window (DeathWrapupStateMachine does not forget the data). Turns on a patch that forgets the old numbers while waiting for the new ones.");
         fixClassAbilities = Config.Bind("Fixes", "FixClassAbilities", true,
             "Applies the damage boost of the clouds to the plane (stronger shots, sparkle, yellow numbers) and the shield of the dagger knight and the resistance of the shieldmaiden, shows every damage number of the poison clouds and reports the damage of the bash of the assault to the server.");
+        fixInventoryDrop = Config.Bind("Fixes", "FixInventoryDrop", true,
+            "Drops a cargo item into the world, the way the older game builds did: right-click the slot, drag it onto the world, or press that slot's drop button. The item becomes a loot bag. The inventory menu entry named drop still recycles the item. Off: this client build, which never calls the drop.");
 
         spawnLogFile = Path.Combine(Paths.BepInExRootPath, "spawn_log.txt");
         dispatchLogFile = Path.Combine(Paths.BepInExRootPath, "dispatch_log.txt");
@@ -293,6 +298,9 @@ public class QuieterPlugin : BaseUnityPlugin
 
         if (fixClassAbilities.Value)
             CloudEffectFixes.Apply(harmony, Logger);
+
+        if (fixInventoryDrop.Value)
+            ItemDropFix.Apply(harmony, Logger);
 
         if (exportAsciiMaps.Value)
         {

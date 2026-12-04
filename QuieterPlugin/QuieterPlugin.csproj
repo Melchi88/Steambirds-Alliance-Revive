@@ -33,6 +33,11 @@
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
+    <!-- Cargo world drop (ItemDropFix.cs): PointerEventData of the inventory drag. -->
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- Export mode (GameFilesExport.cs): Texture2D.EncodeToPNG and AudioListener. -->
     <Reference Include="UnityEngine.ImageConversionModule">
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
