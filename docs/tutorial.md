@@ -95,6 +95,6 @@ Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/
 
 ## Pending
 - Check in the game that v5 (map in a file) came out the same as v4.4 (played from start to finish on 23/11).
-- The crate drops one of the three tier 1 engines (`tutorial_walker_chest`; the tier 999 speed engine is not in it) and XP already exists (`docs/items-and-loot.md`, `docs/progression.md`); the crate still needs a check in the game. Nexus: see `docs/nexus-rebel-city.md`.
+- The crate drops one of four tier 1 engines (`tutorial_walker_chest`: speed, destruction, power, repair) and XP already exists (`docs/items-and-loot.md`, `docs/progression.md`); the crate still needs a check in the game. Nexus: see `docs/nexus-rebel-city.md`.
 
 - The map file is chosen by `tutorialMap` in `dungeons.json` (default `tutorial_walker`; 24/11, "Maps and dungeons" screen of the launcher). A new version must keep what the script uses (checked when the map is read).

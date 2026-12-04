@@ -429,6 +429,7 @@ public static class ItemCatalog
                     continue;
                 }
                 ItemDef def = FromNode(n, file.Key);
+                ApplyLegacySpeedEnginePatch(def);
                 result[id] = def;
             }
         }
@@ -462,6 +463,33 @@ public static class ItemCatalog
             if (def.SlotValue == SlotHealth || def.SlotValue == SlotEnergy) AddToBucket(newBuckets, SlotConsumable, def.Tier, def);
         }
         buckets = newBuckets;
+    }
+
+    // Build 201219 marks engine_speed_1..10 as obsolete tier 999 pieces with tiny superspeed gains.
+    // Old depots (190426..190911) had them as normal tier 1..10 engines. Keep the old behavior so
+    // speed engines can be rolled with the other engine families and compared by tier in the client.
+    private static void ApplyLegacySpeedEnginePatch(ItemDef def)
+    {
+        if (def.SlotValue != SlotEngine) return;
+        const string prefix = "engine_speed_";
+        if (!def.Id.StartsWith(prefix, StringComparison.Ordinal)) return;
+        if (!int.TryParse(def.Id.Substring(prefix.Length), NumberStyles.Integer, Inv, out int tier)) return;
+        if (tier < 1 || tier > 10) return;
+
+        def.Tier = tier;
+        def.Obsolete = false;
+        def.ObsoleteMigrateTo = "";
+        def.StatMods = new List<ItemStatMod>
+        {
+            new ItemStatMod
+            {
+                Name = "superspeedFactor",
+                Amount = 1f + 0.07f * tier,
+                Math = ItemStatMod.StatModMathMultiply,
+                Leveling = false,
+                LevelingSource = 0
+            }
+        };
     }
 
     private static void AddToBucket(Dictionary<int, Dictionary<int, List<ItemDef>>> target, int slot, int tier, ItemDef def)

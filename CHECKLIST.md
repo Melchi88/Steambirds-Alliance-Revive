@@ -136,7 +136,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [ ] 🟡 Workshop crafting: the game's 398 recipes (`Server\Crafting\`, `crafting.json`, `docs/crafting.md`); not tested in the game
 - [ ] 🟡 Copper, steel and catalyst drops: `extra` loot tables in `loot_tables\ingredients\` (`items.json` `extraLootTables`, `docs/crafting.md`); not tested in the game
 - [ ] 🟡 Condition, wear, soulbound and supercharge (kept per item)
-- [ ] 🟡 Tutorial supply crate: one of the three tier 1 engines (the tier 999 speed engine is out)
+- [ ] 🟡 Tutorial supply crate: one of the four tier 1 engines (speed, destruction, power, repair)
 - [ ] 🟡 Consumables: dyes and trails (tested on 23/11), variants, keys and XP boost
 - [ ] 🟡 Career rewards of the item type in the inventory (`PendingRewardItems`)
 

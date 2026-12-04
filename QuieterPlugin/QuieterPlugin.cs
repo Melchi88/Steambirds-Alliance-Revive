@@ -35,6 +35,8 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> fixInventoryDrop;
     private ConfigEntry<bool> passwordLoginWithoutSteam;
     private ConfigEntry<bool> openWorldPlayerRadar;
+    private bool legacySpeedEnginesPatched;
+    private float nextLegacySpeedEnginesTry;
 
     // 1.28.0: every other player in the open world is a green radar marker, at any distance (WorldPlayerRadar.cs).
     // 1.27.0: a game opened without Steam shows the username and password screen (NonSteamLogin.cs).
@@ -334,6 +336,11 @@ public class QuieterPlugin : BaseUnityPlugin
                 Logger.LogWarning("ASCIIMap.FromDoc not found.");
             }
         }
+
+        // 0.12.0: restore the legacy speed engines (tier 1..10, not obsolete, old superspeed curve) from the
+        // old depots. Build 201219 marks them as obsolete tier 999, which blocks normal engines from replacing
+        // them in auto-equip and inventory comparisons.
+        TryRestoreLegacySpeedEngines();
     }
 
     private void Update()
@@ -409,6 +416,51 @@ public class QuieterPlugin : BaseUnityPlugin
                 Log(spawnLogFile, DateTime.Now.ToString("HH:mm:ss.fff") + " LocalPeer.Id = " + current);
             }
         }
+
+        if (!legacySpeedEnginesPatched && Time.realtimeSinceStartup >= nextLegacySpeedEnginesTry)
+            TryRestoreLegacySpeedEngines();
+    }
+
+    private void TryRestoreLegacySpeedEngines()
+    {
+        if (legacySpeedEnginesPatched) return;
+        var cfg = SBConfig.Instance;
+        if (cfg == null)
+        {
+            nextLegacySpeedEnginesTry = Time.realtimeSinceStartup + 2f;
+            return;
+        }
+
+        int patched = 0;
+        for (int tier = 1; tier <= 10; tier++)
+        {
+            string id = "engine_speed_" + tier;
+            ItemConfig item = cfg.GetItemConfig(id);
+            if (item == null)
+            {
+                nextLegacySpeedEnginesTry = Time.realtimeSinceStartup + 2f;
+                return;
+            }
+
+            item.tier = tier;
+            item.obsolete = false;
+            item.obsoleteMigrateTo = "";
+            item.statMods = new[]
+            {
+                new StatMod
+                {
+                    name = "superspeedFactor",
+                    amount = 1f + 0.07f * tier,
+                    math = StatModMath.Multiply,
+                    leveling = false,
+                    levelingSource = StatMod.LevelingSource.Context
+                }
+            };
+            patched++;
+        }
+
+        legacySpeedEnginesPatched = true;
+        Logger.LogInfo("Legacy speed engines restored: " + patched + " item configs patched (tier 1..10, superspeed x1.07..x1.70).");
     }
 
     private void ExportPrefabTable(GlobalPrefabContainer container)

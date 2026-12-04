@@ -11,7 +11,7 @@ Base: 0.11.0 (04/12/2026). Client **201219.1413**. Steambirds Quieter **1.28.0**
 
 ## Tutorial
 
-- **The walker tutorial crate drops one engine.** `loot_tables\tutorial_walker_chest.json` used to list the four engines in one group, so the crate always dropped all of them. A roll picks one group, so each engine is now its own group and the crate drops one. `engine_speed_1` (Sport Engine) is out: its tier is 999, and once it is equipped the client treats every normal engine as worse, so a better engine does not replace it. The three that remain, each with the same chance, are Attack Engine (`engine_destruction_1`), Engine of Power (`engine_power_1`) and Engine of Repair (`engine_repair_1`). Not played yet.
+- **Legacy speed engines restored, and back in the tutorial crate.** Build 201219 marks `engine_speed_1..10` as obsolete tier 999 with small superspeed gains. The project now patches them back to their old behavior from depots 190426..190911: tier 1..10, not obsolete, superspeed x1.07..x1.70 (`QuieterPlugin\QuieterPlugin.cs`, `Server\Items\ItemCatalog.cs`). This fixes auto-equip and comparisons (a speed engine no longer blocks normal engines as "worse"), and speed engines are included again in tier-based server item buckets and random engine rolls. `loot_tables\tutorial_walker_chest.json` now drops one of four engines (speed, destruction, power, repair), with equal chance. Not played yet.
 
 ## Open world
 
