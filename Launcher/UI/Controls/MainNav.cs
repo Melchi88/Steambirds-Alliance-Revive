@@ -321,7 +321,9 @@ internal sealed class MainNav : Control, IPageSwitcher
         foreach (Item item in playItems) playContent += ItemWidth(item, itemPadding, stage);
         int playGroup = Math.Max(playContent, ReservedPlayGroupWidth(itemPadding, stage));
         int playStart = leftEnd;
-        int playX = playStart;
+        // The spare width is on the left of PLAY, so the button sits against the divider at the same distance as CREATE.
+        // Client + Server fill the slot and the divider does not move.
+        int playX = playStart + Math.Max(0, playGroup - playContent);
         foreach (Item item in playItems)
         {
             int width = ItemWidth(item, itemPadding, stage);
@@ -331,9 +333,10 @@ internal sealed class MainNav : Control, IPageSwitcher
 
         if (createItems.Count > 0)
         {
-            leftEnd = playStart + playGroup + Dpi.Px(this, 8);
+            int dividerGap = Dpi.Px(this, 12);
+            leftEnd = playStart + playGroup + dividerGap;
             layout.Dividers.Add(leftEnd);
-            leftEnd += Dpi.Px(this, 10);
+            leftEnd += dividerGap;
             foreach (Item item in createItems)
             {
                 // DividerBefore was already used to split the groups; do not add another gap per item.

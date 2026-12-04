@@ -7,7 +7,7 @@ Released 04/12/2026. Full log: `docs/update-notes-0.11.1.md`.
 
 - **A redesigned welcome page:** whether this launcher is current, the notes of the latest release (and of a newer patch when one exists), and PLAY / CREATE cards that open those tabs.
 - **Ko-fi next to Discord** on the welcome page and in Settings > Community (https://ko-fi.com/vithor14).
-- **Header PLAY / CREATE divider stays put** when PLAY opens into Client and Server (pills stay on the left).
+- **Header PLAY / CREATE divider stays put** when PLAY opens into Client and Server. PLAY and CREATE sit the same distance from that line (pills stay on the left).
 - **Configure the Quieter plugin** from the Client tab (fixes, what the logs hide, files it writes). Changes apply the next time the game opens.
 
 ## Play
