@@ -272,7 +272,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 
 - [x] Launcher with the tabs Client, Server, Map editor, Room editor, Enemy AI, Formation and Settings (`Launcher\`, WinForms .NET 8); the launcher starts the server and opens the game
 - [x] Settings tab: light and dark theme, game folder, shortcuts to folders and files
-- [x] Welcome page (nothing loaded): whether this launcher is current, the notes of the latest release (and a newer patch, when one exists), and PLAY / CREATE cards that open those tabs; the header buttons do the same; Settings can open PLAY at start; tabs by key; editor links only after CREATE
+- [x] Welcome page (nothing loaded): whether this launcher is current, the notes of the latest release (and a newer patch, when one exists), PLAY / CREATE cards that open those tabs, and Discord and Ko-fi; the header buttons do the same; Settings can open PLAY at start; tabs by key; editor links only after CREATE
 - [x] Languages: English by default and `lang\pt-BR.json`; `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
 - [x] Quieter plugin options (fixes, logs, diagnostic exports) on the Client tab; saved in the plugin's BepInEx config

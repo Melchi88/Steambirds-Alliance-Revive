@@ -4,7 +4,7 @@ namespace SteambirdsLauncher.UI;
 
 // The first thing the launcher shows: nothing is loaded yet. PLAY and CREATE on this page do the same as the header
 // buttons (they build their tabs when clicked). The status line is the GitHub check. What's new is the latest release,
-// and a newer patch when one exists.
+// and a newer patch when one exists. Discord and Ko-fi sit under the cards.
 internal sealed class WelcomePage : UserControl
 {
     private readonly UpdateBanner banner;
@@ -64,7 +64,13 @@ internal sealed class WelcomePage : UserControl
         Label settings = Ui.Wrapping(L.T("Settings stays at the top right. It can open PLAY when the launcher starts."), 340, true);
         settings.Margin = new Padding(2, 8, 0, 0);
         ThemedButton discord = Ui.DiscordButton(L.T("Discord"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.DiscordUrl), ButtonKind.Quiet);
-        discord.Margin = new Padding(0, 4, 0, 0);
+        ThemedButton kofi = Ui.KofiButton(L.T("Ko-fi"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.KofiUrl), ButtonKind.Quiet);
+        discord.Margin = new Padding(0, 4, 4, 0);
+        kofi.Margin = new Padding(0, 4, 0, 0);
+        var tip = new ToolTip();
+        tip.SetToolTip(discord, L.T("Opens the invite to the Steambirds Alliance Revive community on Discord."));
+        tip.SetToolTip(kofi, L.T("Opens the Ko-fi page, where you can support this project."));
+        Disposed += (_, _) => tip.Dispose();
 
         var actions = new TableLayoutPanel
         {
@@ -78,7 +84,7 @@ internal sealed class WelcomePage : UserControl
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         Ui.AddRow(actions, play);
         Ui.AddRow(actions, create);
-        Ui.AddRow(actions, Ui.Flow(discord));
+        Ui.AddRow(actions, Ui.Flow(discord, kofi));
         Ui.AddRow(actions, settings);
         actions.Resize += (_, _) =>
         {

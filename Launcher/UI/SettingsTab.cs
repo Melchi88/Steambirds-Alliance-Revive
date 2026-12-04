@@ -73,7 +73,9 @@ internal sealed class SettingsTab : UserControl
         TableLayoutPanel communityTable = Ui.Table(1);
         communityTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         Ui.AddRow(communityTable, Ui.Wrapping(L.T("Questions, bugs, maps and servers to join: the Steambirds Alliance Revive community is on Discord."), 420, true));
-        Ui.AddRow(communityTable, Ui.Flow(Ui.DiscordButton(L.T("Join the Discord"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.DiscordUrl))));
+        Ui.AddRow(communityTable, Ui.Flow(
+            Ui.DiscordButton(L.T("Join the Discord"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.DiscordUrl)),
+            Ui.KofiButton(L.T("Support on Ko-fi"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.KofiUrl))));
 
         // Discord Rich Presence: plane, level and place while playing; server and players online while hosting.
         var presenceSwitch = new ThemedCheckBox

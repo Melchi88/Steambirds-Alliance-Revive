@@ -282,27 +282,12 @@ internal sealed class MainNav : Control, IPageSwitcher
             layout.Pills.Add(Rectangle.Empty);
         }
 
-        foreach (Item item in items.Where(i => i.Side == Side.Left && !i.Hidden))
-        {
-            if (item.DividerBefore)
-            {
-                leftEnd += Dpi.Px(this, 8);
-                layout.Dividers.Add(leftEnd);
-                leftEnd += Dpi.Px(this, 10);
-            }
-            int width = item.IsButton
-                ? TextRenderer.MeasureText(item.Title, ButtonFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, stage >= 2 ? 36 : 56)
-                : TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
-            layout.Items.Add(new Rectangle(leftEnd, 0, width, h));
-            leftEnd += width;
-        }
-
-        // Right side, from the edge inwards: the right tabs, then the state pills.
+        // Right side, from the edge inwards: the right tabs.
         int right = Width - Dpi.Px(this, 10);
         var rightRects = new List<Rectangle>();
         foreach (Item item in items.Where(i => i.Side == Side.Right && !i.Hidden).Reverse())
         {
-            int width = TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
+            int width = ItemWidth(item, itemPadding, stage);
             right -= width;
             rightRects.Insert(0, new Rectangle(right, 0, width, h));
         }
@@ -311,8 +296,34 @@ internal sealed class MainNav : Control, IPageSwitcher
             layout.Dividers.Add(right - Dpi.Px(this, 4));
             right -= Dpi.Px(this, 12);
         }
-
         layout.RightStart = right;
+
+        List<Item> leftItems = items.Where(i => i.Side == Side.Left && !i.Hidden).ToList();
+        bool onlyGroupButtons = leftItems.Count > 0 && leftItems.All(i => i.IsButton);
+        if (onlyGroupButtons)
+        {
+            int totalWidth = 0;
+            foreach (Item item in leftItems)
+            {
+                if (item.DividerBefore) totalWidth += Dpi.Px(this, 18);
+                totalWidth += ItemWidth(item, itemPadding, stage);
+            }
+            int centered = leftEnd + Math.Max(0, (layout.RightStart - leftEnd - totalWidth) / 2);
+            leftEnd = centered;
+        }
+
+        foreach (Item item in leftItems)
+        {
+            if (item.DividerBefore)
+            {
+                leftEnd += Dpi.Px(this, 8);
+                layout.Dividers.Add(leftEnd);
+                leftEnd += Dpi.Px(this, 10);
+            }
+            int width = ItemWidth(item, itemPadding, stage);
+            layout.Items.Add(new Rectangle(leftEnd, 0, width, h));
+            leftEnd += width;
+        }
 
         // Items in the order they were added: left ones, then right ones.
         var all = new List<Rectangle>();
@@ -321,6 +332,18 @@ internal sealed class MainNav : Control, IPageSwitcher
         layout.Items.Clear();
         layout.Items.AddRange(all);
         return layout;
+    }
+
+    private int ItemWidth(Item item, int itemPadding, int stage)
+    {
+        if (item.IsButton)
+        {
+            // Measure both the current title and "LOADING..." so the button does not grow and jump when the text changes.
+            int title = TextRenderer.MeasureText(item.Title, ButtonFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+            int loading = TextRenderer.MeasureText(L.T("LOADING..."), ButtonFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+            return Math.Max(title, loading) + Dpi.Px(this, stage >= 2 ? 36 : 56);
+        }
+        return TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
     }
 
     // Room an item gives to its icon (icon and gap), 0 when it has none.

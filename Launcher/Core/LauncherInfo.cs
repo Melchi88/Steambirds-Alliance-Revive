@@ -14,6 +14,9 @@ public static class LauncherInfo
     // Invite to the community Discord of the project.
     public const string DiscordUrl = "https://discord.gg/sNwTk7T4mu";
 
+    // Ko-fi page of the person who maintains the project.
+    public const string KofiUrl = "https://ko-fi.com/vithor14";
+
     // The release the launcher updates itself from (Settings > General). The zip name is SteambirdsLauncher-<version>-win-x64.zip.
     public const string GitHubRepo = "Vithor14/Steambirds-Alliance-Revive";
     public static string ReleasesUrl => "https://github.com/" + GitHubRepo + "/releases/latest";

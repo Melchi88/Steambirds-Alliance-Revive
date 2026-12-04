@@ -220,6 +220,10 @@ internal sealed class ThemedButton : Button
             int w = Math.Max(1, (int)Math.Round(icon.Width * scale));
             int h = Math.Max(1, (int)Math.Round(icon.Height * scale));
             var target = new Rectangle(iconBounds.Left + (size - w) / 2, iconBounds.Top + (size - h) / 2, w, h);
+            InterpolationMode interpolation = g.InterpolationMode;
+            PixelOffsetMode offset = g.PixelOffsetMode;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             if (live) g.DrawImage(icon, target);
             else
             {
@@ -227,6 +231,8 @@ internal sealed class ThemedButton : Button
                 attributes.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.4f });
                 g.DrawImage(icon, target, 0, 0, icon.Width, icon.Height, GraphicsUnit.Pixel, attributes);
             }
+            g.InterpolationMode = interpolation;
+            g.PixelOffsetMode = offset;
             textBounds = new Rectangle(left + size + IconGap, textBounds.Top, Math.Max(0, textBounds.Right - (left + size + IconGap)), textBounds.Height);
             flags = (flags & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Left;
         }

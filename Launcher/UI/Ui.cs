@@ -76,27 +76,36 @@ internal static class Ui
     public static ThemedButton DiscordButton(string text, EventHandler? onClick = null, ButtonKind kind = ButtonKind.Normal)
     {
         ThemedButton button = Button(text, onClick, kind);
-        button.Icon = DiscordLogo();
+        button.Icon = BrandImage("discord-logo.png");
         return button;
     }
 
-    private static Image? discordLogo;
-    private static bool discordLogoTried;
-
-    private static Image? DiscordLogo()
+    // Button that opens the Ko-fi page, with Ko-fi's cup (Branding\kofi-cup.png, compiled into the exe).
+    public static ThemedButton KofiButton(string text, EventHandler? onClick = null, ButtonKind kind = ButtonKind.Normal)
     {
-        if (discordLogoTried) return discordLogo;
-        discordLogoTried = true;
+        ThemedButton button = Button(text, onClick, kind);
+        button.Icon = BrandImage("kofi-cup.png");
+        return button;
+    }
+
+    private static readonly Dictionary<string, Image?> brandImages = new();
+
+    // A brand picture compiled into the exe. Not owned by the button: the cache keeps it for the process.
+    private static Image? BrandImage(string resource)
+    {
+        if (brandImages.TryGetValue(resource, out Image? cached)) return cached;
+        Image? image = null;
         try
         {
-            using Stream? stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("discord-logo.png");
-            if (stream != null) discordLogo = new Bitmap(stream);
+            using Stream? stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(resource);
+            if (stream != null) image = new Bitmap(stream);
         }
         catch
         {
-            discordLogo = null;
+            image = null;
         }
-        return discordLogo;
+        brandImages[resource] = image;
+        return image;
     }
 
     // Round "?" that opens a longer explanation.
