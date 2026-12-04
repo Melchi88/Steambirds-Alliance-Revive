@@ -48,7 +48,7 @@ Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dunge
 
 ## Armed invisible units (lesson of the 15/11 test)
 
-Some units of the client have a weapon and the art `!EnemyInvisible`. In the original they were part of something else (a barrel, a set piece, a script); **placed loose in a room, they shoot the player without being seen**. Already fixed: `bombbarrelboom` and `firebarrelboom` (a ring of bullets born when the visible barrel explodes: the barrel's `onDeath`). Since 22/11 the general rule is: an invisible unit without a weapon (`trapbutton`) is not created. Still to check when each dungeon opens: `lavapillar`, `blizzard`, `meowzalaserB/D`, `avatarcannon`, `sunfoxtrap`, `lasergateWE`, `beartrap`, `arena2tripodminionmaster`, `dochatcher`, `trapbutton`, `coilsnake01neck`, `riotguardleader`.
+Some units of the client have a weapon and the art `!EnemyInvisible`. In the original they were part of something else (a barrel, a set piece, a script); **placed loose in a room, they shoot the player without being seen**. Already fixed: `bombbarrelboom` and `firebarrelboom` (a ring of bullets born when the visible barrel explodes: the barrel's `onDeath`). Since 22/11 the general rule is: an invisible unit without a weapon (`trapbutton`) is not created. Left as placed: `lavapillar`, `blizzard`, `meowzalaserB/D`, `avatarcannon`, `sunfoxtrap`, `lasergateWE`, `beartrap`, `arena2tripodminionmaster`, `dochatcher`, `trapbutton`, `coilsnake01neck`, `riotguardleader`.
 
 Difficulty: health and damage follow the original 190828 tiers (healthTiers 1…90, damageTiers 1…9.7); it was not scaled. When there are items that improve the plane, this balances out.
 
@@ -62,7 +62,7 @@ Difficulty: health and damage follow the original 190828 tiers (healthTiers 1…
 
 ## Next steps
 
-1. The Bomb Factory was completed on 23/11 (barrels and chain reaction checked), already on the 4× smaller map. The 11 that did not enter that test still have to be played, checking the invisible units above, and turned back on in `dungeons.json` one by one.
-2. `nextDungeon` (Meowza → Three Brothers → Inner Sanctum); the `key_*` keys already lead to the dungeon (`Dungeons\DungeonKeys.cs`), it still needs a test.
-3. Special mechanics (drill, Vaults key, altars, ambush, conveyors, rails, vents).
+1. The 17 dungeon maps are in. The Bomb Factory was completed on 23/11 (barrels and chain reaction checked), already on the 4× smaller map.
+2. `nextDungeon` (Meowza → Three Brothers → Inner Sanctum) is not read. The `key_*` keys already lead to the dungeon (`Dungeons\DungeonKeys.cs`).
+3. Special mechanics still missing: Vaults key, altars, ambush, conveyors, rails, vents. The Dig drill is in (`docs/the-dig.md`).
 4. The original AI from the 190426 states.
