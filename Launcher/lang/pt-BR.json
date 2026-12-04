@@ -1426,7 +1426,7 @@
   "World size": "Tamanho do mundo",
   "1 = the game's own size (radius 650 units), 2 = twice as wide. The zones grow with it. The default is 1.3333.": "1 = o tamanho do próprio jogo (raio de 650 unidades), 2 = o dobro. As zonas crescem junto. O padrão é 1,3333.",
   "How the world is generated": "Forma de geração do mundo",
-  "original = the twelve zones laid out like the game's own world map (Ruined City in the center, Graveyard, Fishing Zone...). random = islands made of random disks.": "original = as doze zonas dispostas como no mapa do próprio jogo (Ruined City no centro, Graveyard, Fishing Zone...). random = ilhas feitas de discos aleatórios.",
+  "original = the twelve zones laid out like the game's own world map (Ruined City in the center, the other zones around it, Imperial Palace as a margin around the whole map). random = islands made of random disks.": "original = as doze zonas dispostas como no mapa do próprio jogo (Ruined City no centro, as outras zonas ao redor, Imperial Palace como uma margem ao redor de todo o mapa). random = ilhas feitas de discos aleatórios.",
   "Island size (random layout)": "Tamanho das ilhas (layout random)",
   "Only for the random layout: size of each island and biome (1 = the game's disk sizes).": "Só para o layout random: tamanho de cada ilha e bioma (1 = os tamanhos de disco do jogo).",
   "Land fraction (random layout)": "Fração de terra (layout random)",

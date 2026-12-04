@@ -1636,7 +1636,7 @@
   "World size": "",
   "1 = the game's own size (radius 650 units), 2 = twice as wide. The zones grow with it. The default is 1.3333.": "",
   "How the world is generated": "",
-  "original = the twelve zones laid out like the game's own world map (Ruined City in the center, Graveyard, Fishing Zone...). random = islands made of random disks.": "",
+  "original = the twelve zones laid out like the game's own world map (Ruined City in the center, the other zones around it, Imperial Palace as a margin around the whole map). random = islands made of random disks.": "",
   "Island size (random layout)": "",
   "Only for the random layout: size of each island and biome (1 = the game's disk sizes).": "",
   "Land fraction (random layout)": "",

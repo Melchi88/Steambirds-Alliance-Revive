@@ -5,9 +5,10 @@
 // (ruined city = beach, Mecha Hunting Grounds = lowlands, Local Guard Post = lowlands2, Poison Farms = lowlands3, Dog Base = midlands,
 // Graveyard = midlands2, Fishing Zone = midlands3, Robot Factory = highlands, Hospital Area = highlands2, Egyptian Dig = highlands3,
 // Noble Estates = mountains, Imperial Palace = highmountains) and where they sit on that map (Ruined City in the center, the lowland
-// zones around it, the midland zones outside them, the highland zones and the nobles in the corners).
-// What is rebuilt: the exact borders. Each zone is one or more sites of a weighted Voronoi diagram, with the border shaken by a smooth
-// noise, so a zone is one wide region of one tile kind (the enemies of its folder, see WorldEnemyPools).
+// zones around it, the midland zones outside them, the highland zones and the nobles in the corners). The Imperial Palace is the
+// endgame destination, so it is also the margin around the whole map: the other zones are the same picture, shrunk to leave that ring.
+// What is rebuilt: the exact borders and the width of the ring. Each zone is one or more sites of a weighted Voronoi diagram, with the
+// border shaken by a smooth noise, so a zone is one wide region of one tile kind (the enemies of its folder, see WorldEnemyPools).
 public static class WorldZones
 {
     // A site: where it sits on the map (u to the right, v up, -1..1 across the picture of the game's map) and how big its zone is.
@@ -31,11 +32,13 @@ public static class WorldZones
         new Site("highlands2", -0.80f, -0.58f, 1.00f),    // Hospital Area (south-west corner)
         new Site("highlands", 0.88f, -0.70f, 0.85f),      // Robot Factory (south-east corner)
         new Site("mountains", 0.86f, 0.40f, 0.90f),       // Noble Estates (north-east)
-        new Site("highmountains", 0.52f, 0.95f, 0.60f)    // Imperial Palace (far north-east)
+        new Site("highmountains", 0.52f, 0.95f, 0.60f)    // Imperial Palace, thicker in the far north-east; the ring around the map is added below
     };
 
     // How far from the center the sites reach (fraction of the world radius): keeps the corners of the picture inside the circle.
     private const float Spread = 0.82f;
+    // Fraction of the land radius kept for the other zones. Past it, all the way around, the land is Imperial Palace.
+    private const float InnerReach = 0.86f;
     // How much the borders wiggle (fraction of the world radius) and the size of one wiggle (fraction too).
     private const float WarpAmount = 0.07f;
     private const float WarpSize = 0.16f;
@@ -51,7 +54,10 @@ public static class WorldZones
     {
         float radius = map.Radius;
         var regions = Original.Select(s => WorldData.Regions.First(r => r.Name == s.Tile)).ToArray();
-        float k = radius * Spread;
+        int palace = Array.FindIndex(Original, s => s.Tile == "highmountains");
+        // The same arrangement, drawn inside the inner disk, so every zone shrinks and the palace ring stays even.
+        float k = radius * Spread * InnerReach;
+        float palaceAt = landLimit * InnerReach;
         float amount = radius * WarpAmount;
         float size = radius * WarpSize;
         int count = 0;
@@ -64,6 +70,13 @@ public static class WorldZones
                 if (x * x + y * y > landLimit * landLimit) continue;
                 float px = x + (Noise(seed, x / size, y / size, 1) - 0.5f) * 2f * amount;
                 float py = y + (Noise(seed, x / size, y / size, 2) - 0.5f) * 2f * amount;
+                if (palace >= 0 && px * px + py * py >= palaceAt * palaceAt)
+                {
+                    map.Kind[i, j] = regions[palace].Tile;
+                    map.RegionAt[i, j] = regions[palace];
+                    count++;
+                    continue;
+                }
                 int best = 0;
                 float bestScore = float.MaxValue;
                 for (int s = 0; s < Original.Length; s++)

@@ -117,7 +117,7 @@ internal static class SettingLabels
         ["seed"] = new SettingInfo("World seed", "The same seed always makes the same world. 0 = a new random world every time it is built. \"Reroll world\" writes a new random seed."),
         ["sizeScale"] = new SettingInfo("World size", "1 = the game's own size (radius 650 units), 2 = twice as wide. The zones grow with it. The default is 1.3333."),
         ["layout"] = new SettingInfo("How the world is generated",
-            "original = the twelve zones laid out like the game's own world map (Ruined City in the center, Graveyard, Fishing Zone...). random = islands made of random disks.",
+            "original = the twelve zones laid out like the game's own world map (Ruined City in the center, the other zones around it, Imperial Palace as a margin around the whole map). random = islands made of random disks.",
             new[] { "original", "random" }),
         ["biomeScale"] = new SettingInfo("Island size (random layout)", "Only for the random layout: size of each island and biome (1 = the game's disk sizes)."),
         ["landFraction"] = new SettingInfo("Land fraction (random layout)", "Only for the random layout: how much of the world is land (0.1 to 1); the rest is water."),

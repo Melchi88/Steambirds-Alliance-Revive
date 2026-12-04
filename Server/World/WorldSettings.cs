@@ -28,7 +28,8 @@ public sealed class WorldSettings
     public float BiomeScale { get; set; } = 2.5f;
 
     // "original": the twelve zones laid out like the game's own world map (Ruined City in the center, Mecha Hunting Grounds, Graveyard,
-    // Fishing Zone... around it). "random": islands made of random disks (BiomeScale and LandFraction apply to this one only).
+    // Fishing Zone... around it, shrunk so Imperial Palace is a margin around the whole map). "random": islands made of random disks
+    // (BiomeScale and LandFraction apply to this one only).
     public string Layout { get; set; } = "original";
 
     // Build the world when the server starts (and again when the settings of the map change), before any player comes in, so the
@@ -255,7 +256,8 @@ public static class WorldSettingsFile
   ""biomeScale"": 2.5,
 
   // ""original"": the twelve zones laid out like the game's own world map (Ruined City in the center, Mecha Hunting Grounds, Graveyard,
-  // Fishing Zone... around it). ""random"": islands made of random disks (biomeScale and landFraction apply to this one only).
+  // Fishing Zone... around it, shrunk so Imperial Palace is a margin around the whole map). ""random"": islands made of random disks
+  // (biomeScale and landFraction apply to this one only).
   ""layout"": ""original"",
 
   // Build the world when the server starts (and again when the map settings change), before any player comes in, so the launcher

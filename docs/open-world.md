@@ -120,11 +120,14 @@ Sergeant shows in the tutorial conversation) instead of random islands (`"random
 | Hospital Area | `highlands2` | `32` | south-west corner |
 | Egyptian Dig (Archeological Dig Site) | `highlands3` | `33` | north-west corner |
 | Noble Estates | `mountains` | `41` | north-east |
-| Imperial Palace | `highmountains` | `51` | far north-east |
+| Imperial Palace | `highmountains` | `51` | a margin around the whole map, thicker in the far north-east |
 
 The names come from `Texts/lore` (`territory_tile_<tile>_name`) and the ingredient texts ("Found on Island in ... area"); the client
 itself shows "Now entering: <zone>" when the plane flies over a tile. The positions were read from the picture of the map; Hospital
-Area and Imperial Palace are not labeled in it, so they sit in the unlabeled corners. `sizeScale` is now 1.3333 (radius about 867).
+Area is not labeled in it, so it sits in the unlabeled corner. Imperial Palace is the endgame destination, so the other zones are that
+same picture shrunk to the inner 86% of the land radius and the land outside that, all the way around, is `highmountains`. The
+north-east site still reaches further in. The border of the ring wiggles with the same noise as the other borders. `sizeScale` is
+now 1.3333 (radius about 867).
 
 ## World map page of the launcher (22/11; tabs since 0.7.1)
 
