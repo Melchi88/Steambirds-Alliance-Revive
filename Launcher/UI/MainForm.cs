@@ -225,7 +225,7 @@ internal sealed class MainForm : Form
     {
         if (nav == null || playLoaded) return;
         playLoaded = true;
-        nav.SetButtonTitle("play", L.T("LOADING..."));
+        // Build first, then swap once: a "LOADING..." paint here only flashed and made the header jump.
         nav.ReplaceButton("play", PlayPages());
         nav.ShowPills = true;
         RefreshStatus();
@@ -236,7 +236,7 @@ internal sealed class MainForm : Form
         if (nav == null || createLoaded) return;
         createLoaded = true;
         Cursor = Cursors.WaitCursor;
-        nav.SetButtonTitle("create", L.T("LOADING..."));
+        nav.SetButtonBusy("create", true);
         try
         {
             nav.ReplaceButton("create", CreatePages());

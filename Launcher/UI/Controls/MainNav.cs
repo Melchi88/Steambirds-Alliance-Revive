@@ -21,6 +21,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         public bool Hidden;              // a page that is selected by its key but has no place in the header (the welcome page)
         public Action? Click;            // a group button: what it does (it is then replaced by the tabs of its group)
         public bool Primary;             // a group button drawn filled
+        public bool Busy;                // show "LOADING..." in place; the button keeps its reserved width
         public bool IsButton => Click != null;
     }
 
@@ -122,12 +123,12 @@ internal sealed class MainNav : Control, IPageSwitcher
         Invalidate();
     }
 
-    // Changes the text of a group button and paints it now ("LOADING..." while the group is being built, which takes a few seconds for the editors).
-    public void SetButtonTitle(string key, string title)
+    // Shows "LOADING..." on a group button without changing its size (CREATE takes a few seconds to build).
+    public void SetButtonBusy(string key, bool busy)
     {
         Item? button = items.FirstOrDefault(i => i.IsButton && i.Key == key);
-        if (button == null) return;
-        button.Title = title;
+        if (button == null || button.Busy == busy) return;
+        button.Busy = busy;
         Invalidate();
         Update();
     }
@@ -336,14 +337,21 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     private int ItemWidth(Item item, int itemPadding, int stage)
     {
-        if (item.IsButton)
-        {
-            // Measure both the current title and "LOADING..." so the button does not grow and jump when the text changes.
-            int title = TextRenderer.MeasureText(item.Title, ButtonFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
-            int loading = TextRenderer.MeasureText(L.T("LOADING..."), ButtonFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
-            return Math.Max(title, loading) + Dpi.Px(this, stage >= 2 ? 36 : 56);
-        }
-        return TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + itemPadding + IconSlot(item);
+        if (item.IsButton) return GroupButtonWidth(stage);
+        return TextRenderer.MeasureText(item.Title, ItemFont, new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + itemPadding + IconSlot(item);
+    }
+
+    // Every group button (PLAY, CREATE, and the loading state) uses the same width so the header does not jump.
+    private int GroupButtonWidth(int stage)
+    {
+        int pad = Dpi.Px(this, stage >= 2 ? 36 : 56);
+        int text = 0;
+        TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+        var unlimited = new Size(int.MaxValue, int.MaxValue);
+        foreach (string key in new[] { "PLAY", "CREATE", "LOADING..." })
+            text = Math.Max(text, TextRenderer.MeasureText(L.T(key), ButtonFont, unlimited, flags).Width);
+        return text + pad;
     }
 
     // Room an item gives to its icon (icon and gap), 0 when it has none.
@@ -543,7 +551,8 @@ internal sealed class MainNav : Control, IPageSwitcher
             g.DrawPath(outline, path);
             text = p.NavText;
         }
-        TextRenderer.DrawText(g, item.Title, ButtonFont, pill, text,
+        string label = item.Busy ? L.T("LOADING...") : item.Title;
+        TextRenderer.DrawText(g, label, ButtonFont, pill, text,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
     }
 
