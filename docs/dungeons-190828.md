@@ -54,7 +54,7 @@ Difficulty: health and damage follow the original 190828 tiers (healthTiers 1…
 
 ## How the maps were made (v8, 15/11)
 
-- Maps centered on the client's grid (the client keeps 54 tiles on each side of the origin). The Dig of 15/11 was a straight shaft, 56 tiles from end to end; that layout was replaced on 03/12/2026 by the winding canyon (`docs/the-dig.md`).
+- Maps centered on the client's grid (the client keeps 54 tiles on each side of the origin). The Dig of 15/11 was a straight shaft, 56 tiles from end to end; on 03/12/2026 it was rebuilt again from the minimaps as a straight corridor with six side bays (`docs/the-dig.md`). The route stays one straight line.
 - Gates get a `room` (to close behind the player in rooms with `closesOnEnter`).
 - Every `*treasureBIG` with a `_reward` becomes a `dpsChest` (health 500 + 250 × tier, 25 s).
 - No checkpoints in the side chambers of the Crypt of Cathulhu (the checkpoint counts by the `activeAtV` line, so side rooms confused the order).

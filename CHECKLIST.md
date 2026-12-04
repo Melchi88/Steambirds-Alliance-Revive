@@ -197,7 +197,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
-- [ ] 🟡 The Dig drill, phase 1 (`docs/the-dig.md`): fixed canyon rebuilt from the reference videos (not procedural); the drill follows its route, digs the stone walls, stops at each boss and wakes the rooms; the threat to the drill, defeat and repair are missing; needs to be played
+- [ ] 🟡 The Dig drill, phase 1 (`docs/the-dig.md`): fixed straight route from the minimaps (not procedural); the drill follows that line, digs the stone walls, stops at each boss and wakes the rooms; the threat to the drill, defeat and repair are missing; needs to be played
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
 - [ ] Dungeon modifiers (buffs `dungeonmod_*`)
