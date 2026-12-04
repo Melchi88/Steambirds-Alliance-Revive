@@ -88,7 +88,7 @@ internal sealed class ClientTab : UserControl
         pluginPill = new StatusPill();
         pluginNote = Ui.Note("");
         installPluginButton = Ui.Button(L.T("Install plugin"), (_, _) => InstallPlugin());
-        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), hides the noise of the game logs and turns off the telemetry errors. Without it: the game still opens and you can play, but with those bugs and with a Player.log full of noise. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data."),
+        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), plays the game's music for each place (title screen, Rebel City, open world, dungeons, boss fights), hides the noise of the game logs and turns off the telemetry errors. Without it: the game still opens and you can play, but with those bugs and with a Player.log full of noise. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data."),
             L.T("Quieter plugin"));
         pluginHelp.Margin = new Padding(8, 5, 3, 3);
         TableLayoutPanel pluginTable = Ui.Table(1);

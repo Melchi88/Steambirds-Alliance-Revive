@@ -2,7 +2,7 @@
 
 **Status: in progress (not released).** English notes for GitHub: `release-notes-0.10.1.md`.
 
-Base: 0.10.0 (01/12/2026). Client **201219.1413**. Steambirds Quieter **1.25.0**.
+Base: 0.10.0 (01/12/2026). Client **201219.1413**. Steambirds Quieter **1.26.0**.
 
 ## Launcher and editor
 
@@ -13,6 +13,7 @@ Base: 0.10.0 (01/12/2026). Client **201219.1413**. Steambirds Quieter **1.25.0**
 
 ## Client
 
+- **Location music** (plugin 1.26.0, `QuieterPlugin\MusicFix.cs`). The client already chooses the track (title screen, Nexus, open world, dungeon, tutorial, the terrain's own track, boss) and the clips are in the game. The plugin used to swallow the mixer's exception, so a frame that threw never started the song, and a dungeon or the world entered directly stayed at the menu volume. The plugin now plays that choice and raises the volume once play starts outside a building. Off with `Fixes` / `PlayLocationMusic`. Not played yet.
 - **Drop a cargo item into the world again** (plugin 1.25.0, `QuieterPlugin\ItemDropFix.cs`). The older depots called `InventoryInput.DropItemInCargoSlot` (`ItemDestination.Drop`) from a right-click on the slot, from releasing a drag on `InWorldDropZone`, and from the eight cargo drop buttons. Build 201219 still has the method and still shows the zone, and nothing calls it. The plugin puts those three calls back. The inventory menu entry that is still named drop keeps recycling the item (mulch). The server already spawns a shared loot bag for a Drop. Not played yet. Off with `Fixes` / `FixInventoryDrop` in the BepInEx config.
 
 ## Server

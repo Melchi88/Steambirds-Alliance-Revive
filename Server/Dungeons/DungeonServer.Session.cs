@@ -154,7 +154,9 @@ public static partial class DungeonServer
         s.Members.Add(connection);
         Enemies.SetGroupView(Role, DungeonCatalog.EnemyViewByRoom);   // before the first unit (the gates) is made
         bool generated = false;
-        if (entry.Procedural)
+        if (entry.Procedural && SteambirdsProcedural.ProceduralRules.ProceduralBlock(entry.Type) == "dig")
+            log("DUNGEON", "[dungeon] The Dig is a fixed map: the procedural flag in dungeons.json is ignored");
+        if (entry.Procedural && SteambirdsProcedural.ProceduralRules.CanBeProcedural(entry.Type))
         {
             try
             {

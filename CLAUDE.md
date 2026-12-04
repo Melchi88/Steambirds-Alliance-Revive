@@ -27,8 +27,8 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.10.0** (released 01/12/2026) and **0.10.1 in progress** (notes `docs/update-notes-0.10.1.md`, GitHub text `docs/release-notes-0.10.1.md`), plugin Steambirds Quieter **1.25.0**, client build
-  **201219.1413**. **0.11.0 is also in progress (procedural dungeon rules, The Dig drill, element weakness)** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
+- Version: launcher **0.10.0** (released 01/12/2026) and **0.10.1 in progress** (notes `docs/update-notes-0.10.1.md`, GitHub text `docs/release-notes-0.10.1.md`), plugin Steambirds Quieter **1.26.0**, client build
+  **201219.1413**. **0.11.0 is also in progress (procedural dungeon rules, The Dig drill on a fixed canyon that is not procedural, element weakness)** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md` and `docs/release-notes-0.10.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
 - **`CHECKLIST.md` (repo root) is the source of truth**: done / partial / missing per area, and the suggested MVP order.
@@ -45,7 +45,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/dungeon-server.md` | dungeon server (port 1113): architecture, flow, Iron Lair / Bomb Factory test |
 | `docs/dungeons-190828.md` | the 17 recreated dungeons of build 190828; what is original and what is rebuilt |
 | `docs/dungeon-enemies-and-loot.md` | kamikaze bombs, weapon reach vs orbit distance, dungeon loot tables |
-| `docs/the-dig.md` | The Dig: the drill escort (phase 1 built 02/12/2026), what the videos and the game data say, the phases to come (English) |
+| `docs/the-dig.md` | The Dig: the drill escort on a fixed canyon rebuilt from the videos (03/12/2026, not procedural), phase 1 built, the phases to come (English) |
 | `docs/dungeon-tuning.md` | 22/11 fixes: `dungeons.json` host settings, Mission Transport, 4x smaller maps, bullet limit, chain reaction, Nexus collision |
 | `docs/items-and-loot.md` | items, authoritative inventory, loot bags, workshop, bit-alignment fix |
 | `docs/progression.md` | plane and pilot XP, permadeath, skills, career rewards, `progression.json` |
@@ -126,7 +126,8 @@ Maintained 100% by the community, with some additions and improvements.
 - `Shared\Maps\` — `DungeonBuildings.cs`: which buildings a dungeon map may place (only the storage carrier, prefab 21), compiled into `Server` (it sends the carrier) and `Launcher` (the map editor places and checks it), so the two cannot disagree.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.
-- `QuieterPlugin\` — BepInEx plugin for the game client (net46): diagnostics, data exports, client-side fixes, and the
+- `QuieterPlugin\` — BepInEx plugin for the game client (net46): diagnostics, data exports, client-side fixes, location music
+  (`MusicFix.cs`, 1.26.0: the game's tracks for the title screen, Rebel City, the open world, dungeons and bosses), and the
   export mode (`GameFilesExport.cs` + `GameFilesExport.Effects.cs`, env `STEAMBIRDS_EXPORT`) that draws the editor pictures (floor pieces, units and the looping visual effects) and closes the game.
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor
   pictures from each player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README.

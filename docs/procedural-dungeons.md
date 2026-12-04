@@ -96,7 +96,8 @@ editor starts a server. No step of this is a window: everything is a tab, a sub-
 ### Server > Maps and dungeons (using a dungeon)
 
 The table has, after *In the Nexus* and *Health ×* (which every dungeon has), the switch **Procedural** and one cell, **Map file / Rooms folder**: the map
-file of a fixed dungeon, or the folder of rooms of a procedural one. *Seed* and *Reroll* exist only on a procedural row. The value of the other kind is kept
+file of a fixed dungeon, or the folder of rooms of a procedural one. The switch is not offered for an arena or a boss-only dungeon, nor for **The Dig**:
+the drill follows one route, so that row stays a map file (`DungeonRescue` in `ProceduralRules`). *Seed* and *Reroll* exist only on a procedural row. The value of the other kind is kept
 (switching Procedural back and forth loses nothing), and the server still plays the map file when the folder cannot generate. With a procedural row selected:
 
 | button | what it does |

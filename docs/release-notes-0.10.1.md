@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.10.1
 
-**Draft — not released.** Client **201219.1413**. Steambirds Quieter **1.25.0**. This update adds:
+**Draft — not released.** Client **201219.1413**. Steambirds Quieter **1.26.0**. This update adds:
 
 ## Map editor
 
@@ -11,6 +11,7 @@
 ## Client
 
 - Cargo items can be dropped into the world again (right-click, drag onto the world, or the cargo drop buttons). The inventory menu entry named drop still recycles the item. Needs the Quieter plugin 1.25.0.
+- The game's music plays for the title screen, Rebel City, the open world, dungeons and boss fights (Quieter plugin 1.26.0). Needs to be heard in game.
 
 ## Server
 

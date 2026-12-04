@@ -1,14 +1,30 @@
 # The Dig (`dungeon_rescue`)
 
-Written on 02/12/2026 for 0.11.0. The map is `Server\maps\dungeon_rescue.json` (recreated on 15/11, see `docs/dungeons-190828.md`). The mechanic is
-`Server\Dungeons\DungeonServer.Drill.cs`. Status: **phase 1 is built and compiled, not played yet**.
+Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026. The map is `Server\maps\dungeon_rescue.json`. The mechanic is
+`Server\Dungeons\DungeonServer.Drill.cs`. Status: **phase 1 is built and compiled, not played yet**. The Dig is not procedural: the Procedural
+switch is not offered for `DungeonRescue` (`Shared\Procedural\ProceduralRules.cs`), and a host file that still has the flag plays this map.
 
 ## What the dungeon is
 
-A tier 10 escort mission ("Defend the Drill"). A giant tunneling drill starts at the entrance and has to reach the end of a long tunnel, drilling
-through the stone walls nobody could pass otherwise. The pilots protect it.
+A tier 10 escort mission ("Defend the Drill"). A giant tunneling drill starts at the entrance and has to reach the end of a winding rock canyon,
+drilling through the stone walls nobody could pass otherwise. The pilots protect it. The pace is the drill's: it does not speed up, so a run takes
+about the same time every time.
 
-From the reference videos (a written review of the release and a gameplay run, 11:51 long; the run has no captions, so only a few frames were read):
+The layout in `dungeon_rescue.json` is a reconstruction from the reference videos (03/12/2026). The original dungeon file is empty in every client
+build that was checked, so the shape comes from the runs, not from a server dump. The videos are the Bakery Box review
+(`youtu.be/0C8hNSoqu6o`, with a transcript) and three gameplay runs with no commentary (`youtu.be/i1sG-Dy0rKE`, `youtu.be/h24dC5g7ZEA`,
+`youtu.be/0bEoAr7VEMs`). The frames that were read are storyboard frames, so the bends and the width of each room are a reading of those frames,
+not a tracing of the original tiles.
+
+What those runs show, and what the map now is:
+
+- One canyon of rock (brown walls, blue-grey floor) that weaves left and right while it always advances. It is not a straight shaft and not a chain of rectangular rooms.
+- The drill is a large machine on that path. Block walls of tan stone close the canyon; the drill sits on them until they fall. The map has three of those (`stone wall 1`, `2`, `3`), then the old vault door, which opens when the Buried Guardian dies.
+- Wider rooms along the way: the Deep Leviathan, the Stone Worm, and at the end the Buried Guardian (a large beetle with a tail, beams, and an explosion when it dies). The end room is the widest.
+- Small side pockets, not long galleries, with the repair drones. Abandoned Supplies sit on the path in front of the later walls. The Legendary Supplies are only on the last pad, after the guardian.
+- Mines in the middle of the path, turrets by the walls, and the grunt packs in the narrow stretches.
+
+From the review (the same points the frames agree with):
 
 - The drill moves by itself at a constant speed; it stops at each wall until the wall falls. A run takes about 10 to 12 minutes, always about the same.
 - The drill has its own health bar. Repair ships on the sides heal it. Pilots can also break the walls by hand, slowly.
@@ -31,7 +47,7 @@ From the reference videos (a written review of the release and a gameplay run, 1
 ## Phases
 
 1. **The drill (done in code, 02/12).** A unit with `"behavior": "drill"` flies along its `route` at its top speed (the speed of the unit in the game's
-   config: 1 unit per second; the route is about 300 units, so about 5 minutes of travel). The dungeon server holds it:
+   config: 1 unit per second; the route is about 360 units, so about 6 minutes of travel). The dungeon server holds it:
    - until a pilot is within `drillStartRadius` and `drillStartDelay` seconds have passed;
    - in front of a closed gate on the route (4 units before it). A damageable gate (the stone walls) is dug: the drill takes the health of one piece
      away over `drillDigSeconds`, and the pilots' shots add to it. A locked gate (the old vault door) is waited for;
@@ -48,10 +64,10 @@ From the reference videos (a written review of the release and a gameplay run, 1
 6. **Bosses, boxes and loot.** The Abandoned Supplies before the walls, the loot tables, the Drill Operator barks, the quest `dungeon_rescue_01` and the mission text.
 7. **Launcher and docs.** Host settings in `dungeons.json` (speed, health, dig time, repair), the map editor check, the checklist.
 
-Out of this plan: the dungeon modifiers. The Dig stays a fixed map (not procedural): the drill's route depends on the layout.
+Out of this plan: the dungeon modifiers. The Dig is a fixed map. The drill's route is the canyon, so the dungeon cannot be procedural.
 
 ## Calibration to do in the game
 
-- Total time of a run (target 10 to 12 minutes): the speed is the unit's, the stops are the 3 walls plus 3 boss fights.
+- Total time of a run (target 10 to 12 minutes): the route is about 360 units at the unit's speed (about 6 minutes of travel), plus 3 walls and 3 boss fights.
 - Whether the drill turns the corners of the route cleanly (turn rate 45 degrees per second, waypoints count at 2.5 units).
 - Whether the walls open at the same time the drill reaches them (30 seconds of digging against the time it takes the pilots).

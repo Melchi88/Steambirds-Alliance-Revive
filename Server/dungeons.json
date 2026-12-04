@@ -164,7 +164,7 @@
       "inNexus": true,
       "healthMultiplier": 1.0,
       "opensAt": "",
-      "note": "The drill escort is missing."
+      "note": "Fixed map: the drill follows one route through the canyon. It moves and digs the stone walls; enemies do not hurt it yet."
     },
     {
       "type": "DungeonFinalBoss",

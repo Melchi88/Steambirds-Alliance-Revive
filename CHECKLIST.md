@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 03/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.25.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 03/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.26.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -197,7 +197,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
-- [ ] 🟡 The Dig drill, phase 1 (`docs/the-dig.md`): it follows its route, digs the stone walls, stops at each boss and wakes the rooms; the threat to the drill, defeat and repair are missing; needs to be played
+- [ ] 🟡 The Dig drill, phase 1 (`docs/the-dig.md`): fixed canyon rebuilt from the reference videos (not procedural); the drill follows its route, digs the stone walls, stops at each boss and wakes the rooms; the threat to the drill, defeat and repair are missing; needs to be played
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
 - [ ] Dungeon modifiers (buffs `dungeonmod_*`)
@@ -254,7 +254,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Currency and purchases: the store charges gold and iron of the account; iron for pilot XP (`54391`) on the fall and on retirement (not played)
 - [x] Debug and admin settings (`/debug`, `/god`, `/watchai`, `ServerQuery` `45861`)
 - [x] Screenshot and audit (`/screenshot`, `/audit`) and server statistics (`/stats`, `/serverstats on`)
-- [ ] 🟡 Music: the diagnostic plugin silences the PlaylistController
+- [ ] 🟡 Music: plugin 1.26.0 plays the game's tracks for the title screen, the server role, the terrain and a boss (`MusicFix`); needs to be played
 
 ## 14. Code and repository
 

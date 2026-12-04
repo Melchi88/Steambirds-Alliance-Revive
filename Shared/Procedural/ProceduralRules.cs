@@ -40,8 +40,22 @@ public static class ProceduralRules
         "DungeonSneezy", "DungeonArena1", "DungeonArena2", "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2"
     };
 
-    public static bool CanBeProcedural(string dungeonType) =>
-        Array.FindIndex(noRoomDungeons, t => string.Equals(t, dungeonType, StringComparison.OrdinalIgnoreCase)) < 0;
+    // A fixed layout the drill's route is drawn on. A generated layout would move the walls out from under that route.
+    private static readonly string[] fixedRouteDungeons = { "DungeonRescue" };
+
+    public static bool CanBeProcedural(string dungeonType) => ProceduralBlock(dungeonType) == null;
+
+    // Why the Procedural switch is not offered. "arena" = one room or only boss fights. "dig" = The Dig, a fixed canyon.
+    // Null when the dungeon may be procedural.
+    public static string? ProceduralBlock(string dungeonType)
+    {
+        if (Listed(noRoomDungeons, dungeonType)) return "arena";
+        if (Listed(fixedRouteDungeons, dungeonType)) return "dig";
+        return null;
+    }
+
+    private static bool Listed(string[] names, string dungeonType) =>
+        Array.FindIndex(names, t => string.Equals(t, dungeonType, StringComparison.OrdinalIgnoreCase)) >= 0;
 
     public static bool TryParseType(string? folder, out RoomType type)
     {

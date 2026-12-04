@@ -8,12 +8,13 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.25.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.26.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.25.0";
+    private const string Version = "1.26.0";
 
     private ConfigEntry<bool> hideDebug;
+    private ConfigEntry<bool> playLocationMusic;
     private ConfigEntry<bool> swallowPlaylistError;
     private ConfigEntry<bool> disablePhantasm;
     private ConfigEntry<bool> exportPrefabTable;
@@ -33,6 +34,8 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> fixClassAbilities;
     private ConfigEntry<bool> fixInventoryDrop;
 
+    // 1.26.0: location music (MusicFix.cs). The mixer already knows the track for the title screen, the server
+    // role, the terrain and a boss; the old patch only swallowed its exception, so the song never started.
     // 1.25.0: cargo items can be dropped into the world again (right-click, drag onto the world drop zone, cargo
     // drop buttons). Build 201219 left DropItemInCargoSlot unused; the inventory menu still recycles (ItemDropFix.cs).
     // 1.24.0: export mode also draws the looping visual effects (statefulEffects) for the effect pickers of the editors
@@ -98,8 +101,10 @@ public class QuieterPlugin : BaseUnityPlugin
     {
         hideDebug = Config.Bind("Logs", "HideDebugAndWarnings", true,
             "Hides Debug.Log and Debug.LogWarning from Player.log. Errors and exceptions still show.");
+        playLocationMusic = Config.Bind("Fixes", "PlayLocationMusic", true,
+            "Plays the game's music for the title screen, the Rebel City, the open world, dungeons and boss fights. Off: the mixer is left as it is.");
         swallowPlaylistError = Config.Bind("Logs", "SwallowPlaylistError", true,
-            "Swallows the NullReferenceException of the SteambirdsAudioMixer (PlaylistController missing).");
+            "Swallows the NullReferenceException of the SteambirdsAudioMixer. Used only when PlayLocationMusic is off.");
         disablePhantasm = Config.Bind("Logs", "DisablePhantasmTelemetry", true,
             "Stops the Phantasm telemetry from being sent. Avoids the curl errors in the log.");
         exportPrefabTable = Config.Bind("Diagnostics", "ExportPrefabTable", true,
@@ -167,7 +172,8 @@ public class QuieterPlugin : BaseUnityPlugin
         var harmony = new Harmony("local.steambirds.quieter");
         MapTestCheats.Apply(harmony, Logger);
 
-        if (swallowPlaylistError.Value)
+        bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);
+        if (!musicOn && swallowPlaylistError.Value)
         {
             var type = AccessTools.TypeByName("SteambirdsAudioMixer");
             var method = type != null ? AccessTools.Method(type, "HandlePlaylistsBasedOnLocation") : null;

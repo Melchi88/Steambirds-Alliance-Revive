@@ -187,11 +187,15 @@ internal sealed partial class MapsPage
     // procedural row has them). Called when a row is loaded and when its Procedural switch changes.
     private void BuildKindCells(DataGridViewRow row)
     {
-        // An arena or a boss-only dungeon has no rooms to build: its switch is gone (an empty read-only cell) and it stays a fixed dungeon.
-        if (!SteambirdsProcedural.ProceduralRules.CanBeProcedural(row.Tag as string ?? ""))
+        // An arena, a boss-only dungeon, or The Dig (the drill follows one route) has no Procedural switch: an empty read-only cell, and it stays a fixed dungeon.
+        string block = SteambirdsProcedural.ProceduralRules.ProceduralBlock(row.Tag as string ?? "") ?? "";
+        if (block.Length > 0)
         {
             row.Cells["procedural"].Value = false;
-            var none = new DataGridViewTextBoxCell { ToolTipText = L.T("This dungeon is an arena or only boss fights: it has no rooms to build, so it cannot be procedural.") };
+            string tip = block == "dig"
+                ? L.T("The Dig is a fixed map: the drill follows one route through it, so it cannot be procedural.")
+                : L.T("This dungeon is an arena or only boss fights: it has no rooms to build, so it cannot be procedural.");
+            var none = new DataGridViewTextBoxCell { ToolTipText = tip };
             row.Cells["procedural"] = none;
             none.Value = "";
             none.ReadOnly = true;
