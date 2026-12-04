@@ -4,8 +4,9 @@ using System.Reflection;
 
 namespace SteambirdsLauncher.UI;
 
-// Header of the main window: the project mark and name on the left, the main tabs, and the state of the server and the
-// game on the right. Always plate black, in both themes. The page of the selected tab fills the rest of the window.
+// Header of the main window: the project mark and name on the left, the main tabs (and PLAY / CREATE before they open),
+// then the server/game pills and Settings on the right. Always plate black, in both themes. The page of the selected
+// tab fills the rest of the window. PLAY and CREATE sit where the tabs will sit, so opening a group does not jump the bar.
 internal sealed class MainNav : Control, IPageSwitcher
 {
     internal enum Side { Left, Right }
@@ -262,28 +263,8 @@ internal sealed class MainNav : Control, IPageSwitcher
 
         int leftEnd = x;
 
-        // The state pills (server, game) sit on the left, between the name and the first tab: they only exist once PLAY was opened.
-        int pillHeight = Dpi.Px(this, 26);
-        int pillTop = (h - pillHeight) / 2;
-        if (ShowPills)
-        {
-            int server = PillWidth(0, layout.CompactPills);
-            int game = PillWidth(1, layout.CompactPills);
-            // Game first, then server: the same order as the Client and Server tabs. Slot 0 is still the server, slot 1 the game.
-            var gamePill = new Rectangle(leftEnd, pillTop, game, pillHeight);
-            leftEnd += game + Dpi.Px(this, 8);
-            var serverPill = new Rectangle(leftEnd, pillTop, server, pillHeight);
-            leftEnd += server + Dpi.Px(this, 18);
-            layout.Pills.Add(serverPill);
-            layout.Pills.Add(gamePill);
-        }
-        else
-        {
-            layout.Pills.Add(Rectangle.Empty);
-            layout.Pills.Add(Rectangle.Empty);
-        }
-
-        // Right side, from the edge inwards: the right tabs.
+        // Right side, from the edge inwards: Settings, then the server/game pills (only once PLAY was opened).
+        // Pills stay on the right so showing them does not shove PLAY / CREATE / the tabs.
         int right = Width - Dpi.Px(this, 10);
         var rightRects = new List<Rectangle>();
         foreach (Item item in items.Where(i => i.Side == Side.Right && !i.Hidden).Reverse())
@@ -297,22 +278,31 @@ internal sealed class MainNav : Control, IPageSwitcher
             layout.Dividers.Add(right - Dpi.Px(this, 4));
             right -= Dpi.Px(this, 12);
         }
+
+        int pillHeight = Dpi.Px(this, 26);
+        int pillTop = (h - pillHeight) / 2;
+        if (ShowPills)
+        {
+            int server = PillWidth(0, layout.CompactPills);
+            int game = PillWidth(1, layout.CompactPills);
+            // Left to right: game, server, then Settings. Slot 0 is still the server, slot 1 the game.
+            right -= server;
+            var serverPill = new Rectangle(right, pillTop, server, pillHeight);
+            right -= Dpi.Px(this, 8) + game;
+            var gamePill = new Rectangle(right, pillTop, game, pillHeight);
+            right -= Dpi.Px(this, 12);
+            layout.Pills.Add(serverPill);
+            layout.Pills.Add(gamePill);
+        }
+        else
+        {
+            layout.Pills.Add(Rectangle.Empty);
+            layout.Pills.Add(Rectangle.Empty);
+        }
         layout.RightStart = right;
 
+        // PLAY / CREATE and the tabs share this left edge, so opening a group keeps the bar in place.
         List<Item> leftItems = items.Where(i => i.Side == Side.Left && !i.Hidden).ToList();
-        bool onlyGroupButtons = leftItems.Count > 0 && leftItems.All(i => i.IsButton);
-        if (onlyGroupButtons)
-        {
-            int totalWidth = 0;
-            foreach (Item item in leftItems)
-            {
-                if (item.DividerBefore) totalWidth += Dpi.Px(this, 18);
-                totalWidth += ItemWidth(item, itemPadding, stage);
-            }
-            int centered = leftEnd + Math.Max(0, (layout.RightStart - leftEnd - totalWidth) / 2);
-            leftEnd = centered;
-        }
-
         foreach (Item item in leftItems)
         {
             if (item.DividerBefore)
