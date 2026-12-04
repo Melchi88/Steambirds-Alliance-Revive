@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.10.1
 
-**Draft — not released.** Client **201219.1413**. Steambirds Quieter **1.28.0**. This update adds:
+**Not a separate release.** These changes ship in [0.11.0](release-notes-0.11.0.md), released 04/12/2026. Paste `release-notes-0.11.0.md` on GitHub. The list below is only this slice. Client **201219.1413**. Steambirds Quieter **1.28.0**.
 
 ## Map editor
 

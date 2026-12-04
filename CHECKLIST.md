@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 04/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.28.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 04/12/2026** — launcher **0.11.0** (released 04/12/2026), **0.12.0 in progress** (`docs\update-notes-0.12.0.md`), Steambirds Quieter plugin **1.28.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -30,9 +30,9 @@
 | 14 | Code and repository | 7 | 1 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 7 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
-| 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
+| 17 | Standalone launcher (final goal) | 4 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 11 | 8 | 0 |
-| | **Total** | **88** | **100** | **24** |
+| | **Total** | **89** | **100** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -198,7 +198,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [ ] 🟡 Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away; needs to be played
 - [ ] Check the other armed invisible units of the dungeons still closed
-- [ ] 🟡 The Dig drill, phase 1 (`docs/the-dig.md`): fixed straight route from the minimaps (not procedural); the drill follows that line, digs the stone walls, stops at each boss and wakes the rooms; the threat to the drill, defeat and repair are missing; needs to be played
+- [ ] 🟡 The Dig drill (`docs/the-dig.md`): straight route; turrets and magnet bombs hurt it; a drone heals it only after a pilot reaches that drone, and spends its own health; its death fails the run; needs to be played
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
 - [ ] Dungeon modifiers (buffs `dungeonmod_*`)
@@ -299,10 +299,11 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Open the Steam console with the `download_depot` ready and detect when the download ends
 - [x] Client tab explains the Quieter plugin (what it fixes and what is lost without it)
 - [x] Run the game (PLAY); tested on two PCs on 22/11
+- [x] The launcher updates itself from the latest GitHub release (Settings > General; one question at startup). Programs are replaced; accounts, maps, rooms, AI, loot and host settings stay. Off when `RECOMPLAUNCHER=1`, inside the project folder, or on a build that is not the published exe (`docs\recomplauncher.md`)
 - [ ] 🟡 Detect Steam and the login (folder from the registry, logged-in account); Steam closed does not block Play, the game asks for a username and password (plugin 1.27.0, not played)
 - [ ] 🟡 First-run window (download the game, choose the folder); the full flow is missing
 - [ ] 🟡 Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
-- [ ] 🟡 RecompLauncher support (29/11, builds and validated against the official schema; testing it in RecompLauncher and with the game is missing): `recomplauncher.json` at the repo root and at the top of the release zip. The player picks the game's depot folder, the setup step runs `SteambirdsGameFiles.exe --prepare` (progress lines, the reason last, "Already built" so an update does not open the game again) and Play opens the launcher with `gameFolder` already written. Four launcher settings on the game's page, accounts and host settings as saves, looks off. Settings and data ship in `server\defaults\`, created only when missing (`Shared\Defaults\SettingsDefaults.cs`). No self-update in the project. Missing: `--data` / `RECOMPLAUNCHER_DATA`, `--game` in the launcher, controller use, Linux and macOS, the catalog entry. `docs\recomplauncher.md`
+- [ ] 🟡 RecompLauncher support (29/11, builds and validated against the official schema; testing it in RecompLauncher and with the game is missing): `recomplauncher.json` at the repo root and at the top of the release zip. The player picks the game's depot folder, the setup step runs `SteambirdsGameFiles.exe --prepare` (progress lines, the reason last, "Already built" so an update does not open the game again) and Play opens the launcher with `gameFolder` already written. Four launcher settings on the game's page, accounts and host settings as saves, looks off. Settings and data ship in `server\defaults\`, created only when missing (`Shared\Defaults\SettingsDefaults.cs`). The launcher's own update stays off when `RECOMPLAUNCHER=1`. Missing: `--data` / `RECOMPLAUNCHER_DATA`, `--game` in the launcher, controller use, Linux and macOS, the catalog entry. `docs\recomplauncher.md`
 
 ## 18. Editors: maps, AI and formations
 

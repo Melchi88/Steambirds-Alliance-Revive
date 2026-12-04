@@ -27,9 +27,9 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.10.0** (released 01/12/2026) and **0.10.1 in progress** (notes `docs/update-notes-0.10.1.md`, GitHub text `docs/release-notes-0.10.1.md`), plugin Steambirds Quieter **1.28.0**, client build
-  **201219.1413**. **0.11.0 is also in progress (procedural dungeon rules, The Dig drill on a fixed canyon that is not procedural, element weakness)** (`docs/update-notes-0.11.0.md`). Closed notes: `docs/update-notes-0.7.0.md`,
-  `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md` and `docs/release-notes-0.10.0.md` (short, for GitHub; English only).
+- Version: launcher **0.11.0** (released 04/12/2026; notes `docs/update-notes-0.11.0.md` and `docs/update-notes-0.10.1.md`, which ships in the same release and is not published on its own; GitHub text `docs/release-notes-0.11.0.md`) and **0.12.0 in progress** (`docs/update-notes-0.12.0.md`), plugin Steambirds Quieter **1.28.0**, client build
+  **201219.1413**. Closed notes: `docs/update-notes-0.7.0.md`,
+  `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/update-notes-0.10.1.md` and `docs/update-notes-0.11.0.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md`, `docs/release-notes-0.10.0.md` and `docs/release-notes-0.11.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
 - **`CHECKLIST.md` (repo root) is the source of truth**: done / partial / missing per area, and the suggested MVP order.
   It holds the **state only**, one short line per item (details go to `docs\` or the update notes: do not grow the bullets
@@ -45,7 +45,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/dungeon-server.md` | dungeon server (port 1113): architecture, flow, Iron Lair / Bomb Factory test |
 | `docs/dungeons-190828.md` | the 17 recreated dungeons of build 190828; what is original and what is rebuilt |
 | `docs/dungeon-enemies-and-loot.md` | kamikaze bombs, weapon reach vs orbit distance, dungeon loot tables |
-| `docs/the-dig.md` | The Dig: the drill escort on a fixed canyon rebuilt from the videos (03/12/2026, not procedural), phase 1 built, the phases to come (English) |
+| `docs/the-dig.md` | The Dig: the drill escort on a fixed straight route rebuilt from the minimaps (03/12/2026, not procedural). The drill moves, turrets and magnet bombs hurt it, a drone heals it only after a pilot reaches that drone and spends its own health, and its death fails the run (English) |
 | `docs/dungeon-tuning.md` | 22/11 fixes: `dungeons.json` host settings, Mission Transport, 4x smaller maps, bullet limit, chain reaction, Nexus collision |
 | `docs/items-and-loot.md` | items, authoritative inventory, loot bags, workshop, bit-alignment fix |
 | `docs/progression.md` | plane and pilot XP, permadeath, skills, career rewards, `progression.json` |
@@ -70,8 +70,9 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.8.1.md` | patch 0.8.1 (27/11/2026): short log, English |
 | `docs/update-notes-0.9.0.md`, `docs/release-notes-0.9.0.md` | 0.9.0, released 29/11/2026: full log (English and Portuguese) and the English GitHub text |
 | `docs/update-notes-0.10.0.md`, `docs/release-notes-0.10.0.md` | 0.10.0, released 01/12/2026: full log and the GitHub text (English only) |
-| `docs/update-notes-0.10.1.md`, `docs/release-notes-0.10.1.md` | 0.10.1, in progress: full log and the GitHub text (English only) |
-| `docs/update-notes-0.11.0.md` | 0.11.0, in progress: full log (English only) |
+| `docs/update-notes-0.10.1.md`, `docs/release-notes-0.10.1.md` | 0.10.1, shipped inside 0.11.0, not a separate release: full log and the short slice (English only) |
+| `docs/update-notes-0.11.0.md`, `docs/release-notes-0.11.0.md` | 0.11.0, released 04/12/2026: full log and the GitHub text (English only) |
+| `docs/update-notes-0.12.0.md` | 0.12.0, in progress: full log (English only) |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default, what reaches existing installs (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
@@ -208,11 +209,12 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - Never commit game files (assets, DLLs, `configBinary`, decompiled code); `.gitignore` covers them.
   Commit / push only when the user asks.
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
-- **0.10.1 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
-  `docs/update-notes-0.10.1.md` (in English, in the right section), in the same change. At the release the file is closed and
+- **0.12.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
+  `docs/update-notes-0.12.0.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
-  every update (so nothing a player may edit goes in it next to the server: see `server\defaults\`), and the project must not update itself.
+  every update (so nothing a player may edit goes in it next to the server: see `server\defaults\`). The launcher can update a release
+  install from GitHub (Settings > General) and stays off when `RECOMPLAUNCHER=1`.
 - When a feature, file or command changes, update the docs in the same change: `CHECKLIST.md`, the matching `docs\` note, the
   READMEs and `Chat commands.md`. (A big part of the docs went stale between 16/11 and 23/11 because they were not.)
 - Changes to the launcher or the editors are checked in the real window too (run the apphost `SteambirdsLauncher.exe` from a scratch

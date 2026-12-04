@@ -26,9 +26,9 @@ community-made project. The game itself is **not** included: you need your own c
 Not done yet: quests and missions, the Combat Sim, the original boss AI and most dungeon-specific scripts (only
 Iron Lair and Bomb Factory are switched on in `dungeons.json`; the others are ready to try). The last big in-game test is 23/11/2026:
 friends, the default flock, loot, and six dungeons. Whisper, flock chat, teleport, safe trade, most store shelves, dungeon keys and the
-0.6.0–0.10.1 editor work still need a game test. See [CHECKLIST.md](CHECKLIST.md), [0.8.0](docs/release-notes-0.8.0.md),
-[0.8.1](docs/update-notes-0.8.1.md), [0.9.0](docs/release-notes-0.9.0.md), [0.10.0](docs/release-notes-0.10.0.md),
-[0.10.1 in progress](docs/update-notes-0.10.1.md) and [the next version, 0.11.0](docs/update-notes-0.11.0.md).
+0.6.0–0.11.0 editor work still need a game test. See [CHECKLIST.md](CHECKLIST.md), [0.8.0](docs/release-notes-0.8.0.md),
+[0.8.1](docs/update-notes-0.8.1.md), [0.9.0](docs/release-notes-0.9.0.md), [0.10.0](docs/release-notes-0.10.0.md)
+and [0.11.0](docs/release-notes-0.11.0.md).
 
 ## Play or host
 
@@ -36,7 +36,10 @@ friends, the default flock, loot, and six dungeons. Whisper, flock chat, telepor
    extract it anywhere.
 2. Run `SteambirdsLauncher.exe`. The first time it helps you download the game with Steam
    (`download_depot 386010 386011 58813776496064724`, client build 201219.1413).
-3. **Client** tab: pick a server (*This PC*, one found on the network, or *Connect by IP*) and click **PLAY**.
+3. Later versions: **Settings → General → Update**. The launcher downloads the latest release and installs it.
+   Your accounts, maps and settings stay. (The first install of a launcher that can do this is still a manual unzip.
+   [RecompLauncher](https://recomplauncher.com) updates on its own and the button stays off there.)
+4. **Client** tab: pick a server (*This PC*, one found on the network, or *Connect by IP*) and click **PLAY**.
    **Server** tab: start your own server and share the addresses shown in *Network and multiplayer*.
 
 Requirements: Windows 10 or 11, Steam with Steambirds Alliance in your library. No .NET install needed.
