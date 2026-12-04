@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "id": "shield_convoy_2",
+  "name": "shield_convoy_2",
+  "author": "Steambirds Revive",
+  "description": "Train: cars in a line behind the head. Everyone but the tip is shielded while the tip lives. No tankShield bubble. The tip\u0027s death destroys the convoy.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "trainA02",
+    "ai": "world_train_head"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "car1",
+      "unit": "trainA02",
+      "ai": "world_formation_turret",
+      "role": "car",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "car2",
+      "unit": "tailtrain02",
+      "ai": "world_formation_turret",
+      "role": "car",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "car3",
+      "unit": "tailtrain02",
+      "ai": "world_formation_turret",
+      "role": "car",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 3,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "shield": [
+        "car1",
+        "car2",
+        "car3#1",
+        "car3#2",
+        "car3#3"
+      ],
+      "whileAlive": "Leader",
+      "effect": ""
+    },
+    {
+      "when": {
+        "died": "leader"
+      },
+      "do": "killAll"
+    }
+  ],
+  "leaderAi": "world_train_head"
+}

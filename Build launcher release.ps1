@@ -1,4 +1,4 @@
-# Build launcher release.ps1
+﻿# Build launcher release.ps1
 # Builds the zip of the launcher for GitHub Releases: everything a PC that has never run the project needs, and nothing else.
 #
 #   Release\SteambirdsLauncher-<version>-win-x64.zip
@@ -19,6 +19,10 @@
 # map editor pictures (editor-assets) belong to the game. Each player makes them from their own copy with
 # SteambirdsGameFiles.exe. Player accounts, launcher settings, logs and backups stay out too.
 # Before zipping, the script checks the package for those files and stops if it finds one.
+#
+# Before building, the script compares Launcher\dist\server with Server\ (maps, ai, loot tables, procedural dungeons
+# and the host settings). It lists files that are only in the testing copy, files that differ (the zip keeps the
+# Server\ copy) and files under Server\ that git has not committed. The zip is still built from Server\.
 #
 # Usage:  .\"Build launcher release.ps1"                       (version = the one in Launcher\SteambirdsLauncher.csproj)
 #         .\"Build launcher release.ps1" -Version 0.7.0
@@ -149,6 +153,209 @@ function CopyFileTo($source, $target) {
     $script:copiedFiles++
 }
 
+# ---------------------------------------------------------------- dist\server vs Server
+
+# Lines repeated at the end of the build: AI (and other content) that the zip will not match, or that git has not committed.
+$script:distAttention = @()
+
+function SameBytes($a, $b) {
+    $itemA = Get-Item -LiteralPath $a
+    $itemB = Get-Item -LiteralPath $b
+    if ($itemA.Length -ne $itemB.Length) { return $false }
+    return (Get-FileHash -LiteralPath $a -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $b -Algorithm SHA256).Hash
+}
+
+# Paths of the files inside a folder, relative to that folder. Empty when the folder does not exist.
+function RelativeFiles($folder) {
+    if (-not (Test-Path -LiteralPath $folder)) { return @() }
+    $prefix = $folder.TrimEnd('\') + '\'
+    return @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne "Thumbs.db" -and $_.Name -ne "desktop.ini" } |
+        ForEach-Object { $_.FullName.Substring($prefix.Length) })
+}
+
+# One line: when each copy was written, how big it is, and which one is newer.
+function DescribePair($distPath, $serverPath) {
+    $distItem = Get-Item -LiteralPath $distPath
+    $serverItem = Get-Item -LiteralPath $serverPath
+    $distNewer = ""
+    $serverNewer = ""
+    if ($distItem.LastWriteTimeUtc -gt $serverItem.LastWriteTimeUtc) { $distNewer = " (newer)" }
+    elseif ($serverItem.LastWriteTimeUtc -gt $distItem.LastWriteTimeUtc) { $serverNewer = " (newer)" }
+    return ("dist {0}  {1} bytes{2}; Server {3}  {4} bytes{5}" -f `
+        $distItem.LastWriteTime.ToString("dd/MM/yyyy HH:mm"), $distItem.Length, $distNewer, `
+        $serverItem.LastWriteTime.ToString("dd/MM/yyyy HH:mm"), $serverItem.Length, $serverNewer)
+}
+
+# An AI path, either "ai\brains\..." or a git line that names Server/ai/.
+function IsAiPath([string]$text) {
+    return $text -match '(?i)(^|[\\/])ai[\\/]'
+}
+
+# Prints how the testing copy differs from the folder the zip is built from, and what git has not committed.
+# The release still copies Server\; this only tells the host what would be left behind.
+function ShowDistAgainstServer() {
+    $distServer = Join-Path $launcherFolder "dist\server"
+    Say ""
+    Say "=== Launcher\dist\server vs Server ===" Cyan
+    Say "The zip is built from Server\. A file that is only in Launcher\dist\server, or that git has not committed under Server\, does not reach anyone else."
+
+    if (-not (Test-Path -LiteralPath $distServer)) {
+        Say "  Launcher\dist\server does not exist, so an AI you tested cannot be compared." Yellow
+        $script:distAttention = @("Launcher\dist\server does not exist")
+        return
+    }
+
+    $onlyDist = @()
+    $onlyServer = @()
+    $different = @()
+    foreach ($name in $releaseFolders) {
+        $distDir = Join-Path $distServer $name
+        $serverDir = Join-Path $serverFolder $name
+        $distSet = @{}
+        foreach ($rel in @(RelativeFiles $distDir)) { $distSet[$rel.ToLowerInvariant()] = $rel }
+        $serverSet = @{}
+        foreach ($rel in @(RelativeFiles $serverDir)) { $serverSet[$rel.ToLowerInvariant()] = $rel }
+        foreach ($key in $distSet.Keys) {
+            $shown = Join-Path $name $distSet[$key]
+            if (-not $serverSet.ContainsKey($key)) { $onlyDist += $shown }
+            else {
+                $distFile = Join-Path $distDir $distSet[$key]
+                $serverFile = Join-Path $serverDir $serverSet[$key]
+                if (-not (SameBytes $distFile $serverFile)) { $different += $shown }
+            }
+        }
+        foreach ($key in $serverSet.Keys) {
+            if (-not $distSet.ContainsKey($key)) { $onlyServer += (Join-Path $name $serverSet[$key]) }
+        }
+    }
+
+    $settingsDiffer = @()
+    foreach ($name in @($hostSettingFiles + $serverRootFiles)) {
+        $distFile = Join-Path $distServer $name
+        $serverFile = Join-Path $serverFolder $name
+        $inDist = Test-Path -LiteralPath $distFile
+        $inServer = Test-Path -LiteralPath $serverFile
+        if ($inDist -and $inServer) {
+            if (-not (SameBytes $distFile $serverFile)) { $settingsDiffer += $name }
+        }
+        elseif ($inDist) { $onlyDist += $name }
+        elseif ($inServer) { $onlyServer += $name }
+    }
+
+    $gitOk = $false
+    $gitLines = @()
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Say "  git was not found, so uncommitted files were not checked." Yellow
+    }
+    else {
+        $gitPaths = @($releaseFolders | ForEach-Object { "Server/$_" })
+        $gitPaths += @($hostSettingFiles | ForEach-Object { "Server/$_" })
+        $gitPaths += @($serverRootFiles | ForEach-Object { "Server/$_" })
+        $raw = @(& git -C $root status --porcelain -- @gitPaths 2>&1)
+        if ($LASTEXITCODE -ne 0) {
+            Say "  git status failed, so uncommitted files were not checked." Yellow
+        }
+        else {
+            $gitOk = $true
+            # Two status characters, then a space ("?? path", " M path"). Warnings do not match.
+            $gitLines = @($raw | ForEach-Object { "$_".TrimEnd() } | Where-Object { $_ -match '^.. ' })
+        }
+    }
+
+    $aiOnlyDist = @($onlyDist | Where-Object { IsAiPath $_ } | Sort-Object)
+    $aiOnlyServer = @($onlyServer | Where-Object { IsAiPath $_ } | Sort-Object)
+    $aiDifferent = @($different | Where-Object { IsAiPath $_ } | Sort-Object)
+    $aiGit = @($gitLines | Where-Object { IsAiPath $_ })
+    $otherOnlyDist = @($onlyDist | Where-Object { -not (IsAiPath $_) } | Sort-Object)
+    $otherOnlyServer = @($onlyServer | Where-Object { -not (IsAiPath $_) } | Sort-Object)
+    $otherDifferent = @($different | Where-Object { -not (IsAiPath $_) } | Sort-Object)
+    $otherGit = @($gitLines | Where-Object { -not (IsAiPath $_) })
+
+    $aiProblem = ($aiGit.Count -gt 0) -or ($aiOnlyDist.Count -gt 0) -or ($aiDifferent.Count -gt 0) -or ($aiOnlyServer.Count -gt 0) -or (-not $gitOk)
+    $notCommitted = if ($gitOk) { $aiGit.Count } else { "not checked" }
+    Say ""
+    Say "AI:" 
+    Say ("  {0} not committed, {1} only in dist, {2} different, {3} only in Server." -f $notCommitted, $aiOnlyDist.Count, $aiDifferent.Count, $aiOnlyServer.Count) $(if ($aiProblem) { "Yellow" } else { "Green" })
+    if (-not $aiProblem) {
+        Say "  dist\server\ai matches Server\ai, and every AI file there is committed." Green
+    }
+    else {
+        if ($aiGit.Count -gt 0) {
+            Say "  Not committed:" Yellow
+            foreach ($line in $aiGit) {
+                Say "    $line" Yellow
+                $script:distAttention += "not committed: $line"
+            }
+        }
+        if ($aiOnlyDist.Count -gt 0) {
+            Say "  Only in Launcher\dist\server (not in the zip, not in the repository):" Yellow
+            foreach ($rel in $aiOnlyDist) {
+                Say "    $rel" Yellow
+                $script:distAttention += "only in dist: $rel"
+            }
+        }
+        if ($aiDifferent.Count -gt 0) {
+            Say "  Different (the zip keeps the Server\ copy):" Yellow
+            foreach ($rel in $aiDifferent) {
+                Say "    $rel" Yellow
+                Say ("      " + (DescribePair (Join-Path $distServer $rel) (Join-Path $serverFolder $rel)))
+                $script:distAttention += "different: $rel"
+            }
+        }
+        if ($aiOnlyServer.Count -gt 0) {
+            Say "  Only in Server\ (in the zip, missing from the testing copy):" Yellow
+            foreach ($rel in $aiOnlyServer) {
+                Say "    $rel" Yellow
+                $script:distAttention += "only in Server: $rel"
+            }
+        }
+    }
+
+    $otherProblem = ($otherOnlyDist.Count -gt 0) -or ($otherOnlyServer.Count -gt 0) -or ($otherDifferent.Count -gt 0) -or ($otherGit.Count -gt 0)
+    Say ""
+    Say "Maps, loot tables and procedural dungeons:"
+    if (-not $otherProblem) {
+        Say "  those folders match, and git has every file of them committed." Green
+    }
+    else {
+        if ($otherGit.Count -gt 0) {
+            Say "  Not committed:" Yellow
+            foreach ($line in $otherGit) {
+                Say "    $line" Yellow
+                $script:distAttention += "not committed: $line"
+            }
+        }
+        if ($otherOnlyDist.Count -gt 0) {
+            Say "  Only in Launcher\dist\server (not in the zip):" Yellow
+            foreach ($rel in $otherOnlyDist) {
+                Say "    $rel" Yellow
+                $script:distAttention += "only in dist: $rel"
+            }
+        }
+        if ($otherDifferent.Count -gt 0) {
+            Say "  Different (the zip keeps the Server\ copy):" Yellow
+            foreach ($rel in $otherDifferent) {
+                Say "    $rel" Yellow
+                Say ("      " + (DescribePair (Join-Path $distServer $rel) (Join-Path $serverFolder $rel)))
+                $script:distAttention += "different: $rel"
+            }
+        }
+        if ($otherOnlyServer.Count -gt 0) {
+            Say "  Only in Server\ (in the zip, missing from the testing copy):" Yellow
+            foreach ($rel in $otherOnlyServer) {
+                Say "    $rel" Yellow
+                $script:distAttention += "only in Server: $rel"
+            }
+        }
+    }
+
+    if ($settingsDiffer.Count -gt 0) {
+        Say ""
+        Say ("Host settings that differ (dist is this PC; the zip uses Server\): " + ($settingsDiffer -join ", "))
+    }
+}
+
 # ---------------------------------------------------------------- game files check
 
 # Files that belong to the game or to the players and must never be in a public zip.
@@ -218,6 +425,9 @@ if ($duplicates.Count -gt 0) {
     foreach ($item in $duplicates) { Say "  $item" }
     Fail "delete the extra copies (or run Build launcher.ps1, which offers to move them) and run this script again."
 }
+
+# Before the long builds, so a missing or uncommitted AI is visible in time to stop.
+ShowDistAgainstServer
 
 # ---------------------------------------------------------------- builds
 $serverExe     = PublishExe "Server (SteambirdsServer)" $serverProject "SteambirdsServer.exe" (Join-Path $buildFolder "server")
@@ -361,6 +571,12 @@ $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvar
 $hashFile = "$zipPath.sha256.txt"
 Set-Content -LiteralPath $hashFile -Value "$hash  $packageName.zip" -Encoding Ascii
 $sizeMb = [math]::Round((Get-Item -LiteralPath $zipPath).Length / 1MB, 1)
+
+if ($script:distAttention.Count -gt 0) {
+    Say ""
+    Say "Reminder — Launcher\dist\server is not what this zip ships, or a file under Server\ is not committed:" Yellow
+    foreach ($line in $script:distAttention) { Say "  $line" Yellow }
+}
 
 Say ""
 Say "Release ready: $zipPath ($sizeMb MB, $script:copiedFiles files)" Green

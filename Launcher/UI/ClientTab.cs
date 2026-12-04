@@ -4,11 +4,12 @@ using SteambirdsLauncher.Core.GameData;
 
 namespace SteambirdsLauncher.UI;
 
-// "Client" tab. Three sub-tabs and a bar that stays in view:
+// "Client" tab. Four sub-tabs and a bar that stays in view:
 //  - Servers: the server list (this PC, the servers found on the local network and on VPNs like Radmin and Hamachi,
 //    and the ones typed in "Connect by IP").
 //  - Game: the game install (and its download with Steam, only when it is missing), the Quieter plugin and the
 //    player name.
+//  - Quieter: the plugin's own options (fixes, logs, diagnostic exports), saved in its BepInEx config.
 //  - Console: the game logs (BepInEx\LogOutput.log and the Unity Player.log).
 //  - Play bar (always visible): where Play joins, the "start the server with the game" option, and the Play button.
 // The game folder and the game language are chosen in the Settings tab.
@@ -24,6 +25,9 @@ internal sealed class ClientTab : UserControl
     private readonly StatusPill pluginPill;
     private readonly Label pluginNote;
     private readonly ThemedButton installPluginButton;
+    private readonly ThemedButton configurePluginButton;
+    private readonly ThemedTabControl subTabs;
+    private readonly QuieterSettingsPage quieterSettings;
     private readonly ThemedButton downloadButton;
     private readonly Control downloadRow;
     private readonly ThemedTextBox playerName;
@@ -88,12 +92,15 @@ internal sealed class ClientTab : UserControl
         pluginPill = new StatusPill();
         pluginNote = Ui.Note("");
         installPluginButton = Ui.Button(L.T("Install plugin"), (_, _) => InstallPlugin());
-        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), plays the game's music for each place (title screen, Rebel City, open world, dungeons, boss fights), hides the noise of the game logs and turns off the telemetry errors. When Steam is not running, it shows the game's username and password screen. Without it: the game still opens and you can play through Steam, but with those bugs and with a Player.log full of noise. Without Steam, that login screen does not open. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data."),
+        configurePluginButton = Ui.Button(L.T("Configure"));
+        tip.SetToolTip(configurePluginButton, L.T("Opens the Quieter options: each fix, the logs and the files the plugin writes."));
+        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), plays the game's music for each place (title screen, Rebel City, open world, dungeons, boss fights), hides the noise of the game logs and turns off the telemetry errors. When Steam is not running, it shows the game's username and password screen. Without it: the game still opens and you can play through Steam, but with those bugs and with a Player.log full of noise. Without Steam, that login screen does not open. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data.")
+            + " " + L.T("Configure, next to Install plugin, opens every option of the plugin."),
             L.T("Quieter plugin"));
         pluginHelp.Margin = new Padding(8, 5, 3, 3);
         TableLayoutPanel pluginTable = Ui.Table(1);
         pluginTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        Ui.AddRow(pluginTable, Ui.WrapFlow(pluginPill, installPluginButton, pluginHelp));
+        Ui.AddRow(pluginTable, Ui.WrapFlow(pluginPill, installPluginButton, configurePluginButton, pluginHelp));
         Ui.AddRow(pluginTable, pluginNote);
         pluginNote.Margin = new Padding(3, 0, 3, 3);
         Card pluginCard = Ui.Group(L.T("Quieter plugin"), pluginTable);
@@ -203,11 +210,25 @@ internal sealed class ClientTab : UserControl
         var consolePage = new TabPage(L.T("Console")) { Padding = new Padding(2, 14, 2, 4) };
         consolePage.Controls.Add(Ui.Framed(console));
 
-        var subTabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        subTabs.TabPages.AddRange(new[] { serversPage, gamePage, consolePage });
+        quieterSettings = new QuieterSettingsPage(context);
+        var quieterTab = new TabPage(L.T("Quieter")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
+        quieterTab.Controls.Add(quieterSettings);
+
+        subTabs = new ThemedTabControl { Dock = DockStyle.Fill };
+        configurePluginButton.Click += (_, _) => subTabs.SelectedTab = quieterTab;
+        subTabs.TabPages.AddRange(new[] { serversPage, gamePage, quieterTab, consolePage });
         subTabs.SetIcon(serversPage, Icons.Servers);
         subTabs.SetIcon(gamePage, Icons.Game);
+        subTabs.SetIcon(quieterTab, Icons.Settings);
         subTabs.SetIcon(consolePage, Icons.Console);
+        // Building the Quieter page touches its switches, and a TabControl selects the page whose handle
+        // was created last. Servers stays the page the Client tab opens on. The posted call runs after
+        // that handle creation, which happens when the window is shown.
+        subTabs.SelectedIndex = 0;
+        subTabs.HandleCreated += (_, _) => BeginInvoke(new Action(() =>
+        {
+            if (!IsDisposed && subTabs.TabCount > 0) subTabs.SelectedIndex = 0;
+        }));
 
         // ------------------------------------------------------------ play bar
         targetLabel = new Label { AutoSize = true, Font = Theme.Heading(12.5f), Margin = new Padding(3, 0, 3, 0) };
@@ -330,6 +351,7 @@ internal sealed class ClientTab : UserControl
             nextPluginCheck = DateTime.UtcNow.AddSeconds(5);
             RefreshPlugin(folder, gameId.HasValue);
         }
+        quieterSettings.RefreshState();
 
         UpdateThisPcRow();
         UpdateTarget();
@@ -358,6 +380,7 @@ internal sealed class ClientTab : UserControl
     private void RefreshPlugin(string folder, bool gameRunning)
     {
         PluginInfo.Report report = PluginInfo.Check(folder);
+        configurePluginButton.Visible = report.State != PluginInfo.Status.NoGame;
         string bundled = report.BundledVersion.Length > 0 ? report.BundledVersion : "?";
         switch (report.State)
         {

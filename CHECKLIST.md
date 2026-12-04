@@ -28,11 +28,11 @@
 | 12 | Server switching | 2 | 1 | 2 |
 | 13 | Audio, interface and extras | 4 | 1 | 0 |
 | 14 | Code and repository | 7 | 1 | 0 |
-| 15 | Base launcher — Client tab (intermediate goal) | 7 | 2 | 0 |
+| 15 | Base launcher — Client tab (intermediate goal) | 8 | 2 | 0 |
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 4 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 11 | 8 | 0 |
-| | **Total** | **89** | **100** | **24** |
+| | **Total** | **90** | **100** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -275,6 +275,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] The launcher starts on a welcome page with nothing loaded; PLAY (Client, Server) and CREATE (the editors) are big header buttons that build their tabs when clicked; Settings > General can open PLAY at start; tabs found by key; editor links only after CREATE (checked in the real window)
 - [x] Languages: English by default and `lang\pt-BR.json`; `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
+- [x] Quieter plugin options (fixes, logs, diagnostic exports) on the Client tab; saved in the plugin's BepInEx config
 - [x] Server list on the local network (UDP broadcast 6444) and on VPNs (Radmin, Hamachi, ZeroTier) and Connect by IP
 - [x] PLAY already pointing at the chosen server (this PC with `-connecttolocal`, another PC without)
 - [ ] 🟡 New launcher look (header, grouped tabs, themes); checked by screenshots, real use is missing

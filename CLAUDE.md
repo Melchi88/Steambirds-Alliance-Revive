@@ -177,7 +177,7 @@ The user's scripts are **interactive** (`Read-Host`). Do not run them yourself u
 - `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins`.
 - `Build launcher release.ps1` — builds `Release\SteambirdsLauncher-<version>-win-x64.zip` for GitHub Releases (launcher,
   server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings and data folders in `server\defaults\`; refuses to zip game files,
-  accounts or logs). A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
+  accounts or logs). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
 - `Push to GitHub.ps1 "message"` — commit on `main` and push `main`. If another branch is checked out, it switches to `main` first and refuses to run while that branch has commits `main` does not. It never creates or pushes another branch.
 - `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-WhatIf` only lists them).
 

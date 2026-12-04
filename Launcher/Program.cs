@@ -10,6 +10,21 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--quieter-config-selftest")
+        {
+            try
+            {
+                QuieterConfig.SelfTest();
+                Console.WriteLine("ok");
+                Environment.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine(e);
+                Environment.Exit(1);
+            }
+            return;
+        }
         if (args.Length > 0 && args[0] == "--self-update-selftest")
         {
             try

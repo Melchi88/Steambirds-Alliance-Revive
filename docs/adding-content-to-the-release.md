@@ -22,6 +22,12 @@ Copy-Item C:\Steambirds\Launcher\dist\server\maps\my_map.json C:\Steambirds\Serv
 `Build launcher.ps1` never replaces a file that `dist` already has (it lists the ones that differ). To test the project's
 version of a file, delete it in `dist` and build again.
 
+`Build launcher release.ps1` prints the comparison before it compiles, and again at the end. For `maps`, `ai`,
+`loot_tables` and `procedural_dungeons` it lists what is only in `dist`, what differs (the zip keeps the `Server\` copy,
+and which file is newer) and what git has not committed under `Server\`. Host settings that differ are named on one line:
+`dist` is this PC, the zip uses `Server\`. An AI that exists only in `dist`, or a file under `Server\ai` that is still
+untracked, is not on GitHub and does not reach anyone else. The zip is still built from `Server\`.
+
 ## 2. What the zip takes
 
 | From `Server\` | In the zip | Notes |
@@ -108,7 +114,8 @@ under a new name.
 ```
 
 3. Close the update notes and write the short release text (`docs\release-notes-<version>.md`).
-4. Make the zip, and read its warnings:
+4. Make the zip, and read the comparison it prints first (and again at the end): AI and other files that are only in
+   `dist`, that differ, or that git has not committed. The zip still comes from `Server\`. Also read its warnings:
 
 ```powershell
 & "C:\Steambirds\Build launcher release.ps1"
