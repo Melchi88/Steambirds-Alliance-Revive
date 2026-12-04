@@ -136,7 +136,7 @@ public static partial class Program
                 return;
             }
 
-            var procId = role == RoleNexus ? "revive-1" : role == RoleDungeon ? "revive-dungeon-1" : role == RoleWorld ? "revive-world-1" : "revive-tutorial-1";
+            var procId = role == RoleNexus ? "revive-1" : role == RoleDungeon ? DungeonServer.ProcId : role == RoleWorld ? "revive-world-1" : "revive-tutorial-1";
             // Dungeon server: the session is born before the welcome, which carries the dungeon's terrain (the client's TerrainConfig).
             // The open world works the same way: its map exists before the welcome, which carries the terrain "Basic".
             string? dungeonTerrain = role == RoleDungeon

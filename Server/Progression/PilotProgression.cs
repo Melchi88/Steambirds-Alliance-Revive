@@ -249,7 +249,8 @@ public static class PilotProgression
             });
 
             string? characterId = Game.GetPlaneCharacterId(connection);
-            float rawXp = ProgressionData.EnemyXp(templateName, tier, maxHitPoints) * Math.Max(0f, settings.PlaneXpMultiplier);
+            float xpMod = DungeonModifiers.XpMultiplier();
+            float rawXp = ProgressionData.EnemyXp(templateName, tier, maxHitPoints) * Math.Max(0f, settings.PlaneXpMultiplier) * xpMod;
             int xp = ProgressionData.RoundToInt(rawXp);
 
             int awarded = 0;
@@ -260,7 +261,7 @@ public static class PilotProgression
             else if (xp > 0)
             {
                 awarded = AwardPlaneXp(server, connection, role, characterId, xp, settings.CapXpPerKill, "kill of " + templateName +
-                    " (tier " + tier + ")", boosted: true);
+                    " (tier " + tier + ")" + (Math.Abs(xpMod - 1f) > 0.001f ? ", dungeon modifier x" + xpMod.ToString("0.##", Inv) : ""), boosted: true);
             }
 
             ProgressionData.UnitXpInfo? unit = ProgressionData.GetUnit(templateName);

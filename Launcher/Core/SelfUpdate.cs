@@ -48,6 +48,8 @@ internal static class SelfUpdate
         public string DownloadUrl { get; init; } = "";
         public long Size { get; init; }
         public string Sha256 { get; init; } = "";
+        // The release text GitHub stores on the release (the short notes). Empty when the check did not read one.
+        public string Body { get; init; } = "";
     }
 
     public sealed class CheckResult
@@ -550,6 +552,8 @@ internal static class SelfUpdate
         string tag = root.TryGetProperty("tag_name", out JsonElement tagValue) ? tagValue.GetString() ?? "" : "";
         string page = root.TryGetProperty("html_url", out JsonElement pageValue) ? pageValue.GetString() ?? "" : "";
         if (page.Length == 0) page = LauncherInfo.ReleasesUrl;
+        string body = root.TryGetProperty("body", out JsonElement bodyValue) ? bodyValue.GetString() ?? "" : "";
+        if (body.Length > 80000) body = body[..80000];
         if (!root.TryGetProperty("assets", out JsonElement assets) || assets.ValueKind != JsonValueKind.Array)
             return CheckResult.Failed(L.T("The latest release has no Windows launcher zip."));
 
@@ -569,7 +573,8 @@ internal static class SelfUpdate
                 PageUrl = page,
                 DownloadUrl = url,
                 Size = size,
-                Sha256 = digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest["sha256:".Length..].Trim().ToLowerInvariant() : ""
+                Sha256 = digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest["sha256:".Length..].Trim().ToLowerInvariant() : "",
+                Body = body
             };
             found = release;
             if (tag.Length > 0 && name.Contains(tag.TrimStart('v', 'V'), StringComparison.OrdinalIgnoreCase)) break;

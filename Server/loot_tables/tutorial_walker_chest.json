@@ -1,9 +1,10 @@
 // Supply crate of the walker tutorial (Training Grounds).
-// The tutorial sign says: "open your inventory to choose your desired engine, before your final encounter".
-// That is why the crate drops the four tier 1 engines, one of each kind, for the player to choose.
+// One roll picks one group, so each engine is its own group and the crate drops one of them.
+// engine_speed_1 (Sport Engine) stays out: its tier is 999, and once it is equipped the client
+// treats every normal engine (tier 1-10) as worse, so a better engine does not replace it.
 {
   "id": "tutorial_walker_chest",
-  "description": "Walker tutorial crate: the four tier 1 engines.",
+  "description": "Walker tutorial crate: one of the three tier 1 engines.",
 
   // Units that always use this table (templateName) and the game's lootTableIds that it replaces.
   "units": [ "tutorialwalkerdungeontreasure*" ],
@@ -12,15 +13,9 @@
   "rolls": [
     {
       "lootTable": [
-        {
-          "weight": 1,
-          "items": [
-            { "id": "engine_speed_1" },
-            { "id": "engine_destruction_1" },
-            { "id": "engine_power_1" },
-            { "id": "engine_repair_1" }
-          ]
-        }
+        { "weight": 1, "items": [ { "id": "engine_destruction_1" } ] },
+        { "weight": 1, "items": [ { "id": "engine_power_1" } ] },
+        { "weight": 1, "items": [ { "id": "engine_repair_1" } ] }
       ]
     }
   ]

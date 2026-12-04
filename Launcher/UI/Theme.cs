@@ -269,7 +269,8 @@ internal static class Theme
                 path.ForeColor = fore;
                 path.Invalidate();
                 return;
-            case ThemedButton or ThemedCheckBox or HelpButton or NavPages or MainNav or Card or ThemedTabControl or ChipList or StatusPill:
+            case ThemedButton or ThemedCheckBox or HelpButton or NavPages or MainNav or Card or ThemedTabControl or ChipList or StatusPill
+                or UpdateBanner or StartTile:
                 // Drawn by the launcher from the palette: a redraw is enough.
                 if (control is Card) control.BackColor = p.Surface;
                 else if (control is ThemedTabControl) control.BackColor = surface;

@@ -4,6 +4,22 @@ using SteambirdsLauncher.Core;
 namespace SteambirdsLauncher.UI;
 
 // The same words on the welcome page and in Settings > General.
+internal readonly record struct UpdateHeadline(string Title, string Detail, TextRole Role);
+
+// What the welcome page needs from one look at the GitHub check.
+internal sealed class UpdateOffer
+{
+    public UpdateHeadline Headline;
+    public string Block = "";
+    public bool Checking;
+    public bool CanCheck;
+    public bool CanInstall;
+    public Func<Task>? Install;
+    public string PageUrl = "";
+    public string RemoteVersion = "";
+    public string RemoteNotes = "";
+}
+
 internal static class UpdateText
 {
     public static string Status(bool running, SelfUpdate.CheckResult? check)
@@ -17,6 +33,35 @@ internal static class UpdateText
         if (check?.Release != null)
             return L.F("You have the latest release ({0}).", check.Release.Version);
         return L.F("You have version {0}.", LauncherInfo.Version);
+    }
+
+    // A title and a line under it, for the welcome page. Settings keeps the one sentence from Status.
+    public static UpdateHeadline Headline(bool running, SelfUpdate.CheckResult? check)
+    {
+        string have = LauncherInfo.Version;
+        if (running)
+            return new UpdateHeadline(L.T("Checking for updates..."), L.F("You have version {0}.", have), TextRole.Muted);
+        if (check?.Error != null)
+            return new UpdateHeadline(L.T("Could not check for updates"), check.Error, TextRole.Bad);
+        if (check is { UpdateAvailable: true, Release: { } available })
+            return new UpdateHeadline(
+                L.F("Version {0} is available", available.Version),
+                L.F("You have version {0}. Your settings, maps, rooms and enemy AI are not replaced.", have),
+                TextRole.Warn);
+        if (check?.Release != null && SelfUpdate.IsNewer(have, check.Release.Version))
+            return new UpdateHeadline(
+                L.T("This launcher is newer than the latest release"),
+                L.F("This launcher ({0}) is newer than the latest release ({1}).", have, check.Release.Version),
+                TextRole.Muted);
+        if (check?.Release != null)
+            return new UpdateHeadline(
+                L.T("Your launcher is up to date"),
+                L.F("You have the latest release ({0}).", check.Release.Version),
+                TextRole.Good);
+        return new UpdateHeadline(
+            L.F("You have version {0}.", have),
+            L.T("The launcher has not checked GitHub yet."),
+            TextRole.Muted);
     }
 
     public static bool CanInstall(bool running, SelfUpdate.CheckResult? check) =>

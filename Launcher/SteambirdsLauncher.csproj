@@ -30,6 +30,10 @@
     <EmbeddedResource Include="..\Branding\icon.png" LogicalName="brand-emblem.png" />
     <!-- Discord's logo (their brand), only on the buttons that open the community invite. -->
     <EmbeddedResource Include="..\Branding\discord-logo.png" LogicalName="discord-logo.png" />
+    <!-- Short release text and the long update log. The welcome page shows the latest x.y.0, and a newer x.y.z when one exists.
+         An update-notes file with no release-notes twin (the version in progress) is in the exe and is not shown. -->
+    <EmbeddedResource Include="..\docs\release-notes-*.md" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\docs\update-notes-*.md" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Enemy AI core, shared with the server: the AI tab simulator runs the same code the server runs. -->

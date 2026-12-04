@@ -25,6 +25,21 @@ internal static class Program
             }
             return;
         }
+        if (args.Length > 0 && args[0] == "--notes-selftest")
+        {
+            try
+            {
+                ReleaseNotes.SelfTest();
+                Console.WriteLine("ok");
+                Environment.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine(e);
+                Environment.Exit(1);
+            }
+            return;
+        }
         if (args.Length > 0 && args[0] == "--self-update-selftest")
         {
             try

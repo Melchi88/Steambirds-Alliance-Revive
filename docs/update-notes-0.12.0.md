@@ -6,11 +6,20 @@ Base: 0.11.0 (04/12/2026). Client **201219.1413**. Steambirds Quieter **1.28.0**
 
 ## Launcher
 
+- **The welcome page.** It opens with a short question, then whether this launcher is current: up to date, a newer release (with Update), the check failed, or not checked yet. Check now looks again. The release page stays one click away. Your settings, maps, rooms and enemy AI are not replaced. PLAY and CREATE on the page open those tabs, the same as the header buttons. What's new is the short notes of the latest release (`docs/release-notes-<version>.md`, compiled into the exe). A newer patch is listed above that release when one exists; an older patch that shipped inside the release (0.10.1) is not listed again. Full update log opens the long notes. The notes stay in English. When the check finds a release this build does not have, that release's GitHub text is what the page shows.
 - **The Client tab configures the Quieter plugin.** The Game sub-tab has Configure next to Install plugin, and a Quieter sub-tab lists every option: the fixes (music, Flock Hall, death window, class abilities, dropping cargo, login without Steam, the open-world radar), what the logs hide, and the files the plugin writes. They are the keys of `BepInEx\config\local.steambirds.quieter.cfg`. A change applies the next time the game opens. While the game is open the switches stay off, because the plugin writes that file again when it closes. Restore defaults turns every known option back on and leaves any key the plugin added that this launcher does not know yet.
+
+## Tutorial
+
+- **The walker tutorial crate drops one engine.** `loot_tables\tutorial_walker_chest.json` used to list the four engines in one group, so the crate always dropped all of them. A roll picks one group, so each engine is now its own group and the crate drops one. `engine_speed_1` (Sport Engine) is out: its tier is 999, and once it is equipped the client treats every normal engine as worse, so a better engine does not replace it. The three that remain, each with the same chance, are Attack Engine (`engine_destruction_1`), Engine of Power (`engine_power_1`) and Engine of Repair (`engine_repair_1`). Not played yet.
 
 ## Open world
 
 - **Imperial Palace is a margin around the whole map.** It was only the far north-east corner. The other eleven zones keep the same arrangement and shrink into the inner 86% of the land, and the land outside that, all the way around, is Imperial Palace (`highmountains`). The north-east part still reaches further in. The border wiggles like the other zone borders (`Server\World\WorldZones.cs`). The world built in advance is replaced the next time the server starts.
+
+## Dungeons
+
+- **Dungeon modifiers.** Each dungeon run rolls one modifier from the game's `dungeonmod_*` buffs (one change that helps and one that hurts). Everyone in that run gets the same one. The game shows the notice when the plane spawns and applies the stat changes itself; Fast Learner's extra XP is applied by the server. The list follows the dungeon loot difficulty (normal, difficult or lethal). Broken Axis is one roll, and the plane gets the version for how it flies. The modifier ends when the player leaves the dungeon. Server > Maps and dungeons > Dungeon settings has the switch (`dungeons.json` `modifiers`, on by default). A map test does not roll one. Not played yet.
 
 ## Build
 

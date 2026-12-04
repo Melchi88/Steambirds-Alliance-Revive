@@ -100,7 +100,7 @@ Maintained 100% by the community, with some additions and improvements.
     tab. Summon amount 0 spawns nothing.
   - Game data exported by the plugin (gitignored, copied from the game): `data\`. Item catalog written by the server: `catalog\`.
   - Accounts: `accounts\<key>\` (gitignored). Chat messages of the client: `Game*.cs`; message IDs: `MessageCatalog.cs`.
-- `Launcher\` — WinForms .NET 8 launcher (0.10.0): it opens on a welcome page with nothing loaded and two big header buttons, **PLAY** (builds the Client and
+- `Launcher\` — WinForms .NET 8 launcher (0.10.0): it opens on a welcome page with nothing loaded (whether this launcher is current, and the notes of the latest release, with a newer patch when one exists) and two big header buttons, **PLAY** (builds the Client and
   Server tabs) and **CREATE** (builds the editors: Map editor, Room editor, Enemy AI, Formation, and the Units page of Settings); a group that was opened never goes back to a
   button. Tabs are found by key (`MainNav.Select("ai")`), never by position, and a page that links to an editor only shows the link once CREATE was opened
   (`LauncherContext.CreateLoaded`). Creating assets (maps, rooms, AI) and using them to run a server are kept apart: nothing in the Server tab creates content (a procedural dungeon's host settings are in Server > Maps and dungeons > Procedural; its rooms, look and base unit types are in the Room editor tab).

@@ -53,6 +53,8 @@ public static class DungeonCatalogFile
         // "fogOfWar": the floor (and the minimap) of a dungeon, procedural or fixed, is told to a player as the plane gets near it (and, in a
         // procedural one, as the player reaches the rooms on the way); false = the whole floor at once.
         public bool FogOfWar { get; set; } = true;
+        // "modifiers": one dungeon modifier per run (the game's dungeonmod_* buffs). The list follows items.json dungeonDifficulty.
+        public bool Modifiers { get; set; } = true;
         public string NexusMap { get; set; } = DefaultNexusMap;         // "nexusMap": map file of the Nexus
         public string TutorialMap { get; set; } = DefaultTutorialMap;   // "tutorialMap": map file of the tutorial
     }
@@ -80,6 +82,7 @@ public static class DungeonCatalogFile
             MaxBulletsPerSecond = GetNumber(root, "maxBulletsPerSecond", 10),
             EnemyViewByRoom = !string.Equals(GetString(root, "enemyView", "room").Trim(), "all", StringComparison.OrdinalIgnoreCase),
             FogOfWar = GetBool(root, "fogOfWar", true),
+            Modifiers = GetBool(root, "modifiers", true),
             NexusMap = GetString(root, "nexusMap", DefaultNexusMap),
             TutorialMap = GetString(root, "tutorialMap", DefaultTutorialMap)
         };
@@ -125,6 +128,7 @@ public static class DungeonCatalogFile
         root["maxBulletsPerSecond"] = catalog.MaxBulletsPerSecond;
         root["enemyView"] = catalog.EnemyViewByRoom ? "room" : "all";
         root["fogOfWar"] = catalog.FogOfWar;
+        root["modifiers"] = catalog.Modifiers;
         root["nexusMap"] = catalog.NexusMap;
         root["tutorialMap"] = catalog.TutorialMap;
         if (root["nexusPortals"] is JsonObject portals) portals["enabled"] = catalog.NexusPortalsOn;

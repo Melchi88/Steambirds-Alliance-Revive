@@ -28,6 +28,7 @@ internal sealed partial class MapsPage : UserControl
     private readonly CheckBox lockBossRooms;
     private readonly CheckBox enemyViewByRoom;
     private readonly CheckBox fogOfWar;
+    private readonly CheckBox modifiers;
     private readonly NumberBox fireRateScale;
     private readonly NumberBox maxBullets;
     private readonly Button saveButton;
@@ -124,10 +125,13 @@ internal sealed partial class MapsPage : UserControl
         tip.SetToolTip(enemyViewByRoom, L.T("The game draws an arrow at the edge of the screen for every enemy it knows. On: a player's game only knows the enemies of the room the plane is in (and the one it is about to enter), so the arrows do not give the way away. Off: it knows every enemy of the dungeon, in every room."));
         fogOfWar = new ThemedCheckBox { Text = L.T("Fog of war in the dungeons"), OffText = L.T("Fog of war in the dungeons"), Switch = true };
         tip.SetToolTip(fogOfWar, L.T("The minimap draws the floor the game has been told about, and the same floor is what the player sees in the world. On: in every dungeon, procedural or not, a player is told the floor as the plane gets near it (and, in a procedural dungeon, as they reach the rooms on the way), so the minimap only shows where they have been and a few tiles ahead, which the screen shows anyway. Off: the whole floor at once."));
+        modifiers = new ThemedCheckBox { Text = L.T("Dungeon modifiers"), OffText = L.T("Dungeon modifiers"), Switch = true };
+        tip.SetToolTip(modifiers, L.T("On: each dungeon run rolls one modifier from the game (one change that helps and one that hurts). Everyone in that run gets the same one, and the game shows it when the plane spawns. The list follows the dungeon loot difficulty: normal, difficult or lethal. Off: no modifier."));
         entryMode.SelectedIndexChanged += (_, _) => MarkDirty();
         lockBossRooms.CheckedChanged += (_, _) => MarkDirty();
         enemyViewByRoom.CheckedChanged += (_, _) => MarkDirty();
         fogOfWar.CheckedChanged += (_, _) => MarkDirty();
+        modifiers.CheckedChanged += (_, _) => MarkDirty();
         fireRateScale.ValueChanged += (_, _) => MarkDirty();
         maxBullets.ValueChanged += (_, _) => MarkDirty();
         tip.SetToolTip(entryMode, L.T("both: the carriers outside the city and the Mission Transport (the mega carrier at the end of the main ramp, which lists the dungeons as missions). portals: only the carriers. missionTransport: only the mission list."));
@@ -144,7 +148,8 @@ internal sealed partial class MapsPage : UserControl
             Field("", portalsOn),
             Field("", lockBossRooms),
             Field("", enemyViewByRoom),
-            Field("", fogOfWar));
+            Field("", fogOfWar),
+            Field("", modifiers));
         Card nexusCard = Ui.Group(L.T("Nexus and tutorial maps"), fixedTable);
         var settingsCard = new Card { Title = L.T("Dungeon settings"), Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
         settingsFlow.Dock = DockStyle.Top;
@@ -316,6 +321,7 @@ internal sealed partial class MapsPage : UserControl
             lockBossRooms.Checked = catalog.LockBossRooms;
             enemyViewByRoom.Checked = catalog.EnemyViewByRoom;
             fogOfWar.Checked = catalog.FogOfWar;
+            modifiers.Checked = catalog.Modifiers;
             fireRateScale.Value = (decimal)Math.Clamp(catalog.FireRateScale, (double)fireRateScale.Minimum, (double)fireRateScale.Maximum);
             maxBullets.Value = (decimal)Math.Clamp(catalog.MaxBulletsPerSecond, (double)maxBullets.Minimum, (double)maxBullets.Maximum);
 
@@ -497,6 +503,7 @@ internal sealed partial class MapsPage : UserControl
             LockBossRooms = lockBossRooms.Checked,
             EnemyViewByRoom = enemyViewByRoom.Checked,
             FogOfWar = fogOfWar.Checked,
+            Modifiers = modifiers.Checked,
             FireRateScale = (double)fireRateScale.Value,
             MaxBulletsPerSecond = (double)maxBullets.Value,
             NexusMap = SelectedText(nexusMap).Length > 0 ? SelectedText(nexusMap) : DungeonCatalogFile.DefaultNexusMap,

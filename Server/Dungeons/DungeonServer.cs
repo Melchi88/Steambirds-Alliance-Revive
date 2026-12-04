@@ -26,13 +26,15 @@ using Info = MapInfo;
 // finished), everybody sees the same units, gates and rooms and each other (PlayerRelay). When the last player leaves,
 // the instance is discarded, so the next entry starts the dungeon from scratch.
 //
-// Not yet: keys being used up, dungeon modifiers, special scripts
+// Not yet: keys being used up, special scripts
 // (The Dig drill, The Vaults key, Temple of Bast altar curses, ambushes) and the original state machines of the units.
 //
 // Chat commands: /dungeons, /dungeon X (anywhere); inside a dungeon /room [N], /boss, /leave, /restart, /dungeonhelp.
 public static partial class DungeonServer
 {
     public const string Role = "dungeon";
+    // procId of the welcome on this server (Program.Messages). A dungeon modifier starts on it and ends when the player leaves.
+    public const string ProcId = "revive-dungeon-1";
 
     private const double TickInterval = 0.1;
     private const float SpawnAheadTiles = 3.0f;      // a room is built when the player is this close (in tiles)
@@ -190,6 +192,8 @@ public static partial class DungeonServer
         public double StartedAt;
         public int ExitPortal;
         public int Kills;
+        // Dungeon modifier of this run (a buff id, or "broken_axis"), "" when the host turned them off. Shared by everyone who joins.
+        public string Modifier = "";
     }
 
     // One entry per player: an instance with several players appears once for each of them.
@@ -337,6 +341,7 @@ public static partial class DungeonServer
             s.Server = server;
             Enemies.PlayerRespawned(connection);
             if (s.Map == null || s.Data == null) return;
+            DungeonModifiers.Grant(server, connection, s.Modifier, log);
             if (!s.Started)
             {
                 s.Synced.Add(connection.RemoteUniqueIdentifier);

@@ -114,7 +114,7 @@ internal sealed class MainForm : Form
         try
         {
             var newNav = new MainNav { Dock = DockStyle.Fill, Version = LauncherInfo.Version };
-            welcomePage = new WelcomePage { Dock = DockStyle.Fill };
+            welcomePage = new WelcomePage(LoadPlay, LoadCreate, () => context.CheckForUpdates()) { Dock = DockStyle.Fill };
             newNav.AddWelcome(welcomePage);
 
             if (playLoaded) newNav.AddPages(PlayPages());
@@ -160,14 +160,24 @@ internal sealed class MainForm : Form
     private void RefreshUpdateOffer()
     {
         if (welcomePage == null) return;
-        string status = UpdateText.Status(context.UpdateCheckRunning, context.UpdateCheck);
-        string block = SelfUpdate.BlockText(SelfUpdate.WhyBlocked());
-        if (block.Length > 0) status += "\n\n" + block;
-        bool canUpdate = UpdateText.CanInstall(context.UpdateCheckRunning, context.UpdateCheck);
         SelfUpdate.Release? release = context.UpdateCheck?.Release;
-        welcomePage.ShowStatus(status, canUpdate, canUpdate && release != null
-            ? async () => await UpdateSession.Run(this, context, release)
-            : null);
+        bool updateWaiting = context.UpdateCheck is { UpdateAvailable: true };
+        string block = updateWaiting || SelfUpdate.RunsUnderRecompLauncher
+            ? SelfUpdate.BlockText(SelfUpdate.WhyBlocked())
+            : "";
+        bool canInstall = UpdateText.CanInstall(context.UpdateCheckRunning, context.UpdateCheck);
+        welcomePage.ApplyUpdate(new UpdateOffer
+        {
+            Headline = UpdateText.Headline(context.UpdateCheckRunning, context.UpdateCheck),
+            Block = block,
+            Checking = context.UpdateCheckRunning,
+            CanCheck = !context.UpdateCheckRunning && !SelfUpdate.RunsUnderRecompLauncher,
+            CanInstall = canInstall,
+            Install = canInstall && release != null ? () => UpdateSession.Run(this, context, release) : null,
+            PageUrl = release?.PageUrl ?? LauncherInfo.ReleasesUrl,
+            RemoteVersion = release?.Version ?? "",
+            RemoteNotes = release?.Body ?? ""
+        });
     }
 
     // The update already asked about maps and AI that are not saved. Closing then must not ask again.

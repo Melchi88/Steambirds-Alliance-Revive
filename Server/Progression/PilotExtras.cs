@@ -237,17 +237,22 @@ public static class PilotExtras
         if (removed > 0) log("BUFF", removed + " account buff(s) ended (time or server change)");
     }
 
-    // Admin command /buff <id>.
-    public static string AddBuff(NetServer server, NetConnection connection, string role, string buffId)
+    // Admin command /buff <id>. procId is what the client stores as the server the buff started on
+    // (a dungeon modifier uses the dungeon proc id, so it ends when that server is left).
+    // onlyIfMissing: do not send it again when this pilot already has it (a respawn must not replay the notice).
+    public static string AddBuff(NetServer server, NetConnection connection, string role, string buffId,
+        string? procId = null, bool onlyIfMissing = false)
     {
         if (!ProgressionData.Buffs.TryGetValue(buffId, out ProgressionData.BuffInfo? info))
             return "Buff '" + buffId + "' does not exist in the configBinary. Use /buffs to see the list.";
+        if (onlyIfMissing && Accounts.Read(d => d.Pilot.Buffs.Any(b => b.Id == buffId)))
+            return "Buff '" + buffId + "' is already on this pilot.";
 
         var buff = new BuffSave
         {
             Id = buffId,
             StartTicks = DateTime.UtcNow.Ticks,
-            StartProcId = role,
+            StartProcId = string.IsNullOrEmpty(procId) ? role : procId,
             StartCharacterId = Game.GetPlaneCharacterId(connection) ?? ""
         };
 

@@ -152,6 +152,13 @@ public static partial class DungeonServer
             NextTick = now
         };
         s.Members.Add(connection);
+        s.Modifier = DungeonModifiers.Roll(random);
+        if (s.Modifier.Length > 0)
+            log("DUNGEON", "[dungeon] modifier of " + entry.Label + ": " + DungeonModifiers.Describe(s.Modifier) +
+                " (" + ItemSettingsFile.Current.DungeonDifficulty + ")");
+        else if (DungeonCatalog.Modifiers && !MapTest.Active)
+            log("DUNGEON", "[dungeon] no modifier for " + entry.Label + ": no dungeonmods_" +
+                ItemSettingsFile.Current.DungeonDifficulty + " list in this game");
         Enemies.SetGroupView(Role, DungeonCatalog.EnemyViewByRoom);   // before the first unit (the gates) is made
         bool generated = false;
         if (entry.Procedural && SteambirdsProcedural.ProceduralRules.ProceduralBlock(entry.Type) == "dig")

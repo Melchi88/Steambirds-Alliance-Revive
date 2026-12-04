@@ -23,7 +23,7 @@ Status on 29/11: the inventory, loot, workshop, recycling and consumables (varia
 
 - Cargo shared between the planes (`isUsingSharedCargoForAll = true` in global; lore hint "one cargo pod for all your planes"). Option `sharedCargoForAllPlanes`.
 - Permadeath: cargo and equipped items are lost; `deathSalvageRandomEquipment` (default 0, because `death = {}`) sends random equipped items to storage, worn.
-- `named_loot_tables` comes empty in the builds checked: the tables `normal`, `boss` and `tutorial_walker_chest` are reconstructions. The walker tutorial's crate drops the 4 tier 1 engines (sign 10 says to choose the engine before the boss).
+- `named_loot_tables` comes empty in the builds checked: the tables `normal`, `boss` and `tutorial_walker_chest` are reconstructions. The walker tutorial's crate drops one of the three real tier 1 engines (`engine_destruction_1`, `engine_power_1`, `engine_repair_1`). `engine_speed_1` is tier 999 and is not in the crate: once equipped, the client treats every normal engine as worse.
 - The catalog comes from build 201219 (1593 items): the server rewrites it in `catalog\` when the build changes. (The old catalog, from 190911, had 1242 items.)
 
 ## To do

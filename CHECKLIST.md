@@ -21,7 +21,7 @@
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
 | 7 | Open world (islands) | 5 | 5 | 3 |
-| 8 | Dungeons and tutorials | 7 | 15 | 4 |
+| 8 | Dungeons and tutorials | 7 | 16 | 3 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
 | 11 | Combat Sim | 0 | 0 | 5 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 4 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 11 | 8 | 0 |
-| | **Total** | **90** | **100** | **24** |
+| | **Total** | **90** | **101** | **23** |
 
 Notes and appendices are outside the count.
 
@@ -136,7 +136,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [ ] 🟡 Workshop crafting: the game's 398 recipes (`Server\Crafting\`, `crafting.json`, `docs/crafting.md`); not tested in the game
 - [ ] 🟡 Copper, steel and catalyst drops: `extra` loot tables in `loot_tables\ingredients\` (`items.json` `extraLootTables`, `docs/crafting.md`); not tested in the game
 - [ ] 🟡 Condition, wear, soulbound and supercharge (kept per item)
-- [ ] 🟡 Tutorial supply crate: the four tier 1 engines
+- [ ] 🟡 Tutorial supply crate: one of the three tier 1 engines (the tier 999 speed engine is out)
 - [ ] 🟡 Consumables: dyes and trails (tested on 23/11), variants, keys and XP boost
 - [ ] 🟡 Career rewards of the item type in the inventory (`PendingRewardItems`)
 
@@ -201,7 +201,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 The Dig drill (`docs/the-dig.md`): straight route; turrets and magnet bombs hurt it; a drone heals it only after a pilot reaches that drone, and spends its own health; its death fails the run; needs to be played
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
-- [ ] Dungeon modifiers (buffs `dungeonmod_*`)
+- [ ] 🟡 Dungeon modifiers (buffs `dungeonmod_*`, one per run from the loot difficulty); needs to be played
 
 ## 9. Quests, missions and conversations
 
@@ -272,7 +272,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 
 - [x] Launcher with the tabs Client, Server, Map editor, Room editor, Enemy AI, Formation and Settings (`Launcher\`, WinForms .NET 8); the launcher starts the server and opens the game
 - [x] Settings tab: light and dark theme, game folder, shortcuts to folders and files
-- [x] The launcher starts on a welcome page with nothing loaded; PLAY (Client, Server) and CREATE (the editors) are big header buttons that build their tabs when clicked; Settings > General can open PLAY at start; tabs found by key; editor links only after CREATE (checked in the real window)
+- [x] Welcome page (nothing loaded): whether this launcher is current, the notes of the latest release (and a newer patch, when one exists), and PLAY / CREATE cards that open those tabs; the header buttons do the same; Settings can open PLAY at start; tabs by key; editor links only after CREATE
 - [x] Languages: English by default and `lang\pt-BR.json`; `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
 - [x] Quieter plugin options (fixes, logs, diagnostic exports) on the Client tab; saved in the plugin's BepInEx config
