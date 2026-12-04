@@ -13,7 +13,7 @@ Base: 0.11.0 (04/12/2026). Client **201219.1413**. Steambirds Quieter **1.28.0**
 
 ## Tutorial
 
-- **Legacy speed engines restored, and back in the tutorial crate.** Build 201219 marks `engine_speed_1..10` as obsolete tier 999 with small superspeed gains. The project now patches them back to their old behavior from depots 190426..190911: tier 1..10, not obsolete, superspeed x1.07..x1.70 (`QuieterPlugin\QuieterPlugin.cs`, `Server\Items\ItemCatalog.cs`). This fixes auto-equip and comparisons (a speed engine no longer blocks normal engines as "worse"), and speed engines are included again in tier-based server item buckets and random engine rolls. `loot_tables\tutorial_walker_chest.json` now drops one of four engines (speed, destruction, power, repair), with equal chance. Not played yet.
+- **Legacy speed engines restored, and back in the tutorial crate.** Build 201219 marks `engine_speed_1..10` as obsolete tier 999 with small superspeed gains. The project now patches them back to their old behavior from depots 190426..190911: tier 1..10, not obsolete, superspeed x1.07..x1.70 (`QuieterPlugin\QuieterPlugin.cs`, `Server\Items\ItemCatalog.cs`). This fixes auto-equip and comparisons (a speed engine no longer blocks normal engines as "worse"), and speed engines are included again in tier-based server item buckets and random engine rolls. `loot_tables\tutorial_walker_chest.json` now drops one of four engines (speed, destruction, power, repair), with equal chance.
 
 ## Open world
 
@@ -21,7 +21,7 @@ Base: 0.11.0 (04/12/2026). Client **201219.1413**. Steambirds Quieter **1.28.0**
 
 ## Dungeons
 
-- **Dungeon modifiers.** Each dungeon run rolls one modifier from the game's `dungeonmod_*` buffs (one change that helps and one that hurts). Everyone in that run gets the same one. The game shows the notice when the plane spawns and applies the stat changes itself; Fast Learner's extra XP is applied by the server. The list follows the dungeon loot difficulty (normal, difficult or lethal). Broken Axis is one roll, and the plane gets the version for how it flies. The modifier ends when the player leaves the dungeon. Server > Maps and dungeons > Dungeon settings has the switch (`dungeons.json` `modifiers`, on by default). A map test does not roll one. Not played yet.
+- **Dungeon modifiers.** Each dungeon run rolls one modifier from the game's `dungeonmod_*` buffs (one change that helps and one that hurts). Everyone in that run gets the same one. The game shows the notice when the plane spawns and applies the stat changes itself; Fast Learner's extra XP is applied by the server. The list follows the dungeon loot difficulty (normal, difficult or lethal). Broken Axis is one roll, and the plane gets the version for how it flies. The modifier ends when the player leaves the dungeon. Server > Maps and dungeons > Dungeon settings has the switch (`dungeons.json` `modifiers`, on by default). A map test does not roll one.
 
 ## Build
 

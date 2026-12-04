@@ -12,8 +12,8 @@ Released 04/12/2026. Full log: `docs/update-notes-0.11.1.md`.
 
 ## Play
 
-- **Speed engines work again.** The old Sport Engine line (`engine_speed_1..10`) is restored to its pre-201219 tiers and superspeed curve, so a tier 1 drop no longer blocks better engines. The tutorial crate drops one of four engines (speed, destruction, power, repair). Not played yet.
-- **Dungeon modifiers.** Each dungeon run rolls one of the game's modifiers (one help, one hurt). Server > Maps and dungeons can turn them off. Not played yet.
+- **Speed engines work again.** The old Sport Engine line (`engine_speed_1..10`) is restored to its pre-201219 tiers and superspeed curve, so a tier 1 drop no longer blocks better engines. The tutorial crate drops one of four engines (speed, destruction, power, repair).
+- **Dungeon modifiers.** Each dungeon run rolls one of the game's modifiers (one help, one hurt). Server > Maps and dungeons can turn them off.
 
 ## Open world
 
@@ -22,7 +22,3 @@ Released 04/12/2026. Full log: `docs/update-notes-0.11.1.md`.
 ## Build
 
 - **The release script lists** what differs between the testing copy (`Launcher\dist\server`) and the repository before it builds the zip.
-
-## Still needs a game test
-
-The speed engines, dungeon modifiers and the new Imperial Palace layout were checked in the editors and on the server, not in a full game session. Please try them and report what breaks.
