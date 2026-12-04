@@ -11,6 +11,7 @@ namespace SteambirdsProcedural;
 //     sit side by side (a double wall). A door is only a marker: the assembler opens it when it joins another room.
 //   - A door opening is the two central cells (1 and 2) of its boundary tile, through the thickness of the wall.
 //   - Between rooms that cannot touch there is a corridor of 1 to 3 tiles (straight, L or Z), one tile wide.
+//     corridors.oneTile (the host) makes every connection of the route and of the branches a corridor of exactly 1 tile.
 
 public enum RoomType { Start, Common, Loot, Miniboss, Boss, Trophy }
 

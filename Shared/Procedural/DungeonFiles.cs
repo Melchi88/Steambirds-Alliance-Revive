@@ -15,7 +15,7 @@ namespace SteambirdsProcedural;
 //                         shapes, the search limits).
 //   _dungeonhost.json     the host's (edited in Server > Maps and dungeons, copied from server\defaults only when missing, never replaced): what
 //                         the units do (the AI and the formation of every type, what a unit leaves when it dies, what it summons: the same in
-//                         every room), which rooms get a gate, and the shape of the dungeon (direction, how many rooms of each kind, loops).
+//                         every room), which rooms get a gate, and the shape of the dungeon (direction, how many rooms of each kind, whether rooms touch, loops).
 //
 // The generator, the assembler and the server read one merged object (`steambirds-dungeon`, DungeonSettings): Merge puts the host's fields into
 // the types and the sections of the assets; Split takes a merged object apart again (the launcher's forms edit the two files through it).
@@ -36,7 +36,7 @@ public static class DungeonFiles
     // generator: the host decides the shape of the dungeon, the assets say what fits.
     private static readonly string[] HostGeneratorKeys = { "direction", "mainPath", "minibosses", "lootRooms", "trophyRooms", "branches" };
     private static readonly string[] AssetGeneratorKeys = { "minRoomTiles", "maxRoomTiles", "maxExtentTiles", "attemptsPerRoom", "maxRestarts", "maxTrials", "maxMillis" };
-    private static readonly string[] HostCorridorKeys = { "chance" };
+    private static readonly string[] HostCorridorKeys = { "chance", "oneTile" };
     private static readonly string[] AssetCorridorKeys = { "straightMax", "lMax", "zMax", "maxBends" };
     private static readonly string[] HostLoopKeys = { "min", "max", "touching", "reconnectChance" };
     private static readonly string[] AssetLoopKeys = { "maxTiles" };

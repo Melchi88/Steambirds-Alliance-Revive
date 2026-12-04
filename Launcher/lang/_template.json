@@ -2745,6 +2745,8 @@
   "L-shaped, up to (tiles)": "",
   "Z-shaped, up to (tiles)": "",
   "Bends, at most": "",
+  "Always a corridor of one tile": "",
+  "Rooms never touch. Every connection of the route and of the branches is a corridor of one tile; a door that cannot be joined that way is not used. The chance below does nothing while this is on. Doors that end up touching do not open by themselves. Extra loops still use their own corridor.": "",
   "Corridor between rooms that could touch": "",
   "Doors that touch open by themselves": "",
   "Extra loops, at least": "",

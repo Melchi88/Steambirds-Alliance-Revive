@@ -621,8 +621,17 @@ internal sealed class JsonForm : Panel
         if (old == null && box.Checked == spec.DefaultBool) return;
         JsonObject data = Data;
         Apply(spec, () => Write(data, spec.Key, JsonValue.Create(box.Checked)!));
-        // Shield lasts and Shield look follow this checkbox. Other checkboxes do not gate fields.
+        // Shield lasts and Shield look follow this checkbox, so the whole form is read again. Any other checkbox only
+        // turns dependent fields on or off.
         if (spec.Key == "shield") RefreshDependents();
+        else if (rows.Any(r => r.Spec.EnabledWhen != null)) ApplyEnabled();
+    }
+
+    // Turns every field on, then greys out the ones that depend on another field. Does not reload values.
+    private void ApplyEnabled()
+    {
+        SetEnabled(Data != null);
+        ApplyDependencies();
     }
 
     private void CommitNumber(FieldSpec spec, NumberBox number)

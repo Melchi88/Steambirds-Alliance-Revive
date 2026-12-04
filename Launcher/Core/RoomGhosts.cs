@@ -60,6 +60,7 @@ internal static class RoomGhosts
             {
                 foreach (Attachment attachment in builder.Attachments(door, candidate))
                 {
+                    if (g.OneTile && attachment.Connector.Tiles.Length != 1) continue;
                     if (only != null && attachment.Connector.Shape != only) continue;
                     found.Add(new RoomGhost
                     {

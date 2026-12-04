@@ -2953,6 +2953,8 @@
   "L-shaped, up to (tiles)": "Em L, até (tiles)",
   "Z-shaped, up to (tiles)": "Em Z, até (tiles)",
   "Bends, at most": "Curvas, no máximo",
+  "Always a corridor of one tile": "Sempre um corredor de um tile",
+  "Rooms never touch. Every connection of the route and of the branches is a corridor of one tile; a door that cannot be joined that way is not used. The chance below does nothing while this is on. Doors that end up touching do not open by themselves. Extra loops still use their own corridor.": "As salas nunca se encostam. Toda ligação da rota e dos ramos é um corredor de um tile; uma porta que não pode ser ligada assim não é usada. A chance abaixo não faz nada enquanto isto está ligado. Portas que acabam encostadas não abrem sozinhas. Os laços extras continuam com o próprio corredor.",
   "Corridor between rooms that could touch": "Corredor entre salas que poderiam se encostar",
   "Doors that touch open by themselves": "Portas que se encostam abrem sozinhas",
   "Extra loops, at least": "Laços extras, no mínimo",

@@ -54,7 +54,7 @@ server read, and takes it apart again for the launcher's forms). A field in the 
 |---|---|
 | name, terrain, territory, key item, `values`, `floor` (the art) | `types.<id>`: the AI (`ai`), the `formation`, what the unit leaves when it dies (`onDeath`, `sequence`, `durationSeconds`, `visualEffect`) and what it summons (`periodicSummon`): the same in every room |
 | `types`: every other field of a unit type (what a room may change) | `doors.gates` (`mode` `none` / `bosses` / `random` / `all`, `density`) and `doors.lootGate` |
-| `doors.gateType` (the unit that closes a gate) | `generator`: the direction of the route, `mainPath`, `minibosses`, `lootRooms`, `trophyRooms`, `branches`, `corridors.chance`, `loops` (`min`, `max`, `touching`, `reconnectChance`) |
+| `doors.gateType` (the unit that closes a gate) | `generator`: the direction of the route, `mainPath`, `minibosses`, `lootRooms`, `trophyRooms`, `branches`, `corridors` (`chance`, `oneTile`), `loops` (`min`, `max`, `touching`, `reconnectChance`) |
 | `generator`: `minRoomTiles`, `maxRoomTiles`, `maxExtentTiles`, the search limits, `corridors` (`straightMax`, `lMax`, `zMax`, `maxBends`), `loops.maxTiles` | |
 
 Every value is optional (the defaults are `Shared\Procedural\DungeonSettings.cs`). A type with no AI or formation in the host's file runs the generic chase, and
@@ -64,6 +64,8 @@ type (`typeOverrides`).
 ## What the generator makes
 
 The same seed, rooms and settings always make the same layout, on every PC. The start of the map is always the middle of the start room.
+**Rooms touch when they can.** `corridors.chance` (the host) is how often a connection that could touch takes a corridor of one tile instead.
+**`corridors.oneTile`** (the host, off by default) forces that corridor: every connection of the route and of the branches is a corridor of exactly one tile, a door that cannot be joined that way is not used, and doors that end up touching do not open by themselves. The chance does nothing while it is on. Extra loops still use their own corridor (`loops.maxTiles`). The switch is *Always a corridor of one tile* in Server > Procedural > Corridors and loops; the neighbor drawn on a door of the Room editor follows the same rule.
 **The start room has one exit only** (since 0.11.0): the route leaves through one of its doors and no branch or loop uses the others, so they stay wall.
 **The last room is a trophy room** (since 0.11.0): behind the boss hangs the biggest trophy room of the folder (the trophy rooms of the branches avoid that size
 when a smaller one exists), reached through the boss only (no loop joins it) and required (a boss that cannot carry it makes the route be made again). A folder
@@ -146,7 +148,7 @@ What is different from a map:
 | Units | the types are the dungeon's: nothing is added, copied, deleted or renamed; the game unit and the host's fields (AI, formation, what a unit leaves when it dies, what it summons) are locked; any other field is the room's to change |
 | Check | *Tools > Check room* and the first line of the Room tab are the server's own parser (`RoomFile.Parse`): the room is closed by its wall ring, whole tiles, 2 x 2 to 6 x 6, every part at least 2 tiles wide, a door only on a tile on the outside with wall to open and floor behind. The text says why a room is left out of the draw |
 | Save | writes `procedural_dungeons\<dungeon>\<type>\<id>.json` (the type is the folder: changing it in the Room tab moves the file); with errors it asks first and writes it anyway if the user wants to go on later; no *Save as* |
-| Neighbors | *Show a neighbor on a door* draws, translucent next to the room, a room of the folder the generator could hang on the chosen door, with the corridor that joins them (touching, straight, L or Z), and the arrows go through them all; none = the door could never open |
+| Neighbors | *Show a neighbor on a door* draws, translucent next to the room, a room of the folder the generator could hang on the chosen door, with the corridor that joins them (touching, straight, L or Z; only a corridor of one tile when `corridors.oneTile` is on), and the arrows go through them all; none = the door could never open |
 | Play test | the game on a map made of this room alone: its doors closed, you start in the middle, a boss room has its exit (`Core\RoomPlayTest.cs`) |
 | Edit the file text | the room file as it would be saved, with waves, gates, script and everything the forms do not draw |
 

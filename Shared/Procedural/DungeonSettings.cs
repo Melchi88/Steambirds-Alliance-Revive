@@ -53,12 +53,14 @@ public sealed class GeneratorSettings
     public int BranchesPerRoom { get; set; } = 2;                         // how many branches may hang on one route room (left and right)
 
     // Corridors (tiles between two rooms that do not touch). Rooms touch when they can; Chance is how often a connection that
-    // could touch takes a corridor of 1 tile instead, for variety.
+    // could touch takes a corridor of 1 tile instead, for variety. OneTile forces that corridor on every connection of the
+    // route and of the branches (rooms never touch; a door that cannot be joined by one tile is not used) and Chance does nothing.
     public int StraightMax { get; set; } = 2;
     public int LMax { get; set; } = 3;
     public int ZMax { get; set; } = 3;
     public int MaxBends { get; set; } = 2;
     public double CorridorChance { get; set; } = 0.25;
+    public bool OneTile { get; set; }
 
     // Loops: free doors of different rooms that end up touching and aligned open by themselves (Touching); `Loops` is how many
     // more are tried with a corridor of up to LoopMaxTiles, each made with the chance ReconnectChance. A loop never shortens the
@@ -228,6 +230,11 @@ public sealed class DungeonSettings
             ReadInt(corridors, "zMax", v => s.ZMax = v, errors, "generator.corridors");
             ReadInt(corridors, "maxBends", v => s.MaxBends = v, errors, "generator.corridors");
             ReadDouble(corridors, "chance", v => s.CorridorChance = v, errors, "generator.corridors");
+            if (corridors["oneTile"] != null)
+            {
+                if (Bool(corridors["oneTile"], out bool oneTile)) s.OneTile = oneTile;
+                else errors.Add("generator.corridors.oneTile must be true or false");
+            }
         }
         else if (g["corridors"] != null) errors.Add("generator.corridors must be an object");
 

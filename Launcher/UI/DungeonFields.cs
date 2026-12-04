@@ -17,8 +17,12 @@ internal static class DungeonFields
     public static FieldSpec Whole(string key, string label, int min, int max, int fallback, string help = "") =>
         new FieldSpec(key, label, FieldKind.Int) { Min = min, Max = max, Default = fallback, Help = help };
 
-    public static FieldSpec Real(string key, string label, double min, double max, double fallback, double step, string help = "") =>
-        new FieldSpec(key, label, FieldKind.Number) { Min = min, Max = max, Default = fallback, Increment = step, Help = help };
+    public static FieldSpec Real(string key, string label, double min, double max, double fallback, double step, string help = "", Func<JsonObject, bool>? enabledWhen = null) =>
+        new FieldSpec(key, label, FieldKind.Number) { Min = min, Max = max, Default = fallback, Increment = step, Help = help, EnabledWhen = enabledWhen };
+
+    // The chance only matters while rooms are still allowed to touch.
+    private static bool RoomsMayTouch(JsonObject root) =>
+        !(root["generator"] is JsonObject generator && generator["corridors"] is JsonObject corridors && Json.AsBool(corridors["oneTile"], false));
 
     public static FieldSpec Flag(string key, string label, bool fallback, string help = "") =>
         new FieldSpec(key, label, FieldKind.Bool) { DefaultBool = fallback, Help = help };
@@ -75,7 +79,9 @@ internal static class DungeonFields
     public static IEnumerable<FieldSpec> HostCorridors()
     {
         yield return FieldSpec.Header("Corridors");
-        yield return Real("generator.corridors.chance", "Corridor between rooms that could touch", 0, 1, Defaults.CorridorChance, 0.05, "Rooms touch when they can; this is how often a connection that could touch takes a corridor of one tile instead, for variety.");
+        yield return Flag("generator.corridors.oneTile", "Always a corridor of one tile", false,
+            "Rooms never touch. Every connection of the route and of the branches is a corridor of one tile; a door that cannot be joined that way is not used. The chance below does nothing while this is on. Doors that end up touching do not open by themselves. Extra loops still use their own corridor.");
+        yield return Real("generator.corridors.chance", "Corridor between rooms that could touch", 0, 1, Defaults.CorridorChance, 0.05, "Rooms touch when they can; this is how often a connection that could touch takes a corridor of one tile instead, for variety.", RoomsMayTouch);
         yield return FieldSpec.Header("Loops (a second way between two rooms)");
         yield return Flag("generator.loops.touching", "Doors that touch open by themselves", Defaults.TouchingLoops, "Free doors of different rooms that end up touching and lined up open by themselves.");
         yield return Whole("generator.loops.min", "Extra loops, at least", 0, 20, Defaults.Loops.Min, "More loops tried with a corridor.");

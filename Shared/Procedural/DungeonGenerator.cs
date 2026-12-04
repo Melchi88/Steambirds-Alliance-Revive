@@ -10,7 +10,9 @@ namespace SteambirdsProcedural;
 //   1. the plan of types: start, common rooms and minibosses (spread out), boss;
 //   2. the main route, room after room, with backtracking: each next room hangs on a free door of the one before. Rooms touch
 //      when they fit that way and take the shortest corridor when they do not; now and then (corridors.chance) a connection
-//      takes a corridor of 1 tile although it could touch. With a `direction` the route is steered that way: it prefers the
+//      takes a corridor of 1 tile although it could touch. With corridors.oneTile every connection of the route and of the
+//      branches is a corridor of exactly 1 tile (rooms never touch; a door that cannot be joined that way is not used).
+//      With a `direction` the route is steered that way: it prefers the
 //      doors that face it and the rooms that go on that way;
 //      The start room has one exit only: the route leaves through one of its doors and nothing else (no branch, no loop) uses
 //      the others, so they stay walls;
@@ -19,7 +21,7 @@ namespace SteambirdsProcedural;
 //      a branch of the loot room alone is the last resort), then trophy rooms and plain dead ends. A route room may carry
 //      several branches (generator.branches.perRoom), one on each side for instance;
 //   4. the gates: which rooms get a gate at their entrance (doors.gates, doors[].gate), decided here so the loops can respect it;
-//   5. the loops: free doors of different rooms that touch and line up open by themselves, then 0..N more with a corridor of
+//   5. the loops: free doors of different rooms that touch and line up open by themselves (not when corridors.oneTile is on), then 0..N more with a corridor of
 //      up to loops.maxTiles. A loop never shortens the way from the start to the boss and never joins a gated boss, miniboss or
 //      trophy room (it may pierce the gate of any other room); the corridor of a loop never has a gate;
 //   6. the whole floor is drawn and checked cell by cell (LayoutVerifier).
@@ -290,6 +292,7 @@ public sealed class DungeonGenerator
                 if (budget-- <= 0) return false;
                 if (!Spend(run)) return false;
                 List<Attachment> options = run.Layout.Attachments(door, candidate).ToList();
+                if (g.OneTile) options.RemoveAll(o => o.Connector.Tiles.Length != 1);
                 if (options.Count == 0) continue;
 
                 List<Attachment> ordered = OrderOptions(run, from, options, steer, last);
@@ -518,8 +521,8 @@ public sealed class DungeonGenerator
     {
         LayoutBuilder layout = run.Layout;
 
-        // Free doors that touch and line up open by themselves.
-        if (g.TouchingLoops)
+        // Free doors that touch and line up open by themselves. OneTile keeps a corridor between every pair, so those doors stay shut.
+        if (g.TouchingLoops && !g.OneTile)
         {
             for (int i = 0; i < layout.Rooms.Count; i++)
             {
