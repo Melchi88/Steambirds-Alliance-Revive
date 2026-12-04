@@ -10,7 +10,13 @@ using Lidgren.Network;
 //   - stops it while the boss or miniboss of a room that wakes with "drill" is alive (the milestones);
 //   - wakes the rooms with "wakes": "drill" when the drill comes into their area;
 //   - stops it at the end of the route.
-// Settings are numbers in the map's "values": drillDigSeconds (30), drillStartRadius (24, world units), drillStartDelay (5, seconds).
+//   - a repair drone (a type whose "target" is the drill) stays put until a pilot comes within drillHealCallRadius,
+//     then flies to the drill and heals it while close. Each point it restores costs it the same health, so it dies when spent;
+//   - when it dies, the mission is lost: the death unit appears, and the players go back to the Nexus.
+// Turrets ("drillThreat": "shot") and magnet bombs ("blast") take its health in Enemies.Ai.cs. The client's
+// AI bullets are not authoritative against a green-team unit, so that damage is applied on the server.
+// Settings are numbers in the map's "values": drillDigSeconds (30), drillStartRadius (24, world units), drillStartDelay (5, seconds),
+// drillHealPerSecond (25), drillHealRadius (8), drillHealCallRadius (8), drillHealCost (1 drone health per point restored).
 // Reconstruction: the original drill speed, dig time and stops are not in the game data; the speed is the unit's speed in the
 // game's config (1 unit per second), the rest are the numbers above.
 public static partial class DungeonServer
@@ -20,6 +26,10 @@ public static partial class DungeonServer
     private const float DrillDefaultDigSeconds = 30f;
     private const float DrillDefaultStartRadius = 24f;
     private const float DrillDefaultStartDelay = 5f;
+    private const float DrillDefaultHealPerSecond = 25f;
+    private const float DrillDefaultHealRadius = 8f;
+    private const float DrillDefaultHealCallRadius = 8f;
+    private const double DrillFailDelay = 8.0;
 
     private sealed class DrillState
     {
@@ -31,6 +41,14 @@ public static partial class DungeonServer
         public bool Started;
         public bool Arrived;
         public bool Dead;
+        public bool Failed;                          // the mission-lost message and the return home already happened
+        public float LastFraction = 1f;
+        public bool ToldAttack;
+        public bool ToldHalf;
+        public bool Healing;
+        public readonly HashSet<int> CalledDrones = new HashSet<int>();
+        public float LastX;
+        public float LastY;
         public string State = "";                    // what it is doing now (for the log and the chat)
         public double LastTick = -1;
         public readonly Dictionary<GateState, float> GateAlong = new Dictionary<GateState, float>();
@@ -143,8 +161,27 @@ public static partial class DungeonServer
         if (!Enemies.GetPosition(s.Connection, d.Id, out float x, out float y))
         {
             d.Dead = true;
-            SetDrillState(s, d, "destroyed", "The drill was destroyed!", log);
+            FailDrill(s, d, now, log);
             return;
+        }
+        d.LastX = x;
+        d.LastY = y;
+        if (Enemies.GetHealth(s.Connection, d.Id, out float fraction))
+        {
+            if (fraction < d.LastFraction - 0.01f)
+            {
+                if (!d.ToldAttack)
+                {
+                    d.ToldAttack = true;
+                    Bark(s, d.Id, d.Type, "underAttack");
+                }
+                if (fraction <= 0.5f && !d.ToldHalf)
+                {
+                    d.ToldHalf = true;
+                    Bark(s, d.Id, d.Type, "damage");
+                }
+            }
+            d.LastFraction = fraction;
         }
 
         // Waypoints: the next one once it is close to this one; the last one is the end.
@@ -160,6 +197,7 @@ public static partial class DungeonServer
         {
             hold = "arrived";
             message = "The drill reached the end of the tunnel.";
+            if (d.State != "arrived") Bark(s, d.Id, d.Type, "end");
         }
         else if (!d.Started)
         {
@@ -218,7 +256,107 @@ public static partial class DungeonServer
 
         (float tx, float ty) = d.Route[d.Index];
         Enemies.SetDrillTarget(s.Connection, d.Id, tx, ty, hold.Length > 0);
+        RepairDrill(s, d, x, y, dt, now, log);
         SetDrillState(s, d, hold.Length > 0 ? hold : "moving", message, log);
+    }
+
+    // A type whose "target" is the drill stays where it was placed until a pilot comes within drillHealCallRadius.
+    // Then it flies to the drill and heals it inside drillHealRadius. Each point restored costs the drone the same
+    // health, so a drone can only give what it has and then it is gone.
+    private static void RepairDrill(Session s, DrillState d, float x, float y, float dt, double now, Action<string, string> log)
+    {
+        if (s.Data == null || dt <= 0f || d.Dead) return;
+        float radius = DrillValue(s, "drillHealRadius", DrillDefaultHealRadius);
+        float call = DrillValue(s, "drillHealCallRadius", DrillDefaultHealCallRadius);
+        float rate = DrillValue(s, "drillHealPerSecond", DrillDefaultHealPerSecond);
+        float cost = DrillValue(s, "drillHealCost", 1f);
+        bool wasHealing = d.Healing;
+        bool healed = false;
+        int healer = 0;
+        string healerType = "";
+        foreach (Tracked t in s.Units.Values)
+        {
+            if (t.Gone) continue;
+            if (!string.Equals(s.Data.ExtrasOf(t.Type).Target, d.Type, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!Enemies.GetPosition(s.Connection, t.Id, out float dx, out float dy)) continue;
+
+            if (!d.CalledDrones.Contains(t.Id))
+            {
+                if (!PilotNear(s, dx, dy, call))
+                {
+                    // The room waking up would send it after the pilot. It waits until someone flies up to it.
+                    Enemies.SetDestination(s.Connection, t.Id, dx, dy, false);
+                    Enemies.SetAsleep(s.Connection, t.Id, true, 0f);
+                    continue;
+                }
+                d.CalledDrones.Add(t.Id);
+                Enemies.SetAsleep(s.Connection, t.Id, false, 0f);
+                log("DUNGEON", "[dungeon] drill: repair drone " + t.Id + " is going to the drill");
+            }
+
+            Enemies.SetDestination(s.Connection, t.Id, x, y, true);
+            if (Distance(x, y, dx, dy) > radius) continue;
+            if (!Enemies.GetHealthPoints(s.Connection, t.Id, out float left, out _)) continue;
+            if (!Enemies.GetHealthPoints(s.Connection, d.Id, out float drillHp, out float drillMax)) continue;
+            float missing = Math.Max(0f, drillMax - drillHp);
+            float give = Math.Min(rate * dt, Math.Min(left / cost, missing));
+            if (give <= 0.0001f) continue;
+            float spend = Math.Min(left, give * cost);
+            give = spend / cost;
+            if (!Enemies.Heal(s.Connection, d.Id, give)) continue;
+            Enemies.TakeDamage(s.Connection, t.Id, spend, now, log);
+            healed = true;
+            if (healer == 0)
+            {
+                healer = t.Id;
+                healerType = t.Type;
+            }
+        }
+        if (healed && !wasHealing)
+        {
+            Bark(s, healer, healerType, "heal");
+            Bark(s, d.Id, d.Type, "heal");
+            log("DUNGEON", "[dungeon] drill: repair drones are healing it");
+        }
+        d.Healing = healed;
+    }
+
+    private static bool PilotNear(Session s, float x, float y, float radius)
+    {
+        foreach (NetConnection member in s.Members.ToList())
+        {
+            if (Game.GetPlane(member.RemoteUniqueIdentifier, out float px, out float py, out bool alive, out _) && alive &&
+                Distance(x, y, px, py) <= radius) return true;
+        }
+        return false;
+    }
+
+    // The drill is gone: death unit, the mission is lost, and the players go home. The loot from here on is not awarded
+    // because the run never completes.
+    private static void FailDrill(Session s, DrillState d, double now, Action<string, string> log)
+    {
+        if (d.Failed) return;
+        d.Failed = true;
+        SetDrillState(s, d, "destroyed", "The drill was destroyed. The mission is lost.", log);
+
+        int wreck = 0;
+        string death = s.Data?.ExtrasOf(d.Type).OnDeath ?? "";
+        if (death.Length > 0 && s.Data != null && s.Data.HasType(death))
+        {
+            wreck = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(death), d.LastX, d.LastY, float.NaN,
+                "drill", null, null, now, log);
+            if (wreck != 0) Enemies.StartDeathSequence(s.Connection, wreck, now);
+        }
+        Bark(s, wreck != 0 ? wreck : d.Id, d.Type, "onDeath");
+        if (wreck != 0)
+        {
+            int gone = wreck;
+            Schedule(s, now + WreckSeconds, "drill wreck", time => Enemies.RemoveUnit(s.Connection, gone, true, time));
+        }
+
+        if (s.Finished || s.Left) return;
+        Schedule(s, now + DrillFailDelay, "drill destroyed", _ =>
+            LeaveToNexus(s, "the drill was destroyed", false));
     }
 
     // The drill takes health away from one piece of the wall; the wall opens when a piece breaks (UpdateGates).

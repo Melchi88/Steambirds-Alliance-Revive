@@ -88,6 +88,11 @@ public static partial class Enemies
         // (a short ring of bullets), so it can hurt. For a mine, pick a "visualEffect" ring (detectionZone_1..3) that matches.
         public float ContactRadius { get; set; } = 1.4f;
         public float ShotRange { get; set; }
+        // The Dig. "shot": the guns hurt the drill when it is in range (the ancient turrets; their guns deal 0 in the
+        // game data, so "drillDamage" is the points per shot). "blast": the unit flies at the drill and, on contact,
+        // blows up and takes "drillDamage" off it (the magnet bombs). Empty = it only hunts players.
+        public string DrillThreat { get; set; } = "";
+        public float DrillDamage { get; set; }
         public float AimLead { get; set; }
         public float FirstShotDelay { get; set; } = 1.5f;
         public bool FreeAim { get; set; }

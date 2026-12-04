@@ -1,7 +1,7 @@
 # The Dig (`dungeon_rescue`)
 
 Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026. The map is `Server\maps\dungeon_rescue.json`. The mechanic is
-`Server\Dungeons\DungeonServer.Drill.cs`. Status: **phase 1 is built and compiled, not played yet**. The Dig is not procedural: the Procedural
+`Server\Dungeons\DungeonServer.Drill.cs`. Status: **the drill, the turret and bomb damage, the repair and the failed run are built and compiled, not played yet**. The Dig is not procedural: the Procedural
 switch is not offered for `DungeonRescue` (`Shared\Procedural\ProceduralRules.cs`), and a host file that still has the flag plays this map.
 
 ## What the dungeon is
@@ -56,10 +56,18 @@ From the review (the same points the frames agree with):
    - at the end of the route.
    Rooms with `"wakes": "drill"` come up when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).
    The numbers are in the map's `values` (`drillDigSeconds` 30, `drillStartRadius` 24, `drillStartDelay` 5); the speed is the unit's.
-2. **Threat to the drill.** Magnet Bombs, turrets and the spotters hurt the drill (the grunts keep hunting the pilots). Today enemies only pick
-   players as targets and their shots are not simulated on the server, so this needs a way to make a shot or a blast take health from an ally unit.
-3. **Defeat and victory.** The drill dies: the mission fails and the loot from there on is lost. The end: Legendary Supplies and the exit carrier.
-4. **Repair.** The Repair Drones heal the drill. Open question: does the pilot lead the drone to the drill or does it heal by itself when close?
+2. **Threat to the drill (done in code, 04/12).** Ancient turrets (`drillThreat: "shot"`) and magnet bombs (`"blast"`) take health from the drill.
+   The client's AI bullets are not authoritative against a green-team unit, so the server applies the damage. Turrets stand and shoot the drill while
+   it is inside `shotRange` (16 and 18); each shot is `drillDamage` points (5 and 8) at the gun's own rate. Magnet bombs fly at the drill and blow up
+   on contact for 160. Those numbers are a reconstruction: the turret guns deal 0 in the game data (they are muzzle markers) and the bomb has no gun.
+   Grunts and spotters still hunt the pilots.
+3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
+   goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,
+   the end is still the Legendary Supplies and the exit carrier.
+4. **Repair (done in code, 04/12).** A Repair Drone stays where it was placed until a pilot comes within `drillHealCallRadius` (8). Then it
+   flies to the drill and heals it while it stays inside `drillHealRadius` (8), at `drillHealPerSecond` (25). Each point restored costs the drone
+   `drillHealCost` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
+   fly up to the drone; it does not come on its own.
 5. **Waves by progress.** Instead of enemies waiting in each tunnel, mines, turrets and grunts appear ahead of the drill as it advances, more of them with
    more players (the original had dynamic difficulty). Rooms of enemies are replaced by map script rules on the drill's position.
 6. **Bosses, boxes and loot.** The Abandoned Supplies before the walls, the loot tables, the Drill Operator barks, the quest `dungeon_rescue_01` and the mission text.

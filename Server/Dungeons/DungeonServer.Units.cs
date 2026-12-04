@@ -246,6 +246,8 @@ public static partial class DungeonServer
     private static void CheckExit(Session s, double now, Action<string, string> log)
     {
         if (s.Finished) return;
+        // The Dig: the supplies at the end only count if the drill is still alive.
+        if (s.Drill is { Dead: true }) return;
         DungeonMapData.ExitRule? rule = s.Data!.File.Exit;
         bool done;
         if (rule != null && rule.When.Length > 0)

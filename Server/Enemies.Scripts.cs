@@ -360,6 +360,21 @@ public static partial class Enemies
         }
     }
 
+    // Gives health back to one unit, up to its maximum. False if it does not exist or it was already full.
+    public static bool Heal(NetConnection connection, int shortId, float amount)
+    {
+        if (amount <= 0f) return false;
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return false;
+            if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy) || enemy.MaxHp <= 0f) return false;
+            if (enemy.Health >= enemy.MaxHp) return false;
+            enemy.Health = Math.Min(enemy.MaxHp, enemy.Health + amount);
+            enemy.HealthChanged = true;
+            return true;
+        }
+    }
+
     // Health in points (GetHealth gives only the fraction): the drill digs a wall by taking away a share of its points every tick.
     public static bool GetHealthPoints(NetConnection connection, int shortId, out float health, out float max)
     {

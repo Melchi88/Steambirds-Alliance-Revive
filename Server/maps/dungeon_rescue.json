@@ -430,7 +430,11 @@
     "tier": 10,
     "drillDigSeconds": 30,
     "drillStartRadius": 24,
-    "drillStartDelay": 5
+    "drillStartDelay": 5,
+    "drillHealPerSecond": 25,
+    "drillHealRadius": 8,
+    "drillHealCallRadius": 8,
+    "drillHealCost": 1
   },
   "checkpoints": [
     {
@@ -674,7 +678,6 @@
       "team": 1,
       "route": "drill",
       "onDeath": "escortmissionDEATH",
-      "invulnerableToRegularEnemies": true,
       "barks": {
         "heal": "escortmission_0",
         "underAttack": "escortmission_1",
@@ -756,7 +759,11 @@
       "template": "escortbomb",
       "ai": "generic_charge",
       "preferredDistance": 6,
-      "aggroRadius": 30
+      "aggroRadius": 30,
+      "contactRadius": 2.5,
+      "drillThreat": "blast",
+      "drillDamage": 160,
+      "note": "Flies at the drill and blows up on it. The unit has no gun damage in the game data: 160 is a reconstruction."
     },
     "escortdungeondestroyablewall": {
       "name": "Stone Wall",
@@ -838,7 +845,9 @@
       "name": "ALLY: Tunneling Drill",
       "template": "escortmissionDEATH",
       "ai": "generic_idle",
-      "invulnerable": true
+      "invulnerable": true,
+      "freeRoam": true,
+      "team": 1
     },
     "escortmission_poop": {
       "name": "escortmission_poop",
@@ -870,9 +879,13 @@
     "escortturret": {
       "name": "Ancient Turret",
       "template": "escortturret",
-      "ai": "generic_charge",
+      "ai": "generic_turret",
       "preferredDistance": 6,
-      "aggroRadius": 30
+      "aggroRadius": 30,
+      "shotRange": 16,
+      "drillThreat": "shot",
+      "drillDamage": 5,
+      "note": "Stands and shoots the drill. The gun deals 0 in the game data (a muzzle marker): 5 points a shot, at the gun's rate, is a reconstruction."
     },
     "escortturretmissile": {
       "name": "Missile",
@@ -883,9 +896,13 @@
     "escortturretstrong": {
       "name": "Large Ancient Turret",
       "template": "escortturretstrong",
-      "ai": "generic_charge",
+      "ai": "generic_turret",
       "preferredDistance": 6,
-      "aggroRadius": 30
+      "aggroRadius": 30,
+      "shotRange": 18,
+      "drillThreat": "shot",
+      "drillDamage": 8,
+      "note": "Stands and shoots the drill. The gun deals 0 in the game data: 8 points a shot is a reconstruction."
     }
   },
   "encounters": [

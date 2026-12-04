@@ -86,6 +86,7 @@ public static partial class Enemies
             FocusNearest(inst, enemy);
             Think(inst, enemy, dt, now, log);
             Fire(inst, enemy, now);
+            if (ThreatenDrill(inst, enemy, now, log)) (exploded ??= new List<Enemy>()).Add(enemy);
 
             // Bombs ("kamikaze") and mines ("mine"): a player inside the contact radius blows them up (no XP, no loot: the
             // bomb used itself). A mine does nothing until it is armed: that happens once no player is inside its radius.
@@ -108,7 +109,7 @@ public static partial class Enemies
             foreach (Enemy enemy in exploded) inst.SelfDestructed.Add(enemy.ShortId);
             Remove(inst, exploded, ReasonDestroyedByDamage, ResultDamage, now);
             foreach (Enemy enemy in exploded)
-                log("ENEMY", inst.Role + " " + Describe(enemy) + " exploded on the player at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");
+                log("ENEMY", inst.Role + " " + Describe(enemy) + " exploded at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");
         }
 
         // Units attached to a leader: shields and places them.
@@ -454,6 +455,24 @@ public static partial class Enemies
                 break;
         }
 
+        // The Dig: a magnet bomb flies at the drill, and a turret turns to face it while the drill is in range.
+        if (DrillOf(inst) is Enemy drill)
+        {
+            if (string.Equals(enemy.Type.DrillThreat, "blast", StringComparison.OrdinalIgnoreCase))
+            {
+                targetX = drill.X;
+                targetY = drill.Y;
+                targetVel = velMax;
+            }
+            else if (string.Equals(enemy.Type.DrillThreat, "shot", StringComparison.OrdinalIgnoreCase) &&
+                Distance(enemy.X, enemy.Y, drill.X, drill.Y) <= DrillShotRange(enemy))
+            {
+                targetX = drill.X;
+                targetY = drill.Y;
+                targetVel = 0f;
+            }
+        }
+
         // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it.
         if (!slide && mode != "drill")
         {
@@ -570,6 +589,91 @@ public static partial class Enemies
         float a = (heading + enemy.OrbitDirection * deviation) * Rad;
         x = inst.PlayerX + MathF.Sin(a) * radius;
         y = inst.PlayerY + MathF.Cos(a) * radius;
+    }
+
+    // The tunneling drill of this instance, if it is still alive.
+    private static Enemy? DrillOf(Instance inst)
+    {
+        foreach (Enemy enemy in inst.Enemies.Values)
+        {
+            if (enemy.Health > 0f && string.Equals(enemy.Behavior, "drill", StringComparison.OrdinalIgnoreCase)) return enemy;
+        }
+        return null;
+    }
+
+    // How far a "shot" threat reaches the drill. The ancient turrets' own guns have range 1.5 and damage 0 (a muzzle
+    // marker), so a type that does not set shotRange uses this instead.
+    private static float DrillShotRange(Enemy enemy)
+    {
+        return enemy.Type.ShotRange > 0f ? enemy.Type.ShotRange : 16f;
+    }
+
+    // Turrets and magnet bombs of The Dig. The client's bullets of the AI team are not authoritative against a green-team
+    // unit (BulletScript.IsCollisionAuthoritative), so a shot at the drill would only draw. This applies the damage here.
+    // Returns true when a bomb touched the drill or a player and has to be removed.
+    private static bool ThreatenDrill(Instance inst, Enemy enemy, double now, Action<string, string> log)
+    {
+        if (enemy.Asleep || enemy.Team != EnemyTeam) return false;
+        string threat = enemy.Type.DrillThreat ?? "";
+        if (threat.Length == 0) return false;
+        Enemy? drill = DrillOf(inst);
+        if (drill == null) return false;
+
+        if (string.Equals(threat, "blast", StringComparison.OrdinalIgnoreCase))
+        {
+            // The drill's own radius is 0 in the game data; the extra is the body of the machine.
+            float reach = Math.Max(1.6f, enemy.Type.ContactRadius) + 1.2f;
+            bool onDrill = Distance(enemy.X, enemy.Y, drill.X, drill.Y) <= reach;
+            bool onPlayer = inst.HasPlayer && inst.PlayerAlive &&
+                Distance(enemy.X, enemy.Y, inst.PlayerX, inst.PlayerY) <= Math.Max(1.2f, enemy.Type.ContactRadius);
+            if (!onDrill && !onPlayer) return false;
+            if (onDrill)
+            {
+                float damage = enemy.Type.DrillDamage > 0f ? enemy.Type.DrillDamage : 160f;
+                TakeDamage(inst.Connection, drill.ShortId, damage, now, log);
+                foreach (NetConnection member in inst.Members.ToList())
+                    ScreenEffects.ShowDamage(inst.Server, member, drill.X, drill.Y, enemy.Rot + 180f);
+                log("ENEMY", inst.Role + " " + Describe(enemy) + " hit the drill for " + Num(damage));
+            }
+            return true;
+        }
+
+        if (!string.Equals(threat, "shot", StringComparison.OrdinalIgnoreCase)) return false;
+        if (enemy.Guns.Count == 0) return false;
+        if (now < enemy.ActiveAt + Math.Max(0f, enemy.Type.FirstShotDelay)) return false;
+        if (Distance(enemy.X, enemy.Y, drill.X, drill.Y) > DrillShotRange(enemy)) return false;
+
+        // The ancient turrets' guns deal 0 in the game data (a muzzle marker). drillDamage is the points of one shot.
+        float perShot = enemy.Type.DrillDamage > 0f ? enemy.Type.DrillDamage : 5f;
+        float fireRateMult = Positive(enemy.Type.FireRateMultiplier) * DungeonFireScale(inst, enemy, 1f);
+        foreach (GunState gun in enemy.Guns)
+        {
+            GameGun m = gun.Model;
+            if (!GunAllowed(enemy, m.Index)) continue;
+            if (gun.Ammo <= 0)
+            {
+                if (now < gun.ReloadUntil) continue;
+                gun.Ammo = Math.Max(1, m.Burst);
+            }
+            if (now < gun.NextShot) continue;
+
+            float relative = AngleDifference(enemy.Rot, Heading(enemy.X, enemy.Y, drill.X, drill.Y));
+            if (!AimGun(gun, true, relative, now, out float gunRotation)) gunRotation = relative;
+            SendShot(inst, enemy, m, gunRotation, now);
+            TakeDamage(inst.Connection, drill.ShortId, perShot, now, log);
+            foreach (NetConnection member in inst.Members.ToList())
+                ScreenEffects.ShowDamage(inst.Server, member, drill.X, drill.Y, enemy.Rot + 180f);
+            gun.Aim = gunRotation;
+            gun.AimAt = now;
+            gun.Ammo--;
+            float fireRate = (m.FireRate > 0.05f ? m.FireRate : 2f) * fireRateMult;
+            double between = 1.0 / Math.Max(0.05f, fireRate);
+            gun.NextShot = now + between;
+            double reload = Math.Max(0f, m.Reload) / Math.Max(0.05f, fireRateMult);
+            gun.ReloadUntil = now + Math.Max(reload, between);
+            if (!inst.Enemies.ContainsKey(drill.ShortId)) break;
+        }
+        return false;
     }
 
     // Guns: a charge (burst) fired at the fire rate (rof); after the charge, it waits for the reload (cooldown).
