@@ -32,9 +32,16 @@ internal static class MapTestRunner
 
         if (!GameProcess.IsSteamRunning())
         {
-            if (Ui.Confirm(owner, L.T("Steam is not open, and the game logs in with the Steam account.\n\nOpen Steam now? After logging in, click Play test again.")))
-                GameProcess.OpenSteam();
-            return false;
+            context.ClientNotice(L.T("Steam is closed: the game will ask for a username and password."));
+            PluginInfo.Status pluginState = PluginInfo.Check(folder).State;
+            if (pluginState is PluginInfo.Status.NotInstalled or PluginInfo.Status.NoBepInEx)
+            {
+                string how = pluginState == PluginInfo.Status.NotInstalled
+                    ? L.T("Click \"Install plugin\" on the Client tab (Game) first.")
+                    : L.T("Run SteambirdsGameFiles.exe once to install BepInEx and the plugin.");
+                if (!Ui.Confirm(owner, L.F("Steam is closed, so the game logs in with a username and password. That needs the Steambirds Quieter plugin, which is not installed.\n\n{0}\n\nOpen the game anyway?", how)))
+                    return false;
+            }
         }
 
         // One server per map: another map (or an old copy of this one that is still up) is stopped first.

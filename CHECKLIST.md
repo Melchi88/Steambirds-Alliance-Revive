@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 03/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.26.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 04/12/2026** — launcher **0.10.1 in progress**, Steambirds Quieter plugin **1.28.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). **0.11.0 is also in progress** (`docs\update-notes-0.11.0.md`; Map editor Invisible walls). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done · `- [ ] 🟡` partial (it exists, but it still needs to be played, only writes to the log or answers empty) · `- [ ]` missing.
 
@@ -20,7 +20,7 @@
 | 4 | Combat and enemies | 6 | 10 | 0 |
 | 5 | Items, inventory and loot | 6 | 11 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 3 | 5 | 3 |
-| 7 | Open world (islands) | 5 | 4 | 3 |
+| 7 | Open world (islands) | 5 | 5 | 3 |
 | 8 | Dungeons and tutorials | 7 | 15 | 4 |
 | 9 | Quests, missions and conversations | 0 | 8 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 1 | 4 | 4 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 4 | 7 | 0 |
 | 17 | Standalone launcher (final goal) | 3 | 4 | 0 |
 | 18 | Editors: maps, AI and formations | 11 | 8 | 0 |
-| | **Total** | **88** | **99** | **24** |
+| | **Total** | **88** | **100** | **24** |
 
 Notes and appendices are outside the count.
 
@@ -60,7 +60,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Automatic report of each test (`server-report.txt` when the server stops) and an optional diagnostic plugin
 - [x] One account per player (`accounts\steam_<SteamID>\`, `account.json`, `inventory.json`); tested on 22/11
 - [x] Server open to other PCs (LAN, Radmin, Hamachi, public IP): `network.json`, `/players`, notice of who joins and leaves, notice of a player who did not arrive (UDP port to open)
-- [x] Login by username and password, optional (`passwordLogin`, `/passwd`); tested by HTTP, not played (`docs/admin-tools.md`)
+- [x] Login by username and password: a game opened without Steam shows the game's screen (plugin 1.27.0, account `user_<name>`); `passwordLogin` still makes a new Steam player register. Not played (`docs/admin-tools.md`)
 - [x] `/msg_interface_config`: the client never calls it; it answers empty
 - [ ] 🟡 Every player joins as admin (avoids the disconnect after 120 s idle); who uses the chat commands is chosen in `network.json` (`chatCommands`); tested on 23/11
 - [ ] 🟡 Multiplayer: the `PlayerRelay` repeats planes, shots, names, clouds and the data of who is online (Nexus, world, dungeons); tested on 22 and 23/11; `GunFireBatch` `62327` and clouds for whoever joins later are missing
@@ -163,9 +163,10 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Enemy spawns per region: groups (leader and followers) or solitary, only near the players, asleep until someone gets close, respawn
 - [x] Dungeon carriers in the world (`dungeons.json`: `maxAtOnce`, `everySeconds`, `lifetimeSeconds`)
 - [x] Server > World map tab of the launcher: map per zone with players and carriers; tested on 22/11
-- [ ] 🟡 Enemies of each biome editable (Server > World map > Enemies of each biome: exact groups, AI and formation per enemy; `world-enemies.json`); needs to be played
+- [ ] 🟡 Enemies of each biome editable (Server > World map > Enemies of each biome: exact groups, AI, formation and minimum alive per enemy; `world-enemies.json`); needs to be played
 - [ ] 🟡 Biome boss and carrier requested from the launcher's map (right click); creation with a player was not tested
 - [ ] 🟡 View radius of the enemies (`enemies.viewRadius`); needs to be played
+- [ ] 🟡 Other players as green radar markers at any distance (plugin 1.28.0); needs to be played (`docs/open-world.md`)
 - [ ] 🟡 Safe zone at spawn (`spawn.safeZoneRadius`); teleport (`12006`) not handled
 - [ ] Set-piece bosses, event bosses and set pieces that appear (IslandConfig, EventBossesConfig, PopupSetpieceConfig; the data comes in the `configBinary`)
 - [ ] Island quests (`54199`)
@@ -298,7 +299,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Open the Steam console with the `download_depot` ready and detect when the download ends
 - [x] Client tab explains the Quieter plugin (what it fixes and what is lost without it)
 - [x] Run the game (PLAY); tested on two PCs on 22/11
-- [ ] 🟡 Detect Steam and the login (folder from the registry, warning when Steam is closed, logged-in account)
+- [ ] 🟡 Detect Steam and the login (folder from the registry, logged-in account); Steam closed does not block Play, the game asks for a username and password (plugin 1.27.0, not played)
 - [ ] 🟡 First-run window (download the game, choose the folder); the full flow is missing
 - [ ] 🟡 Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
 - [ ] 🟡 RecompLauncher support (29/11, builds and validated against the official schema; testing it in RecompLauncher and with the game is missing): `recomplauncher.json` at the repo root and at the top of the release zip. The player picks the game's depot folder, the setup step runs `SteambirdsGameFiles.exe --prepare` (progress lines, the reason last, "Already built" so an update does not open the game again) and Play opens the launcher with `gameFolder` already written. Four launcher settings on the game's page, accounts and host settings as saves, looks off. Settings and data ship in `server\defaults\`, created only when missing (`Shared\Defaults\SettingsDefaults.cs`). No self-update in the project. Missing: `--data` / `RECOMPLAUNCHER_DATA`, `--game` in the launcher, controller use, Linux and macOS, the catalog entry. `docs\recomplauncher.md`

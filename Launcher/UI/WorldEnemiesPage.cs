@@ -80,6 +80,8 @@ internal sealed class WorldEnemiesPage : UserControl
     private const int ColFormation = 3;
     private const int ColAi = 4;
     private const int ColAmount = 5;
+    private const int ColMinimum = 6;
+    private const int ColWait = 7;
     private readonly ThemedButton saveLists;
     private readonly ThemedButton undoLists;
     private List<WorldEnemyRegion> defaults = new List<WorldEnemyRegion>();
@@ -203,7 +205,7 @@ internal sealed class WorldEnemiesPage : UserControl
         listStatus = Ui.Wrapping("", 640, gray: true);
         listStatus.Dock = DockStyle.Top;
 
-        list = Ui.Grid((L.T("Group"), 150), (L.T("Role"), 72), (L.T("Enemy"), 290), (L.T("Formation"), 190), (L.T("AI"), 210), (L.T("Amount"), 76), (L.T("Tier"), 45), (L.T("Health"), 64));
+        list = Ui.Grid((L.T("Group"), 140), (L.T("Role"), 72), (L.T("Enemy"), 250), (L.T("Formation"), 150), (L.T("AI"), 160), (L.T("Amount"), 70), (L.T("Min in biome"), 96), (L.T("Wait time for spawn"), 140), (L.T("Tier"), 45), (L.T("Health"), 64));
         list.MultiSelect = true;
         // The picture of each enemy, before its name.
         list.PictureColumn = 2;
@@ -227,7 +229,12 @@ internal sealed class WorldEnemiesPage : UserControl
         list.Controls.Add(cellCount);
         cellChoice.SelectionChangeCommitted += (_, _) => CommitCellChoice();
         cellChoice.DropDownClosed += (_, _) => { if (!fillingCell) HideEditors(); };
-        cellCount.ValueChanged += (_, _) => CommitCount();
+        cellCount.ValueChanged += (_, _) =>
+        {
+            if (editColumn == ColMinimum) CommitMinimum();
+            else if (editColumn == ColWait) CommitWait();
+            else CommitCount();
+        };
         cellCount.Leave += (_, _) => HideEditors();
         cellCount.KeyDown += (_, e) =>
         {
@@ -263,7 +270,8 @@ internal sealed class WorldEnemiesPage : UserControl
         hint = Ui.Wrapping(L.T("Each spawn site of a biome picks one of these groups at random: a leader with followers, or one enemy of a solo group. " +
                                "Click Formation, AI or Amount on a row to change that enemy. Formation comes first. Choosing one turns the AI cell off and overrides an AI picked here or anywhere else: the leader runs the AI saved on the formation. " +
                                "Choosing an AI turns the formation cell off. Clear one to pick the other. The formation list is only the formations whose leader is that unit. The AI list is the ones made for that unit, then the generic ones. " +
-                               "Amount is how many of that enemy the group creates each time."), 640, gray: true);
+                               "Amount is how many of that enemy the group creates each time.") + " " +
+                           L.T("Min in biome is how many of that unit the biome keeps alive while a player is nearby (0 means no minimum). City Ruins keeps 2 Five Star leaders and 2 trains. Every other boss of a biome stays at 1. Wait time for spawn is the seconds after one dies before the next appears: 120 for a boss, 0 for the Five Star and the train. Both columns are edited here."), 640, gray: true);
         hint.Dock = DockStyle.Bottom;
 
         var listsBody = new Panel { Dock = DockStyle.Fill };
@@ -571,6 +579,36 @@ internal sealed class WorldEnemiesPage : UserControl
     // "random" while the group has no amounts, else how many of the unit it creates each time.
     private static string CountText(WorldEnemyGroup group, string unit) => group.Counts == null ? L.T("random") : group.CountOf(unit).ToString();
 
+    // A boss row, or the boss the host picked for the biome. Parts of a boss are not bosses.
+    private bool BossOfBiome(WorldEnemyRegion region, string unit)
+    {
+        if (region.Bosses.Any(b => b.Name.Equals(unit, StringComparison.OrdinalIgnoreCase))) return true;
+        if (region.BossChoices.Any(n => n.Equals(unit, StringComparison.OrdinalIgnoreCase))) return true;
+        string chosen = EditOf(region)?.Boss ?? "";
+        if (chosen.Length == 0) chosen = region.Boss;
+        return chosen.Equals(unit, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Blank when the biome does not keep this unit. City Ruins bosses show 2. Every other boss shows 1.
+    private string MinimumText(string unit)
+    {
+        WorldEnemyRegion? region = Current;
+        if (region == null) return "";
+        int count = SteambirdsShared.WorldBiomeMinimum.Resolve(region.Key, unit, EditOf(region)?.Minimum, BossOfBiome(region, unit));
+        return count > 0 ? count.ToString() : "";
+    }
+
+    // Bosses show their seconds, including 0 for the Five Star and the train. Other units stay blank at 0.
+    private string WaitText(string unit)
+    {
+        WorldEnemyRegion? region = Current;
+        if (region == null) return "";
+        bool boss = BossOfBiome(region, unit);
+        int seconds = SteambirdsShared.WorldBiomeMinimum.ResolveWait(unit, EditOf(region)?.Wait, boss);
+        if (seconds == 0 && !boss) return "";
+        return seconds.ToString();
+    }
+
     private void AddRow(int group, string groupName, string role, bool leader, string enemy, string name, string count)
     {
         GameUnit? unit = enemy.Length > 0 && EditorAssets.Current.Units.TryGetValue(enemy, out GameUnit? found) ? found : null;
@@ -582,6 +620,8 @@ internal sealed class WorldEnemiesPage : UserControl
         item.SubItems.Add(enemy.Length > 0 ? FormationLabel(enemy) : "");
         item.SubItems.Add(enemy.Length > 0 ? AiLabel(enemy) : "");
         item.SubItems.Add(count);
+        item.SubItems.Add(enemy.Length > 0 ? MinimumText(enemy) : "");
+        item.SubItems.Add(enemy.Length > 0 ? WaitText(enemy) : "");
         item.SubItems.Add(unit != null ? unit.Tier.ToString() : "");
         item.SubItems.Add(unit != null ? unit.MaxHealth.ToString("0") : "");
         list.Items.Add(item);
@@ -1047,7 +1087,7 @@ internal sealed class WorldEnemiesPage : UserControl
             HideEditors();
             return;
         }
-        if (column != ColAi && column != ColFormation && column != ColAmount)
+        if (column != ColAi && column != ColFormation && column != ColAmount && column != ColMinimum && column != ColWait)
         {
             HideEditors();
             return;
@@ -1073,10 +1113,12 @@ internal sealed class WorldEnemiesPage : UserControl
         editGroup = tag.Item1;
         editColumn = column;
         Rectangle bounds = hit.SubItem.Bounds;
-        if (column == ColAmount)
+        if (column == ColAmount || column == ColMinimum || column == ColWait)
         {
             cellChoice.Visible = false;
-            ShowCount(bounds);
+            if (column == ColMinimum) ShowMinimum(bounds);
+            else if (column == ColWait) ShowWait(bounds);
+            else ShowCount(bounds);
             return;
         }
         cellCount.Visible = false;
@@ -1106,12 +1148,104 @@ internal sealed class WorldEnemiesPage : UserControl
                 value = groups[editGroup].Counts == null ? 1 : groups[editGroup].CountOf(editUnit);
         }
         fillingCell = true;
+        cellCount.Maximum = WorldEnemyGroup.MaxCount;
         cellCount.Value = Math.Clamp(value, 0, WorldEnemyGroup.MaxCount);
         fillingCell = false;
         Place(cellCount, bounds);
         cellCount.Visible = true;
         cellCount.BringToFront();
         cellCount.Focus();
+    }
+
+    private void ShowMinimum(Rectangle bounds)
+    {
+        WorldEnemyRegion? region = Current;
+        int value = region == null ? 0 : SteambirdsShared.WorldBiomeMinimum.Resolve(region.Key, editUnit, EditOf(region)?.Minimum, BossOfBiome(region, editUnit));
+        fillingCell = true;
+        cellCount.Maximum = SteambirdsShared.WorldBiomeMinimum.Max;
+        cellCount.Value = Math.Clamp(value, 0, SteambirdsShared.WorldBiomeMinimum.Max);
+        fillingCell = false;
+        Place(cellCount, bounds);
+        cellCount.Visible = true;
+        cellCount.BringToFront();
+        cellCount.Focus();
+    }
+
+    // A new minimum for this unit in the biome. The same number as the built-in one is not stored.
+    private void CommitMinimum()
+    {
+        if (fillingCell || editColumn != ColMinimum) return;
+        WorldEnemyRegion? region = Current;
+        if (region == null || editUnit.Length == 0) return;
+        int amount = (int)cellCount.Value;
+        int before = SteambirdsShared.WorldBiomeMinimum.Resolve(region.Key, editUnit, EditOf(region)?.Minimum, BossOfBiome(region, editUnit));
+        if (before == amount) return;
+
+        WorldEnemyRegion edit = EnsureEdit(region);
+        edit.Minimum ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int natural = SteambirdsShared.WorldBiomeMinimum.Resolve(region.Key, editUnit, null, BossOfBiome(region, editUnit));
+        if (amount == natural) edit.Minimum.Remove(editUnit);
+        else edit.Minimum[editUnit] = amount;
+        if (edit.Minimum.Count == 0) edit.Minimum = null;
+        RefreshMinimumColumn();
+        NoteDirty();
+    }
+
+    private void ShowWait(Rectangle bounds)
+    {
+        WorldEnemyRegion? region = Current;
+        int value = 0;
+        if (region != null)
+            value = SteambirdsShared.WorldBiomeMinimum.ResolveWait(editUnit, EditOf(region)?.Wait, BossOfBiome(region, editUnit));
+        fillingCell = true;
+        cellCount.Maximum = SteambirdsShared.WorldBiomeMinimum.MaxWait;
+        cellCount.Value = Math.Clamp(value, 0, SteambirdsShared.WorldBiomeMinimum.MaxWait);
+        fillingCell = false;
+        Place(cellCount, bounds);
+        cellCount.Visible = true;
+        cellCount.BringToFront();
+        cellCount.Focus();
+    }
+
+    // A new wait for this unit. The same number as the built-in one is not stored.
+    private void CommitWait()
+    {
+        if (fillingCell || editColumn != ColWait) return;
+        WorldEnemyRegion? region = Current;
+        if (region == null || editUnit.Length == 0) return;
+        int amount = (int)cellCount.Value;
+        bool boss = BossOfBiome(region, editUnit);
+        int before = SteambirdsShared.WorldBiomeMinimum.ResolveWait(editUnit, EditOf(region)?.Wait, boss);
+        if (before == amount) return;
+
+        WorldEnemyRegion edit = EnsureEdit(region);
+        edit.Wait ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int natural = SteambirdsShared.WorldBiomeMinimum.ResolveWait(editUnit, null, boss);
+        if (amount == natural) edit.Wait.Remove(editUnit);
+        else edit.Wait[editUnit] = amount;
+        if (edit.Wait.Count == 0) edit.Wait = null;
+        RefreshWaitColumn();
+        NoteDirty();
+    }
+
+    private void RefreshWaitColumn()
+    {
+        foreach (ListViewItem item in list.Items)
+        {
+            if (item.Tag is not ValueTuple<int, bool, string> tag || tag.Item3.Length == 0) continue;
+            if (item.SubItems.Count <= ColWait) continue;
+            item.SubItems[ColWait].Text = WaitText(tag.Item3);
+        }
+    }
+
+    private void RefreshMinimumColumn()
+    {
+        foreach (ListViewItem item in list.Items)
+        {
+            if (item.Tag is not ValueTuple<int, bool, string> tag || tag.Item3.Length == 0) continue;
+            if (item.SubItems.Count <= ColMinimum) continue;
+            item.SubItems[ColMinimum].Text = MinimumText(tag.Item3);
+        }
     }
 
     private void FillAiChoices(string unit)
@@ -1239,7 +1373,9 @@ internal sealed class WorldEnemiesPage : UserControl
             // A region with nothing changed (no groups of its own, the game's boss) is not written.
             foreach (string key in edits.Where(p => p.Value.Groups == null && string.IsNullOrWhiteSpace(p.Value.Boss) &&
                          (p.Value.Ai == null || p.Value.Ai.Count == 0) &&
-                         (p.Value.Formations == null || p.Value.Formations.Count == 0)).Select(p => p.Key).ToList())
+                         (p.Value.Formations == null || p.Value.Formations.Count == 0) &&
+                         (p.Value.Minimum == null || p.Value.Minimum.Count == 0) &&
+                         (p.Value.Wait == null || p.Value.Wait.Count == 0)).Select(p => p.Key).ToList())
                 edits.Remove(key);
             WorldEnemyFiles.SaveEdits(edits);
             listsDirty = false;

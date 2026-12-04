@@ -3264,5 +3264,8 @@
   "- Walk a shape: straight steps that do not follow the player. Square, hexagon, triangle and octagon close. Grid turns 90 degrees left or right at random. Custom uses Turn angle. The unit stops at each corner, turns, then takes the next straight step. Distance is the length of one step.": "",
   "On a timer: when the state starts, then again every Again every seconds. At each corner: once each time a Walk a shape movement finishes a straight step.": "",
   "Seconds before this line summons again. 0 means only when the state starts. Gray for At each corner, which ignores it.": "",
-  "On the summoner, facing up the map. Distance and Angle are not used. A fixed gun keeps the pattern it was built with.": ""
+  "On the summoner, facing up the map. Distance and Angle are not used. A fixed gun keeps the pattern it was built with.": "",
+  "Min in biome": "",
+  "Wait time for spawn": "",
+  "Min in biome is how many of that unit the biome keeps alive while a player is nearby (0 means no minimum). City Ruins keeps 2 Five Star leaders and 2 trains. Every other boss of a biome stays at 1. Wait time for spawn is the seconds after one dies before the next appears: 120 for a boss, 0 for the Five Star and the train. Both columns are edited here.": ""
 }

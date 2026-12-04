@@ -103,7 +103,7 @@ internal static class SettingLabels
             new[] { "everyone", "host", "none" }),
         ["welcomeMessage"] = new SettingInfo("Welcome message", "Extra chat message for every player who arrives at the Nexus (empty = none)."),
         ["passwordLogin"] = new SettingInfo("Accounts with username and password",
-            "On: a new Steam player registers in the game (name, e-mail, password) and the game's own login screen takes username and password. Accounts that already exist keep logging in through Steam. Off: one account per Steam ID, no passwords."),
+            "On: a new Steam player registers in the game (name, e-mail, password). Accounts that already exist keep logging in through Steam. Off: one account per Steam ID. A game opened without Steam always asks for a username and password, either way (Quieter plugin)."),
         ["httpPort"] = new SettingInfo("Login port (TCP)",
             "Port of the login (the launcher opens the game with OZY_URL=http://<ip>:<port>/ozy). Players of other PCs type it after the IP when it is not 6443. Changes when the server restarts."),
         ["nexusPort"] = new SettingInfo("Nexus port (UDP)", "Changes when the server restarts."),

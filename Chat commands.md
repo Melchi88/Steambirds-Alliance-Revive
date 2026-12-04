@@ -97,7 +97,7 @@ Built in 0.6.0 (`Server\Admin\`, details in `docs/admin-tools.md`). They follow 
 | `/serverstats [on\|off]` | Sends the server time chart to your game (Options > debug display) |
 | `/audit` | Inventory audit of your connection: actions reported and failures |
 | `/watchai [ID]` | AI text of an enemy (the closest one when no id is given) |
-| `/passwd NAME PASSWORD` | Changes the password of an account with username and password (host; `passwordLogin` in `network.json`) |
+| `/passwd NAME PASSWORD` | Changes the password of an account that logs in with a username (host). `passwordLogin` in `network.json` only makes a new Steam player register; a game opened without Steam uses a username either way |
 
 ### Items
 

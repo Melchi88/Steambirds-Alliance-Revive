@@ -225,7 +225,7 @@ public static class AdminHandler
             {
                 if (!IsHost(connection)) { Chat(server, connection, "Only the game of the host's PC can change passwords."); return true; }
                 string[] parts = argument.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (parts.Length < 2) { Chat(server, connection, "Use /passwd NAME NEW_PASSWORD (accounts with username and password, network.json passwordLogin)."); return true; }
+                if (parts.Length < 2) { Chat(server, connection, "Use /passwd NAME NEW_PASSWORD (an account that logs in with a username)."); return true; }
                 string? key = AccountLogins.KeyOf(parts[0]);
                 string? problem = AccountLogins.CheckPassword(parts[1]);
                 if (key == null) { Chat(server, connection, "There is no account with the username \"" + parts[0] + "\"."); return true; }

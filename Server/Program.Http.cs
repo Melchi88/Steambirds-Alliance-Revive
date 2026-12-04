@@ -100,8 +100,9 @@ public static partial class Program
     }
 
     // POST /ozy/user/login: who the player is (Steam ID from the ticket), their account, their name and a new session.
-    // With network.json "passwordLogin" a username and password (no ticket) log in to the account of that username, and a Steam ID
-    // with no account yet gets "user_missing": the game opens its register screen and calls /ozy/user/create.
+    // A username and password with no Steam ticket (the game opened without Steam, or -loginas / -password) log in to
+    // that account whether or not network.json "passwordLogin" is on. With the switch on, a Steam ID that has no
+    // account yet gets "user_missing": the game opens its register screen and calls /ozy/user/create.
     static object Join(HttpContext ctx, string body, string? launcherName)
     {
         string? steamTicket = null, guid = null, bodyUser = null, bodyPassword = null;
@@ -120,23 +121,20 @@ public static partial class Program
 
         IPAddress? client = ctx.Connection.RemoteIpAddress is IPAddress remote ? PlayerSessions.Normalize(remote) : null;
 
-        if (AccountLogins.Enabled)
+        if (string.IsNullOrWhiteSpace(steamTicket) && !string.IsNullOrEmpty(bodyUser) && bodyPassword != null)
         {
-            if (string.IsNullOrWhiteSpace(steamTicket) && !string.IsNullOrEmpty(bodyUser) && bodyPassword != null)
+            Accounts.Account? known = AccountLogins.Login(bodyUser, bodyPassword, out string? loginError);
+            if (known == null)
             {
-                Accounts.Account? known = AccountLogins.Login(bodyUser, bodyPassword, out string? loginError);
-                if (known == null)
-                {
-                    Log("LOGIN", $"login of '{bodyUser}' from {client} refused: {loginError}");
-                    return new HttpError(400, new[] { loginError ?? "user_missing" });
-                }
-                return StartSession(ctx, known, known.SavedName.Length > 0 ? known.SavedName : bodyUser, "username and password", launcherName, "");
+                Log("LOGIN", $"login of '{bodyUser}' from {client} refused: {loginError}");
+                return new HttpError(400, new[] { loginError ?? "user_missing" });
             }
-            if (!AccountLogins.SteamAccountExists(steamTicket))
-            {
-                Log("LOGIN", $"Steam player from {client} has no account yet: the game opens its register screen (passwordLogin)");
-                return new HttpError(400, new[] { "user_missing" });
-            }
+            return StartSession(ctx, known, known.SavedName.Length > 0 ? known.SavedName : bodyUser, "username and password", launcherName, "");
+        }
+        if (AccountLogins.Enabled && !AccountLogins.SteamAccountExists(steamTicket))
+        {
+            Log("LOGIN", $"Steam player from {client} has no account yet: the game opens its register screen (passwordLogin)");
+            return new HttpError(400, new[] { "user_missing" });
         }
 
         var (key, steamId, how) = SteamTicket.AccountKey(steamTicket, guid, client?.ToString());
@@ -154,10 +152,12 @@ public static partial class Program
     }
 
     // POST /ozy/user/create: the register screen of the game (username, e-mail, password, Steam ticket).
+    // A game opened without Steam registers here even when passwordLogin is off. Without a username and a
+    // password, and with the switch off, the old path stays (Steam ticket, or an account of the PC).
     static object CreateUser(HttpContext ctx, string body, string? launcherName)
     {
-        if (!AccountLogins.Enabled) return Join(ctx, body, launcherName);
         string? username = null, password = null, email = null, steamTicket = null, guid = null;
+        bool parsed = false;
         try
         {
             using var doc = JsonDocument.Parse(body);
@@ -167,9 +167,15 @@ public static partial class Program
             steamTicket = JsonText(doc.RootElement, "steam_ticket");
             if (doc.RootElement.TryGetProperty("session_guids", out var guids) && guids.ValueKind == JsonValueKind.Array && guids.GetArrayLength() > 0)
                 guid = guids[0].ToString();
+            parsed = true;
         }
         catch
         {
+            // Invalid JSON: the error below, unless passwordLogin is off and this was not a register.
+        }
+        if (!parsed || string.IsNullOrEmpty(username) || password == null)
+        {
+            if (!AccountLogins.Enabled) return Join(ctx, body, launcherName);
             return new HttpError(400, new[] { "InvalidParams" });
         }
         IPAddress? client = ctx.Connection.RemoteIpAddress is IPAddress remote ? PlayerSessions.Normalize(remote) : null;
@@ -198,7 +204,7 @@ public static partial class Program
         {
             return new HttpError(400, new[] { "InvalidParams" });
         }
-        if (session == null || !AccountLogins.Enabled || !AccountLogins.Has(session.Account.Key)) return new HttpError(400, new[] { "user_missing" });
+        if (session == null || !AccountLogins.Has(session.Account.Key)) return new HttpError(400, new[] { "user_missing" });
         if (!AccountLogins.Verify(session.Account.Key, oldPassword)) return new HttpError(400, new[] { "password_wrong" });
         string? problem = AccountLogins.CheckPassword(newPassword);
         if (problem != null) return new HttpError(400, new[] { problem });

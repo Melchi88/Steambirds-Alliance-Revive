@@ -27,7 +27,9 @@ public sealed class GameTarget
 
 // The game client. Besides the target above: "-locale <id> -skipInitMenu" when a game language is chosen in the
 // launcher (CommandLine.Locale in the client takes it before the language saved in the game; -skipInitMenu skips the
-// first-run language picker). Steam must be open: the game logs in with a Steam ticket.
+// first-run language picker). Steam open: the game logs in with a Steam ticket. Steam closed: the Quieter plugin
+// shows the game's username and password screen. steam_appid.txt is still written so the game does not relaunch
+// through Steam.
 public sealed class GameProcess
 {
     private readonly object gate = new object();

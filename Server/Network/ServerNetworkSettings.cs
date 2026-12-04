@@ -25,9 +25,9 @@ public sealed class ServerNetworkSettings
     // Extra chat message for every player who arrives at the Nexus (empty = none).
     public string WelcomeMessage { get; set; } = "";
 
-    // true: accounts with username and password (Network/AccountLogins.cs). A Steam login with no account yet makes the game open its
-    // register screen (name, e-mail, password); accounts that already exist keep logging in through Steam, and the game's own login
-    // screen (no Steam) takes username and password. false: one account per Steam ID, no passwords (the default).
+    // true: a new Steam player registers in the game (name, e-mail, password); accounts that already exist keep logging in
+    // through Steam. false: one account per Steam ID (the default). A game opened without Steam always uses username and
+    // password, either way (Network/AccountLogins.cs, Quieter plugin).
     public bool PasswordLogin { get; set; }
 
     // TCP port of the login (OZY_URL = http://<ip>:<httpPort>/ozy).
@@ -258,8 +258,9 @@ public static class ServerNetworkSettingsFile
   // Extra chat message for every player who arrives at the Nexus (empty = none).
   ""welcomeMessage"": """",
 
-  // true: accounts with username and password. A new Steam player registers in the game (name, e-mail, password);
-  // accounts that already exist keep logging in through Steam. false: one account per Steam ID, no passwords.
+  // true: a new Steam player registers in the game (name, e-mail, password);
+  // accounts that already exist keep logging in through Steam. false: one account per Steam ID.
+  // A game opened without Steam always uses username and password, either way.
   ""passwordLogin"": false,
 
   // TCP port of the login (the launcher opens the game with OZY_URL=http://<ip>:<httpPort>/ozy).

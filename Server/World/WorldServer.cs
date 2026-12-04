@@ -69,6 +69,10 @@ public static partial class WorldServer
         public readonly Dictionary<long, double> Returns = new Dictionary<long, double>();
         public int Kills;
         public int Spawned;
+        // How many of a kept unit were alive in a biome last tick ("region\nunit"). A drop that was not a
+        // distance despawn is a death: the unit then waits its "wait time for spawn" (world-enemies.json).
+        public readonly Dictionary<string, int> KeepLastHave = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, double> KeepReadyAt = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     }
 
     private static Session? session;

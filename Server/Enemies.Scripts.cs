@@ -83,6 +83,27 @@ public static partial class Enemies
         }
     }
 
+    // Living units of this template that lead themselves (not a piece of someone else's formation). "where" can limit them
+    // by id and position (a biome, or units that are not already counted on a spawn site).
+    public static int CountSoloTemplate(NetConnection connection, string template, Func<int, float, float, bool> where)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
+            int count = 0;
+            foreach (Enemy enemy in inst.Enemies.Values)
+            {
+                if (enemy.Wreck || enemy.AllyKind != 0 || enemy.FormationMemberId.Length > 0) continue;
+                string name = enemy.Type.Template ?? "";
+                if (name.Length == 0 || name.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) name = enemy.Type.Name ?? "";
+                if (!name.Equals(template, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!where(enemy.ShortId, enemy.X, enemy.Y)) continue;
+                count++;
+            }
+            return count;
+        }
+    }
+
     public static bool IsAlive(NetConnection connection, int shortId)
     {
         if (shortId == 0) return false;

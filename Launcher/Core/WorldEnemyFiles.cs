@@ -67,6 +67,11 @@ public sealed class WorldEnemyRegion
     public Dictionary<string, string>? Ai { get; set; }
     // The formation born with each unit when it leads a group or spawns alone (unit name -> formation id).
     public Dictionary<string, string>? Formations { get; set; }
+    // How many of each unit the biome keeps alive while a player is nearby. Missing unit = the built-in count
+    // (WorldBiomeMinimum). 0 turns a built-in minimum off.
+    public Dictionary<string, int>? Minimum { get; set; }
+    // Seconds after a kept unit dies before another is spawned. Missing = 120 for a boss, 0 for the Five Star and the train.
+    public Dictionary<string, int>? Wait { get; set; }
 }
 
 public sealed class WorldEnemyFiles
@@ -134,6 +139,8 @@ public sealed class WorldEnemyFiles
         public List<WorldEnemyGroup>? Groups { get; set; }
         public Dictionary<string, string>? Ai { get; set; }
         public Dictionary<string, string>? Formations { get; set; }
+        public Dictionary<string, int>? Minimum { get; set; }
+        public Dictionary<string, int>? Wait { get; set; }
     }
 
     // The AI every open-world unit runs unless one is picked for it (Server\World\WorldEnemyLists.DefaultAi).
@@ -218,13 +225,36 @@ public sealed class WorldEnemyFiles
                         formations[formation.Key.Trim()] = formation.Value.Trim();
                 }
             }
+            Dictionary<string, int>? minimum = null;
+            if (pair.Value.Minimum != null)
+            {
+                minimum = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, int> count in pair.Value.Minimum)
+                {
+                    if (!string.IsNullOrWhiteSpace(count.Key))
+                        minimum[count.Key.Trim()] = Math.Clamp(count.Value, 0, SteambirdsShared.WorldBiomeMinimum.Max);
+                }
+            }
+            Dictionary<string, int>? wait = null;
+            if (pair.Value.Wait != null)
+            {
+                wait = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, int> seconds in pair.Value.Wait)
+                {
+                    if (!string.IsNullOrWhiteSpace(seconds.Key))
+                        wait[seconds.Key.Trim()] = Math.Clamp(seconds.Value, 0, SteambirdsShared.WorldBiomeMinimum.MaxWait);
+                }
+                if (wait.Count == 0) wait = null;
+            }
             result[pair.Key] = new WorldEnemyRegion
             {
                 Key = pair.Key,
                 Boss = pair.Value.Boss ?? "",
                 Groups = pair.Value.Groups,
                 Ai = pair.Value.Ai,
-                Formations = formations
+                Formations = formations,
+                Minimum = minimum != null && minimum.Count > 0 ? minimum : null,
+                Wait = wait
             };
         }
         return result;
@@ -244,7 +274,9 @@ public sealed class WorldEnemyFiles
                 Boss = pair.Value.Boss,
                 Groups = pair.Value.Groups,
                 Ai = pair.Value.Ai != null && pair.Value.Ai.Count > 0 ? pair.Value.Ai : null,
-                Formations = pair.Value.Formations != null && pair.Value.Formations.Count > 0 ? pair.Value.Formations : null
+                Formations = pair.Value.Formations != null && pair.Value.Formations.Count > 0 ? pair.Value.Formations : null,
+                Minimum = pair.Value.Minimum != null && pair.Value.Minimum.Count > 0 ? pair.Value.Minimum : null,
+                Wait = pair.Value.Wait != null && pair.Value.Wait.Count > 0 ? pair.Value.Wait : null
             };
         TextFiles.WriteAtomic(EditsPath, JsonSerializer.Serialize(file, Options), false);
     }

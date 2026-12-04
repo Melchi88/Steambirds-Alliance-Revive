@@ -8,10 +8,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.26.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.28.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.26.0";
+    private const string Version = "1.28.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -33,7 +33,11 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> fixDeathScreen;
     private ConfigEntry<bool> fixClassAbilities;
     private ConfigEntry<bool> fixInventoryDrop;
+    private ConfigEntry<bool> passwordLoginWithoutSteam;
+    private ConfigEntry<bool> openWorldPlayerRadar;
 
+    // 1.28.0: every other player in the open world is a green radar marker, at any distance (WorldPlayerRadar.cs).
+    // 1.27.0: a game opened without Steam shows the username and password screen (NonSteamLogin.cs).
     // 1.26.0: location music (MusicFix.cs). The mixer already knows the track for the title screen, the server
     // role, the terrain and a boss; the old patch only swallowed its exception, so the song never started.
     // 1.25.0: cargo items can be dropped into the world again (right-click, drag onto the world drop zone, cargo
@@ -140,6 +144,10 @@ public class QuieterPlugin : BaseUnityPlugin
             "Applies the damage boost of the clouds to the plane (stronger shots, sparkle, yellow numbers) and the shield of the dagger knight and the resistance of the shieldmaiden, shows every damage number of the poison clouds and reports the damage of the bash of the assault to the server.");
         fixInventoryDrop = Config.Bind("Fixes", "FixInventoryDrop", true,
             "Drops a cargo item into the world, the way the older game builds did: right-click the slot, drag it onto the world, or press that slot's drop button. The item becomes a loot bag. The inventory menu entry named drop still recycles the item. Off: this client build, which never calls the drop.");
+        passwordLoginWithoutSteam = Config.Bind("Fixes", "PasswordLoginWithoutSteam", true,
+            "When Steam is not running, the game shows its username and password screen instead of a Steam ticket. Off: the game keeps trying Steam and cannot log in without it.");
+        openWorldPlayerRadar = Config.Bind("Fixes", "OpenWorldPlayerRadar", true,
+            "In the open world, every other player shows as a green marker on the ring around your plane, at any distance. Off: the game's own rule, which outside the Nexus only marks squadmates and only within its distance cutoff.");
 
         spawnLogFile = Path.Combine(Paths.BepInExRootPath, "spawn_log.txt");
         dispatchLogFile = Path.Combine(Paths.BepInExRootPath, "dispatch_log.txt");
@@ -170,6 +178,8 @@ public class QuieterPlugin : BaseUnityPlugin
             ReduceHarmonyLog();
 
         var harmony = new Harmony("local.steambirds.quieter");
+        if (passwordLoginWithoutSteam.Value)
+            NonSteamLogin.Apply(harmony, Logger);
         MapTestCheats.Apply(harmony, Logger);
 
         bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);
@@ -307,6 +317,8 @@ public class QuieterPlugin : BaseUnityPlugin
 
         if (fixInventoryDrop.Value)
             ItemDropFix.Apply(harmony, Logger);
+
+        WorldPlayerRadar.Apply(harmony, Logger, openWorldPlayerRadar.Value);
 
         if (exportAsciiMaps.Value)
         {

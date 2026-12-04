@@ -2,13 +2,16 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-// Accounts with username and password (network.json "passwordLogin"): the credentials of each account, in
-// accounts\<key>\login.json (never in account.json, so the Accounts tab and the exports do not see the hash).
+// Accounts with username and password: the credentials of each account, in accounts\<key>\login.json
+// (never in account.json, so the Accounts tab and the exports do not see the hash).
 //
 // How the game gets here (Ozy API, Api.cs of the client):
-//  - Steam login (steam_ticket) with no account for that Steam ID -> error "user_missing" -> the game opens its register screen
-//    (username, e-mail, password) -> /user/create with the same ticket -> the account of the Steam ID gets a username and password.
-//  - /user/login with username + password (no Steam, or -loginas / -password) -> the account of that username.
+//  - A game opened without Steam (Quieter plugin: ExternalAuthServiceSteam.IsActive is false) shows the login screen.
+//    /user/login with username + password and no ticket enters that account. Register calls /user/create and the
+//    account key is user_<name>. This works whether or not network.json "passwordLogin" is on.
+//  - passwordLogin on: a Steam login with no account for that Steam ID -> error "user_missing" -> the game opens
+//    its register screen (username, e-mail, password) -> /user/create with the same ticket -> the Steam account
+//    gets a username and password. Accounts that already exist keep logging in through Steam.
 //  - /user/change changes the password, /user/reset_request only logs the request (there is no e-mail server: the host
 //    resets the password with the chat command /passwd NAME NEW_PASSWORD).
 // An account that was made before the option existed has no login.json: it keeps logging in through Steam, and /passwd can give it one.

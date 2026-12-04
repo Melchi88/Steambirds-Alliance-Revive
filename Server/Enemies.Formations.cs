@@ -68,6 +68,21 @@ public static partial class Enemies
         return made.Count;
     }
 
+    // Living pieces of the leader's formation (not the leader itself).
+    public static void CopyFormationMemberIds(NetConnection connection, int leaderId, List<int> into)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            if (!inst.Enemies.TryGetValue(leaderId, out Enemy? leader) || leader.Formation == null) return;
+            if (!ReferenceEquals(leader.Formation.Leader, leader)) return;
+            foreach (Enemy part in leader.Formation.Parts)
+            {
+                if (part.ShortId != leaderId && inst.Enemies.ContainsKey(part.ShortId)) into.Add(part.ShortId);
+            }
+        }
+    }
+
     // True when this unit leads a formation. A formation made only of summoned pieces creates none at the start, so "no piece was
     // created" does not mean "no formation": a boss that has one needs no parts made around it by other code.
     public static bool HasFormation(NetConnection connection, int leaderId)

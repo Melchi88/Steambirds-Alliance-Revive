@@ -51,19 +51,19 @@ the client in `ClientOnAuditChange` `23009` (this build's client ignores it). `/
 
 ## Accounts with username and password (`AccountLogins.cs`)
 
-`network.json` `"passwordLogin": true` (default false). The game's Ozy API:
+A game opened without Steam (Quieter plugin 1.27.0) always uses the game's username and password screen. `network.json` `"passwordLogin": true` (default false) is only the extra switch for Steam players. The game's Ozy API:
 
 | Route | Answer |
 |---|---|
-| `/user/login` with `steam_ticket` | as before when the Steam ID has an account; `400 {"errors":["user_missing"]}` when it has none: the game opens its register screen |
+| `/user/login` with `steam_ticket` | as before when the Steam ID has an account; with `passwordLogin`, `400 {"errors":["user_missing"]}` when it has none: the game opens its register screen |
 | `/user/create` (username, password, e-mail, `steam_ticket`) | creates the account (of the Steam ID when there is a ticket, otherwise `user_<name>`) and logs in; errors `username_invalid`, `password_invalid` (4 to 64 characters), `username_duplicate` |
-| `/user/login` with username and password and no ticket | the account of that username; errors `user_missing`, `password_wrong`, `username_invalid` |
+| `/user/login` with username and password and no ticket | the account of that username, with or without `passwordLogin`; errors `user_missing`, `password_wrong`, `username_invalid` |
 | `/user/change` (`old_password`, `new_password`) | needs the `X-Session` of the account |
 | `/user/reset_request`, `/activation/*` | empty answer; the reset only logs a line (there is no e-mail server): the host uses `/passwd NAME PASSWORD` |
 | `/msg_interface_config` | empty broker settings (the game never calls it) |
 
-Credentials: `accounts\<key>\login.json` (username, salt, PBKDF2-SHA256 hash with 100,000 rounds, e-mail). Passwords never reach the log (`MessageLog.Redact`).
-When the Steam game is running the game always tries Steam first, so the username and password screen only shows without Steam (or with `-loginas` / `-password`).
+Credentials: `accounts\<key>\login.json` (username, salt, PBKDF2-SHA256 hash with 100,000 rounds, e-mail). A register with no Steam ticket is the account `user_<name>`. Passwords never reach the log (`MessageLog.Redact`).
+The Steam build hardcodes Steam login (`ExternalAuthServiceSteam.IsActive` is always true). The plugin turns that off when Steam did not start, skips the relaunch through Steam, and the game shows its own login screen. With Steam running, login stays the Steam account. `-loginas` and `-password` still fill that screen. Off with `Fixes` / `PasswordLoginWithoutSteam`. Not played yet.
 
 ## Pilot XP into currency
 
