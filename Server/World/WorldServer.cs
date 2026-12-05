@@ -73,6 +73,16 @@ public static partial class WorldServer
         // distance despawn is a death: the unit then waits its "wait time for spawn" (world-enemies.json).
         public readonly Dictionary<string, int> KeepLastHave = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, double> KeepReadyAt = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        // Island mission (WorldServer.Meowza.cs): the guards of Meowza not killed yet ("region\nunit" -> how many), how many
+        // there were, and when the players go to Meowza (0 = not yet, -1 = already sent).
+        public readonly Dictionary<string, int> GuardsLeft = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public int GuardsInitial;
+        public double MeowzaAt;
+        // Quest pointer (WorldServer.Guidance.cs): each player's target (short id), when it is chosen again, and the active quest
+        // the player picked here (none yet = the island mission of the welcome).
+        public readonly Dictionary<long, int> Guidance = new Dictionary<long, int>();
+        public readonly Dictionary<long, double> GuidanceNext = new Dictionary<long, double>();
+        public readonly Dictionary<long, string> ActiveQuest = new Dictionary<long, string>();
     }
 
     private static Session? session;
@@ -93,6 +103,8 @@ public static partial class WorldServer
             gameVersion = version;
             logger = log;
         }
+        // The boss counter of the world's HUD and island mission is the guards of Meowza left, not the bosses alive.
+        Enemies.SetBossCounter(Role, () => GuardCounts(null).Remaining);
         WorldSettingsFile.Start(log);
         WorldLive.WriteInactive(log);
         WorldData.Load(log);
@@ -358,11 +370,13 @@ public static partial class WorldServer
         try
         {
             s.Seed = settings.Seed != 0 ? settings.Seed : random.Next(1, int.MaxValue);
-            s.Map = WorldGenerator.Build(s.Seed, settings.SizeScale, settings.BiomeScale, settings.Layout, settings.LandFraction, settings.Spawn.X, settings.Spawn.Y, settings.Spawn.Rotation,
-                settings.Spawn.SafeZoneRadius, log);
+            // The enemy lists first: the boss arenas go to the bosses each zone keeps.
             WorldEnemyPools.Build(settings.Enemies.Skip, log);
+            s.Map = WorldGenerator.Build(s.Seed, settings.SizeScale, settings.BiomeScale, settings.Layout, settings.LandFraction, settings.Spawn.X, settings.Spawn.Y, settings.Spawn.Rotation,
+                settings.Spawn.SafeZoneRadius, WorldArenas.Requests(settings), settings.BossArenaMinDistance, log);
             WorldLive.WriteMap(s.Map, settings.Spawn.X, settings.Spawn.Y, log);
             BuildSites(s, settings);
+            BuildGuards(s, settings, log);
             s.NextCarrierAt = now + 20.0;
             log("WORLD", "[world] new world: " + s.Map.Summary + "; " + s.Sites.Count + " spawn site(s)");
         }

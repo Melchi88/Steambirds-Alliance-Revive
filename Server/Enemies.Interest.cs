@@ -16,7 +16,7 @@ using Lidgren.Network;
 // A unit enters a player's view when it comes within the radius and leaves it beyond the radius plus a margin (so one that
 // hovers at the edge does not flicker). It is told to the client with the normal spawn message and taken away with a kill message
 // of the "vanished" kind, so the client forgets it (and its arrow) without an explosion. The units of a player (turrets, mines)
-// always stay known to their owner.
+// always stay known to their owner, and a player's quest pointer target (Enemies.Guidance.cs) to that player.
 public static partial class Enemies
 {
     // Radius (units) by role, as the instance names it ("[world]"). A role that is not here sends everything to everybody.
@@ -106,6 +106,8 @@ public static partial class Enemies
                 bool isKnown = known.Contains(enemy.ShortId);
                 bool wanted;
                 if (enemy.AllyKind != 0 && enemy.OwnerPeer == peer) wanted = true;
+                // The quest pointer's unit stays known at any distance (the original "distantly viewed" entity).
+                else if (IsGuidanceTargetOf(inst, peer, enemy.ShortId)) wanted = true;
                 else if (byGroup && hidden != null && enemy.Group.Length > 0 && hidden.Contains(enemy.Group)) wanted = false;
                 else if (radius <= 0f) wanted = true;
                 else

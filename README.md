@@ -14,7 +14,7 @@ community-made project. The game itself is **not** included: you need your own c
 
 - **Server**: login, one account per player (saved on the host's PC), planes and hangar, XP and permadeath, skills,
   items, loot, workshop, stores, Rebel City (the Nexus), the walker tutorial, 17 recreated dungeons, an **open world**
-  of the twelve original zones, or a random layout from a seed (regions, enemy spawns, dungeon carriers) and **friends and flocks**.
+  of the twelve original zones in rings that get harder outward (or the Sergeant's map, or a random layout from a seed) (regions, enemy spawns, dungeon carriers) and **friends and flocks**.
 - **Multiplayer**: host for LAN or a VPN (Radmin, Hamachi) or over the internet; players share the Nexus, the open world and
   the dungeons, can whisper, talk in their flock, and teleport to or join a friend. New to VPNs? Follow the
   [Radmin VPN step-by-step guide](docs/radmin-vpn-guide.md).

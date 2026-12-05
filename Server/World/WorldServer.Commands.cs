@@ -56,7 +56,7 @@ public static partial class WorldServer
                         float distance = MathF.Sqrt(x * x + y * y);
                         WorldObjects.SendChat(server, connection, "You are at (" + x.ToString("0") + ", " + y.ToString("0") + "), " +
                             distance.ToString("0") + " units from the center, over " + (region != null ? region.ZoneName + " [" + region.Name + ", tier " + region.Tier + "]" : "water or a canyon") +
-                            ", elevation " + WorldData.ElevationAt(distance).ToString("0") + ".");
+                            ", elevation " + s.Map.ElevationAt(distance).ToString("0") + ".");
                     }
                     foreach (Carrier carrier in s.Carriers.Values)
                     {

@@ -26,7 +26,8 @@ internal sealed class WorldPage : UserControl
             L.T("Settings of the open world (world.json). The server reads the file by itself: if nobody is in the world, the new map is built at once (see the Map tab); " +
                 "with players inside it starts when the world is empty. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
             new SettingsSection(L.T("Open world"), "world.json",
-                SettingsSection.Only("enabled", "name", "maxPlayers", "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeWall", "edgeMargin"))
+                SettingsSection.Only("enabled", "name", "maxPlayers", "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeWall", "edgeMargin",
+                    "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance"))
             {
                 SavedNote = L.T("The server builds the new world right away if nobody is in the open world.")
             });

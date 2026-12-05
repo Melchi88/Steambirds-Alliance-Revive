@@ -290,10 +290,36 @@ public static partial class Enemies
         Broadcast(inst, m, only);
     }
 
-    // ClientSetNumBossesRemaining: the HUD shows how many bosses are left.
+    // Roles whose boss counter is not the bosses alive ("[world]": the guards of Meowza left, WorldServer.Meowza.cs).
+    private static readonly Dictionary<string, Func<int>> bossCounters = new Dictionary<string, Func<int>>(StringComparer.Ordinal);
+
+    public static void SetBossCounter(string role, Func<int>? counter)
+    {
+        lock (Game.Lock)
+        {
+            if (counter == null) bossCounters.Remove("[" + role + "]");
+            else bossCounters["[" + role + "]"] = counter;
+        }
+    }
+
+    // The counter of a role changed outside of the units (a guard of Meowza died): every player of that role gets it again.
+    public static void RefreshBossCount(string role)
+    {
+        lock (Game.Lock)
+        {
+            foreach (Instance inst in instances.Values.Distinct().Where(i => i.Role == "[" + role + "]").ToList())
+                SendBossCount(inst);
+        }
+    }
+
+    private static int BossCountOf(Instance inst) =>
+        bossCounters.TryGetValue(inst.Role, out Func<int>? counter) ? counter() : inst.Enemies.Values.Count(i => i.Boss);
+
+    // ClientSetNumBossesRemaining: the HUD shows how many bosses are left (in the open world, also the island mission's
+    // "Kill N remaining bosses guarding Meowza").
     private static void SendBossCount(Instance inst)
     {
-        int bosses = inst.Enemies.Values.Count(i => i.Boss);
+        int bosses = BossCountOf(inst);
         if (bosses == inst.BossesSent) return;
         inst.BossesSent = bosses;
         SendBossCountTo(inst, null);
@@ -303,7 +329,7 @@ public static partial class Enemies
     {
         NetOutgoingMessage m = inst.Server.CreateMessage();
         m.Write(MsgClientSetNumBossesRemaining);
-        m.Write(inst.Enemies.Values.Count(i => i.Boss));
+        m.Write(BossCountOf(inst));
         Broadcast(inst, m, only);
     }
 

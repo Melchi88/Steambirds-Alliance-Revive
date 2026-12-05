@@ -25,7 +25,6 @@ public static partial class WorldServer
             SitesCleared = s.Kills
         };
 
-        float scale = Math.Max(0.01f, s.Radius / Ground.WorldRadius);
         foreach (NetConnection connection in Connected(s))
         {
             long peer = connection.RemoteUniqueIdentifier;
@@ -48,7 +47,7 @@ public static partial class WorldServer
                     info.Hits = status.Hits;
                     float distance = MathF.Sqrt(status.X * status.X + status.Y * status.Y);
                     info.Distance = distance;
-                    info.Elevation = WorldData.ElevationAt(distance / scale);
+                    info.Elevation = map.ElevationAt(distance);
                     WorldData.Region? region = map.RegionOfPoint(status.X, status.Y);
                     if (region != null)
                     {

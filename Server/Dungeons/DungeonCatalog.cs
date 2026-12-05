@@ -64,6 +64,12 @@ public static class DungeonCatalog
     // Why a procedural dungeon has no layout to play (null = it has one). Set by the dungeon server.
     public static Func<Entry, string?>? ProceduralProblem;
 
+    // Dungeon types whose runs roll no modifier unless their entry says "modifiers": true (the boss fights).
+    public static readonly HashSet<string> NoModifierByDefault = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2"
+    };
+
     public const string EnemyViewRoom = "room";
     public const string EnemyViewAll = "all";
 
@@ -105,8 +111,13 @@ public static class DungeonCatalog
         public bool Procedural { get; set; }
         public string ProceduralFolder { get; set; } = "";
         public long Seed { get; set; }
+        // This dungeon's runs roll a modifier (only while the top-level "modifiers" is on). Missing = the default of the
+        // type: off for the Meowza fights (DungeonFinalBoss, DungeonFinalBoss2) and the Three Brothers, on for the rest.
+        public bool? Modifiers { get; set; }
 
         public string Label => string.IsNullOrWhiteSpace(Name) ? Type : Name;
+
+        public bool RollsModifier => Modifiers ?? !NoModifierByDefault.Contains(Type);
 
         public bool IsOpen(DateTime now, out string reason)
         {

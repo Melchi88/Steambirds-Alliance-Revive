@@ -152,10 +152,12 @@ public static partial class DungeonServer
             NextTick = now
         };
         s.Members.Add(connection);
-        s.Modifier = DungeonModifiers.Roll(random);
+        s.Modifier = DungeonModifiers.Roll(random, entry);
         if (s.Modifier.Length > 0)
             log("DUNGEON", "[dungeon] modifier of " + entry.Label + ": " + DungeonModifiers.Describe(s.Modifier) +
                 " (" + ItemSettingsFile.Current.DungeonDifficulty + ")");
+        else if (DungeonCatalog.Modifiers && !entry.RollsModifier && !MapTest.Active)
+            log("DUNGEON", "[dungeon] no modifier for " + entry.Label + ": turned off for this dungeon");
         else if (DungeonCatalog.Modifiers && !MapTest.Active)
             log("DUNGEON", "[dungeon] no modifier for " + entry.Label + ": no dungeonmods_" +
                 ItemSettingsFile.Current.DungeonDifficulty + " list in this game");

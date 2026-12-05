@@ -93,6 +93,7 @@ public static partial class WorldServer
             float ty = map.SpawnY + (float)Math.Cos(angle) * distance;
             if (tx * tx + ty * ty > (map.Radius - 60f) * (map.Radius - 60f)) continue;
             if (!map.IsOpenLand(tx, ty, 14f)) continue;
+            if (WorldArenas.At(map, tx, ty, 14f) != null) continue;   // not inside a boss arena
             if (s.Carriers.Values.Any(c => (c.X - tx) * (c.X - tx) + (c.Y - ty) * (c.Y - ty) < 80f * 80f)) continue;
             x = tx;
             y = ty;
