@@ -2,6 +2,10 @@
 
 **Status: released (05/12/2026).** English notes for GitHub. Full log: `docs/update-notes-0.12.0.md`.
 
+## Huge thanks to melchi88
+
+**Everything in this 0.12.0 release was made by melchi88.** This release owes its entire implementation and development to his work. Thank you, melchi88.
+
 Base: 0.11.2 (05/12/2026). Client **201219.1413**. Steambirds Quieter **1.29.0**.
 
 ## Open world

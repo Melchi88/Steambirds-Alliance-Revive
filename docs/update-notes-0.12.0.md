@@ -2,6 +2,10 @@
 
 **Status: released (05/12/2026).** English notes for GitHub: `release-notes-0.12.0.md`. Later changes go to `update-notes-0.13.0.md`.
 
+## Huge thanks to melchi88
+
+**Everything in this 0.12.0 release was made by melchi88.** The open-world changes, boss arenas, Meowza mission and guidance, dungeon modifier settings, and the implementation behind this release are all due to his work. **Huge thanks to melchi88** for making 0.12.0 possible.
+
 Base: 0.11.2 (05/12/2026). Client **201219.1413**. Steambirds Quieter **1.29.0**.
 
 ## Open world
