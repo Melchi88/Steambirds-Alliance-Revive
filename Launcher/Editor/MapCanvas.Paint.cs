@@ -21,6 +21,9 @@ internal sealed partial class MapCanvas
         public AssetPicture? Wall;
         public Color FloorColor = Color.FromArgb(98, 106, 118);
         public Color WallColor = Color.FromArgb(66, 58, 54);
+        public int[] WallSets = Array.Empty<int>();
+        public AssetPicture?[] SetPictures = Array.Empty<AssetPicture?>();
+        public Color[] SetColors = Array.Empty<Color>();
     }
 
     private sealed class UnitLook
@@ -64,7 +67,8 @@ internal sealed partial class MapCanvas
         JsonObject? floorJson = Json.ObjOrNull(Doc.Root, "floor");
         List<int> ids = Json.Ints(floorJson?["drawingPieces"]);
         string worldTile = Json.Str(floorJson, "worldTile").Trim();
-        string signature = string.Join(",", ids) + "|" + Doc.Territory + "|" + Doc.Terrain + "|" + worldTile + "|" + UsePictures;
+        int[] sets = WallSetIds(floorJson);
+        string signature = string.Join(",", ids) + "|" + Doc.Territory + "|" + string.Join(",", sets) + "|" + Doc.Terrain + "|" + worldTile + "|" + UsePictures;
         if (style != null && style.Signature == signature) return;
 
         EditorAssets assets = EditorAssets.Current;
@@ -73,27 +77,32 @@ internal sealed partial class MapCanvas
         {
             fresh.Pieces = ids.Select(id => assets.GroundPicture(assets.GroundName(id))).ToArray();
 
-            // The walls follow the territory of the map: the ground of the world floor when the map has one, else the dungeon's.
-            string? wallTag = null, groundTag = null;
-            GameConfig.WorldTile? world = WorldFloors.Find(worldTile);
-            if (world != null)
-            {
-                wallTag = world.WallTag;
-                groundTag = world.GroundTag;
-            }
-            else
+            // Walls follow the territory, not the floor. A world floor changes the pieces only.
+            GameConfig.WorldTile? look = WorldFloors.ForTerritory(Doc.Territory);
+            string? wallTag = look?.WallTag;
+            string? groundTag = look?.GroundTag;
+            if (string.IsNullOrEmpty(wallTag))
             {
                 TerritoryInfo? info = Territories.ForTerritory(Doc.Territory) ?? Territories.ForTerrain(Doc.Terrain);
-                if (info != null)
-                {
-                    wallTag = info.WallTag;
-                    groundTag = info.GroundTag;
-                }
+                wallTag = info?.WallTag;
+                groundTag = info?.GroundTag;
             }
-            if (wallTag != null && groundTag != null)
+            if (!string.IsNullOrEmpty(wallTag))
             {
                 fresh.Wall = assets.FirstGroundPicture(wallTag + "_wall_01", wallTag + "_wall_02", wallTag + "_wall_03",
-                    groundTag + "_wall_01");
+                    string.IsNullOrEmpty(groundTag) ? "" : groundTag + "_wall_01");
+            }
+            fresh.WallSets = sets;
+            fresh.SetPictures = new AssetPicture?[sets.Length];
+            fresh.SetColors = new Color[sets.Length];
+            for (int i = 0; i < sets.Length; i++)
+            {
+                GameConfig.WorldTile? set = WorldFloors.ForTerritory(sets[i]);
+                string tag = set?.WallTag ?? "";
+                AssetPicture? picture = tag.Length == 0 ? null : assets.FirstGroundPicture(tag + "_wall_01", tag + "_wall_02", tag + "_wall_03");
+                fresh.SetPictures[i] = picture ?? fresh.Wall;
+                Color color = picture?.Average ?? fresh.Wall?.Average ?? fresh.WallColor;
+                fresh.SetColors[i] = Color.FromArgb(color.R * 3 / 4, color.G * 3 / 4, color.B * 3 / 4);
             }
         }
 
@@ -326,27 +335,47 @@ internal sealed partial class MapCanvas
         int a0 = Math.Max(MapCoords.TileOf(u0) - 1, -64), a1 = Math.Min(MapCoords.TileOf(u1) + 1, 64);
         int b0 = Math.Max(MapCoords.TileOf(v0) - 1, -64), b1 = Math.Min(MapCoords.TileOf(v1) + 1, 64);
 
-        bool pictures = UsePictures && floorStyle.Wall != null && MapCoords.Sub * scale >= 9;
+        bool pictures = UsePictures && MapCoords.Sub * scale >= 9;
         using var flat = new SolidBrush(floorStyle.WallColor);
+        var brushes = new SolidBrush[floorStyle.SetColors.Length];
+        for (int n = 0; n < brushes.Length; n++) brushes[n] = new SolidBrush(floorStyle.SetColors[n]);
         int per = MapCoords.SubsPerTile;
-        for (int a = a0; a <= a1; a++)
+        try
         {
-            for (int b = b0; b <= b1; b++)
+            for (int a = a0; a <= a1; a++)
             {
-                if (!floor.HasTile(a, b)) continue;
-                for (int i = 0; i < per; i++)
+                for (int b = b0; b <= b1; b++)
                 {
-                    for (int j = 0; j < per; j++)
+                    if (!floor.HasTile(a, b)) continue;
+                    int set = floorStyle.WallSets.Length == 0 ? -1 : WallMix.Index(a, b, floorStyle.WallSets.Length);
+                    Brush fill = set < 0 ? flat : brushes[set];
+                    AssetPicture? picture = set < 0 ? floorStyle.Wall : floorStyle.SetPictures[set];
+                    for (int i = 0; i < per; i++)
                     {
-                        int si = a * per + i, sj = b * per + j;
-                        if (!floor.IsWall(si, sj)) continue;
-                        Rectangle cell = CellRect(si * MapCoords.Sub, sj * MapCoords.Sub, MapCoords.Sub);
-                        g.FillRectangle(flat, cell);
-                        if (pictures) DrawCropped(g, floorStyle.Wall!, cell, MapCoords.Sub);
+                        for (int j = 0; j < per; j++)
+                        {
+                            int si = a * per + i, sj = b * per + j;
+                            if (!floor.IsWall(si, sj)) continue;
+                            Rectangle cell = CellRect(si * MapCoords.Sub, sj * MapCoords.Sub, MapCoords.Sub);
+                            g.FillRectangle(fill, cell);
+                            if (pictures && picture != null) DrawCropped(g, picture, cell, MapCoords.Sub);
+                        }
                     }
                 }
             }
         }
+        finally
+        {
+            foreach (SolidBrush brush in brushes) brush.Dispose();
+        }
+    }
+
+    // floor.wallSets, or the map territory when that list is empty.
+    private int[] WallSetIds(JsonObject? floorJson)
+    {
+        List<int> ids = Json.Ints(floorJson?["wallSets"]);
+        if (ids.Count == 0 && Doc.Territory > 0) ids.Add(Doc.Territory);
+        return ids.Where(id => id is > 0 and <= 255).ToArray();
     }
 
     private void DrawGrid(Graphics g, Theme.Palette p, double u0, double u1, double v0, double v1)

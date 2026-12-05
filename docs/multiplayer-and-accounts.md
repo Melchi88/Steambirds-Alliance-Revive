@@ -37,7 +37,7 @@ Login, accounts and relay below. The current launcher is **0.11.1** (released 04
 | `chatCommands` | everyone | `everyone`, `host` (only the game on the host's PC) or `none`; `/leave` and `/players` always |
 | `welcomeMessage` | "" | extra chat in the Nexus |
 | `passwordLogin` | false | new Steam players register in the game (name, e-mail, password); accounts that already exist keep entering through Steam. A game opened without Steam always uses username and password, either way (plugin 1.27.0, account `user_<name>`). `/passwd NAME PASSWORD` (host) resets a password. PBKDF2 hash with salt in `accounts\<key>\login.json` (`Network\AccountLogins.cs`). Not played |
-| `httpPort` / `nexusPort` / `tutorialPort` / `dungeonPort` / `worldPort` / `searchPort` | 6443 / 1111 / 1112 / 1113 / 1114 / 6444 | read at startup; repeated UDP ports go back to the default |
+| `httpPort` / `nexusPort` / `tutorialPort` / `dungeonPort` / `worldPort` / `combatSimPort` / `searchPort` | 6443 / 1111 / 1112 / 1113 / 1114 / 1115 / 6444 | read at startup; a missing `combatSimPort` stays 1115; repeated UDP ports go back to the default |
 
 - Addresses: the server keeps its own endpoints as `127.0.0.1:<port>`; `PlayerSessions.AddressFor(connection, destination)` swaps it for the address of the player's session in the server switches (`Program.Transfers.cs`) and in the portals (`WorldObjects.cs`).
 - Chat: "X joined/left the server" for the others in the Nexus; `/players` lists who is online. The texts are in English.

@@ -260,6 +260,84 @@ public sealed class WorldEnemyFiles
         return result;
     }
 
+    // The Enemy AI tab set an AI on a unit of a biome (the file is already written when the call happens).
+    public static event Action<string, string, string>? BiomeAiChanged;
+
+    // The AI a unit of one biome runs, with the same rule as Server > World map > Enemies of each biome:
+    // the open world's own default is not stored, and a stored AI turns a stored formation off.
+    // A region that only gains an "ai" entry keeps the game's groups (Groups stays null).
+    // Returns true when "edits" changed.
+    public static bool ApplyUnitAi(Dictionary<string, WorldEnemyRegion> edits, string regionKey, string unit, string ai)
+    {
+        if (regionKey.Length == 0 || unit.Length == 0 || ai.Length == 0) return false;
+        bool present = edits.TryGetValue(regionKey, out WorldEnemyRegion? edit);
+        bool isDefault = ai.Equals(DefaultAiOf(unit), StringComparison.OrdinalIgnoreCase);
+        if (!present)
+        {
+            if (isDefault) return false;
+            edit = new WorldEnemyRegion { Key = regionKey };
+            edits[regionKey] = edit;
+        }
+        edit!.Ai ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        bool changed = isDefault ? Drop(edit.Ai, unit) : Put(edit.Ai, unit, ai);
+        if (!isDefault && Drop(edit.Formations, unit)) changed = true;
+        if (edit.Ai.Count == 0) edit.Ai = null;
+        if (edit.Formations != null && edit.Formations.Count == 0) edit.Formations = null;
+        if (!HasContent(edit))
+        {
+            if (edits.Remove(regionKey)) changed = true;
+        }
+        return changed;
+    }
+
+    // Writes that AI into world-enemies.json and tells the world page, so a later save there keeps it.
+    public static void SetBiomeAi(string regionKey, string unit, string ai)
+    {
+        regionKey = (regionKey ?? "").Trim();
+        unit = (unit ?? "").Trim();
+        ai = (ai ?? "").Trim();
+        if (regionKey.Length == 0 || unit.Length == 0 || ai.Length == 0) return;
+        Dictionary<string, WorldEnemyRegion> edits = LoadEdits();
+        if (ApplyUnitAi(edits, regionKey, unit, ai)) SaveEdits(edits);
+        BiomeAiChanged?.Invoke(regionKey, unit, ai);
+    }
+
+    private static bool Put(Dictionary<string, string> map, string key, string value)
+    {
+        string? found = null;
+        foreach (string existing in map.Keys)
+        {
+            if (!existing.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+            found = existing;
+            break;
+        }
+        if (found != null && found == key && string.Equals(map[found], value, StringComparison.Ordinal)) return false;
+        if (found != null) map.Remove(found);
+        map[key] = value;
+        return true;
+    }
+
+    private static bool Drop(Dictionary<string, string>? map, string key)
+    {
+        if (map == null) return false;
+        string? found = null;
+        foreach (string existing in map.Keys)
+        {
+            if (!existing.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+            found = existing;
+            break;
+        }
+        return found != null && map.Remove(found);
+    }
+
+    private static bool HasContent(WorldEnemyRegion region) =>
+        region.Groups != null ||
+        !string.IsNullOrWhiteSpace(region.Boss) ||
+        (region.Ai != null && region.Ai.Count > 0) ||
+        (region.Formations != null && region.Formations.Count > 0) ||
+        (region.Minimum != null && region.Minimum.Count > 0) ||
+        (region.Wait != null && region.Wait.Count > 0);
+
     // Writes the file (a region that is back to the game's lists is simply not in "edits").
     public static void SaveEdits(Dictionary<string, WorldEnemyRegion> edits)
     {

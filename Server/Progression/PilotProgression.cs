@@ -236,6 +236,12 @@ public static class PilotProgression
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
         lock (Game.Lock)
         {
+            if (role.Equals(CombatSimServer.Role, StringComparison.OrdinalIgnoreCase))
+            {
+                CombatSimServer.OnKillXp(server, connection, templateName, tier, maxHitPoints);
+                return false;
+            }
+
             ProgressionSettings settings = ProgressionSettingsFile.Current;
 
             if (settings.KillSkillTrigger)

@@ -33,7 +33,7 @@ untracked, is not on GitHub and does not reach anyone else. The zip is still bui
 | From `Server\` | In the zip | Notes |
 |---|---|---|
 | `maps\`, `procedural_dungeons\`, `ai\`, `loot_tables\` | `server\defaults\<folder>\` | every file; the `README.md` files stay next to the server |
-| host settings: `crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` (`.json`) | `server\defaults\` | the list is `$hostSettingFiles` in the script |
+| host settings: `combatsim`, `crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` (`.json`) | `server\defaults\` | the list is `$hostSettingFiles` in the script |
 | `appsettings.json` | `server\` | replaced by every update |
 
 Also in the zip: the launcher, the server, `SteambirdsGameFiles.exe`, the plugin, `Launcher\lang\`, `recomplauncher.json`,

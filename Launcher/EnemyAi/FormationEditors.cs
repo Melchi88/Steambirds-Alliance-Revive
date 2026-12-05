@@ -800,6 +800,8 @@ internal sealed class SummonEditor : UserControl
         string where = place.Text.Trim().ToLowerInvariant();
         if (where == "here")
             return L.T("On the summoner, facing up the map. Distance and Angle are not used. A fixed gun keeps the pattern it was built with.");
+        if (where == "near")
+            return L.T("At a random point within Distance of the summoner. 0 puts it on the summoner. Angle is not used.");
         if (where.Length == 0 || where == "behind")
             return L.T("Behind the summoner, Distance away. Angle is not used. Empty means behind.");
         if (where == "front") return L.T("In front of the summoner, Distance away. Angle is not used.");

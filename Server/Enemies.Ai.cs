@@ -66,9 +66,14 @@ public static partial class Enemies
             if (inst.Enemies.Count == 0) return;
         }
 
+        // A copy of the units alive at the start of this pass. Think summons into inst.Enemies (the Bee Queen
+        // every 6 s, the Ambassador, a fence left at a corner) and a drill hit removes one. Enumerating the
+        // dictionary live throws "Collection was modified" and drops the rest of the tick.
         List<Enemy>? exploded = null;
-        foreach (Enemy enemy in inst.Enemies.Values)
+        foreach (Enemy enemy in inst.Enemies.Values.ToList())
         {
+            if (!inst.Enemies.ContainsKey(enemy.ShortId)) continue;
+
             // Stunned (EMP): stands still and does not shoot.
             if (now < enemy.StunUntil)
             {

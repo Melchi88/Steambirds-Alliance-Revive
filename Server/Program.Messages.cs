@@ -136,14 +136,22 @@ public static partial class Program
                 return;
             }
 
-            var procId = role == RoleNexus ? "revive-1" : role == RoleDungeon ? DungeonServer.ProcId : role == RoleWorld ? "revive-world-1" : "revive-tutorial-1";
+            var procId = role == RoleNexus ? "revive-1" : role == RoleDungeon ? DungeonServer.ProcId : role == RoleWorld ? "revive-world-1" : role == RoleCombatSim ? CombatSimServer.ProcId : "revive-tutorial-1";
             // Dungeon server: the session is born before the welcome, which carries the dungeon's terrain (the client's TerrainConfig).
             // The open world works the same way: its map exists before the welcome, which carries the terrain "Basic".
+            // Combat Sim: the join was stored on the Nexus; without it this connection is turned away.
             string? dungeonTerrain = role == RoleDungeon
                 ? DungeonServer.PrepareSession(server, connection, Accounts.AccountIdText, Clock.Elapsed.TotalSeconds, Log)
                 : role == RoleWorld
                     ? WorldServer.PrepareSession(server, connection, Clock.Elapsed.TotalSeconds, Log)
-                    : null;
+                    : role == RoleCombatSim
+                        ? CombatSimServer.PrepareSession(server, connection, Accounts.AccountIdText, Clock.Elapsed.TotalSeconds, Log)
+                        : null;
+            if (role == RoleCombatSim && dungeonTerrain == null)
+            {
+                connection.Disconnect("Combat Sim was not requested");
+                return;
+            }
             // Expired buffs leave, a pilot without a portrait gets one and the unlocks are checked before the welcome.
             PilotProgression.PrepareForWelcome();
             InventoryHandler.PrepareForWelcome(RoleName(role));
@@ -152,8 +160,10 @@ public static partial class Program
             var pilot = Accounts.Pilot();
             var acceptances = Accounts.Acceptances();
             var welcome = server.CreateMessage();
+            string scenario = role == RoleNexus ? "nexus" : dungeonTerrain ?? "";
             PlayerData.WriteClientWelcome(welcome, Accounts.AccountId, name, acceptances, role, procId, planes, finished, pilot,
-                dungeonTerrain, dungeonTerrain ?? "", role == RoleWorld ? WorldServer.RadiusFor(connection) : 650f);
+                dungeonTerrain, scenario, role == RoleWorld ? WorldServer.RadiusFor(connection) : 650f,
+                role == RoleCombatSim ? CombatSimServer.WelcomePlane(connection) : null);
             int welcomeBytes = welcome.LengthBytes;
             int pilotXp = Accounts.Read(data => PilotProgression.ComputedPilotXp(data));
             server.SendMessage(welcome, connection, NetDeliveryMethod.ReliableOrdered, 0);
@@ -166,7 +176,7 @@ public static partial class Program
             Game.Identify(connection, RoleName(role), Accounts.AccountId, name, procId, Clock.Elapsed.TotalSeconds);
             // Multiplayer: from now on the other players of this server can see and hear this one (Network\PlayerRelay.cs).
             // The Nexus is one group; each dungeon instance is a group of its own; the tutorial is private.
-            string? relayRoom = role == RoleNexus ? PlayerRelay.NexusRoom : role == RoleDungeon ? DungeonServer.RoomKey(connection) : role == RoleWorld ? WorldServer.RoomKey(connection) : null;
+            string? relayRoom = role == RoleNexus ? PlayerRelay.NexusRoom : role == RoleDungeon ? DungeonServer.RoomKey(connection) : role == RoleWorld ? WorldServer.RoomKey(connection) : role == RoleCombatSim ? CombatSimServer.RoomKey(connection) : null;
             if (relayRoom != null)
                 PlayerRelay.Joined(server, connection, relayRoom, name, Accounts.AccountId, procId, Accounts.Pilot().Level);
             // Social: online for the friend list and the flock roster, and the default flock goes to the client.
@@ -192,6 +202,10 @@ public static partial class Program
             {
                 WorldServer.PlayerJoined(server, connection, Clock.Elapsed.TotalSeconds, Log);
             }
+            else if (role == RoleCombatSim)
+            {
+                CombatSimServer.PlayerJoined(server, connection, Clock.Elapsed.TotalSeconds, Log);
+            }
             else
             {
                 int floorBytes = Nexus.SendFloor(server, connection, out string floorSummary);
@@ -201,7 +215,7 @@ public static partial class Program
             }
 
             // ClientMapInfo of the terrain (client events: the original hints of the tutorial and the Nexus).
-            var terrain = role == RoleTutorial ? Tutorial.DungeonName : role == RoleDungeon || role == RoleWorld ? dungeonTerrain ?? "" : "Nexus";
+            var terrain = role == RoleTutorial ? Tutorial.DungeonName : role == RoleDungeon || role == RoleWorld || role == RoleCombatSim ? dungeonTerrain ?? "" : "Nexus";
             var mapInfo = server.CreateMessage();
             int infoBytes = MapInfo.WriteMessage(mapInfo, terrain, Log);
             if (infoBytes >= 0)

@@ -81,6 +81,10 @@ public static class Accounts
         public PilotSave Pilot { get; set; } = new PilotSave();
         // Pub quests taken and finished (Quests\QuestHandler.cs).
         public QuestSave Quests { get; set; } = new QuestSave();
+
+        // Combat Sim attempts (mode_version_period, plus the flock id for a flock mode) and period rewards already claimed.
+        public Dictionary<string, int> CombatSimAttempts { get; set; } = new Dictionary<string, int>(StringComparer.Ordinal);
+        public List<string> CombatSimClaims { get; set; } = new List<string>();
     }
 
     // One account loaded in memory.

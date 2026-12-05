@@ -71,7 +71,7 @@ How a unit moves, when it shoots, which guns it uses and when it blows up belong
 | `FloorGrid.cs`, `MapCoords.cs` | the floor drawing and the units (tile 12 u, slot 6 u, sub-cell 3 u) |
 | `MapValidator.cs`, `MapFactory.cs`, `MapTransforms.cs`, `MapRefactor.cs`, `Territories.cs` | checks, new maps, moving/centering, renaming with references, terrains and territories of the client |
 | `EditorAssets.cs` | the pictures and name lists of `editor-assets` |
-| `WorldFloors.cs` | the "world floor" choices (the grounds of the open world, from the configBinary: `GameConfig.WorldTiles`) and what picking one writes (`floor.worldTile`, `territory`, `floor.drawingPieces`) |
+| `WorldFloors.cs` | the "world floor" choices and the color strips of each territory. `floor.wallSets` lists the wall sets mixed across tiles (`Shared\Maps\WallMix.cs`) |
 | `JsonForm.cs`, `CollectionPanel.cs`, `ItemSources.cs`, `EditorContext.cs` | table-driven forms: a page lists its fields (`FieldSpec`) and the form edits the JSON directly |
 | `MapSettingsPage.cs`, `RoomsPage.cs`, `UnitTypesPage.cs`, `GatesPage.cs`, `PointsPage.cs` | the tabs on the right |
 | `RoomDocument.cs`, `RoomSettingsPage.cs`, `RoomDoors.cs`, `MapCanvas.Room.cs` | room mode: a room of a procedural dungeon as a document, its tab, the door markers and the neighbors drawn on the canvas |

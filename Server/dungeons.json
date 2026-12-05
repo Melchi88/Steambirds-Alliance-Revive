@@ -197,6 +197,16 @@
       "healthMultiplier": 1.0,
       "opensAt": "",
       "note": "Not tested yet."
+    },
+    {
+      "type": "DungeonCombatsim",
+      "map": "combat_sim",
+      "name": "Combat Sim",
+      "enabled": false,
+      "inNexus": false,
+      "healthMultiplier": 1.0,
+      "opensAt": "",
+      "note": "The Combat Sim arena, so the map editor can open it. It is not a carrier mission: the Combat Sim server (port 1115) loads this map. Turn it on here only if you want it in the normal dungeon list too."
     }
   ]
 }

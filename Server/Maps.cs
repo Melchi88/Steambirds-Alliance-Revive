@@ -81,6 +81,8 @@ public static class Maps
         // World floor: a tile kind of the game's territoryTiles ("lowlands2", "industrialboss"...). The floor uses the pieces and the
         // scatter of the open world's ground of that kind (WorldFloorLook). "drawingPieces" and "territory" stay as the fallback.
         public string? WorldTile { get; set; }
+        // Territory ids whose wall art is mixed across the floor tiles. Empty = every tile uses "territory".
+        public List<int>? WallSets { get; set; }
         // Chance (0..1) that a tile with no wall gets one scatter piece; without it the kind's own probability. 0 = no scatter.
         public float? ScatterChance { get; set; }
         // Changes which pieces land where (the same seed always gives the same floor).
@@ -236,6 +238,15 @@ public static class Maps
         public bool WallsOnEdges = true;
         public int VoidMargin;
         public byte VoidTerritory = 74;
+        // Territories mixed onto tiles that have a wall. Empty = every such tile uses Territory.
+        public byte[] WallSets = Array.Empty<byte>();
+
+        // The territory of one tile. Tiles with a wall pick from WallSets; the pick is stable for that tile.
+        public byte TerritoryOf(int tileA, int tileB)
+        {
+            if (WallSets.Length == 0) return Territory;
+            return WallSets[SteambirdsShared.WallMix.Index(tileA, tileB, WallSets.Length)];
+        }
         public ushort[] DrawingPieces = Array.Empty<ushort>();
         // World floor (floor.worldTile): the name in the file and, once the game data is there, the look it gives (null = the drawing's pieces).
         public string WorldTile = "";
@@ -474,12 +485,26 @@ public static class Maps
             int tilesWithWalls = 0;
             foreach ((int a, int b) in tiles)
             {
+                bool drawnFloor = plan != null && plan.HasFloor(a, b);
+                bool[,]? wallsEarly = drawnFloor ? plan!.TileWalls(a, b) : null;
+                if (CollisionWalls.TryGetValue((a, b), out bool[,]? solidEarly))
+                {
+                    if (wallsEarly == null) wallsEarly = (bool[,])solidEarly.Clone();
+                    else
+                    {
+                        for (int i = 0; i < Ground.WallsPerCell; i++)
+                        {
+                            for (int j = 0; j < Ground.WallsPerCell; j++) wallsEarly[i, j] |= solidEarly[i, j];
+                        }
+                    }
+                }
+                bool hasWallsEarly = wallsEarly != null && HasAny(wallsEarly);
+
                 m.Write(Ground.GridCenter + a);
                 m.Write(Ground.GridCenter + b);
-                m.Write(Territory);
+                // A tile with a wall takes one set from floor.wallSets (stable per tile). The others keep the map territory.
+                m.Write(hasWallsEarly ? TerritoryOf(a, b) : Territory);
                 for (int i = 0; i < 4; i++) m.Write(PieceCenter);
-
-                bool drawnFloor = plan != null && plan.HasFloor(a, b);
                 piecesByTile.TryGetValue((a, b), out Piece?[,]? slots);
                 for (int k = 0; k < 2; k++)
                 {
@@ -514,20 +539,8 @@ public static class Maps
                     }
                 }
 
-                bool[,]? walls = drawnFloor ? plan!.TileWalls(a, b) : null;
-                if (CollisionWalls.TryGetValue((a, b), out bool[,]? solid))
-                {
-                    // Solid props: their cells are closed on top of the drawing's walls (if any).
-                    if (walls == null) walls = (bool[,])solid.Clone();
-                    else
-                    {
-                        for (int i = 0; i < Ground.WallsPerCell; i++)
-                        {
-                            for (int j = 0; j < Ground.WallsPerCell; j++) walls[i, j] |= solid[i, j];
-                        }
-                    }
-                }
-                bool hasWalls = walls != null && HasAny(walls);
+                bool[,]? walls = wallsEarly;
+                bool hasWalls = hasWallsEarly;
 
                 decorByTile.TryGetValue((a, b), out List<Decor>? list);
                 int howMany = Math.Min(list?.Count ?? 0, 255);
@@ -725,6 +738,7 @@ public static class Maps
         map.VoidTerritory = ToByte(floor.VoidTerritory, "floor.voidTerritory");
         map.DrawingPieces = (floor.DrawingPieces ?? new List<int>()).Select(i => Id16(i, "floor.drawingPieces")).ToArray();
         map.WorldTile = (floor.WorldTile ?? "").Trim();
+        map.WallSets = ReadWallSets(floor.WallSets);
         if (floor.ScatterChance.HasValue && (floor.ScatterChance.Value < 0f || floor.ScatterChance.Value > 1f))
             throw new InvalidDataException("\"floor.scatterChance\" outside 0..1: " + Num(floor.ScatterChance.Value));
         map.ScatterChance = floor.ScatterChance;
@@ -859,6 +873,15 @@ public static class Maps
     {
         if (val < 0 || val > ushort.MaxValue) throw new InvalidDataException(where + ": id " + val + " outside 0..65535");
         return (ushort)val;
+    }
+
+    // floor.wallSets: territory ids, in the order the editor saved. Repeated ids are kept (that set is picked more often).
+    private static byte[] ReadWallSets(List<int>? ids)
+    {
+        if (ids == null || ids.Count == 0) return Array.Empty<byte>();
+        var sets = new byte[ids.Count];
+        for (int i = 0; i < ids.Count; i++) sets[i] = ToByte(ids[i], "floor.wallSets");
+        return sets;
     }
 
     private static byte ToByte(int val, string where)

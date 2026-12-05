@@ -256,6 +256,12 @@ public static partial class Game
                 return true;
             }
 
+            if (CombatSimServer.Handles(id))
+            {
+                CombatSimServer.Handle(server, msg, id, role, now, log);
+                return true;
+            }
+
             if (info.RpcReturn != null)
             {
                 ReplyRpc(server, msg, info, j, log);
@@ -350,7 +356,7 @@ public static partial class Game
                     return true;
 
                 case MsgKillUnitsBatch:
-                    HandleDeathBatch(server, j, msg, log);
+                    HandleDeathBatch(server, j, msg, now, log);
                     return true;
 
                 case MsgCreateUnit:
@@ -358,7 +364,7 @@ public static partial class Game
                     return true;
 
                 case MsgRequestKill:
-                    HandleDeathRequest(server, j, msg, log);
+                    HandleDeathRequest(server, j, msg, now, log);
                     return true;
             }
 

@@ -3,7 +3,7 @@
   "id": "beequeen",
   "name": "beequeen",
   "author": "Steambirds Revive",
-  "description": "Bee Queen (beequeen), boss of the rural lowlands. She walks a wide hexagon and does not follow the player. She summons Worker Bees (beehex): one when the fight starts, then another every 6 seconds, at most four alive. Each bee walks its own smaller hexagon from where it appeared and leaves stationary projectiles along it. Reconstruction: the original AI lived only on the server and is lost.",
+  "description": "Bee Queen (beequeen), boss of the rural lowlands. She walks a wide hexagon and does not follow the player. She summons Worker Bees (beehex): one when the fight starts, then another every 6 seconds, at most four alive. Each bee appears at a random point within 2 units of her, in the biome she is in, then walks its own smaller hexagon from there and leaves stationary projectiles along it. Reconstruction: the original AI lived only on the server and is lost.",
   "units": ["beequeen"],
   "initial": "hexagon",
   "states": [
@@ -24,8 +24,8 @@
       "summonCount": 1,
       "summonEvery": 6,
       "summonMax": 4,
-      "summonPlace": "ring",
-      "summonDistance": 6
+      "summonPlace": "near",
+      "summonDistance": 2
     }
   ]
 }

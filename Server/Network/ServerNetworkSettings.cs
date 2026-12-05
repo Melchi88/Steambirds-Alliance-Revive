@@ -38,6 +38,7 @@ public sealed class ServerNetworkSettings
     public int TutorialPort { get; set; } = NetworkPorts.DefaultTutorial;
     public int DungeonPort { get; set; } = NetworkPorts.DefaultDungeon;
     public int WorldPort { get; set; } = NetworkPorts.DefaultWorld;
+    public int CombatSimPort { get; set; } = NetworkPorts.DefaultCombatSim;
 
     // UDP port that answers the server search of the launchers. Launchers search on 6444 unless set otherwise.
     public int SearchPort { get; set; } = NetworkPorts.DefaultSearch;
@@ -54,6 +55,7 @@ public sealed class NetworkPorts
     public const int DefaultTutorial = 1112;
     public const int DefaultDungeon = 1113;
     public const int DefaultWorld = 1114;
+    public const int DefaultCombatSim = 1115;
     public const int DefaultSearch = 6444;
 
     public int Http { get; init; } = DefaultHttp;
@@ -61,11 +63,12 @@ public sealed class NetworkPorts
     public int Tutorial { get; init; } = DefaultTutorial;
     public int Dungeon { get; init; } = DefaultDungeon;
     public int World { get; init; } = DefaultWorld;
+    public int CombatSim { get; init; } = DefaultCombatSim;
     public int Search { get; init; } = DefaultSearch;
 
     public override string ToString() =>
         "HTTP " + Http + " (TCP), Nexus " + Nexus + ", tutorial " + Tutorial + ", dungeon " + Dungeon + ", world " + World +
-        ", search " + Search + " (UDP)";
+        ", combat sim " + CombatSim + ", search " + Search + " (UDP)";
 }
 
 public static class ServerNetworkSettingsFile
@@ -130,7 +133,7 @@ public static class ServerNetworkSettingsFile
                 MaxPlayers = 4,
                 ChatCommands = "everyone",
                 HttpPort = ports.Http, NexusPort = ports.Nexus, TutorialPort = ports.Tutorial,
-                DungeonPort = ports.Dungeon, WorldPort = ports.World, SearchPort = ports.Search
+                DungeonPort = ports.Dungeon, WorldPort = ports.World, CombatSimPort = ports.CombatSim, SearchPort = ports.Search
             };
             log("NETWORK", "map test: " + Ports + "; only this PC");
         }
@@ -162,22 +165,24 @@ public static class ServerNetworkSettingsFile
             int tutorial = ValidPort(s.TutorialPort, NetworkPorts.DefaultTutorial, "tutorialPort");
             int dungeon = ValidPort(s.DungeonPort, NetworkPorts.DefaultDungeon, "dungeonPort");
             int world = ValidPort(s.WorldPort, NetworkPorts.DefaultWorld, "worldPort");
+            int combatSim = ValidPort(s.CombatSimPort, NetworkPorts.DefaultCombatSim, "combatSimPort");
             int search = ValidPort(s.SearchPort, NetworkPorts.DefaultSearch, "searchPort");
 
-            // The four UDP game ports and the search port must be different (TCP and UDP can share a number).
-            var udp = new[] { nexus, tutorial, dungeon, world, search };
+            // The UDP game ports and the search port must be different (TCP and UDP can share a number).
+            var udp = new[] { nexus, tutorial, dungeon, world, combatSim, search };
             if (udp.Distinct().Count() != udp.Length)
             {
                 log("NETWORK", "repeated UDP ports in " + FileName + " (nexus " + nexus + ", tutorial " + tutorial + ", dungeon " + dungeon +
-                    ", world " + world + ", search " + search + "): using the default ports 1111, 1112, 1113, 1114 and 6444");
+                    ", world " + world + ", combat sim " + combatSim + ", search " + search + "): using the default ports 1111, 1112, 1113, 1114, 1115 and 6444");
                 nexus = NetworkPorts.DefaultNexus;
                 tutorial = NetworkPorts.DefaultTutorial;
                 dungeon = NetworkPorts.DefaultDungeon;
                 world = NetworkPorts.DefaultWorld;
+                combatSim = NetworkPorts.DefaultCombatSim;
                 search = NetworkPorts.DefaultSearch;
             }
 
-            Ports = new NetworkPorts { Http = http, Nexus = nexus, Tutorial = tutorial, Dungeon = dungeon, World = world, Search = search };
+            Ports = new NetworkPorts { Http = http, Nexus = nexus, Tutorial = tutorial, Dungeon = dungeon, World = world, CombatSim = combatSim, Search = search };
             OpenToOtherPcs = s.AllowOtherPlayers;
             log("NETWORK", "server '" + s.ServerName + "': " + Ports + "; " +
                 (OpenToOtherPcs ? "accepts players from other PCs" : "only this PC (allowOtherPlayers = false)") +
@@ -219,6 +224,7 @@ public static class ServerNetworkSettingsFile
 
             bool portsChanged = !atStart && (read.HttpPort != Ports.Http || read.NexusPort != Ports.Nexus ||
                                              read.TutorialPort != Ports.Tutorial || read.DungeonPort != Ports.Dungeon || read.WorldPort != Ports.World ||
+                                             read.CombatSimPort != Ports.CombatSim ||
                                              read.SearchPort != Ports.Search || read.AllowOtherPlayers != OpenToOtherPcs);
             current = read;
             if (!atStart)
@@ -266,11 +272,12 @@ public static class ServerNetworkSettingsFile
   // TCP port of the login (the launcher opens the game with OZY_URL=http://<ip>:<httpPort>/ozy).
   ""httpPort"": 6443,
 
-  // UDP ports of the Nexus, the tutorial, the dungeons and the open world.
+  // UDP ports of the Nexus, the tutorial, the dungeons, the open world and the Combat Sim.
   ""nexusPort"": 1111,
   ""tutorialPort"": 1112,
   ""dungeonPort"": 1113,
   ""worldPort"": 1114,
+  ""combatSimPort"": 1115,
 
   // UDP port of the server search of the launchers (they search on 6444 unless set otherwise).
   ""searchPort"": 6444

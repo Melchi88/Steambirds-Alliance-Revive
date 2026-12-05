@@ -142,6 +142,6 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
 - Confirm in the game: runway tips (4.3), Flock Hall without the "HANGAR" signs (plugin 1.19.0), the city around the Flock Hall (4.4) and v5 (map in a file) equal to 4.4.
 - Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).
 - Nexus collisions (22/11) and Mission Transport: not tested in the game.
-- Missing on the server: Pub quests (empty list; Workshop crafting exists since 28/11, not tested in the game), real missions on the carrier (today only dungeons) and the Combat Sim. Stores, storage, Pilot School and Flock Hall exist on the server and still need tests in the game (`CHECKLIST.md`, sections 6 and 10).
+- The Combat Sim building opens the client's menu. The server reads the day's mode from `combatSimulations`, runs the arena on port 1115 and returns the player to the Nexus (`docs/combat-sim.md`). Pub quests are offered (section 9). Real missions on the carrier are still only the dungeons. Stores, storage, Pilot School and Flock Hall exist on the server (`CHECKLIST.md`, sections 6 and 10).
 
 - The map file is chosen by `nexusMap` of `dungeons.json` (24/11, "Maps and dungeons" screen of the launcher). Since 0.11.0 the default is `nexus_by_ulisesvolador`, a recreation by Ulisesvolador made on top of the project's `nexus`, which stays in the list. A name without a file goes back to the default (`Shared\Maps\DefaultMaps.cs`).

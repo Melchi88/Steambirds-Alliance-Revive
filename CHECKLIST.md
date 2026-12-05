@@ -19,12 +19,12 @@
 | 3 | Pilot, permadeath and progression | 13 | 0 | 0 |
 | 4 | Combat and enemies | 13 | 3 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
-| 6 | Rebel City (Nexus) and buildings | 8 | 0 | 3 |
+| 6 | Rebel City (Nexus) and buildings | 9 | 0 | 2 |
 | 7 | Open world (islands) | 10 | 0 | 3 |
 | 8 | Dungeons and tutorials | 22 | 2 | 2 |
 | 9 | Quests, missions and conversations | 5 | 3 | 3 |
 | 10 | Social: chat, friends, flocks and trade | 5 | 0 | 4 |
-| 11 | Combat Sim | 0 | 0 | 5 |
+| 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 3 | 0 | 2 |
 | 13 | Audio, interface and extras | 5 | 0 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 11 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 7 | 1 | 0 |
 | 18 | Editors: maps, AI and formations | 19 | 0 | 1 |
-| | **Total** | **182** | **10** | **23** |
+| | **Total** | **188** | **10** | **17** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, Combat Sim, set pieces and scheduled events, mission squads and the quest guide, sale stalls, and several Nexus.
+- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, set pieces and scheduled events, mission squads and the quest guide, sale stalls, and several Nexus.
 
 ---
 
@@ -150,7 +150,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Flock Hall: create, join, leave, invites, roles, kick and ban (section 10)
 - [x] Mission carrier: lists the open dungeons as missions and enters them (section 8)
 - [ ] Pilot School: tutorials of the other classes (section 8)
-- [ ] Combat Sim (section 11)
+- [x] Combat Sim (section 11)
 - [ ] Maybe: a helipad with an "H" on the elevated building near the Store
 
 ## 7. Open world (islands)
@@ -232,11 +232,11 @@ Code in `Server\Social`, doc in `docs/social.md`.
 
 ## 11. Combat Sim
 
-- [ ] Combat Sim server (role CombatSim): modes, variants, places and builds
-- [ ] Join and start (`602`/`603`)
-- [ ] Immediate rewards, per period and "slots" (`601`, `606`–`609`)
-- [ ] Leaderboard (`604`/`605`, `/leaderboards/*`)
-- [ ] Flock Combat Sim notice (`11736`)
+- [x] Combat Sim server (role CombatSim): modes, variants, places and builds
+- [x] Join and start (`602`/`603`)
+- [x] Immediate rewards, per period and "slots" (`601`, `606`–`609`)
+- [x] Leaderboard (`604`/`605`, `/leaderboards/*`)
+- [x] Flock Combat Sim notice (`11736`)
 
 ## 12. Server switching
 

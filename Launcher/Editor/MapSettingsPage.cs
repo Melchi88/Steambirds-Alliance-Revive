@@ -62,19 +62,108 @@ internal sealed class MapSettingsPage : EditorPage
             Help = "The id is the name of the file. It is set when the map is saved."
         };
         yield return new FieldSpec("name", "Name", FieldKind.Text) { Help = "Shown in the server log and in messages." };
+
+        yield return FieldSpec.Header("Appearance");
         yield return new FieldSpec("terrain", "Terrain", FieldKind.EditableChoice)
         {
             Choices = EditorContext.Terrains,
-            Help = "Terrain of the client (ClientMapInfo): the look of the walls, the music, the sky."
+            Help = "Terrain of the client (ClientMapInfo): the music and the sky. A known terrain can also fill the territory and the floor pieces."
         };
-        yield return new FieldSpec("territory", "Territory", FieldKind.Int)
+        if (WorldFloors.Looks.Count > 0)
+        {
+            yield return new FieldSpec("colorPalette", "Color palette", FieldKind.Choice)
+            {
+                AllowEmpty = false,
+                Choices = WorldFloors.LookNames,
+                ChoiceLabel = WorldFloors.Label,
+                Picture = WorldFloors.Palette,
+                PictureSize = 96,
+                PictureStretch = true,
+                Reader = root => WorldFloors.ForTerritory(Json.Int(root, "territory", 0))?.Name ?? "",
+                Writer = (root, value) =>
+                {
+                    GameConfig.WorldTile? tile = WorldFloors.FindLook(value);
+                    if (tile != null) root["territory"] = tile.Id;
+                },
+                Help = "The territory's colors: minimap, fog, lights and the ground colors. Each row shows a large strip of those colors. Tiles with no wall keep this territory. Tiles with a wall use one of the wall sets below, and that tile also takes that set's light."
+            };
+            yield return new FieldSpec("floor.wallSets", "Wall art", FieldKind.AssetList)
+            {
+                Catalog = AssetCatalog.Walls,
+                ReadAssets = ReadWallSets,
+                WriteAssets = WriteWallSets,
+                Help = "One or more wall sets, each with its picture. One set is used on every walled tile. Several sets: each tile keeps one of them, chosen once and for good, and the editor draws that mix. Pieces of the same set (wall 01, 02, 03) are already mixed by the game. A tile's light and minimap color come with the set."
+            };
+        }
+        else
+        {
+            yield return new FieldSpec("territory", "Territory", FieldKind.Int)
+            {
+                Min = 0,
+                Max = 255,
+                Help = "TerritoryTileConfig of every tile: light, fog, minimap color and walls. The color palette and the wall picker replace this box once the game data is loaded."
+            };
+        }
+        yield return new FieldSpec("floor.drawingPieces", "Floor pieces", FieldKind.AssetList)
+        {
+            Catalog = AssetCatalog.Floors,
+            Help = "The floor pieces drawn on the slots of the floor drawing, with a picture of each one. Click to tick them (they are saved as ids). Walls are picked above, not here.\nThe preview draws the first ones of the list."
+        };
+        yield return new FieldSpec("floor.worldTile", "Ground of the open world", FieldKind.Choice)
+        {
+            Choices = WorldFloors.Names,
+            ChoiceLabel = WorldFloors.Label,
+            Picture = WorldFloors.FloorPicture,
+            Help = "Uses a ground of the open world (a biome or a boss zone) as the floor of this map. Each row shows that ground's floor. " +
+                   "The game picks the pieces at random by weight, like in the world, and puts a random scatter (rocks, trees, machines) on the tiles with no wall. " +
+                   "It does not change the walls or the color palette.\n" +
+                   "Empty = the floor pieces above. The scatter is only drawn in the game, not in this preview.",
+            EnabledWhen = _ => WorldFloors.Available
+        };
+        yield return new FieldSpec("floor.scatterChance", "Scatter chance (0 to 1)", FieldKind.OptionalNumber)
+        {
+            Min = 0,
+            Max = 1,
+            Help = "Chance that a tile with no wall gets one scatter piece. Empty = the chance the ground of the open world has (see the line below). 0 = no scatter.",
+            EnabledWhen = HasWorldFloor
+        };
+        yield return new FieldSpec("floor.scatterSeed", "Scatter seed", FieldKind.Int)
+        {
+            Min = 0,
+            Max = 1000000,
+            Default = 0,
+            Help = "Changes which pieces land where; the same seed always gives the same floor.",
+            EnabledWhen = HasWorldFloor
+        };
+
+        yield return FieldSpec.Header("Spawn (nascimento)");
+        yield return new FieldSpec("spawn.u", "u", FieldKind.OptionalNumber)
+        {
+            Help = "Where the plane appears. In dungeons the last checkpoint is used when the map has any."
+        };
+        yield return new FieldSpec("spawn.v", "v", FieldKind.OptionalNumber) { Help = "Where the plane appears (v axis)." };
+        yield return new FieldSpec("spawn.rot", "Rotation", FieldKind.OptionalNumber) { Help = "Direction the plane faces when it appears, in degrees clockwise from +y. 315 faces +v (the back of the dungeon)." };
+
+        yield return FieldSpec.Header("Floor edge");
+        yield return new FieldSpec("floor.wallsOnEdges", "Automatic walls on the edges", FieldKind.Bool)
+        {
+            DefaultBool = true,
+            Help = "A wall is added on the edge of a tile with floor when the tile next to it has no floor."
+        };
+        yield return new FieldSpec("floor.voidMargin", "Void ring (tiles)", FieldKind.Int)
+        {
+            Min = 0,
+            Max = 20,
+            Default = 4,
+            Help = "Ring of tiles without floor (dark abyss) around the floor. 0 = none."
+        };
+        yield return new FieldSpec("floor.voidTerritory", "Void territory", FieldKind.Int)
         {
             Min = 0,
             Max = 255,
-            Help = "TerritoryTileConfig of every tile: light, fog, minimap color and walls."
+            Default = 74,
+            Help = "Only picks the \"floor\" of the abyss (74 = dungeonsky, no floor)."
         };
-        yield return new FieldSpec("source", "Source", FieldKind.MultiText) { Help = "Where the map comes from (free text)." };
-        yield return new FieldSpec("note", "Note", FieldKind.MultiText) { Help = "Free text. The server ignores it." };
 
         if (dungeon)
         {
@@ -106,68 +195,44 @@ internal sealed class MapSettingsPage : EditorPage
             yield return new FieldSpec("nextDungeon.when", "When", FieldKind.Text) { Disabled = true, Help = "Condition that sends the players to the next map. Not available yet: the server does not use it." };
         }
 
-        yield return FieldSpec.Header("Spawn (nascimento)");
-        yield return new FieldSpec("spawn.u", "u", FieldKind.OptionalNumber)
-        {
-            Help = "Where the plane appears. In dungeons the last checkpoint is used when the map has any."
-        };
-        yield return new FieldSpec("spawn.v", "v", FieldKind.OptionalNumber) { Help = "Where the plane appears (v axis)." };
-        yield return new FieldSpec("spawn.rot", "Rotation", FieldKind.OptionalNumber) { Help = "Direction the plane faces when it appears, in degrees clockwise from +y. 315 faces +v (the back of the dungeon)." };
-
-        yield return FieldSpec.Header("Floor");
-        yield return new FieldSpec("floor.wallsOnEdges", "Automatic walls on the edges", FieldKind.Bool)
-        {
-            DefaultBool = true,
-            Help = "A wall is added on the edge of a tile with floor when the tile next to it has no floor."
-        };
-        yield return new FieldSpec("floor.voidMargin", "Void ring (tiles)", FieldKind.Int)
-        {
-            Min = 0,
-            Max = 20,
-            Default = 4,
-            Help = "Ring of tiles without floor (dark abyss) around the floor. 0 = none."
-        };
-        yield return new FieldSpec("floor.voidTerritory", "Void territory", FieldKind.Int)
-        {
-            Min = 0,
-            Max = 255,
-            Default = 74,
-            Help = "Only picks the \"floor\" of the abyss (74 = dungeonsky, no floor)."
-        };
-        yield return new FieldSpec("floor.drawingPieces", "Floor pieces", FieldKind.AssetList)
-        {
-            Catalog = AssetCatalog.Ground,
-            Help = "The ground assets drawn on the slots of the floor drawing. Click to tick the pieces on pictures (they are saved as ids).\nThe preview draws the first ones of the list."
-        };
-
-        yield return FieldSpec.Header("World floor");
-        yield return new FieldSpec("floor.worldTile", "Ground of the open world", FieldKind.Choice)
-        {
-            Choices = WorldFloors.Names,
-            ChoiceLabel = WorldFloors.Label,
-            Help = "Uses the ground of the open world (a biome or a boss zone) as the floor of this map: its territory (light, fog, wall art) and its floor pieces, " +
-                   "which the game picks at random by weight like it does in the world, and the random scatter (rocks, trees, machines) it puts on the tiles with no wall.\n" +
-                   "Empty = the floor pieces above (the ground of a dungeon). The scatter is only drawn in the game, not in this preview.",
-            EnabledWhen = _ => WorldFloors.Available
-        };
-        yield return new FieldSpec("floor.scatterChance", "Scatter chance (0 to 1)", FieldKind.OptionalNumber)
-        {
-            Min = 0,
-            Max = 1,
-            Help = "Chance that a tile with no wall gets one scatter piece. Empty = the chance the ground of the open world has (see the line below). 0 = no scatter.",
-            EnabledWhen = HasWorldFloor
-        };
-        yield return new FieldSpec("floor.scatterSeed", "Scatter seed", FieldKind.Int)
-        {
-            Min = 0,
-            Max = 1000000,
-            Default = 0,
-            Help = "Changes which pieces land where; the same seed always gives the same floor.",
-            EnabledWhen = HasWorldFloor
-        };
+        yield return FieldSpec.Header("Notes");
+        yield return new FieldSpec("source", "Source", FieldKind.MultiText) { Help = "Where the map comes from (free text)." };
+        yield return new FieldSpec("note", "Note", FieldKind.MultiText) { Help = "Free text. The server ignores it." };
     }
 
     private static bool HasWorldFloor(JsonObject root) => Json.Str(Json.ObjOrNull(root, "floor"), "worldTile").Trim().Length > 0;
+
+    // The wall field shows one picture per set. An empty list means "the color palette's wall".
+    private static IReadOnlyList<string> ReadWallSets(JsonObject root)
+    {
+        List<int> ids = Json.Ints(Json.ObjOrNull(root, "floor")?["wallSets"]);
+        if (ids.Count == 0)
+        {
+            int territory = Json.Int(root, "territory", 0);
+            if (territory > 0) ids.Add(territory);
+        }
+        var names = new List<string>();
+        foreach (int id in ids)
+        {
+            string name = WorldFloors.WallAsset(id);
+            if (name.Length > 0 && !names.Contains(name, StringComparer.OrdinalIgnoreCase)) names.Add(name);
+        }
+        return names;
+    }
+
+    private static void WriteWallSets(JsonObject root, IReadOnlyList<string> names)
+    {
+        JsonObject floor = Json.Obj(root, "floor");
+        var ids = new List<int>();
+        foreach (string name in names)
+        {
+            GameConfig.WorldTile? tile = WorldFloors.ForWallTag(AssetCatalog.GroundTag(name));
+            if (tile == null || ids.Contains(tile.Id)) continue;
+            ids.Add(tile.Id);
+        }
+        if (ids.Count == 0) floor.Remove("wallSets");
+        else floor["wallSets"] = Json.IntArray(ids);
+    }
 
     private void FieldChanged(FieldSpec spec)
     {
@@ -180,8 +245,12 @@ internal sealed class MapSettingsPage : EditorPage
                 OfferTerrainDefaults();
                 break;
             case "floor.worldTile":
-                // Same undo step as the field: the territory and the floor pieces follow the picked ground.
+                // The floor pieces follow the picked ground. Walls and the color palette stay as they are.
                 WorldFloors.Apply(Document, Json.Str(Document.FloorJson, "worldTile"));
+                form?.RefreshValues();
+                break;
+            case "colorPalette":
+            case "floor.wallSets":
                 form?.RefreshValues();
                 break;
         }

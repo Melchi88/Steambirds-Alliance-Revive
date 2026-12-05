@@ -143,4 +143,42 @@ internal sealed class AssetCatalog
         KindOf = GroundKind,
         KindOrder = GroundKinds
     };
+
+    // Floor pieces only: the map's "Floor pieces" field. Walls have their own picker.
+    public static AssetCatalog Floors { get; } = new AssetCatalog
+    {
+        Key = "floors",
+        Title = "Pick floor pieces",
+        FilterHint = "Filter floor pieces (for example lowlands, dungeon)...",
+        Names = () => Ground.Names().Where(name => GroundKind(name) == "Floor").ToList(),
+        Picture = name => EditorAssets.Current.PictureOfGround(name),
+        GroupOf = name => GroundTag(name),
+        Info = Ground.Info,
+        HasPictures = () => EditorAssets.Current.HasPictures,
+        NoPicturesHint = Ground.NoPicturesHint,
+        Well = 120,
+        DefaultWell = 120,
+        WindowSize = new Size(1080, 760),
+        SectionOf = name => new[] { GroundArea(name), GroundTag(name) },
+        SectionOrder = GroundAreas
+    };
+
+    // Wall pieces only. Picking one sets the map's territory to the territory that uses that wall.
+    public static AssetCatalog Walls { get; } = new AssetCatalog
+    {
+        Key = "walls",
+        Title = "Pick a wall",
+        FilterHint = "Filter walls (for example dungeon, nexus)...",
+        Names = () => Ground.Names().Where(name => GroundKind(name) == "Walls").ToList(),
+        Picture = name => EditorAssets.Current.PictureOfGround(name),
+        GroupOf = name => GroundTag(name),
+        Info = name => name + "\n" + GroundTag(name),
+        HasPictures = () => EditorAssets.Current.HasPictures,
+        NoPicturesHint = Ground.NoPicturesHint,
+        Well = 120,
+        DefaultWell = 120,
+        WindowSize = new Size(1080, 760),
+        SectionOf = name => new[] { GroundArea(name), GroundTag(name) },
+        SectionOrder = GroundAreas
+    };
 }

@@ -215,6 +215,23 @@ public static class PlayerData
         WritePlaneInventory(buf, accountId, characterId, planeClass);
     }
 
+    // A Combat Sim transfer. The hangar planes stay untagged; this record is the temporary plane
+    // (mode, version and seed are on the wire, the period is not).
+    public static void WriteSimPlaneRecord(NetBuffer buf, byte[] accountId, CombatSimBuilds.SimPlane plane)
+    {
+        WriteGeneralId(buf, accountId);
+        buf.Write(plane.CharacterId);
+        buf.Write(plane.PlaneClass);
+        buf.Write(plane.Variant);
+        buf.Write((byte)Math.Clamp(plane.Level, 1, 255));
+        buf.WriteVariableInt32(Math.Max(0, plane.Xp));
+        PlaneDecoration.Write(buf, plane.Decoration);
+        buf.Write(plane.ModeId ?? "");
+        buf.Write(plane.Version);
+        buf.Write(plane.Seed);
+        InventoryWire.WriteInventory(buf, accountId, plane.Inventory);
+    }
+
     // GeneratedDispatcher.Pack_ClientReceiveRemotePlayerData (ID 11177): answer to ServerRequestRemotePlayerData.
     // Order: int unitShortId, GeneralID accountId, string playerName, GeneralID flockId, string flockName,
     // bool isAdmin, bool isTester (1 bit each), int planeLevel, Pilot, StandardInventory, string serverName, bool isJoinable.
@@ -350,7 +367,8 @@ public static class PlayerData
     // the highest levels per class and the finished dungeons (finishedDungeonTypes): without "DungeonTutorialWalker"
     // in it, the client asks for the tutorial when entering the Nexus.
     public static void WritePlayerData(NetBuffer buf, byte[] accountId, string playerName, Dictionary<string, LegalAcceptance> acceptances,
-        IReadOnlyList<Accounts.SavedPlane> planes, IReadOnlyList<string> finishedDungeons, PilotSave pilot)
+        IReadOnlyList<Accounts.SavedPlane> planes, IReadOnlyList<string> finishedDungeons, PilotSave pilot,
+        CombatSimBuilds.SimPlane? simPlane = null)
     {
         WriteGeneralId(buf, accountId);        // accountId
         buf.Write(playerName);                 // playerName
@@ -380,9 +398,11 @@ public static class PlayerData
         buf.WriteVariableInt32(boost);
         if (boost != 0) buf.WriteVariableInt32(pilot.PlaneXpBoostUntil);
 
-        buf.WriteVariableInt32(planes.Count);  // planes
+        buf.WriteVariableInt32(planes.Count + (simPlane != null ? 1 : 0));  // planes (hangar, then the Combat Sim plane when there is one)
         foreach (Accounts.SavedPlane plane in planes)
             WritePlaneRecord(buf, accountId, plane.CharacterId, plane.Class, plane.Variant, plane.Level, plane.Xp);
+        if (simPlane != null)
+            WriteSimPlaneRecord(buf, accountId, simPlane);
 
         WritePilot(buf, accountId, pilot);    // pilot
         // buffs: only the ones the client knows (BuffSerializer.Read stops reading at an unknown id)
@@ -404,7 +424,14 @@ public static class PlayerData
         buf.WriteVariableInt32(0);             // lootReceivedCount
         buf.WriteVariableInt32(0);             // lastServerIDs
         buf.WriteVariableInt32(0);             // lastSnapshotTime
-        buf.Write(0);                          // combatSimAttempts
+        Dictionary<string, int> attempts = Accounts.Read(d =>
+            d.CombatSimAttempts == null ? new Dictionary<string, int>() : new Dictionary<string, int>(d.CombatSimAttempts));
+        buf.Write(attempts.Count);             // combatSimAttempts
+        foreach (KeyValuePair<string, int> attempt in attempts)
+        {
+            buf.Write(attempt.Key);
+            buf.Write(attempt.Value);
+        }
         // defaultFlockId: the flock of the name plate and /f (Social\). PlayerDataSerializer.Read reads the flock NAME
         // right after the id whenever the id is not GeneralID.None, so the name must go here too (without it the client
         // reads the worldId bytes as the name and the whole welcome fails). ClientUpdatePlayerDataDefaultGuild only refreshes it later.
@@ -427,7 +454,8 @@ public static class PlayerData
     // shows TextMachine.GetDungeonNameOrNull(scenario), so a dungeon sends its terrain name there too.
     public static void WriteClientWelcome(NetBuffer buf, byte[] accountId, string playerName, Dictionary<string, LegalAcceptance> acceptances,
         byte serverRole, string procId, IReadOnlyList<Accounts.SavedPlane> planes, IReadOnlyList<string> finishedDungeons,
-        PilotSave pilot, string? terrainName = null, string scenario = "", float worldRadius = 650f)
+        PilotSave pilot, string? terrainName = null, string scenario = "", float worldRadius = 650f,
+        CombatSimBuilds.SimPlane? simPlane = null)
     {
         // real names: territories[].name in the configBinary
         var terrain = !string.IsNullOrEmpty(terrainName) ? terrainName : serverRole == 3 ? "DungeonTutorialWalker" : "Nexus";
@@ -442,7 +470,7 @@ public static class PlayerData
         buf.Write("revive");                   // procName
         buf.Write(scenario ?? "");             // scenario
         buf.Write(1);                          // clientHostSpace (guess)
-        WritePlayerData(buf, accountId, playerName, acceptances, planes, finishedDungeons, pilot);
+        WritePlayerData(buf, accountId, playerName, acceptances, planes, finishedDungeons, pilot, simPlane);
         buf.Write("revive-world");             // worldId
         buf.Write(0);                          // bossesInitial
         buf.Write(0);                          // bossesRemaining
@@ -485,6 +513,15 @@ public static class PlayerData
         buf.Write(MsgClientSwitchToServerWithPlane);
         WriteRegisteredHost(buf, endpoint, id, hostName, version, 10, tags);
         WritePlaneRecord(buf, accountId, characterId, planeClass, planeVariant, level, xp);
+    }
+
+    // The Combat Sim switch carries the temporary plane (mode, version, seed and its inventory).
+    public static void WriteClientSwitchToServerWithSimPlane(NetBuffer buf, IPEndPoint endpoint, long id, string hostName,
+        string version, string[]? tags, byte[] accountId, CombatSimBuilds.SimPlane plane)
+    {
+        buf.Write(MsgClientSwitchToServerWithPlane);
+        WriteRegisteredHost(buf, endpoint, id, hostName, version, 10, tags);
+        WriteSimPlaneRecord(buf, accountId, plane);
     }
 
     // GeneratedDispatcher.Pack_ClientPortalResult (ID 59188): int portalShortId, bool result (1 bit).

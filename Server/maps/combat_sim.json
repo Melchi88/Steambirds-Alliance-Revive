@@ -1,0 +1,68 @@
+{
+  "format": "steambirds-map",
+  "version": 1,
+  "id": "combat_sim",
+  "name": "Combat Sim",
+  "terrain": "DungeonCombatsim",
+  "territory": 75,
+  "note": "Reconstruction of the Combat Sim arena. Every combat-sim terrain (DungeonCombatsim, DungeonCombatsim_survival and the others) plays this one map. The welcome still sends the variant's own terrain name so the client loads that TerrainConfig. Territory 75 is dungeoncombatsim: its wall tag is what the client draws on wall cells (the ground tag is _none_, so a worldTile of that name does not set the territory). Floor slots use piece 17955 (dungeoncombatsim_center_01). The floor art and the start button are units from the game; the waves themselves are in combatsim.json.",
+  "source": "Client 201219.1413 territories and units. The original Dungeons/dungeon_combatsim files are empty, so the layout is a reconstruction.",
+  "spawn": { "u": 0, "v": -12, "rot": 0 },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 2,
+    "voidTerritory": 74,
+    "drawingPieces": [17955],
+    "drawing": {
+      "siStart": -8,
+      "sjStart": -8,
+      "legend": ". free floor, # wall, - no floor. First row = highest sj.",
+      "lines": [
+        "################",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "################"
+      ]
+    }
+  },
+  "types": {
+    "floor_art": {
+      "name": "Floor art",
+      "template": "combatsim_floor_art",
+      "ai": "generic_idle",
+      "invulnerable": true,
+      "team": 1,
+      "note": "The client's combatsim_floor_art, kept in the middle of the arena."
+    },
+    "start_button": {
+      "name": "Start button",
+      "template": "combatsim_master_startbutton",
+      "ai": "generic_idle",
+      "invulnerable": true,
+      "team": 1,
+      "note": "The client's start button. Waves begin on the server timer; the button is the arena's own unit."
+    }
+  },
+  "encounters": [
+    {
+      "room": "arena",
+      "note": "Scenery only. The waves are not in this file.",
+      "enemies": [
+        { "type": "floor_art", "pos": [ { "u": 0, "v": 0, "rot": 0 } ] },
+        { "type": "start_button", "pos": [ { "u": 18, "v": 0, "rot": 180 } ] }
+      ]
+    }
+  ]
+}

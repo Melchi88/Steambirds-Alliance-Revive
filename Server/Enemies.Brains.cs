@@ -358,11 +358,15 @@ public static partial class Enemies
         for (int i = 0; i < count; i++)
         {
             SummonOffset(enemy, order, i, count, out float x, out float y);
-            ConfineTo(enemy.Area, false, ref x, ref y, DestMargin);
+            // A free-roaming summoner (the open world) flies outside the arena square. Clamping the new unit into
+            // that square dropped every summon on the starting beach, and a ring of one always on the same point.
+            bool roam = enemy.FreeRoam || type.FreeRoam;
+            ConfineTo(enemy.Area, roam, ref x, ref y, DestMargin);
             Enemy? fresh = CreateEnemy(inst, key, type, x, y, enemy.FromWave, now, log ?? ((_, _) => { }));
             if (fresh == null) continue;
             fresh.Group = enemy.Group;
-            fresh.Area = enemy.Area;
+            fresh.FreeRoam = roam;
+            fresh.Area = roam ? null : enemy.Area;
             // "here" is the corner the summoner is standing on. Rotation 0 keeps a fixed four-way gun on the map axes
             // (the Laser Fence's mount is 45 degrees, and four bullets 90 degrees apart then leave on the cardinals).
             if (AiSummonEntry.IsHere(order.Place)) fresh.Rot = 0f;
@@ -384,6 +388,11 @@ public static partial class Enemies
         {
             x = enemy.X;
             y = enemy.Y;
+            return;
+        }
+        if (AiSummonEntry.IsNear(place))
+        {
+            AiSummonEntry.Scatter(enemy.X, enemy.Y, Math.Max(0f, order.Distance), rng, out x, out y);
             return;
         }
         if (SummonAtPoint(enemy, place, out x, out y)) return;

@@ -63,6 +63,7 @@ public static partial class Program
                                     SecureTrade.PlayerLeft(connection);
                                     Game.Disconnected(connection, Log);
                                     Enemies.Disconnected(connection, Log);
+                                    CombatSimServer.Disconnected(connection);
                                     Tutorial.Disconnected(connection, Log);
                                     DungeonServer.Disconnected(connection, Log);
                                     WorldServer.Disconnected(connection, Log);
@@ -119,6 +120,9 @@ public static partial class Program
                 // Open world: regions, enemies near the players and the dungeon carriers (WorldServer).
                 if (role == RoleWorld)
                     WorldServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
+
+                if (role == RoleCombatSim)
+                    CombatSimServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
 
                 // Progression: players near each plane (ClientReceiveReliableStats), once per second.
                 PilotProgression.Update(server, Clock.Elapsed.TotalSeconds);

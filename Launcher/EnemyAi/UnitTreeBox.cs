@@ -56,7 +56,7 @@ internal static class UnitLists
     // behind/front/... and one entry per point of every formation (point:<formation>/<id>).
     public static IEnumerable<string> Places(FormationFile? extra = null)
     {
-        var list = new List<string> { "here", "behind", "front", "left", "right", "ring", "around" };
+        var list = new List<string> { "here", "near", "behind", "front", "left", "right", "ring", "around" };
         var seen = new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
         void AddFile(FormationFile? file)
         {

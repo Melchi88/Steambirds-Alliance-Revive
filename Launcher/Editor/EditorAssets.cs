@@ -183,11 +183,15 @@ internal sealed class EditorAssets
     // The ground kinds of the game (the open world's biomes, boss zones and dungeon grounds): the "world floor" choices of a map.
     public static IReadOnlyList<GameConfig.WorldTile> WorldTiles { get; private set; } = Array.Empty<GameConfig.WorldTile>();
 
+    // Every territory, including kinds with no floor. The wall picker and the color palette use this list.
+    public static IReadOnlyList<GameConfig.WorldTile> TerritoryTiles { get; private set; } = Array.Empty<GameConfig.WorldTile>();
+
     public static void UseGameData(GameConfig config)
     {
         UnitNames = config.UnitNames;
         EffectNames = config.EffectNames;
         WorldTiles = config.WorldTiles;
+        TerritoryTiles = config.TerritoryTiles;
         GunCatalog = config.Guns;
         // Units already read (the game data can arrive later, after a change of the game folder) get the mounts' real data too.
         Current.ApplyGunCatalog();

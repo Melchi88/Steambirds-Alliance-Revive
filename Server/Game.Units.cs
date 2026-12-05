@@ -67,7 +67,7 @@ public static partial class Game
     }
 
     // KillUnitsBatch coming from the client: its units that died. Each item: float time, shortId, KillInfo.
-    private static void HandleDeathBatch(NetServer server, Player j, NetIncomingMessage msg, Action<string, string> log)
+    private static void HandleDeathBatch(NetServer server, Player j, NetIncomingMessage msg, double now, Action<string, string> log)
     {
         uint countPlusOne = msg.ReadVariableUInt32();
         for (uint i = 0; i + 1 < countPlusOne && CopperReader.BitsLeft(msg) > 0; i++)
@@ -75,7 +75,7 @@ public static partial class Game
             msg.ReadSingle(); // time
             int shortId = msg.ReadVariableInt32();
             CopperReader.Death death = CopperReader.ReadDeath(msg);
-            RecordDeath(server, msg.SenderConnection, j, shortId, death.Reason, CopperReader.DeathText(death), "KillUnitsBatch", log);
+            RecordDeath(server, msg.SenderConnection, j, shortId, death.Reason, CopperReader.DeathText(death), "KillUnitsBatch", now, log);
         }
     }
 
@@ -100,7 +100,7 @@ public static partial class Game
 
     // ServerRequestKill(int shortId, int reason, float posX, float posY): the client asks for the death of a unit.
     // For its own plane it already did the local death; here the server only updates what it knows.
-    private static void HandleDeathRequest(NetServer server, Player j, NetIncomingMessage msg, Action<string, string> log)
+    private static void HandleDeathRequest(NetServer server, Player j, NetIncomingMessage msg, double now, Action<string, string> log)
     {
         int shortId = msg.ReadInt32();
         int reason = msg.ReadInt32();
@@ -112,7 +112,7 @@ public static partial class Game
         if (lastKnown) { x = j.X; y = j.Y; }
         string text = CopperReader.Name(CopperReader.DeathReasonNames, reason) + " at (" +
             CopperReader.Num(x) + ", " + CopperReader.Num(y) + ")" + (lastKnown ? " (last position of the plane)" : "");
-        RecordDeath(server, msg.SenderConnection, j, shortId, reason, text, "ServerRequestKill", log);
+        RecordDeath(server, msg.SenderConnection, j, shortId, reason, text, "ServerRequestKill", now, log);
     }
 
     // KillReasons that really destroy (KillInfo.reasonIsDestroyed): Destroyed (2) up to DestroyedFromDamage (10)
@@ -123,7 +123,7 @@ public static partial class Game
     }
 
     private static void RecordDeath(NetServer server, NetConnection connection, Player j, int shortId, int code, string reason,
-        string origin, Action<string, string> log)
+        string origin, double now, Action<string, string> log)
     {
         j.Units.Remove(shortId);
         if (shortId == j.PlaneShortId)
@@ -139,9 +139,16 @@ public static partial class Game
             // (GameClient.OnPlayerPlaneDied also takes the plane out of the PlayerData). Plane swaps and disconnects do not count.
             if (wasAlive && ReasonDestroy(code))
             {
-                PilotProgression.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId, j.Class);
-                // Items of the plane: with permadeath the cargo and the equipped items are lost (items.json says what is saved).
-                InventoryHandler.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId);
+                // The Combat Sim plane is not in the hangar. Ending the run here skips the account death
+                // (pilot XP, lost items) and sends the result, then the real plane goes back to the Nexus.
+                if (CombatSimServer.IsSimRole(j.Role))
+                    CombatSimServer.PlaneDown(server, connection, now, log);
+                else
+                {
+                    PilotProgression.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId, j.Class);
+                    // Items of the plane: with permadeath the cargo and the equipped items are lost (items.json says what is saved).
+                    InventoryHandler.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId);
+                }
             }
         }
         else

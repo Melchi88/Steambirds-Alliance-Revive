@@ -74,6 +74,8 @@ internal sealed class ThemedComboBox : ComboBox
     private IntPtr editBrush;
     private int editBrushColor = -1;
     private Func<string, int, Image?>? itemImage;
+    private int choiceImageSize = 24;
+    private bool stretchChoiceImage;
 
     public ThemedComboBox()
     {
@@ -82,16 +84,42 @@ internal sealed class ThemedComboBox : ComboBox
         SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
     }
 
-    // A picture drawn before the text of every choice (text, size in pixels -> picture; null = no room for one).
-    // The rows are taller while it is set.
+    // A picture drawn before the text of every choice (the choice id, size in pixels -> picture; null = no room for one).
+    // When the row is an IChoiceId, the id is passed, not the label. The rows are taller while it is set.
     public Func<string, int, Image?>? ItemImage
     {
         get => itemImage;
         set
         {
             itemImage = value;
-            SetRowHeight(LogicalToDeviceUnits(value == null ? 20 : 30));
+            ApplyRowHeight();
         }
+    }
+
+    // The picture is stretched to the full height of the row (the color palette). Other pictures keep their shape.
+    public bool StretchChoiceImage
+    {
+        get => stretchChoiceImage;
+        set => stretchChoiceImage = value;
+    }
+
+    // Side of the picture in device-independent pixels. The row grows with it.
+    public int ChoiceImageSize
+    {
+        get => choiceImageSize;
+        set
+        {
+            choiceImageSize = Math.Clamp(value, 16, 160);
+            ApplyRowHeight();
+            int height = LogicalToDeviceUnits(choiceImageSize + 12);
+            MinimumSize = new Size(120, height);
+        }
+    }
+
+    private void ApplyRowHeight()
+    {
+        int row = itemImage == null ? 20 : choiceImageSize + 12;
+        SetRowHeight(LogicalToDeviceUnits(row));
     }
 
     // The height of a row, with the rows drawn by this control. Setting ItemHeight on a combo box that is already owner-drawn makes Windows Forms create its
@@ -109,15 +137,32 @@ internal sealed class ThemedComboBox : ComboBox
         DrawMode = DrawMode.OwnerDrawFixed;
     }
 
-    private int ImageSize => Dpi.Px(this, 24);
+    private int ImageSize => Dpi.Px(this, choiceImageSize);
 
     // Draws the picture of a choice inside "slot" and returns the width it used (0 = none).
+    // The id a picture is looked up by. A labeled row keeps its id separate from the text it shows.
+    private static string ChoiceKey(object? item, string text) => item is IChoiceId labeled ? labeled.Id : text;
+
     private int DrawChoiceImage(Graphics g, string text, Rectangle slot)
     {
+        if (text.Length == 0) return 0;
         Image? image = itemImage?.Invoke(text, ImageSize);
         if (image == null) return 0;
+        int x = slot.X + Dpi.Px(this, 4);
+        if (stretchChoiceImage)
+        {
+            // Fill the row from top to bottom. The width stays a strip, so the bands stay readable.
+            int height = Math.Max(1, slot.Height);
+            int width = Dpi.Px(this, 168);
+            var saved = g.InterpolationMode;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(image, new Rectangle(x, slot.Y, width, height));
+            g.InterpolationMode = saved;
+            return width + Dpi.Px(this, 8);
+        }
         int size = ImageSize;
-        g.DrawImage(image, slot.X + Dpi.Px(this, 4), slot.Y + (slot.Height - size) / 2, size, size);
+        g.DrawImage(image, x, slot.Y + (slot.Height - size) / 2, size, size);
         return size + Dpi.Px(this, 6);
     }
 
@@ -197,7 +242,7 @@ internal sealed class ThemedComboBox : ComboBox
         if (DropDownStyle == ComboBoxStyle.DropDownList)
         {
             string text = SelectedItem != null ? GetItemText(SelectedItem) ?? "" : Text;
-            int pictureWidth = text.Length > 0 ? DrawChoiceImage(g, text, new Rectangle(0, 0, all.Width, all.Height)) : 0;
+            int pictureWidth = DrawChoiceImage(g, ChoiceKey(SelectedItem, text), new Rectangle(0, 0, all.Width, all.Height));
             var textBounds = new Rectangle(Dpi.Px(this, 8) + pictureWidth, 0, Math.Max(0, all.Width - arrowWidth - Dpi.Px(this, 8) - pictureWidth), all.Height);
             TextRenderer.DrawText(g, text, Font, textBounds, fore,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -229,7 +274,7 @@ internal sealed class ThemedComboBox : ComboBox
         Color fore = selected ? p.SelectionText : p.Text;
         using (var brush = new SolidBrush(back)) e.Graphics.FillRectangle(brush, e.Bounds);
         string text = GetItemText(Items[e.Index]) ?? "";
-        int pictureWidth = text.Length > 0 ? DrawChoiceImage(e.Graphics, text, e.Bounds) : 0;
+        int pictureWidth = DrawChoiceImage(e.Graphics, ChoiceKey(Items[e.Index], text), e.Bounds);
         Rectangle textBounds = new Rectangle(e.Bounds.X + Dpi.Px(this, 8) + pictureWidth, e.Bounds.Y, e.Bounds.Width - Dpi.Px(this, 12) - pictureWidth, e.Bounds.Height);
         TextRenderer.DrawText(e.Graphics, text, Font, textBounds, fore,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -351,4 +396,10 @@ internal sealed class ThemedComboBox : ComboBox
         base.OnEnabledChanged(e);
         if (IsHandleCreated) StripEdit();
     }
+}
+
+// A combo row whose shown text is not the id the picture and the file use.
+internal interface IChoiceId
+{
+    string Id { get; }
 }

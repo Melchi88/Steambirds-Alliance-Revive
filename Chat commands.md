@@ -54,7 +54,7 @@ On our server every player joins as an admin.
 | `/sidelength N` | Changes the size of the visible area (default 11) | Works |
 | `/spectate` | Enters spectator mode | Does not work yet |
 | `/follow NAME` | Follows a player or unit during spectator mode | Does not work yet |
-| `/combatsim help`, `ui PLACE`, `start MODE [period] [seed]`, `leaderboard MODE` | Opens and starts the Combat Sim | Does not work yet |
+| `/combatsim help`, `ui PLACE`, `start MODE [period] [seed]`, `leaderboard MODE` | Opens and starts the Combat Sim | The client handles the command. Daily Solo and Daily Flock join through the Nexus (message 602) when the pilot is rank 20. The server answers 603 when the mode, the period, the plane or the attempt is refused |
 
 ### Debug
 

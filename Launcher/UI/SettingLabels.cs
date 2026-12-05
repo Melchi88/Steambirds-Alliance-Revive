@@ -110,6 +110,7 @@ internal static class SettingLabels
         ["tutorialPort"] = new SettingInfo("Tutorial port (UDP)", "Changes when the server restarts."),
         ["dungeonPort"] = new SettingInfo("Dungeon port (UDP)", "Changes when the server restarts."),
         ["worldPort"] = new SettingInfo("Open world port (UDP)", "Changes when the server restarts."),
+        ["combatSimPort"] = new SettingInfo("Combat Sim port (UDP)", "Changes when the server restarts."),
         ["searchPort"] = new SettingInfo("Server search port (UDP)",
             "Port that answers the server search of the launchers (they search on 6444 unless set otherwise in their Settings tab). Changes when the server restarts."),
 

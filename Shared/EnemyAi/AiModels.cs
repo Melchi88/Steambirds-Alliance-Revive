@@ -172,8 +172,9 @@ public sealed class AiSummonEntry
     public string Unit { get; set; } = "";
     public string Ai { get; set; } = "";
     public string Role { get; set; } = "";
-    // behind, front, left, right, ring, around, point:<formation>/<point>, or member:<id> (the units take the places of a summoned piece
-    // of the leader's formation, see FormationMember.Summoned; the unit may then be left empty: the piece names it).
+    // behind, front, left, right, ring, around, near (a random point within Distance), point:<formation>/<point>,
+    // or member:<id> (the units take the places of a summoned piece of the leader's formation, see FormationMember.Summoned;
+    // the unit may then be left empty: the piece names it).
     public string Place { get; set; } = "behind";
     public int Count { get; set; } = 1;
     public float Every { get; set; }
@@ -196,6 +197,25 @@ public sealed class AiSummonEntry
     // Left where the summoner is standing, facing up the map, so a fixed gun keeps the pattern it was built with.
     public static bool IsHere(string? place) =>
         place != null && place.Trim().Equals("here", StringComparison.OrdinalIgnoreCase);
+
+    // A random point within Distance of the summoner. Distance 0 stays on the summoner.
+    public static bool IsNear(string? place) =>
+        place != null && place.Trim().Equals("near", StringComparison.OrdinalIgnoreCase);
+
+    // A random direction and a distance from 0 up to radius.
+    public static void Scatter(float x, float y, float radius, Random rng, out float ox, out float oy)
+    {
+        if (radius <= 0f)
+        {
+            ox = x;
+            oy = y;
+            return;
+        }
+        double ang = rng.NextDouble() * Math.PI * 2.0;
+        double dist = radius * rng.NextDouble();
+        ox = x + (float)(Math.Sin(ang) * dist);
+        oy = y + (float)(Math.Cos(ang) * dist);
+    }
 }
 
 public sealed class AiTransition

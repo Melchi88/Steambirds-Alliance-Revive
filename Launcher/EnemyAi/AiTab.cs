@@ -109,7 +109,7 @@ internal sealed class AiTab : Panel
         context.ToolTip.SetToolTip(loadOtherButton, L.T("Loads an AI that is not made for this unit, or a file from anywhere on this computer, on the unit."));
         context.ToolTip.SetToolTip(copyIdButton, L.T("Copies the id of the file that is open."));
         context.ToolTip.SetToolTip(renameButton, L.T("Gives the open file another name (F2). The name of an AI is its file name, and everything that points to the old name is updated: unit types, maps, formations, the open world and other AIs."));
-        context.ToolTip.SetToolTip(setDefaultButton, L.T("Sets this AI as the default for this unit and adds it to the unit's specific AI list. For dungeons it does not change every dungeon map."));
+        context.ToolTip.SetToolTip(setDefaultButton, L.T("Sets this AI as the default for this unit and adds it to the unit's specific AI list. A unit in a biome of the open world is saved for that biome. A type of enemies.json is updated there. For dungeons it does not change every dungeon map."));
         context.ToolTip.SetToolTip(fileLabel, L.T("The file that is open, inside the ai folder of the server."));
         context.ToolTip.SetToolTip(backButton, L.T("Stops testing the loaded file on this unit and goes back to the AI the unit really uses."));
         var unitBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Padding = new Padding(0, 4, 0, 0) };
@@ -724,12 +724,17 @@ internal sealed class AiTab : Panel
     }
 
     // Sets the open brain as the unit's specific AI. A generic brain becomes a saved copy made for the unit; an already specific
-    // brain gets the unit in "units". Dungeon maps are intentionally not rewritten here: every dungeon file would need to be found.
+    // brain gets the unit in "units". Where that AI is written depends on the row: the open map type, the biome of a world row
+    // (world-enemies.json; a world row's id is the game unit, not a type of enemies.json), or a type of enemies.json.
+    // Dungeon maps are intentionally not rewritten here: every dungeon file would need to be found.
     private void SetAsDefault()
     {
         if (picked == null || picked.Kind != AiKind.Brain || choice == null) return;
         string unit = UnitForAi();
         if (unit.Length == 0) return;
+        string biome = choice.WorldBiome;
+        string typeId = choice.TypeId;
+        bool enemiesJson = choice.InEnemiesJson;
         try
         {
             AiDoc defaultDoc = picked;
@@ -756,20 +761,43 @@ internal sealed class AiTab : Panel
             loaded = defaultDoc;
             SelectNode(defaultDoc);
 
-            if (mapType != null && mapChoice != null)
+            // The row the map editor or the world list opened here is that live object. Any other row is written on its own.
+            bool openedHere = mapType != null && mapChoice != null &&
+                (ReferenceEquals(choice, mapChoice) || string.Equals(choice.Label, mapChoice.Label, StringComparison.Ordinal));
+            bool wroteIdentity = false;
+            if (openedHere)
             {
                 if (!IsDungeonChoice())
                     FollowOnMap(defaultDoc);
             }
-            else if (!IsWorldEnemy && !IsDungeonChoice() && choice.IsType)
+            else if (biome.Length > 0)
             {
-                EnemyTypeFile.SetAi(choice.TypeId, defaultDoc.Id);
+                // The id of a biome row is the game unit (flamer), which enemies.json does not have as a type.
+                WorldEnemyFiles.SetBiomeAi(biome, typeId, defaultDoc.Id);
+                wroteIdentity = true;
+            }
+            else if (enemiesJson && !IsDungeonChoice())
+            {
+                EnemyTypeFile.SetAi(typeId, defaultDoc.Id);
+                wroteIdentity = true;
             }
 
-            FillUnits(true);
+            if (wroteIdentity)
+            {
+                FillUnits(true, null, c => biome.Length > 0
+                    ? c.WorldBiome.Equals(biome, StringComparison.OrdinalIgnoreCase) && c.TypeId.Equals(typeId, StringComparison.OrdinalIgnoreCase)
+                    : c.InEnemiesJson && c.TypeId.Equals(typeId, StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                FillUnits(true);
+            }
+
+            if (loaded != null && OwnDoc() != null && loaded.Id.Equals(OwnDoc()!.Id, StringComparison.OrdinalIgnoreCase))
+                loaded = null;
             Rebind(false);
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is System.Text.Json.JsonException)
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is FormatException || e is System.Text.Json.JsonException)
         {
             Ui.ShowError(this, L.F("Could not set \"{0}\" as the default AI: {1}", picked.Id, e.Message));
         }

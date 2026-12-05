@@ -36,6 +36,7 @@ FileList.txt
 # Server: accounts of the map test (the map editor's "Play test")
 /Server/maptest/
 /Server/flocks.json
+/Server/combat-sim-leaderboard.json
 /Server/_backup/
 /Server/client-uploads/
 

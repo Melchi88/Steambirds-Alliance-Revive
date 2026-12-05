@@ -138,21 +138,33 @@ internal sealed class RoomSheetView : Panel
         Graphics g = e.Graphics;
         g.Clear(Theme.P.Surface);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TranslateTransform(AutoScrollPosition.X, AutoScrollPosition.Y);
+        // Laid out in content coordinates and shifted by the scroll here. TextRenderer ignores a transform on the
+        // Graphics, so a TranslateTransform scrolled the frames and left the names, the headers and the "New room" labels behind.
+        Point shift = AutoScrollPosition;
+        Rectangle view = new Rectangle(-shift.X, -shift.Y, ClientSize.Width, ClientSize.Height);
 
+        using var headerFont = new Font(Font, FontStyle.Bold);
         foreach ((Rectangle bounds, RoomType type, int count) in headers)
         {
+            if (!bounds.IntersectsWith(view)) continue;
+            Rectangle at = Shifted(bounds, shift);
             string text = ProceduralRules.FolderName(type) + "  (" + count + ")";
-            TextRenderer.DrawText(g, text, new Font(Font, FontStyle.Bold), bounds, Theme.P.AccentText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, text, headerFont, at, Theme.P.AccentText, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             using var rule = new Pen(Theme.P.Border, 1f);
-            g.DrawLine(rule, bounds.Left, bounds.Bottom - 3, bounds.Right, bounds.Bottom - 3);
+            g.DrawLine(rule, at.Left, at.Bottom - 3, at.Right, at.Bottom - 3);
         }
-        foreach (Cell cell in cells) DrawCell(g, cell);
+        foreach (Cell cell in cells)
+        {
+            if (!cell.Bounds.IntersectsWith(view)) continue;
+            DrawCell(g, cell, Shifted(cell.Bounds, shift));
+        }
     }
 
-    private void DrawCell(Graphics g, Cell cell)
+    private static Rectangle Shifted(Rectangle bounds, Point shift) => new Rectangle(bounds.X + shift.X, bounds.Y + shift.Y, bounds.Width, bounds.Height);
+
+    private void DrawCell(Graphics g, Cell cell, Rectangle bounds)
     {
-        var frame = new Rectangle(cell.Bounds.X, cell.Bounds.Y, Frame, Frame);
+        var frame = new Rectangle(bounds.X, bounds.Y, Frame, Frame);
         bool isHover = ReferenceEquals(hover, cell);
         if (cell.Item == null)
         {
@@ -187,10 +199,10 @@ internal sealed class RoomSheetView : Panel
             g.FillEllipse(brush, frame.Right - 16, frame.Y + 6, 10, 10);
         }
         string title = item.Title;
-        TextRenderer.DrawText(g, title, Font, new Rectangle(cell.Bounds.X, frame.Bottom + 1, Frame, 15), item.Problem.Length > 0 ? Theme.ColorOf(TextRole.Bad) : Theme.P.Text,
+        TextRenderer.DrawText(g, title, Font, new Rectangle(bounds.X, frame.Bottom + 1, Frame, 15), item.Problem.Length > 0 ? Theme.ColorOf(TextRole.Bad) : Theme.P.Text,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         using var small = new Font(Font.FontFamily, Math.Max(7f, Font.Size - 1.5f));
-        TextRenderer.DrawText(g, item.Subtitle, small, new Rectangle(cell.Bounds.X, frame.Bottom + 15, Frame, 14), Theme.P.Muted,
+        TextRenderer.DrawText(g, item.Subtitle, small, new Rectangle(bounds.X, frame.Bottom + 15, Frame, 14), Theme.P.Muted,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
     }
 

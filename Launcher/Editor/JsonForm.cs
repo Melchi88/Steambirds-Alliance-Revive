@@ -86,6 +86,12 @@ internal sealed class FieldSpec
     // Choice and EditableChoice: the picture of a choice (a unit, a floor piece), drawn next to its name in the list.
     public Func<string, AssetPicture?>? Picture { get; init; }
 
+    // Side of that picture in pixels. 0 = the usual small icon. The color palette uses a large one.
+    public int PictureSize { get; init; }
+
+    // Stretch the picture to the full height of the row (a color strip). Other pictures keep their shape.
+    public bool PictureStretch { get; init; }
+
     // UnitTree: true writes the game unit name (a map template). False writes a type id when the row is a type.
     public bool PickGameUnit { get; init; }
 
@@ -94,6 +100,10 @@ internal sealed class FieldSpec
 
     // Asset: what the picker lists (AssetCatalog.Ground).
     public AssetCatalog? Catalog { get; init; }
+
+    // AssetList stored as something other than ground-asset ids (the wall sets store territory ids).
+    public Func<JsonObject, IReadOnlyList<string>>? ReadAssets { get; init; }
+    public Action<JsonObject, IReadOnlyList<string>>? WriteAssets { get; init; }
 
     // Effect: what the empty choice is called (English text; the form translates it). Empty field = "(none)".
     public string EmptyText { get; init; } = "";
@@ -207,6 +217,13 @@ internal sealed class JsonForm : Panel
             row.Caption = caption;
             table.Controls.Add(caption, 0, rowIndex);
             table.Controls.Add(editor, 1, rowIndex);
+            if (spec.PictureSize > 0)
+            {
+                int h = editor.LogicalToDeviceUnits(spec.PictureSize);
+                editor.MinimumSize = new Size(120, h);
+                editor.Height = h;
+                table.RowStyles[rowIndex] = new RowStyle(SizeType.Absolute, h + 6);
+            }
             if (spec.Help.Length > 0) tip.SetToolTip(caption, L.T(spec.Help));
         }
         if (spec.Help.Length > 0) tip.SetToolTip(editor, L.T(spec.Help));
@@ -248,12 +265,20 @@ internal sealed class JsonForm : Panel
                     DropDownStyle = spec.Kind == FieldKind.Choice ? ComboBoxStyle.DropDownList : ComboBoxStyle.DropDown,
                     Dock = DockStyle.Fill,
                     Margin = new Padding(3, 2, 3, 2),
-                    DropDownWidth = 320
+                    DropDownWidth = spec.PictureSize > 40 ? 480 : 320
                 };
+                if (spec.PictureSize > 0) combo.ChoiceImageSize = spec.PictureSize;
+                combo.StretchChoiceImage = spec.PictureStretch;
                 if (spec.Picture != null)
                 {
                     Func<string, AssetPicture?> picture = spec.Picture;
-                    combo.ItemImage = (text, size) => EditorAssets.Current.HasPictures ? picture(text)?.Thumb(size) ?? AssetPicture.Placeholder(size) : null;
+                    bool stretch = spec.PictureStretch;
+                    combo.ItemImage = (id, size) =>
+                    {
+                        AssetPicture? found = picture(id);
+                        if (found == null) return EditorAssets.Current.HasPictures ? AssetPicture.Placeholder(size) : null;
+                        return stretch ? found.Image : found.Thumb(size);
+                    };
                 }
                 if (spec.Kind == FieldKind.Choice) combo.SelectedIndexChanged += (_, _) => CommitText(spec, ComboValue(combo));
                 else
@@ -431,7 +456,9 @@ internal sealed class JsonForm : Panel
                 effect.Value = Json.AsString(node);
                 break;
             case AssetListBox assets:
-                assets.Values = Json.Ints(node).Select(AssetNameOfId).ToList();
+                assets.Values = spec.ReadAssets != null && Data != null
+                    ? spec.ReadAssets(Data).ToList()
+                    : Json.Ints(node).Select(AssetNameOfId).ToList();
                 break;
             case ComboBox combo:
                 LoadCombo(combo, spec, Json.AsString(node));
@@ -506,7 +533,7 @@ internal sealed class JsonForm : Panel
         return text;
     }
 
-    private sealed class ChoiceRow
+    private sealed class ChoiceRow : IChoiceId
     {
         public ChoiceRow(string id, string text)
         {
@@ -720,7 +747,8 @@ internal sealed class JsonForm : Panel
         }
         Apply(spec, () =>
         {
-            if (ids.Count == 0) Remove(data, spec.Key);
+            if (spec.WriteAssets != null) spec.WriteAssets(data, box.Values);
+            else if (ids.Count == 0) Remove(data, spec.Key);
             else Write(data, spec.Key, Json.IntArray(ids));
         });
     }

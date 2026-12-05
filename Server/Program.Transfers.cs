@@ -38,7 +38,8 @@ public static partial class Program
     {
         // Also called by the update loop (tutorial and dungeon exit): the account is the one of this connection's player.
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
-        string? characterId = Game.GetPlaneCharacterId(connection);
+        // A Combat Sim death must not carry the temporary plane back. The hangar plane is the one they docked with.
+        string? characterId = CombatSimServer.HangarCharacter(connection) ?? Game.GetPlaneCharacterId(connection);
         Accounts.SavedPlane? plane = Accounts.GetPlane(characterId);
         IPEndPoint destination = PlayerSessions.AddressFor(connection, NexusAddress);
 
@@ -117,6 +118,30 @@ public static partial class Program
             $"({PlayerSessions.NameOf(connection)}, {bytes} bytes{(plane != null ? $", plane {plane.Class}/{plane.Variant}" : ", no plane")})");
     }
 
+    // Switches the client to the Combat Sim server with the temporary plane (mode, version and seed on the record).
+    static void SendToCombatSim(NetServer server, NetConnection connection, string terrain)
+    {
+        using Accounts.Scope accountScope = Accounts.UseFor(connection);
+        CombatSimBuilds.SimPlane? plane = CombatSimServer.PendingPlane(Accounts.AccountIdText);
+        IPEndPoint destination = PlayerSessions.AddressFor(connection, CombatSimAddress);
+        var swap = server.CreateMessage();
+        if (plane != null)
+        {
+            PlayerData.WriteClientSwitchToServerWithSimPlane(swap, destination, HostIdCombatSim, terrain, BuildVersion,
+                new[] { "combatsim" }, Accounts.AccountId, plane);
+        }
+        else
+        {
+            PlayerData.WriteClientSwitchToServer(swap, destination, HostIdCombatSim, terrain, BuildVersion, new[] { "combatsim" });
+        }
+        int bytes = swap.LengthBytes;
+        server.SendMessage(swap, connection, NetDeliveryMethod.ReliableOrdered, 0);
+        DisconnectIfStillHere(connection);
+        WatchArrival(Accounts.AccountIdText, PlayerSessions.NameOf(connection), destination, RoleCombatSim, "Combat Sim");
+        Log("COMBATSIM", $"join -> {(plane != null ? "ClientSwitchToServerWithPlane" : "ClientSwitchToServer")} to {destination} " +
+            $"({terrain}, {PlayerSessions.NameOf(connection)}, {bytes} bytes{(plane != null ? $", plane {plane.PlaneClass}/{plane.Variant} {plane.ModeId}" : "")})");
+    }
+
     // Creates the player's plane in the world (SpawnUnitsBatch) and tells the game state, the progression, the enemies and the
     // tutorial. Used by the normal spawn (ServerRequestSpawnPlayerPlane) and by the plane swap in the hangar.
     // position: null = the server's spawn point (tutorial hangar or the Rebel City eagle).
@@ -134,7 +159,21 @@ public static partial class Program
         }
 
         var record = Accounts.GetPlane(characterId);
-        if (record == null)
+        CombatSimBuilds.SimPlane? simPlane = role == RoleCombatSim ? CombatSimServer.LivePlane(connection) : null;
+        if (simPlane != null)
+        {
+            record = new Accounts.SavedPlane
+            {
+                CharacterId = simPlane.CharacterId,
+                Class = simPlane.PlaneClass,
+                Variant = simPlane.Variant,
+                Level = simPlane.Level,
+                Xp = simPlane.Xp,
+                Decoration = simPlane.Decoration
+            };
+            characterId = simPlane.CharacterId;
+        }
+        else if (record == null)
         {
             Log("SPAWN", "characterId is not in the account, using walker/default");
             record = new Accounts.SavedPlane { CharacterId = characterId, Class = "walker", Variant = "default" };
@@ -174,6 +213,10 @@ public static partial class Program
         else if (role == RoleWorld)
         {
             WorldServer.SpawnPoint(connection, out spawnX, out spawnY, out spawnRot);
+        }
+        else if (role == RoleCombatSim)
+        {
+            CombatSimServer.SpawnPoint(connection, out spawnX, out spawnY, out spawnRot);
         }
         else
         {
@@ -215,6 +258,10 @@ public static partial class Program
         {
             // Open world: the carriers and units that already exist, and the name of the region.
             WorldServer.PlaneSpawned(server, connection, Clock.Elapsed.TotalSeconds, Log);
+        }
+        else if (role == RoleCombatSim)
+        {
+            CombatSimServer.PlaneSpawned(server, connection, Clock.Elapsed.TotalSeconds, Log);
         }
         else
         {

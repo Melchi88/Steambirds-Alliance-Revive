@@ -95,6 +95,7 @@ internal static class FormationHelp
             "A line with no unit, or with Count 0, summons nothing, so AI, Role, Place and the rest stay gray. Count 0 is real: the game skips that line.",
             "## Place",
             "- behind, front, left and right use Distance. Angle stays gray.",
+            "- near puts each one at a random point within Distance of the summoner. Distance 0 puts it on the summoner. Angle stays gray.",
             "- ring and around use Distance and Angle (where the ring starts).",
             "- point:formation/id sits on that point. Distance and Angle stay gray.",
             "- member:id puts the units in the next free places of a summoned piece of this formation (Members tab, Born). They belong to the formation from then on. Unit, AI and Role may stay empty: the piece names them. Open in Enemy AI next to the AI box opens the AI those units run.",

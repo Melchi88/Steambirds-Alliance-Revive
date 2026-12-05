@@ -218,6 +218,7 @@ internal static class AiUnitOrigins
         var type = new JsonObject { ["name"] = unit, ["template"] = unit, [EnemyAiEditors.AiField] = ai };
         AiUnitChoice choice = AiUnits.FromType(unit, type, L.T("world") + " " + region.Key);
         choice.AiFolder = SteambirdsAi.AiCatalog.WorldFolder;
+        choice.WorldBiome = region.Key;
         return choice;
     }
 

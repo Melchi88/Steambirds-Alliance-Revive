@@ -62,6 +62,47 @@ public static partial class Enemies
         }
     }
 
+    // A Combat Sim wave unit (or any one-off template) at a world position. fromWave: it counts as a wave enemy and
+    // comes for the player at once. Returns the shortId, or 0 when the template cannot be created.
+    public static int SpawnTemplate(NetServer server, NetConnection connection, string role, string template, float x, float y,
+        bool fromWave, bool boss, double now, Action<string, string> log)
+    {
+        if (string.IsNullOrWhiteSpace(template)) return 0;
+        lock (Game.Lock)
+        {
+            var type = new EnemyType
+            {
+                Name = template,
+                Template = template,
+                Behavior = "chase",
+                Ai = "generic_chase",
+                FreeAim = true,
+                Boss = boss,
+                Team = 2
+            };
+            Instance inst = GetInstance(server, connection, role, now);
+            Enemy? enemy = CreateEnemy(inst, "combatsim:" + template, type, x, y, fromWave, now, log);
+            if (enemy == null) return 0;
+            SendSpawns(inst, new List<Enemy> { enemy }, now);
+            return enemy.ShortId;
+        }
+    }
+
+    // How many of these short ids are still alive in the player's instance.
+    public static int CountAlive(NetConnection connection, IReadOnlyList<int> ids)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
+            int alive = 0;
+            foreach (int id in ids)
+            {
+                if (inst.Enemies.ContainsKey(id)) alive++;
+            }
+            return alive;
+        }
+    }
+
     // Makes a unit the escort of another one (both by shortId): an AI with the "orbitLeader" move circles its leader.
     public static void SetLeader(NetConnection connection, int followerId, int leaderId)
     {

@@ -33,6 +33,13 @@ internal sealed class AiUnitChoice
     // The folder of server\ai\brains where a new AI made for this unit goes ("dungeons/arena", "world"); set by the unit picker's groups.
     public string AiFolder { get; set; } = "";
 
+    // The biome tile (beach, lowlands, ...) when this row is an enemy of that biome. Empty for every other row.
+    // A world row's id is the game unit, not a type of enemies.json.
+    public string WorldBiome { get; set; } = "";
+
+    // True only for a type read from enemies.json. World rows and map rows are not, even when the id is a game unit name.
+    public bool InEnemiesJson { get; set; }
+
     // The leader of the group this unit escorts in the open world (a unit of the biome's groups that is a follower), with the AI it runs
     // there. The simulator shows it next to the unit. Null for any other unit.
     public AiUnitChoice? LeaderChoice { get; set; }
@@ -81,7 +88,9 @@ internal static class AiUnits
             foreach (KeyValuePair<string, JsonNode?> entry in types)
             {
                 if (entry.Value is not JsonObject type) continue;
-                found.Add(FromType(entry.Key, type, L.T("type")));
+                AiUnitChoice choice = FromType(entry.Key, type, L.T("type"));
+                choice.InEnemiesJson = true;
+                found.Add(choice);
             }
         }
         catch (Exception e) when (e is System.Text.Json.JsonException || e is IOException || e is UnauthorizedAccessException)

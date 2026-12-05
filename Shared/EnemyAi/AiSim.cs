@@ -486,6 +486,11 @@ public sealed class AiSim
             y = by.Y;
             return;
         }
+        if (AiSummonEntry.IsNear(place))
+        {
+            AiSummonEntry.Scatter(by.X, by.Y, Math.Max(0f, order.Distance), Rng, out x, out y);
+            return;
+        }
         float distance = order.Distance <= 0f ? 5f : order.Distance;
         float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * (place == "ring" ? 360f / count : 40f);
         float facing = place switch

@@ -300,6 +300,7 @@ internal sealed class WorldEnemiesPage : UserControl
         }
 
         AiReferences.Renamed += OnReferencesRenamed;
+        WorldEnemyFiles.BiomeAiChanged += OnBiomeAiChanged;
 
         // Back on this tab after the server wrote the defaults (it does so when it builds the world): pick them up.
         VisibleChanged += (_, _) =>
@@ -965,9 +966,30 @@ internal sealed class WorldEnemiesPage : UserControl
         if (changed && Visible) Fill();
     }
 
+    // The Enemy AI tab saved an AI for a unit of a biome. The file is already written; this copy follows, and the row updates.
+    private void OnBiomeAiChanged(string regionKey, string unit, string ai)
+    {
+        if (part != WorldEnemiesPart.Biomes || IsDisposed) return;
+        WorldEnemyFiles.ApplyUnitAi(edits, regionKey, unit, ai);
+        WorldEnemyRegion? region = Current;
+        if (region == null || !region.Key.Equals(regionKey, StringComparison.OrdinalIgnoreCase)) return;
+        string label = AiLabel(unit);
+        string formationLabel = FormationLabel(unit);
+        foreach (ListViewItem item in list.Items)
+        {
+            if (item.Tag is not ValueTuple<int, bool, string> tag || !tag.Item3.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (item.SubItems.Count > ColAi) item.SubItems[ColAi].Text = label;
+            if (item.SubItems.Count > ColFormation) item.SubItems[ColFormation].Text = formationLabel;
+        }
+    }
+
     protected override void Dispose(bool disposing)
     {
-        if (disposing) AiReferences.Renamed -= OnReferencesRenamed;
+        if (disposing)
+        {
+            AiReferences.Renamed -= OnReferencesRenamed;
+            WorldEnemyFiles.BiomeAiChanged -= OnBiomeAiChanged;
+        }
         base.Dispose(disposing);
     }
 

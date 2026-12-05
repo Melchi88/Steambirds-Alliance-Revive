@@ -11,6 +11,7 @@ public static class Presence
     public const byte RoleWorld = 1;
     public const byte RoleDungeon = 2;
     public const byte RoleTutorial = 3;
+    public const byte RoleCombatSim = 4;
 
     // GeneralIDType.Proc.
     private const int ProcType = 6;
@@ -108,6 +109,7 @@ public static class Presence
             case RoleNexus: return Nexus.Name;
             case RoleWorld: return WorldSettingsFile.Current.Name;
             case RoleDungeon: return "Dungeon";
+            case RoleCombatSim: return "Combat Sim";
             default: return "Training Grounds";
         }
     }
