@@ -56,7 +56,7 @@
 
   <!-- Procedural dungeons (rooms, corridors, layout checks), shared by the server and the launcher so the generator, the preview and the editor agree. -->
   <ItemGroup>
-    <Compile Include="..\Shared\ProceduralDungeons\*.cs" LinkBase="Shared\ProceduralDungeons" />
+    <Compile Include="..\Shared\Procedural\*.cs" LinkBase="Shared\Procedural" />
   </ItemGroup>
 
 </Project>

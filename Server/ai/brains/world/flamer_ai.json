@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "flamer_ai",
+  "name": "flamer_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "Hold",
+  "states": [
+    {
+      "id": "approach",
+      "move": {"mode": "builtin", "builtin": "charge"},
+      "fire": {"enabled": true, "range": 10},
+      "transitions": [
+        {"to": "Hold", "when": [{"type": "playerWithin", "value": 2}]}
+      ]
+    },
+    {
+      "id": "Hold",
+      "move": {"mode": "hold", "builtin": "charge"},
+      "fire": {"enabled": true, "range": 10},
+      "transitions": [
+        {"to": "approach", "when": [{"type": "playerBeyond", "value": 3}]}
+      ],
+      "summon": "foxtrot",
+      "summonAi": "generic_charge",
+      "summonPlace": "around",
+      "summonOn": "timer",
+      "summonEvery": 1,
+      "summonMax": 2
+    }
+  ],
+  "units": ["flamer"]
+}
