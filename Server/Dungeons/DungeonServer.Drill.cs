@@ -5,8 +5,9 @@ using Lidgren.Network;
 // The drill is a unit of the map with "behavior": "drill" (Enemies.Ai.cs flies it at its top speed to the point this file gives
 // it, or holds it still). The route it follows is the type's "route" (the path in the map's "routes"). Every tick this file:
 //   - waits until a pilot is close to it (and a few seconds have passed), then starts it;
-//   - stops it in front of a closed gate on the route: a damageable one (the stone walls) is dug by the drill, which takes its
-//     health away over "drillDigSeconds"; a locked one (the vault door) is waited for;
+//   - stops it in front of a closed gate on the route: a damageable one (the stone walls) is dug by the drill. Every piece
+//     within drill reach loses health at 8 times the old one-piece rate (a piece that used to last drillDigSeconds now
+//     lasts that divided by 8), so the head breaks several blocks at once; a locked gate is waited for;
 //   - stops it while the boss or miniboss of a room that wakes with "drill" is alive (the milestones);
 //   - wakes the rooms with "wakes": "drill" when the drill comes into their area;
 //   - stops it at the end of the route.
@@ -23,6 +24,8 @@ public static partial class DungeonServer
 {
     private const float DrillArrival = 2.5f;         // how close to a waypoint counts as being there (world units)
     private const float DrillGateGap = 4f;           // the drill stops this far before a closed gate
+    private const float DrillDigRadius = 18f;        // pieces of a barricade inside this (world units) are dug together
+    private const float DrillDigDamageScale = 8f;    // times the old rate, which emptied one piece in drillDigSeconds
     private const float DrillDefaultDigSeconds = 30f;
     private const float DrillDefaultStartRadius = 24f;
     private const float DrillDefaultStartDelay = 5f;
@@ -250,7 +253,7 @@ public static partial class DungeonServer
                 bool dig = wall.Def.Damageable || wall.Unlocked;
                 hold = "gate:" + wall.Def.Name;
                 message = dig ? "The drill is digging through the " + wall.Def.Name + "." : "The drill waits at the " + wall.Def.Name + ".";
-                if (dig) DigGate(s, wall, dt, now, log);
+                if (dig) DigNear(s, x, y, dt, now, log);
             }
         }
 
@@ -359,16 +362,25 @@ public static partial class DungeonServer
             LeaveToNexus(s, "the drill was destroyed", false));
     }
 
-    // The drill takes health away from one piece of the wall; the wall opens when a piece breaks (UpdateGates).
-    private static void DigGate(Session s, GateState gate, float dt, double now, Action<string, string> log)
+    // Every barricade piece near the drill head. The old dig emptied one piece (the middle of the nearest gate) over
+    // drillDigSeconds. This hits every piece inside DrillDigRadius, at DrillDigDamageScale times that rate, so several
+    // blocks break together. A locked gate is left alone until something unlocks it.
+    private static void DigNear(Session s, float x, float y, float dt, double now, Action<string, string> log)
     {
         if (dt <= 0f) return;
-        List<int> alive = gate.Pieces.Where(p => p.Id != 0 && Enemies.IsAlive(s.Connection, p.Id)).Select(p => p.Id).ToList();
-        if (alive.Count == 0) return;
-        int target = alive[alive.Count / 2];
-        if (!Enemies.GetHealthPoints(s.Connection, target, out _, out float max)) return;
         float seconds = DrillValue(s, "drillDigSeconds", DrillDefaultDigSeconds);
-        Enemies.TakeDamage(s.Connection, target, max / seconds * dt, now, log);
+        float damagePerSecondOfMax = DrillDigDamageScale / Math.Max(0.05f, seconds);
+        foreach (GateState gate in s.Gates)
+        {
+            if (gate.Open || (!gate.Def.Damageable && !gate.Unlocked)) continue;
+            foreach ((float px, float py, int id) in gate.Pieces)
+            {
+                if (id == 0 || !Enemies.IsAlive(s.Connection, id)) continue;
+                if (Distance(x, y, px, py) > DrillDigRadius) continue;
+                if (!Enemies.GetHealthPoints(s.Connection, id, out _, out float max) || max <= 0f) continue;
+                Enemies.TakeDamage(s.Connection, id, max * damagePerSecondOfMax * dt, now, log);
+            }
+        }
     }
 
     // Rooms with "wakes": "drill" come up when the drill is inside their area.

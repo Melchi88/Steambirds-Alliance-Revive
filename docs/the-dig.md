@@ -50,8 +50,9 @@ From the review (the same points the frames agree with):
 1. **The drill (done in code, 02/12; the route replaced 03/12).** A unit with `"behavior": "drill"` flies along its `route` at its top speed (the speed of the unit in the game's
    config: 1 unit per second). The route is the straight line `u = 0`, about 56 world units, so about a minute of travel. The dungeon server holds it:
    - until a pilot is within `drillStartRadius` and `drillStartDelay` seconds have passed;
-   - in front of a closed gate on the route (4 units before it). A damageable gate (the stone walls) is dug: the drill takes the health of one piece
-     away over `drillDigSeconds`, and the pilots' shots add to it. A locked gate (the old vault door) is waited for;
+   - in front of a closed gate on the route (4 units before it). A damageable gate (the stone walls) is dug: every piece within 18 world
+     units of the drill loses health at 8 times the old rate (one piece used to last `drillDigSeconds`; it now lasts that divided by 8), so the
+     head breaks several blocks at once. The pilots' shots add to it. A locked gate (the old vault door) is waited for;
    - while the boss or miniboss of a room that wakes with `"drill"` is alive (the milestones);
    - at the end of the route.
    Rooms with `"wakes": "drill"` come up when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).

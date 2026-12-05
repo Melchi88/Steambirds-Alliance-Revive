@@ -111,7 +111,8 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
   - Since v5 the message is written by `Maps.Map.WriteFloor`.
 - Buildings: SpawnUnitsBatch with the prefab, shortIds 70001+ (in file order), team 0, server authority.
   - unitOptions null (only the store sends the storeId string); position + velocity 0 + rotation.
-  - Sent once per connection, when the plane is born.
+  - Sent once per connection, with the floor, before the player picks a plane. The client's plane-selection camera looks for the Hangar and snaps to it; without that entity it stays on the world origin, off the city. Respawning the plane does not send the buildings again.
+- Death in the city: after the death window the client fades to black and sends `ServerSendMeToNexus`, the same request a death anywhere else sends. The server reconnects the player to the Nexus (no plane is carried, because the one that fell is already dead) so the selection screen can open. Ignoring the request left the black screen up.
 
 ## Docking at the buildings
 - Pub (QuestGiverBuilding, giverId `tavern`) and Workshop (Workshop, `crafter`):

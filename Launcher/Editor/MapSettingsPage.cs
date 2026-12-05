@@ -77,7 +77,7 @@ internal sealed class MapSettingsPage : EditorPage
                 Choices = WorldFloors.LookNames,
                 ChoiceLabel = WorldFloors.Label,
                 Picture = WorldFloors.Palette,
-                PictureSize = 96,
+                PictureSize = 44,
                 PictureStretch = true,
                 Reader = root => WorldFloors.ForTerritory(Json.Int(root, "territory", 0))?.Name ?? "",
                 Writer = (root, value) =>
@@ -85,7 +85,7 @@ internal sealed class MapSettingsPage : EditorPage
                     GameConfig.WorldTile? tile = WorldFloors.FindLook(value);
                     if (tile != null) root["territory"] = tile.Id;
                 },
-                Help = "The territory's colors: minimap, fog, lights and the ground colors. Each row shows a large strip of those colors. Tiles with no wall keep this territory. Tiles with a wall use one of the wall sets below, and that tile also takes that set's light."
+                Help = "The territory's colors: minimap, fog, lights and the ground colors. The strip fills the row, and the row is the same height as Wall art. Tiles with no wall keep this territory. Tiles with a wall use one of the wall sets below, and that tile also takes that set's light."
             };
             yield return new FieldSpec("floor.wallSets", "Wall art", FieldKind.AssetList)
             {

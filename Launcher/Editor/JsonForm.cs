@@ -219,10 +219,11 @@ internal sealed class JsonForm : Panel
             table.Controls.Add(editor, 1, rowIndex);
             if (spec.PictureSize > 0)
             {
+                // Same height as a thumbnail row (the wall-art and floor-piece lists are 44).
                 int h = editor.LogicalToDeviceUnits(spec.PictureSize);
                 editor.MinimumSize = new Size(120, h);
                 editor.Height = h;
-                table.RowStyles[rowIndex] = new RowStyle(SizeType.Absolute, h + 6);
+                table.RowStyles[rowIndex] = new RowStyle(SizeType.Absolute, h);
             }
             if (spec.Help.Length > 0) tip.SetToolTip(caption, L.T(spec.Help));
         }
@@ -267,8 +268,8 @@ internal sealed class JsonForm : Panel
                     Margin = new Padding(3, 2, 3, 2),
                     DropDownWidth = spec.PictureSize > 40 ? 480 : 320
                 };
-                if (spec.PictureSize > 0) combo.ChoiceImageSize = spec.PictureSize;
                 combo.StretchChoiceImage = spec.PictureStretch;
+                if (spec.PictureSize > 0) combo.ChoiceImageSize = spec.PictureSize;
                 if (spec.Picture != null)
                 {
                     Func<string, AssetPicture?> picture = spec.Picture;

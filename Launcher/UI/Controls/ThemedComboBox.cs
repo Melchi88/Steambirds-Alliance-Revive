@@ -100,10 +100,15 @@ internal sealed class ThemedComboBox : ComboBox
     public bool StretchChoiceImage
     {
         get => stretchChoiceImage;
-        set => stretchChoiceImage = value;
+        set
+        {
+            stretchChoiceImage = value;
+            ApplyRowHeight();
+        }
     }
 
     // Side of the picture in device-independent pixels. The row grows with it.
+    // A stretched picture (the color palette) uses this as the whole row, the same height as a thumbnail row.
     public int ChoiceImageSize
     {
         get => choiceImageSize;
@@ -111,15 +116,19 @@ internal sealed class ThemedComboBox : ComboBox
         {
             choiceImageSize = Math.Clamp(value, 16, 160);
             ApplyRowHeight();
-            int height = LogicalToDeviceUnits(choiceImageSize + 12);
-            MinimumSize = new Size(120, height);
         }
     }
 
     private void ApplyRowHeight()
     {
-        int row = itemImage == null ? 20 : choiceImageSize + 12;
-        SetRowHeight(LogicalToDeviceUnits(row));
+        int row = itemImage == null ? 20 : choiceImageSize + (stretchChoiceImage ? 0 : 12);
+        int height = LogicalToDeviceUnits(row);
+        SetRowHeight(height);
+        if (stretchChoiceImage)
+        {
+            MinimumSize = new Size(120, height);
+            Height = height;
+        }
     }
 
     // The height of a row, with the rows drawn by this control. Setting ItemHeight on a combo box that is already owner-drawn makes Windows Forms create its

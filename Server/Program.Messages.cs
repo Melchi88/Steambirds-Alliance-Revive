@@ -210,6 +210,10 @@ public static partial class Program
             {
                 int floorBytes = Nexus.SendFloor(server, connection, out string floorSummary);
                 Log("FLOOR", $"[nexus] ClientReceiveTerrainTiles sent ({floorBytes} bytes, {floorSummary})");
+                // Buildings go out with the floor, before the player picks a plane. The client's plane-selection
+                // camera looks for the Hangar and snaps to it; without that entity it sits on the world origin,
+                // off the city. Respawning the plane does not send them again (Transfers.cs).
+                Nexus.SendBuildings(server, connection, Clock.Elapsed.TotalSeconds, Log);
                 // The other Nexus players find out (they do not see each other yet: each one has their own world).
                 TellOthers(server, connection, $"{name} joined the server.");
             }
@@ -378,14 +382,14 @@ public static partial class Program
         }
 
         // ServerSendMeToNexus: "go back to base" (the client's AskToReturnToNexus state).
+        // After the death window the client fades the camera to black and waits to be switched onto a Nexus.
+        // Dying in Rebel City sends the same request. Ignoring it leaves that black screen up (the settings
+        // menu still opens) until the player reconnects by hand.
         if (msgId == MsgServerSendMeToNexus)
         {
-            if (role == RoleNexus)
-            {
-                Log("NEXUS", "[nexus] ServerSendMeToNexus in the Nexus itself: ignored");
-                return;
-            }
-            SendToNexus(server, msg.SenderConnection, $"[{RoleName(role)}] ServerSendMeToNexus");
+            SendToNexus(server, msg.SenderConnection, role == RoleNexus
+                ? "[nexus] died in Rebel City: reconnecting so the player can pick a plane"
+                : $"[{RoleName(role)}] ServerSendMeToNexus");
             return;
         }
 

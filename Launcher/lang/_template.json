@@ -1020,7 +1020,7 @@
   "Territory": "",
   "Color palette": "",
   "- Wall art: one or more wall sets, with a picture of each. One set is used everywhere. Several sets: each tile keeps one of them, and the preview draws that mix. Pieces of one set are already mixed by the game. A tile's light comes with its set.": "",
-  "The territory's colors: minimap, fog, lights and the ground colors. Each row shows a large strip of those colors. Tiles with no wall keep this territory. Tiles with a wall use one of the wall sets below, and that tile also takes that set's light.": "",
+  "The territory's colors: minimap, fog, lights and the ground colors. The strip fills the row, and the row is the same height as Wall art. Tiles with no wall keep this territory. Tiles with a wall use one of the wall sets below, and that tile also takes that set's light.": "",
   "One or more wall sets, each with its picture. One set is used on every walled tile. Several sets: each tile keeps one of them, chosen once and for good, and the editor draws that mix. Pieces of the same set (wall 01, 02, 03) are already mixed by the game. A tile's light and minimap color come with the set.": "",
   "Wall art": "",
   "Pick floor pieces": "",

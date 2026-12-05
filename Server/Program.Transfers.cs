@@ -269,8 +269,7 @@ public static partial class Program
             Enemies.PlayerPlaneSpawned(server, connection, RoleName(role), Clock.Elapsed.TotalSeconds, Log);
             if (WelcomedInNexus.Add(peerId))
             {
-                // Buildings of the Nexus map (once per connection: respawning the plane does not send them again).
-                Nexus.SendBuildings(server, connection, Clock.Elapsed.TotalSeconds, Log);
+                // Buildings already went out when the player joined (the plane-selection camera needs the Hangar).
                 // Carriers of the dungeons open in dungeons.json (entering takes you to the dungeon server).
                 DungeonCatalog.SendNexusPortals(server, connection, Clock.Elapsed.TotalSeconds, Log);
                 // The portal to the open world (world.json).
