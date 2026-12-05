@@ -161,9 +161,10 @@ public static partial class Program
             var acceptances = Accounts.Acceptances();
             var welcome = server.CreateMessage();
             string scenario = role == RoleNexus ? "nexus" : dungeonTerrain ?? "";
+            (int bossesInitial, int bossesRemaining) = role == RoleWorld ? WorldServer.GuardCounts(connection) : (0, 0);
             PlayerData.WriteClientWelcome(welcome, Accounts.AccountId, name, acceptances, role, procId, planes, finished, pilot,
                 dungeonTerrain, scenario, role == RoleWorld ? WorldServer.RadiusFor(connection) : 650f,
-                role == RoleCombatSim ? CombatSimServer.WelcomePlane(connection) : null);
+                role == RoleCombatSim ? CombatSimServer.WelcomePlane(connection) : null, bossesInitial, bossesRemaining);
             int welcomeBytes = welcome.LengthBytes;
             int pilotXp = Accounts.Read(data => PilotProgression.ComputedPilotXp(data));
             server.SendMessage(welcome, connection, NetDeliveryMethod.ReliableOrdered, 0);
@@ -496,6 +497,16 @@ public static partial class Program
                 (chosen != null ? $"{chosen.Class}/{chosen.Variant} level {chosen.Level}" : characterId) +
                 (place != null ? $": current plane left (ChangePlane), the new one enters as unit {newShortId} in the same place" : ": no live plane, spawns at the normal point"));
             SpawnPlane(server, connection, role, characterId, newShortId, place, delay, "swap in the hangar");
+            return;
+        }
+
+        // ServerSetPlayerActiveQuest: string activeQuestId (the quest box's [-]). In the open world the island mission's quest pointer
+        // follows it (World\WorldServer.Guidance.cs); the other servers only log it.
+        if (msgId == MsgServerSetPlayerActiveQuest && role == RoleWorld)
+        {
+            string questId = msg.ReadString();
+            WorldServer.ActiveQuestChanged(msg.SenderConnection, questId, Clock.Elapsed.TotalSeconds);
+            Log("QUEST", $"[{RoleName(role)}] {PlayerSessions.NameOf(msg.SenderConnection)} set the active quest to '{questId}'");
             return;
         }
 

@@ -12,7 +12,7 @@ public sealed class WorldSettings
     // false: no portal to the open world in the Nexus and /world refuses.
     public bool Enabled { get; set; } = true;
 
-    // Name of the world on the portal of the Nexus.
+    // Name of the world on the portal of the Nexus and in the island mission (procName of the welcome).
     public string Name { get; set; } = "Open World";
 
     // Players in the world at the same time (shown as (n/max) on the Nexus portal).
@@ -27,10 +27,11 @@ public sealed class WorldSettings
     // Size of each island and biome (1 = the disk sizes of the game's config, 24.5 to 61 units). Bigger = fewer, larger regions with room for enemies.
     public float BiomeScale { get; set; } = 2.5f;
 
-    // "original": the twelve zones laid out like the game's own world map (Ruined City in the center, Mecha Hunting Grounds, Graveyard,
-    // Fishing Zone... around it, shrunk so Imperial Palace is a margin around the whole map). "random": islands made of random disks
-    // (BiomeScale and LandFraction apply to this one only).
-    public string Layout { get; set; } = "original";
+    // "rings": concentric rings by the game's elevation bands, the tier going up outwards (Ruined City in the center, then the
+    // lowlands, midlands, highlands, Noble Estates and Imperial Palace around the whole map; the variant of each ring comes from its
+    // direction on the Sergeant's map). "original": the twelve zones placed like the Sergeant's map (highlands in the corners).
+    // "random": islands made of random disks (BiomeScale and LandFraction apply to this one only).
+    public string Layout { get; set; } = "rings";
 
     // Build the world when the server starts (and again when the settings of the map change), before any player comes in, so the
     // launcher shows it and the first player does not wait. false: it is built when the first player arrives.
@@ -42,6 +43,26 @@ public sealed class WorldSettings
 
     // Fraction (0 to 1) of the world's circle that is land; the rest is water.
     public float LandFraction { get; set; } = 0.6f;
+
+    // Boss arenas: each world boss (Ambassador, Ra Generator, Noble Politician, Lobbyist...) lives in its own region of the game
+    // (ufoboss, solarisboss...), a square of BossArenaSize units (rounded to whole 12-unit cells of the floor grid, its sides along
+    // the grid) stamped inside its zone, with its own floor, cliffs and colors.
+    // The arenas are at least BossArenaMinDistance units apart. BossArenaBosses changes one boss: size, tile (another
+    // region of the game's territoryTiles, "none" = no arena) and layout (a wall drawing, WorldArenas.PlaceLayouts).
+    public bool BossArenas { get; set; } = true;
+    public float BossArenaSize { get; set; } = 36f;
+    public float BossArenaMinDistance { get; set; } = 150f;
+    public Dictionary<string, ArenaSettings> BossArenaBosses { get; set; } = new Dictionary<string, ArenaSettings>(StringComparer.OrdinalIgnoreCase);
+
+    // Island mission ("Kill N remaining bosses guarding Meowza"): every boss the zones keep whose unit tier is at least
+    // MeowzaGuardMinTier guards Meowza. When the last one dies, MeowzaTransport sends every player of the world to
+    // The Great Leader's Command Center (DungeonFinalBoss). WorldServer.Meowza.cs.
+    public int MeowzaGuardMinTier { get; set; } = 7;
+    public bool MeowzaTransport { get; set; } = true;
+    // The quest pointer at the nearest guard while the island mission is the active quest (WorldServer.Guidance.cs).
+    public bool MeowzaGuidance { get; set; } = true;
+    // The same pointer at the nearest unit of the active Pub quest (its kill and collect goals not done yet).
+    public bool QuestGuidance { get; set; } = true;
 
     // Where players are born and the radius around it where no enemy spawns (units).
     public SpawnSettings Spawn { get; set; } = new SpawnSettings();
@@ -55,6 +76,15 @@ public sealed class WorldSettings
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? UnknownKeys { get; set; }
+
+    public sealed class ArenaSettings
+    {
+        // Side of the square in units; 0 = BossArenaSize.
+        public float Size { get; set; }
+        // "" = the game's region for this boss, "none" = no arena, else a name of territoryTiles.
+        public string Tile { get; set; } = "";
+        public List<string> Layout { get; set; } = new List<string>();
+    }
 
     public sealed class SpawnSettings
     {
@@ -208,8 +238,19 @@ public static class WorldSettingsFile
         s.LandFraction = Math.Clamp(s.LandFraction, 0.1f, 1f);
         s.SizeScale = Math.Clamp(s.SizeScale, 1f, 4f);
         s.BiomeScale = Math.Clamp(s.BiomeScale, 1f, 6f);
-        s.Layout = string.IsNullOrWhiteSpace(s.Layout) ? "original" : s.Layout.Trim().ToLowerInvariant();
+        s.Layout = string.IsNullOrWhiteSpace(s.Layout) ? "rings" : s.Layout.Trim().ToLowerInvariant();
         s.EdgeMargin = Math.Clamp(s.EdgeMargin, 6f, 120f);
+        s.BossArenaSize = Math.Clamp(s.BossArenaSize, 24f, 240f);
+        s.BossArenaMinDistance = Math.Clamp(s.BossArenaMinDistance, 0f, 600f);
+        s.MeowzaGuardMinTier = Math.Clamp(s.MeowzaGuardMinTier, 1, 10);
+        s.BossArenaBosses = new Dictionary<string, WorldSettings.ArenaSettings>(
+            (s.BossArenaBosses ?? new Dictionary<string, WorldSettings.ArenaSettings>()).Where(p => p.Value != null),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (WorldSettings.ArenaSettings arena in s.BossArenaBosses.Values)
+        {
+            arena.Tile ??= "";
+            arena.Layout ??= new List<string>();
+        }
         s.Spawn ??= new WorldSettings.SpawnSettings();
         s.Spawn.SafeZoneRadius = Math.Clamp(s.Spawn.SafeZoneRadius, 0f, 300f);
         s.NexusPortal ??= new WorldSettings.NexusPortalSettings();
@@ -240,7 +281,7 @@ public static class WorldSettingsFile
   // false: no portal in the Nexus and /world refuses.
   ""enabled"": true,
 
-  // Name on the Nexus portal.
+  // Name on the Nexus portal and in the island mission (""Free <name> from Imperial control"").
   ""name"": ""Open World"",
 
   // Players in the world at the same time.
@@ -255,10 +296,11 @@ public static class WorldSettingsFile
   // Size of each island and biome (1 = the disk sizes of the game's config, 24.5 to 61 units). Bigger = fewer, larger regions with room for enemies.
   ""biomeScale"": 2.5,
 
-  // ""original"": the twelve zones laid out like the game's own world map (Ruined City in the center, Mecha Hunting Grounds, Graveyard,
-  // Fishing Zone... around it, shrunk so Imperial Palace is a margin around the whole map). ""random"": islands made of random disks
-  // (biomeScale and landFraction apply to this one only).
-  ""layout"": ""original"",
+  // ""rings"": concentric rings by the game's elevation bands, the tier going up outwards (Ruined City in the center, then the
+  // lowlands, midlands, highlands, Noble Estates and Imperial Palace around the whole map; the variant of each ring comes from its
+  // direction on the Sergeant's map). ""original"": the twelve zones placed like the Sergeant's map (highlands in the corners).
+  // ""random"": islands made of random disks (biomeScale and landFraction apply to this one only).
+  ""layout"": ""rings"",
 
   // Build the world when the server starts (and again when the map settings change), before any player comes in, so the launcher
   // shows it and the first player does not wait. false: it is built when the first player arrives.
@@ -270,6 +312,29 @@ public static class WorldSettingsFile
 
   // Fraction of the world's circle that is land (the rest is water).
   ""landFraction"": 0.6,
+
+  // Boss arenas: each world boss (Ambassador, Ra Generator, Noble Politician, Lobbyist, Pharaoh...) lives in its own region of the
+  // game, a square of bossArenaSize units (whole 12-unit cells of the floor grid) inside its zone with its own floor, cliffs and
+  // colors. Arenas stay bossArenaMinDistance apart.
+  ""bossArenas"": true,
+  ""bossArenaSize"": 36,
+  ""bossArenaMinDistance"": 150,
+  // One boss by its unit name: ""size"", ""tile"" (a region of the game's territoryTiles, ""none"" = no arena) and ""layout"" (rows
+  // of a wall drawing, one character per 3 units: W = wall, o = the center, space = keep, anything else = no wall). Example:
+  // ""ufo"": { ""size"": 48, ""layout"": [ ""W...W"", ""..o.."", ""W...W"" ] }
+  ""bossArenaBosses"": {},
+
+  // Island mission (the game's ""Kill N remaining bosses guarding Meowza""): every boss the zones keep whose unit tier is at least
+  // meowzaGuardMinTier guards Meowza (each one counts once). When the last one dies, meowzaTransport sends every player of the
+  // world to The Great Leader's Command Center (DungeonFinalBoss) 10 seconds later.
+  ""meowzaGuardMinTier"": 7,
+  ""meowzaTransport"": true,
+  // meowzaGuidance: while the island mission is the active quest, the game's quest pointer (edge of the screen, with the boss's
+  // picture and distance) shows the nearest guard. A guard not in the world yet comes in asleep where it lives so it can be shown.
+  ""meowzaGuidance"": true,
+  // questGuidance: the same pointer at the nearest unit of the active Pub quest (kill and collect goals not done yet). A world
+  // boss the zones keep comes in asleep where it lives; an ordinary unit is only shown when one is alive somewhere in the world.
+  ""questGuidance"": true,
 
   // Where players are born (the center of the starting beach) and the radius around it with no enemies (units).
   ""spawn"": { ""x"": 0, ""y"": 8.5, ""rotation"": 0, ""safeZoneRadius"": 70 },

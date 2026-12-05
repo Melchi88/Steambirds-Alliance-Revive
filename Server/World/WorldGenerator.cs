@@ -5,8 +5,10 @@
 // rebuilt here follows those tables:
 //   1. Elevation falls with the distance from the center (originElevation, distancePerElevation); each elevation band of the
 //      'Basic' terrain is a region (beach in the center, then lowlands, midlands, highlands, mountains outwards).
-//   2. Land is made of overlapping disks (minDiskRadius .. maxDiskRadius, overlap up to maxAllowedOverlapOnSubterritory); each
+//   2. Land: with the "rings" layout (default) every cell takes the band of its elevation (WorldRings); with "original" the zones
+//      of the Sergeant's map (WorldZones); with "random" land is made of overlapping disks (minDiskRadius .. maxDiskRadius, overlap up to maxAllowedOverlapOnSubterritory); each
 //      disk is a variant of the region at its center. Around the center there is always a beach (islandRequiredPreTerritories).
+//   2b. Boss arenas: the hidden boss region of each boss a zone keeps, stamped as a disk inside that zone (WorldArenas).
 //   3. MakeWideCanyons and the edge clip of the client's WorldLayout: a canyon floor cell between regions of different groups.
 //   4. Walls: short strips inside each region (wallPlacement 'strip' of the region).
 //   5. The floor pieces of every cell, chosen like WorldLayout.PlaceGroundAssetsForCell (cliff pieces where the continuity
@@ -28,7 +30,7 @@ public static class WorldGenerator
     private static readonly (int Di, int Dj)[] Neighbor4 = { (0, 1), (1, 0), (0, -1), (-1, 0) };
 
     public static WorldMap Build(int seed, float sizeScale, float biomeScale, string layout, float landFraction, float spawnX, float spawnY, float spawnRotation, float safeRadius,
-        Action<string, string> log)
+        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         float worldRadius = WorldMap.RadiusFor(sizeScale);
@@ -36,9 +38,12 @@ public static class WorldGenerator
         float diskMin = WorldData.MinDiskRadius * biomeScale;
         float diskMax = WorldData.MaxDiskRadius * biomeScale;
         var map = new WorldMap(worldRadius) { Seed = seed, SpawnX = spawnX, SpawnY = spawnY, SpawnRotation = spawnRotation };
+        map.UnitsPerElevation = WorldData.DistancePerElevation * sizeScale;
         var rng = new Random(seed);
-        // "original": the zones of the game's own world map (WorldZones); anything else: islands made of random disks.
-        bool original = string.Equals(layout, "original", StringComparison.OrdinalIgnoreCase) && WorldZones.Usable();
+        // "rings" (default): concentric rings by elevation (WorldRings); "original": the zones placed like the Sergeant's map
+        // (WorldZones); anything else: islands made of random disks.
+        bool rings = string.Equals(layout, "rings", StringComparison.OrdinalIgnoreCase) && WorldRings.Usable();
+        bool original = !rings && string.Equals(layout, "original", StringComparison.OrdinalIgnoreCase) && WorldZones.Usable();
 
         // Center and mask of every cell.
         var cx = new float[map.Cells, map.Cells];
@@ -113,7 +118,7 @@ public static class WorldGenerator
         // elevation band of the beach, so the first lowlands start right after it.
         List<WorldData.Region> beaches = WorldData.LandRegions().Where(r => r.Base == WorldData.RequiredPreTerritory).ToList();
         if (beaches.Count == 0) beaches = WorldData.LandRegions().Take(1).ToList();
-        if (!original)
+        if (!original && !rings)
         {
         float beachBand = (WorldData.OriginElevation - beaches.Min(r => r.MinElevation)) * WorldData.DistancePerElevation * sizeScale;
         float core = Math.Clamp(beachBand * 0.95f, WorldData.MinDiskRadius, diskMax);
@@ -158,7 +163,11 @@ public static class WorldGenerator
             }
         }
 
-        int zonesLand = original ? WorldZones.Assign(map, cx, cy, landLimit, seed) : 0;
+        int zonesLand = rings ? WorldRings.Assign(map, cx, cy, landLimit, seed)
+            : original ? WorldZones.Assign(map, cx, cy, landLimit, seed) : 0;
+
+        // ---- 2b: the boss arenas (the boss's own region stamped where it lives, WorldArenas)
+        WorldArenas.Stamp(map, arenas, cx, cy, landLimit, seed, spawnX, spawnY, safeRadius, arenaMinDistance);
 
         // ---- 3: canyon floor between regions of different groups (WorldLayout.MakeWideCanyons)
         int canyonCells = 0;
@@ -203,6 +212,7 @@ public static class WorldGenerator
         float clearRadius = Math.Max(36f, safeRadius * 0.5f);
         foreach (WorldData.Region region in WorldData.Regions.Where(r => r.Strip != null))
             PlaceStrips(map, region, region.Strip!, rng, spawnX, spawnY, clearRadius);
+        WorldArenas.PlaceLayouts(map);
 
         // ---- 5: the floor pieces of every cell
         int missing = 0;
@@ -228,9 +238,11 @@ public static class WorldGenerator
                 byRegion[r.Base] = byRegion.GetValueOrDefault(r.Base) + 1;
             }
         }
-        map.Summary = "seed " + seed + (original ? ", original zones" : ", random islands") + ", " + map.Tiles.Count + " tiles, " + landCells + " land cells (" +
+        map.Summary = "seed " + seed + (rings ? ", rings" : original ? ", original zones" : ", random islands") + ", " + map.Tiles.Count + " tiles, " + landCells + " land cells (" +
             string.Join(", ", byRegion.OrderByDescending(p => p.Value).Select(p => p.Key + " " + p.Value)) + "), " + disks.Count +
-            " disks, " + canyonCells + " canyon cells, " + map.Walls.Count + " wall sub-cells, built in " + watch.ElapsedMilliseconds + " ms";
+            " disks, " + canyonCells + " canyon cells, " + map.Walls.Count + " wall sub-cells, " + map.Arenas.Count + " boss arena(s)" +
+            (map.Arenas.Count > 0 ? " (" + string.Join(", ", map.Arenas.Select(r => r.Unit + " " + r.Tile.Name + " at " + r.X.ToString("0") + "," + r.Y.ToString("0") +
+                (r.Squeezed ? " squeezed" : ""))) + ")" : "") + ", built in " + watch.ElapsedMilliseconds + " ms";
         if (missing > 0)
             log("WORLD", "floor pieces missing for tag(s) " + string.Join(", ", missingTags.Take(8)) + " (" + missing + " slots left empty)");
         return map;
@@ -274,7 +286,8 @@ public static class WorldGenerator
         Ground.FloorPlan.Split(si, out int a, out _);
         Ground.FloorPlan.Split(sj, out int b, out _);
         if (!map.InGrid(a, b) || !map.InWorld[a + map.Half, b + map.Half]) return false;
-        if (map.RegionAt[a + map.Half, b + map.Half] != region) return false;
+        // Not on a boss arena: its cells keep the zone but have the boss's tile kind.
+        if (map.RegionAt[a + map.Half, b + map.Half] != region || map.Kind[a + map.Half, b + map.Half] != region.Tile) return false;
         Ground.ToWorld((si + 0.5f) / Ground.WallsPerCell, (sj + 0.5f) / Ground.WallsPerCell, out float x, out float y);
         return Dist(x, y, spawnX, spawnY) >= clearRadius;
     }

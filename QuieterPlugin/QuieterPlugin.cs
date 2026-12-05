@@ -8,10 +8,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.28.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.29.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.28.0";
+    private const string Version = "1.29.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -35,9 +35,11 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> fixInventoryDrop;
     private ConfigEntry<bool> passwordLoginWithoutSteam;
     private ConfigEntry<bool> openWorldPlayerRadar;
+    private ConfigEntry<bool> islandMission;
     private bool legacySpeedEnginesPatched;
     private float nextLegacySpeedEnginesTry;
 
+    // 1.29.0: the open world island mission ("Kill N remaining bosses guarding Meowza") shows again (IslandMission.cs).
     // 1.28.0: every other player in the open world is a green radar marker, at any distance (WorldPlayerRadar.cs).
     // 1.27.0: a game opened without Steam shows the username and password screen (NonSteamLogin.cs).
     // 1.26.0: location music (MusicFix.cs). The mixer already knows the track for the title screen, the server
@@ -150,6 +152,8 @@ public class QuieterPlugin : BaseUnityPlugin
             "When Steam is not running, the game shows its username and password screen instead of a Steam ticket. Off: the game keeps trying Steam and cannot log in without it.");
         openWorldPlayerRadar = Config.Bind("Fixes", "OpenWorldPlayerRadar", true,
             "In the open world, every other player shows as a green marker on the ring around your plane, at any distance. Off: the game's own rule, which outside the Nexus only marks squadmates and only within its distance cutoff.");
+        islandMission = Config.Bind("Fixes", "IslandMission", true,
+            "Shows the open world's island mission (free the zone, kill the bosses guarding Meowza, take down Meowza), which this game build turns off in its config (completelyDisableIslandQuests). Off: the game's own setting, no mission.");
 
         spawnLogFile = Path.Combine(Paths.BepInExRootPath, "spawn_log.txt");
         dispatchLogFile = Path.Combine(Paths.BepInExRootPath, "dispatch_log.txt");
@@ -321,6 +325,7 @@ public class QuieterPlugin : BaseUnityPlugin
             ItemDropFix.Apply(harmony, Logger);
 
         WorldPlayerRadar.Apply(harmony, Logger, openWorldPlayerRadar.Value);
+        IslandMission.Apply(harmony, Logger, islandMission.Value);
 
         if (exportAsciiMaps.Value)
         {

@@ -540,6 +540,39 @@ public static class QuestHandler
         if (changed) PlayerQuests.Send(server, connection, null);
     }
 
+    // The units the quest pointer of the open world shows for this quest (WorldServer.Guidance.cs): the units of its kill and collect
+    // goals that are not done yet and count outside a dungeon. Null when the quest is not one this player has taken (or it ended).
+    public static HashSet<string>? GuidanceUnits(NetConnection connection, string instanceId)
+    {
+        if (!QuestSettingsFile.Current.QuestsEnabled) return null;
+        using Accounts.Scope accountScope = Accounts.UseFor(connection);
+        long nowTicks = DateTime.UtcNow.Ticks;
+        ActiveQuest? quest = Accounts.Read(d => d.Quests.Active.TryGetValue(instanceId, out ActiveQuest? a) ? a : null);
+        if (quest == null || (quest.EndTicks > 0 && quest.EndTicks <= nowTicks)) return null;
+        QuestDef? def = QuestCatalog.Get(quest.ConfigId);
+        if (def == null) return null;
+        var units = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < def.Goals.Count; i++)
+        {
+            QuestGoalDef goal = def.Goals[i];
+            if (goal.Dungeon.Length > 0) continue;
+            if (goal.Type == "kill")
+            {
+                float progress = i < quest.Progress.Count ? quest.Progress[i] : 0f;
+                if (progress >= goal.Target) continue;
+            }
+            else if (goal.Type == "collect")
+            {
+                int owned = InventoryStore.Read(d => d.SharedCargo.Concat(d.Storage.Cargo).Concat(d.Planes.Values.SelectMany(p => p.Cargo))
+                    .Count(it => it != null && goal.Items.Contains(it.DefId)));
+                if (owned >= goal.Target) continue;
+            }
+            else continue;
+            units.UnionWith(goal.Units);
+        }
+        return units;
+    }
+
     private static bool AddProgress(string key, QuestDef def, int goalIndex, float amount)
     {
         QuestGoalDef goal = def.Goals[goalIndex];

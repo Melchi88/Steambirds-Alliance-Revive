@@ -14,7 +14,8 @@ public static partial class WorldServer
     private static string Signature(WorldSettings s)
     {
         return string.Join("|", s.Seed, s.SizeScale, s.BiomeScale, s.Layout, s.LandFraction, s.Spawn.X, s.Spawn.Y, s.Spawn.Rotation,
-            s.Spawn.SafeZoneRadius, s.Enemies.SiteSpacingTiles, string.Join(",", s.Enemies.Skip));
+            s.Spawn.SafeZoneRadius, s.Enemies.SiteSpacingTiles, string.Join(",", s.Enemies.Skip),
+            s.BossArenas, s.BossArenaSize, s.BossArenaMinDistance, System.Text.Json.JsonSerializer.Serialize(s.BossArenaBosses));
     }
 
     // Called by Update with the world locked. Builds the standby world, or builds it again when world.json changed.

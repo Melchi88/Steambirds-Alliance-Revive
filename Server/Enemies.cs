@@ -395,6 +395,8 @@ public static partial class Enemies
         public readonly Dictionary<long, HashSet<int>> Known = new Dictionary<long, HashSet<int>>();
         // Dungeons: per player (peer id), the groups of units that player's client must not know (the rooms the plane is not in).
         public readonly Dictionary<long, HashSet<string>> Hidden = new Dictionary<long, HashSet<string>>();
+        // Per player (peer id), the unit the client's quest pointer shows (Enemies.Guidance.cs). Always known to that player.
+        public readonly Dictionary<long, int> Guidance = new Dictionary<long, int>();
 
         // The player the AI is looking at right now: the nearest live one for each enemy (see FocusNearest).
         public bool HasPlayer;

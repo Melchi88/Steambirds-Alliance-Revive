@@ -14,6 +14,7 @@ public static partial class Program
     private const string BuildVersion = "201219.1413";
     private const ushort MsgServerSetSessionTicket = 28035; // 0x6D83
     private const ushort MsgServerSendMeToTutorial = 4060;  // 0x0FDC
+    private const ushort MsgServerSetPlayerActiveQuest = 54190;   // string activeQuestId (World\WorldServer.Guidance.cs)
     private const ushort MsgServerSendMeToNexus = 28737;    // 0x7041: the player asked to go back to the Nexus
     private const ushort MsgServerSendMeThroughPortal = 43982; // 0xABCE: int portalShortId
     private const ushort MsgSendMarkDungeonFinished = 60494;   // 0xEC4E: entered a dungeon exit portal

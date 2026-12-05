@@ -45,7 +45,8 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   72..92, midlands 51..72, highlands 31..51, mountains 18..31, highmountains 0..18 (past the land limit, so rare or none).
   Each band has variants (`lowlands`, `lowlands2`, `lowlands3`): the variant of a disk is random.
 - Land = disks of radius 24.5 to 61.25 until `landFraction` of the circle is land; a disk may overlap existing land up to 90%.
-  The start is one big beach disk and a ring of six more.
+  The start is one big beach disk and a ring of six more. (This is the `"random"` layout; the default `"rings"` and the
+  `"original"` layout give every cell of land a zone, see below.)
 - Canyon floor (`canyonFloor`) takes the cell between two regions of different `closeCanyonGroup` (the cell of the higher tile ID),
   so every island except the beach has a one-cell canyon ring. Cliff pieces appear where the `continuityGroup` changes.
 - Walls: strips of 3-unit sub-cells inside each region that has `wallPlacement: strip`; none within 36 units of the spawn point.
@@ -101,9 +102,172 @@ plane crosses a few units before the server notices (a client with a very high p
 `dungeons.json` > `nexusPortals` now starts at `u -18, v -21` with a `step` of 15 (half of the old values). The portal of the open world is
 at `u 72, v 9` (`world.json` > `nexusPortal`).
 
-## Original zones layout (22/11, default)
+## Rings layout (05/12, 0.12.0, default)
 
-`world.json` > `layout` is `"original"` by default: the world is the twelve zones of the game's own world map (the picture the
+`world.json` > `layout` is `"rings"` by default (`WorldRings.cs`). The world is concentric rings, and the tier goes up from the center
+outward:
+
+| Ring (elevation band of the game) | Zones | Share of the land |
+|---|---|---|
+| beach 92..100 (center, spawn) | City Ruins | about 1% |
+| lowlands 72..92 | Mecha Hunting Grounds, Local Guard Post, Poison Farms | 7% |
+| midlands 51..72 | Dog Base, Graveyard, Fishing Zone | 16% |
+| highlands 31..51 | Robot Factory, Hospital Area, Egyptian Dig | 24% |
+| mountains 18..31 | Noble Estates | 19% |
+| highmountains 0..18 (edge) | Imperial Palace | 33% |
+
+- **Sources.** The game's own data: each region's elevation band and the elevation that falls from `originElevation` at the center
+  with the distance. The developers' blog post "Background, Background" (steambirds.com, 25/12/2016) shows the world as "a giant
+  pancake" of ragged concentric rings with a dark center. The post does not name the colors.
+- **Rebuilt: the scale.** The band widths keep the game's proportions, but elevation 0 is put at the edge of the land, so every band
+  (Imperial Palace too) is on the map. At the default `sizeScale` 1.3333 that is 8.31 units per elevation point, against the game's
+  8.575. With the game's exact scale and the client's radius of 650, the land would end inside the mountains band. The outer rings
+  are large because a ring's area grows with its radius.
+- **Rebuilt: the borders.** Each point is moved by a smooth two-octave noise before its elevation is read. The noise fades out
+  inside the inner 20% of the land, so the beach stays round around the spawn.
+- **Rebuilt: the variants.** In a ring with several variants, a point takes the variant whose site on the Sergeant's map
+  (`WorldZones.Original`, below) is closest in compass angle, with a small noise on the angle. So Mecha Hunting Grounds is north,
+  Local Guard Post east, Poison Farms south-west, Graveyard west, Fishing Zone east, Dog Base north and south, Egyptian Dig north-west,
+  Hospital Area south-west and Robot Factory south-east.
+- The map keeps its elevation scale (`WorldMap.UnitsPerElevation`), which the live World map tab and the position chat command use.
+
+## Boss arenas (05/12, 0.12.0)
+
+Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones are laid out, before the canyons and walls).
+
+**From the game:**
+
+- `territories` > `Basic` lists 19 hidden regions next to the twelve zones. Each has `minElevation`/`maxElevation` 1000, so the
+  elevation bands never pick it, plus `sortOrder -1`, `secondsPerStandardEnemyIn10x10 0` and `maxBossEnemies 0`. Eleven of them
+  belong to the world bosses: `ufoboss` (Ambassador, `ufo`), `solarisboss` (Ra Generator, `solarissun`), `sprinklesboss`
+  (Noble Politician), `notraboss`, `hypnotistboss` (Lobbyist), `pharaohboss`, `teslahqboss`, `gargantuaboss`, `crawlerboss`,
+  `clockboss` and `tankboss`. These are also the 800-unit entries of `islandQuestEnemies`. The others (`nobleboss`,
+  `industrialboss`, `militaryboss`, `egyptianboss`, `fireboss`, `iceboss`, `thiefboss`, `highlandsboss`) look like dungeon boss rooms.
+- Each has its own `territoryTiles` entry (IDs 46 to 56): its own `continuityGroup`, so the client draws cliffs all around it,
+  and `closeCanyonGroup` `_any_`, so it has no canyon ring. It also has its own floor set in `ground_assets.txt`
+  (`<boss>_center`, `_cliff_inside`, `_cliff_outside`, `_cliff_side`), walls, scatter pieces (`solarisboss_decor_01`,
+  `ufoboss_decor_01..03`, `notraboss_acid_01/02`...), fog, ambient light and cloud colors.
+- The client's `BossSpawnConfig` (read from the IL of `Assembly-CSharp`) has these fields:
+  - `boss`
+  - `minDistanceBetween` (default 150)
+  - `maxOnMap` (default -1)
+  - `subterritory`
+  - `subterritorySize` (default 2)
+  - `additionalRadiusToClearNearbySpawning`
+  - `walls`
+  - `layout`, an `ASCIIMap`
+
+  `SetpieceBossSpawnConfig` adds `targetTerritories` and `minor`. `IslandConfig` holds `setpieceBosses`, `eventBosses`,
+  `questSetpieces` and `popupSetpieces`. `WorldLayout.PlaceMap` writes a layout onto the wall grid around its `o`:
+  `W` is a wall, `.` (exterior) and `-` (interior) clear the wall in the "Exclusive" mode, and `s` is the start.
+  `WorldMaker.PushWallsToSubterritory` and `FindWallCellsNearSubterritoryBorders` fix up the walls along the border.
+  So the original server stamped the boss's region under the boss and its wall layout on top. The values were in the `island`
+  config, which is empty in every client build. The subclass of `WorldMaker` that did the work is not in the client.
+
+**Rebuilt:**
+
+- **Which region goes with which boss.** It is the hidden region whose name without `boss` starts the boss's unit name
+  (`ufo` → `ufoboss`, `solarissun` → `solarisboss`, `clockboss` → `clockboss`). The arenas go to the bosses each zone keeps
+  (`WorldEnemyLists.Minimums`, the boss choices of the zone plus the host's boss).
+- **Shape.** An arena is a square of whole 12-unit cells, with its sides along the floor grid. That grid is turned 45 degrees
+  from x and y, like every cliff of the game, so on screen and on the launcher's map the square is a diamond. No client code reads
+  `subterritorySize` (the code that used it ran on the original server only), so the original shape is not known. A square is the
+  closest guess: the size is a whole number, unlike the game's disk radius and its clear radius, which are decimals, and the
+  ASCII layouts are rectangles. (Before 05/12 the arenas were disks.)
+- **Size and spot.** The side is `bossArenaSize` units (36, so 3 x 3 cells), rounded to whole cells. The square's middle cell is a
+  random cell of the boss's zone, with a cell of the zone all around the square, out of the spawn's safe zone, and at least
+  `bossArenaMinDistance` (150) from the other arenas.
+  When no such spot exists, the arena takes the spot most inside the zone (at least 60%) and the log marks it "squeezed".
+  The arena's cells take the boss's tile kind but keep the zone: the region name on the screen, the tier and the enemy lists
+  are the zone's. (The game has no text for the hidden regions.)
+- **Walls.** The zone's wall strips skip the arena. There is no layout by default, because the original ones are lost.
+  `bossArenaBosses.<unit>.layout` draws one: rows of characters, one per 3-unit wall sub-cell, rows along +b and columns along +a
+  of the client's grid. `W` is a wall, `o` the center (the middle of the drawing when there is none), a space keeps what is
+  there, and any other character clears the wall.
+- **Spawns.** Each arena has one spawn site at its center. A boss with an arena in its zone only spawns there (still asleep until
+  a player is within `wakeRadius`). Other kept units and ordinary groups never use it, and no ordinary site is placed within one
+  cell of an arena. Dungeon carriers stay out of arenas.
+- `world.json`:
+  - `bossArenas` (on/off)
+  - `bossArenaSize` (side in units, 24 to 240)
+  - `bossArenaMinDistance` (0 to 600)
+  - `bossArenaBosses` (per boss unit: `size`, `tile`, which is another `territoryTiles` name or `none`, and `layout`)
+
+  The first three are on Server > World map > World settings. A change builds the waiting world again.
+  `world-map.json` lists the arenas (`arenas`: boss, tile, zone, x, y, size, cells), and the launcher's World map draws each square
+  with the boss's name.
+- Tested 05/12 on seed 201219 (rings, default size), with the squares of 36 units (3 x 3 cells): all 11 arenas were placed inside their zones,
+  none squeezed, no floor piece was missing, the world built in 148 ms, and the launcher's map shows them. Not played in the game yet.
+
+## Island mission: the guards of Meowza (05/12, 0.12.0)
+
+Code: `Server\World\WorldServer.Meowza.cs`.
+
+**From the game:** on the world server the client builds the mission by itself (`ActiveQuestUI.SetupIslandQuest` /
+`UpdateIslandQuest`, texts `quest_island_*` of `Texts/en-US/ui`): "Free <zone> from Imperial control", reach level
+`questIslandQuestRecommendedLevel`, "Kill N remaining bosses guarding Meowza", "Take down the Great Leader Meowza". N is
+`GameClient.NumWorldBossesRemaining`: `bossesRemaining` of `ClientWelcomeMessage`, then each `ClientSetNumBossesRemaining`
+(`18380`). The goal is ticked at 0. The last goal is ticked by `ClientReceiveIslandQuestNotification` (`54199`), not sent yet.
+
+**Why it did not show, and the fix:** the `global` config of build 201219 has `completelyDisableIslandQuests: true` (next to
+`restartOverworldInsteadOfMeowza: true` and the `triggerFinalPhaseAfterTimeout*` timers, which only the original server read): the
+game turned the mission off before it closed. With that flag `QuestManager.GetConnectedIslandQuestId` returns null and the
+mission never draws. Plugin 1.29.0 (`QuieterPlugin\IslandMission.cs`) sets the flag to false on what `SBConfig.GetGlobalConfig`
+returns (`GameBase.globals` comes from the same call); off with `Fixes` / `IslandMission`. The panel also needs the player's
+`activeQuestId` to be the island id, `Q-island-` + the server's procId (`QuestManager.ISLAND_QUEST_PREFIX`), so the world welcome
+sends `Q-island-revive-world-1` (`WorldServer.IslandQuestId`); `[-]` (`CyclePlayerActiveQuest`) still switches quests. The game's
+requirements stay: `questIslandQuestRequirements` asks for a finished tutorial and `tut_complete` (sent in `prevQuests` once a
+tutorial is done). The zone in the title is `procName` of the welcome (`GetConnectedIslandServerName`; in Meowza the previous one), so the
+world sends its `name` from `world.json` ("Open World"); the other servers still send "revive".
+
+**Rebuilt:**
+
+- **The guards.** When a world is built, every boss the zones on the map keep (`WorldEnemyLists.Minimums`, the same bosses the
+  arenas use) whose unit tier is at least `meowzaGuardMinTier` (7) is a guard, as many times as the zone keeps it. With the default
+  lists: hypnotist (8), jester (7), notra (10), sprinkles (9), solarissun (10), ufo (10), so 6. The original game had about 20 per island.
+- **The count.** It goes in the welcome message and, through a boss counter of the `[world]` role in `Enemies.Messages.cs`, in every
+  `ClientSetNumBossesRemaining` of the world (instead of the bosses alive). A guard counts when its kept leader dies, not when it is
+  taken away because every player flew off. A guard that comes back after dying does not count again. A boss the host spawns from
+  the World map is not a guard.
+- **The end.** When the last guard dies the chat says so, and 10 seconds later every player in the world goes to
+  `DungeonFinalBoss` (The Great Leader's Command Center) with their plane, all into the same run. `enabled` of that dungeon in
+  `dungeons.json` only hides its carrier, so the trip works either way. `meowzaTransport: false` keeps the players in the world.
+- `world.json`: `meowzaGuardMinTier` (1 to 10), `meowzaTransport` and `meowzaGuidance`, also on Server > World map > World settings.
+  A new world starts the mission again.
+
+### The quest pointer (05/12, 0.12.0)
+
+Code: `Server\World\WorldServer.Guidance.cs` (who), `Server\Enemies.Guidance.cs` (the message and the view exception).
+
+**From the game:** the brown circle at the edge of the screen with the unit's picture, a pointer and the distance is the client's
+quest guidance. `ClientChooseGuidanceTarget` (`54088`, `int shortId`, 0 clears) sets `GameClient.localPlayerGuidanceTargetId`;
+`Radar.UpdateAngles` pins that unit to the screen edge while it is off screen, `Radar.UpdateOnscreenQuestEnemyMarker` marks it
+while it is on screen, `MiniRadar` has its `questIndicator`, and when it dies near the player `GameClient.ClientKillUnit` shows
+"Mission complete" (`PlayerHud.ShowMissionComplete`). The client looks the unit up among the ones it knows, so the original server
+kept the target "distantly viewed" (`EntityHandler.UnmakeEntityDistantlyViewed` when cleared). `global`: `questGuidanceEnabled`
+true, `questGuidanceInterval` 8, `questGuidanceHysteresis` 15. `ServerSetPlayerActiveQuest` (`54190`) tells the server when `[-]`
+changes the active quest.
+
+**Rebuilt:** the server code that picked the target is not in the client.
+
+- What it shows follows the active quest (`ServerSetPlayerActiveQuest`; the island mission until the player picks another one).
+  Island mission: the nearest guard of Meowza still counted. A Pub quest taken: the nearest unit of its kill and collect goals that
+  are not done yet (`QuestHandler.GuidanceUnits`; goals bound to a dungeon are left out). Anything else: no pointer.
+- The target is chosen again every `questGuidanceInterval` seconds (and at once when it dies), and a new one only replaces it when
+  closer by more than `questGuidanceHysteresis` units.
+- The target is always known to that player, outside `enemies.viewRadius` too (`Enemies.Interest.cs`).
+- A kept boss (a guard, or a world boss a Pub quest asks for) that is not in the world comes in asleep at its arena, or at the free
+  site of its zone nearest to the player, so the pointer has a unit. One waiting its "wait time for spawn" after a death is
+  skipped. An ordinary unit of a hunt is not spawned for the pointer: it is only shown when one is alive somewhere in the world.
+- A group with someone's target is not taken away when every player is far from it.
+- The island pointer goes away for everyone when no guard is left. `meowzaGuidance: false` turns off the island pointer,
+  `questGuidance: false` the Pub quest one.
+- Only the open world sends it: dungeons hide the rooms a player is not in, and the game's `fallbackGuidanceTargets`
+  (`portal_<terrain>`, pointing at a dungeon's carrier) are not used yet.
+
+## Original zones layout (22/11)
+
+`world.json` > `layout` `"original"` (the default until 0.11.2): the world is the twelve zones of the game's own world map (the picture the
 Sergeant shows in the tutorial conversation) instead of random islands (`"random"` keeps the old disks, with `biomeScale` and
 `landFraction`). `WorldZones.cs` lays one or more weighted Voronoi sites per zone, with the border shaken by a smooth noise:
 

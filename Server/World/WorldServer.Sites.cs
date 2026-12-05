@@ -22,6 +22,9 @@ public static partial class WorldServer
         // When that leader dies, the pieces that came with it are removed and the site rests.
         public string Kept = "";
         public int LeaderId;
+        // The boss unit whose arena this site is (the center of a WorldArenas arena). Empty = an ordinary site. An arena site is
+        // only used by that boss, and the boss of an arena only spawns there.
+        public string Arena = "";
     }
 
     private static void BuildSites(Session s, WorldSettings settings)
@@ -46,10 +49,14 @@ public static partial class WorldServer
                 float dx = x - map.SpawnX, dy = y - map.SpawnY;
                 if (dx * dx + dy * dy < clearRadius * clearRadius) continue;
                 if (!map.IsOpenLand(x, y, 6f)) continue;
+                // No ordinary enemies inside a boss arena or just around it (the game's boss regions spawn none).
+                if (WorldArenas.At(map, x, y, Ground.CellSize) != null) continue;
                 // A region with no enemies still gets its sites: the host may add enemies to its list (world-enemies.json) later.
                 s.Sites.Add(new Site { Index = s.Sites.Count, X = x, Y = y, Region = region });
             }
         }
+        foreach (WorldArenas.Arena arena in map.Arenas)
+            s.Sites.Add(new Site { Index = s.Sites.Count, X = arena.X, Y = arena.Y, Region = arena.Region, Arena = arena.Unit });
     }
 
     // ================================================================== tick
@@ -71,8 +78,13 @@ public static partial class WorldServer
 
         List<(NetConnection Connection, float X, float Y)> players = Players(s);
         UpdateRegions(s, players);
-        if (WorldSettingsFile.Current.Enemies.Enabled) UpdateSites(s, players, now, log);
+        if (WorldSettingsFile.Current.Enemies.Enabled)
+        {
+            UpdateSites(s, players, now, log);
+            UpdateGuidance(s, players, now, log);
+        }
         UpdateCarriers(s, players, now, log);
+        UpdateMeowza(s, now);
         WriteLive(s, now);
     }
 
@@ -107,6 +119,7 @@ public static partial class WorldServer
             // A kept group ends with its leader (the Five Star's stars, the train's cars). The site then rests.
             if (site.Kept.Length > 0 && site.LeaderId != 0 && !Enemies.IsAlive(handle, site.LeaderId))
             {
+                GuardKilled(s, site.Region.Name, site.Kept, now, log);
                 foreach (int id in site.Units) Enemies.RemoveUnit(handle, id, false, now);
                 site.Units.Clear();
             }
@@ -119,7 +132,8 @@ public static partial class WorldServer
                 s.Kills++;
                 site.ReadyAt = now + Math.Max(5.0, site.Region.SecondsPerStandardEnemyIn10x10 * Math.Max(1, site.LastCount) * settings.RespawnScale);
             }
-            else if (nearest2 > despawn2)
+            // A group with the unit a quest pointer shows stays where it is (WorldServer.Guidance.cs).
+            else if (nearest2 > despawn2 && !site.Units.Any(id => Enemies.IsGuidanceTarget(handle, id)))
             {
                 foreach (int id in site.Units) Enemies.RemoveUnit(handle, id, false, now);
                 site.Units.Clear();
@@ -139,7 +153,7 @@ public static partial class WorldServer
 
         foreach (Site site in s.Sites)
         {
-            if (site.Active) continue;
+            if (site.Active || site.Arena.Length > 0) continue;
             float nearest2 = NearestSquared(site, players);
             if (now < site.ReadyAt || nearest2 > spawn2 || alive >= settings.MaxAlive) continue;
             alive += SpawnSite(s, handle, site, settings, now, log);
@@ -204,7 +218,7 @@ public static partial class WorldServer
                 int spawnedLeaders = 0;
                 while (need > 0 && alive + made < settings.MaxAlive)
                 {
-                    Site? free = NearestReadySite(s, regionName, players, spawn2, now);
+                    Site? free = NearestReadySite(s, regionName, unit, players, spawn2, now);
                     if (free == null) break;
                     int created = SpawnKept(s, handle, free, unit, settings, now, log);
                     if (created == 0)
@@ -248,15 +262,19 @@ public static partial class WorldServer
         return have;
     }
 
-    private static Site? NearestReadySite(Session s, string regionName, List<(NetConnection Connection, float X, float Y)> players,
+    // A boss with an arena in this zone only spawns at its arena; any other unit at the nearest ordinary site.
+    private static Site? NearestReadySite(Session s, string regionName, string unit, List<(NetConnection Connection, float X, float Y)> players,
         float spawn2, double now)
     {
+        bool hasArena = s.Sites.Any(site => site.Arena.Equals(unit, StringComparison.OrdinalIgnoreCase) &&
+                                            site.Region.Name.Equals(regionName, StringComparison.OrdinalIgnoreCase));
         Site? best = null;
         float bestDistance = float.MaxValue;
         foreach (Site site in s.Sites)
         {
             if (site.Active || now < site.ReadyAt) continue;
             if (!site.Region.Name.Equals(regionName, StringComparison.OrdinalIgnoreCase)) continue;
+            if (hasArena ? !site.Arena.Equals(unit, StringComparison.OrdinalIgnoreCase) : site.Arena.Length > 0) continue;
             float distance = NearestSquared(site, players);
             if (distance > spawn2 || distance >= bestDistance) continue;
             bestDistance = distance;

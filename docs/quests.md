@@ -112,4 +112,9 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
 2. ~~Boss bounties and squad bounties~~ (done above).
 3. ~~Daily reward~~ (done above).
 4. ~~Tutorial quests~~ (`tut_01` ... `tut_complete` count as done once a tutorial is finished: `PlayerQuests.Send`).
-5. Later: carrier missions (`type: mission`, with the Mission Transport), Boss Arena, active quest and guidance arrow.
+5. ~~Guidance arrow in the open world~~ (05/12, 0.12.0): `ServerSetPlayerActiveQuest` (`54190`) is read in the open world, and
+   the quest pointer (`ClientChooseGuidanceTarget`, `54088`) shows the nearest unit of the active Pub quest's unfinished kill and
+   collect goals, or the nearest guard of Meowza for the island mission (`docs/open-world.md`, "The quest pointer";
+   `QuestHandler.GuidanceUnits`, `Server\World\WorldServer.Guidance.cs`).
+6. Later: carrier missions (`type: mission`, with the Mission Transport), Boss Arena, the active quest outside the open world
+   (saved per account, `ClientReceivePlayerActiveQuest`) and the pointer in dungeons (`fallbackGuidanceTargets`).

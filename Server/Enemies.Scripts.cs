@@ -525,6 +525,7 @@ public static partial class Enemies
             inst.Tracks.Remove(connection.RemoteUniqueIdentifier);
             inst.Known.Remove(connection.RemoteUniqueIdentifier);
             inst.Hidden.Remove(connection.RemoteUniqueIdentifier);
+            inst.Guidance.Remove(connection.RemoteUniqueIdentifier);
             if (inst.Members.Count > 0)
             {
                 // Other players stay: the instance goes on with the first of them.

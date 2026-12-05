@@ -4,7 +4,7 @@
   // false: no portal in the Nexus and /world refuses.
   "enabled": true,
 
-  // Name on the Nexus portal.
+  // Name on the Nexus portal and in the island mission ("Free <name> from Imperial control").
   "name": "Open World",
 
   // Players in the world at the same time.
@@ -19,10 +19,11 @@
   // Size of each island and biome (1 = the disk sizes of the game's config, 24.5 to 61 units). Bigger = fewer, larger regions with room for enemies.
   "biomeScale": 2.5,
 
-  // "original": the twelve zones laid out like the game's own world map (Ruined City in the center, Mecha Hunting Grounds, Graveyard,
-  // Fishing Zone... around it, shrunk so Imperial Palace is a margin around the whole map). "random": islands made of random disks
-  // (biomeScale and landFraction apply to this one only).
-  "layout": "original",
+  // "rings": concentric rings by the game's elevation bands, the tier going up outwards (Ruined City in the center, then the
+  // lowlands, midlands, highlands, Noble Estates and Imperial Palace around the whole map; the variant of each ring comes from its
+  // direction on the Sergeant's map). "original": the twelve zones placed like the Sergeant's map (highlands in the corners).
+  // "random": islands made of random disks (biomeScale and landFraction apply to this one only).
+  "layout": "rings",
 
   // Build the world when the server starts (and again when the map settings change), before any player comes in, so the launcher
   // shows it and the first player does not wait. false: it is built when the first player arrives.
@@ -34,6 +35,29 @@
 
   // Fraction of the world's circle that is land (the rest is water).
   "landFraction": 0.6,
+
+  // Boss arenas: each world boss (Ambassador, Ra Generator, Noble Politician, Lobbyist, Pharaoh...) lives in its own region of the
+  // game, a square of bossArenaSize units (whole 12-unit cells of the floor grid) inside its zone with its own floor, cliffs and
+  // colors. Arenas stay bossArenaMinDistance apart.
+  "bossArenas": true,
+  "bossArenaSize": 36,
+  "bossArenaMinDistance": 150,
+  // One boss by its unit name: "size", "tile" (a region of the game's territoryTiles, "none" = no arena) and "layout" (rows
+  // of a wall drawing, one character per 3 units: W = wall, o = the center, space = keep, anything else = no wall). Example:
+  // "ufo": { "size": 48, "layout": [ "W...W", "..o..", "W...W" ] }
+  "bossArenaBosses": {},
+
+  // Island mission (the game's "Kill N remaining bosses guarding Meowza"): every boss the zones keep whose unit tier is at least
+  // meowzaGuardMinTier guards Meowza (each one counts once). When the last one dies, meowzaTransport sends every player of the
+  // world to The Great Leader's Command Center (DungeonFinalBoss) 10 seconds later.
+  "meowzaGuardMinTier": 7,
+  "meowzaTransport": true,
+  // meowzaGuidance: while the island mission is the active quest, the game's quest pointer (edge of the screen, with the boss's
+  // picture and distance) shows the nearest guard. A guard not in the world yet comes in asleep where it lives so it can be shown.
+  "meowzaGuidance": true,
+  // questGuidance: the same pointer at the nearest unit of the active Pub quest (kill and collect goals not done yet). A world
+  // boss the zones keep comes in asleep where it lives; an ordinary unit is only shown when one is alive somewhere in the world.
+  "questGuidance": true,
 
   // Where players are born (the center of the starting beach) and the radius around it with no enemies (units).
   "spawn": { "x": 0, "y": 8.5, "rotation": 0, "safeZoneRadius": 70 },

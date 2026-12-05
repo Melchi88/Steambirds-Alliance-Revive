@@ -97,8 +97,8 @@ public static class WorldZones
         return count;
     }
 
-    // Smooth value noise, 0..1.
-    private static float Noise(int seed, float x, float y, int channel)
+    // Smooth value noise, 0..1 (WorldRings uses it too).
+    internal static float Noise(int seed, float x, float y, int channel)
     {
         int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
         float fx = x - ix, fy = y - iy;

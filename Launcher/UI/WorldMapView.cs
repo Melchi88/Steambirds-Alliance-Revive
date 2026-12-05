@@ -262,6 +262,8 @@ internal sealed class WorldMapView : Control
             g.DrawLine(spawnPen, spawn.X, spawn.Y - 6, spawn.X, spawn.Y + 6);
         }
 
+        foreach (WorldMapData.ArenaEntry arena in map.Arenas) DrawArena(g, arena, rect);
+
         if (live != null && live.Active)
         {
             foreach (WorldLiveData.CarrierInfo carrier in live.Carriers) DrawCarrier(g, carrier, rect);
@@ -281,6 +283,29 @@ internal sealed class WorldMapView : Control
         }
 
         if (mouse.X >= 0) DrawHover(g, rect, palette);
+    }
+
+    // A boss arena: its square (the sides run along the floor grid, so it shows as a diamond here) and the boss's unit name.
+    private void DrawArena(Graphics g, WorldMapData.ArenaEntry arena, RectangleF rect)
+    {
+        // Half the diagonal of the square: its corners are straight up, down, left and right of the center.
+        float h = arena.Size / MathF.Sqrt(2f);
+        PointF[] corners =
+        {
+            ToScreen(arena.X, arena.Y + h, rect), ToScreen(arena.X + h, arena.Y, rect),
+            ToScreen(arena.X, arena.Y - h, rect), ToScreen(arena.X - h, arena.Y, rect)
+        };
+        PointF s = ToScreen(arena.X, arena.Y, rect);
+        using var fill = new SolidBrush(Color.FromArgb(90, 40, 10, 10));
+        using var edge = new Pen(Color.FromArgb(230, 120, 20, 20), 2f);
+        g.FillPolygon(fill, corners);
+        g.DrawPolygon(edge, corners);
+        using var smaller = new Font(Font.FontFamily, Font.Size - 1f, FontStyle.Bold);
+        using var textBrush = new SolidBrush(Color.White);
+        using var shadow = new SolidBrush(Color.FromArgb(200, 0, 0, 0));
+        SizeF size = g.MeasureString(arena.Boss, smaller);
+        g.DrawString(arena.Boss, smaller, shadow, s.X - size.Width / 2 + 1, s.Y - size.Height / 2 + 1);
+        g.DrawString(arena.Boss, smaller, textBrush, s.X - size.Width / 2, s.Y - size.Height / 2);
     }
 
     private void DrawCarrier(Graphics g, WorldLiveData.CarrierInfo carrier, RectangleF rect)

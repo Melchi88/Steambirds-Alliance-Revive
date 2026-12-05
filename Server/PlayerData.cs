@@ -368,7 +368,7 @@ public static class PlayerData
     // in it, the client asks for the tutorial when entering the Nexus.
     public static void WritePlayerData(NetBuffer buf, byte[] accountId, string playerName, Dictionary<string, LegalAcceptance> acceptances,
         IReadOnlyList<Accounts.SavedPlane> planes, IReadOnlyList<string> finishedDungeons, PilotSave pilot,
-        CombatSimBuilds.SimPlane? simPlane = null)
+        CombatSimBuilds.SimPlane? simPlane = null, string activeQuestId = "")
     {
         WriteGeneralId(buf, accountId);        // accountId
         buf.Write(playerName);                 // playerName
@@ -384,7 +384,7 @@ public static class PlayerData
         }
         buf.Write(0);                          // currentQuests
         buf.Write(0);                          // prevQuests
-        buf.Write("");                         // activeQuestId
+        buf.Write(activeQuestId);              // activeQuestId (open world: the island mission, WorldServer.IslandQuestId)
         WriteLegalNoticeAcceptances(buf, acceptances); // legalNoticeAcceptances
         // accumulatedItems: what the account bought in the stores (hangar_slot, storage_slot...). The client counts them to
         // price the next slot, so they must be the same ones the server counts (Stores\StoreAccounts).
@@ -455,7 +455,7 @@ public static class PlayerData
     public static void WriteClientWelcome(NetBuffer buf, byte[] accountId, string playerName, Dictionary<string, LegalAcceptance> acceptances,
         byte serverRole, string procId, IReadOnlyList<Accounts.SavedPlane> planes, IReadOnlyList<string> finishedDungeons,
         PilotSave pilot, string? terrainName = null, string scenario = "", float worldRadius = 650f,
-        CombatSimBuilds.SimPlane? simPlane = null)
+        CombatSimBuilds.SimPlane? simPlane = null, int bossesInitial = 0, int bossesRemaining = 0)
     {
         // real names: territories[].name in the configBinary
         var terrain = !string.IsNullOrEmpty(terrainName) ? terrainName : serverRole == 3 ? "DungeonTutorialWalker" : "Nexus";
@@ -467,13 +467,16 @@ public static class PlayerData
         buf.Write(0);                          // wallsPerCell
         buf.Write(serverRole);                 // serverRole
         buf.Write(procId);                     // procId
-        buf.Write("revive");                   // procName
+        // procName: the island's name. The client shows it in the open world's mission ("Free <name> from Imperial control",
+        // QuestManager.GetConnectedIslandServerName), and keeps the world's one when the player goes on to Meowza.
+        buf.Write(serverRole == 1 ? WorldSettingsFile.Current.Name : "revive");
         buf.Write(scenario ?? "");             // scenario
         buf.Write(1);                          // clientHostSpace (guess)
-        WritePlayerData(buf, accountId, playerName, acceptances, planes, finishedDungeons, pilot, simPlane);
+        WritePlayerData(buf, accountId, playerName, acceptances, planes, finishedDungeons, pilot, simPlane,
+            serverRole == 1 ? WorldServer.IslandQuestId(procId) : "");
         buf.Write("revive-world");             // worldId
-        buf.Write(0);                          // bossesInitial
-        buf.Write(0);                          // bossesRemaining
+        buf.Write(bossesInitial);              // bossesInitial (open world: the bosses guarding Meowza, WorldServer.Meowza.cs)
+        buf.Write(bossesRemaining);            // bossesRemaining ("Kill N remaining bosses guarding Meowza")
     }
 
     // NetBufferRegisteredHostExtensions.Write: byte (1 | count<<4), long id, IPEndPoint[], string hostName,

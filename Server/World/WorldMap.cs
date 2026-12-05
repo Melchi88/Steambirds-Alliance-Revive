@@ -59,8 +59,19 @@ public sealed class WorldMap
     public readonly HashSet<(int Si, int Sj)> Walls = new HashSet<(int, int)>();
     public readonly List<Tile> Tiles = new List<Tile>();
 
+    // The boss arenas on this map (WorldArenas) and the host's wall drawing of each.
+    public readonly List<WorldArenas.Arena> Arenas = new List<WorldArenas.Arena>();
+    public readonly Dictionary<WorldArenas.Arena, List<string>> ArenaLayouts = new Dictionary<WorldArenas.Arena, List<string>>();
+
     // Where the players are born.
     public float SpawnX, SpawnY, SpawnRotation;
+
+    // Elevation scale of this map: the "rings" layout fits elevation 100..0 to the land (UnitsPerElevation = land limit / 100); the
+    // other layouts use the game's distancePerElevation times sizeScale.
+    public float UnitsPerElevation = WorldData.DistancePerElevation;
+
+    // Elevation of a point at this distance from the center (the band that decides its region, before the borders wiggle).
+    public float ElevationAt(float distance) => WorldData.OriginElevation - distance / UnitsPerElevation;
 
     public bool InGrid(int a, int b)
     {

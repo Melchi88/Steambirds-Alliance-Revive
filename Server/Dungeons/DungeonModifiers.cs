@@ -27,11 +27,11 @@ public static class DungeonModifiers
     private static Dictionary<string, List<string>> pools = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, float> xpByBuff = new Dictionary<string, float>(StringComparer.Ordinal);
 
-    // One modifier id for a new instance, or "" when modifiers are off, this is a map test, or the game has no list.
-    // "broken_axis" is resolved to a buff id when the plane spawns.
-    public static string Roll(Random random)
+    // One modifier id for a new instance, or "" when modifiers are off (for every dungeon or for this one), this is a
+    // map test, or the game has no list. "broken_axis" is resolved to a buff id when the plane spawns.
+    public static string Roll(Random random, DungeonCatalog.Entry entry)
     {
-        if (!DungeonCatalog.Modifiers || MapTest.Active) return "";
+        if (!DungeonCatalog.Modifiers || !entry.RollsModifier || MapTest.Active) return "";
         EnsureLoaded();
         string difficulty = ItemSettingsFile.Current.DungeonDifficulty;
         if (!pools.TryGetValue(difficulty, out List<string>? list) || list.Count == 0)

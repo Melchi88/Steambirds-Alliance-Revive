@@ -109,7 +109,9 @@ public static class WorldLive
                 cellSize = Ground.CellSize,
                 spawn = new { x = spawnX, y = spawnY },
                 legend,
-                rows
+                rows,
+                // The boss arenas (WorldArenas): the boss unit, the game's region of the arena, its center and the side of the square (its sides run along the floor grid, 45 degrees to x and y).
+                arenas = map.Arenas.Select(a => new { boss = a.Unit, tile = a.Tile.Name, zone = a.Region.Name, x = a.X, y = a.Y, size = a.Size, cells = a.Cells }).ToList()
             };
             Write(MapPath, JsonSerializer.Serialize(file, Options));
         }

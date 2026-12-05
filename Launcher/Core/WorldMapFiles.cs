@@ -30,6 +30,19 @@ public sealed class WorldMapData
     public Point2 Spawn { get; set; } = new Point2();
     public List<LegendEntry> Legend { get; set; } = new List<LegendEntry>();
     public string[] Rows { get; set; } = Array.Empty<string>();
+    public List<ArenaEntry> Arenas { get; set; } = new List<ArenaEntry>();
+
+    // A boss arena of the world (Server\World\WorldArenas.cs): the boss unit, the game's region of the arena, its center and the
+    // side of the square. The sides run along the floor grid, which is turned 45 degrees from x and y.
+    public sealed class ArenaEntry
+    {
+        public string Boss { get; set; } = "";
+        public string Tile { get; set; } = "";
+        public string Zone { get; set; } = "";
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Size { get; set; }
+    }
 
     public static string FilePath => LauncherPaths.ServerFile("world-map.json");
 
