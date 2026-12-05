@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
@@ -13,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SteambirdsLauncher</AssemblyName>
     <RootNamespace>SteambirdsLauncher</RootNamespace>
-    <Version>0.11.2</Version>
+    <Version>0.12.0</Version>
     <Product>Steambirds Alliance Revive Launcher</Product>
     <Company>Steambirds Alliance Revive community</Company>
     <Description>Launcher for the community revival of Steambirds Alliance</Description>
@@ -55,7 +56,7 @@
 
   <!-- Procedural dungeons (rooms, corridors, layout checks), shared by the server and the launcher so the generator, the preview and the editor agree. -->
   <ItemGroup>
-    <Compile Include="..\Shared\Procedural\*.cs" LinkBase="Shared\Procedural" />
+    <Compile Include="..\Shared\ProceduralDungeons\*.cs" LinkBase="Shared\ProceduralDungeons" />
   </ItemGroup>
 
 </Project>
