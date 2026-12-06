@@ -36,6 +36,10 @@ internal static class MapRefactor
                 if (root["exit"] is JsonObject exit) ReplaceIfEqual(exit, "point", oldName, newName);
                 break;
         }
+
+        // The script points to the same names (points, areas, lines, rooms and unit types).
+        ScriptName? scriptKind = ScriptRefactor.FromMapName(kind);
+        if (scriptKind.HasValue) ScriptRefactor.Rename(root, scriptKind.Value, oldName, newName);
     }
 
     private static IEnumerable<JsonObject> Gates(JsonObject root)

@@ -13,7 +13,9 @@ using HarmonyLib;
 //    only radarPlayersSoftCap of the rest.
 // The server already tells every client about every plane in the open world (PlayerRelay, room "world"), so the planes
 // exist. This only stops the client from leaving them off the ring. A player who is on the screen is still the plane
-// itself; the green marker is for everyone else, in the direction they are. Dungeons keep the game's own rules.
+// itself; the green marker is for everyone else, in the direction they are. The squad rule alone (not the distance
+// cutoff) is also lifted in every other map while AllPlayersOnRadar is on (1.30.0), so a dungeon marks every player of
+// the room; with it off, a dungeon keeps the game's own rules.
 // A friend keeps the game's star. A flockmate keeps the game's other color, with no extra icon.
 public static class WorldPlayerRadar
 {
@@ -23,6 +25,7 @@ public static class WorldPlayerRadar
     private const int UnlimitedCount = 100000;
 
     private static ManualLogSource log;
+    private static bool allMapsOn;
 
     private struct Saved
     {
@@ -32,11 +35,15 @@ public static class WorldPlayerRadar
         public int NonFriendsMin;
     }
 
-    public static void Apply(Harmony harmony, ManualLogSource logger, bool openWorld)
+    public static void Apply(Harmony harmony, ManualLogSource logger, bool openWorld, bool allMaps)
     {
         log = logger;
-        if (!openWorld) return;
+        allMapsOn = allMaps;
+        if (!openWorld && !allMaps) return;
         bool squad = Patch(harmony, AccessTools.Method(typeof(GameClient), "IsUnitSquadVisible"), null, nameof(AfterSquadVisible));
+        if (squad && allMaps)
+            logger.LogInfo("Player radar on in every map: the squad rule is lifted.");
+        if (!openWorld) return;
         bool range = Patch(harmony, AccessTools.Method(typeof(Radar), "UpdateCurrentUnits"), nameof(BeforeRadar), nameof(AfterRadar));
         if (squad && range)
             logger.LogInfo("Open world player radar on: every other player, any distance.");
@@ -68,10 +75,16 @@ public static class WorldPlayerRadar
         }
     }
 
-    // Outside the Nexus the game hides players who are not in the squad. In the open world every player stays.
+    // Outside the Nexus the game hides players who are not in the squad. In the open world every player stays, and so
+    // does everyone in every other map while AllPlayersOnRadar is on.
     private static void AfterSquadVisible(UnitScript us, ref bool __result)
     {
         if (__result || us == null) return;
+        if (allMapsOn)
+        {
+            __result = true;
+            return;
+        }
         GameClient client = GameClient.Instance;
         if (client != null && client.ConnectedServerRole == ServerRole.World)
             __result = true;

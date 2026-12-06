@@ -76,6 +76,8 @@ internal static class QuieterConfig
             "When Steam is closed, the game shows its username and password screen. Off, the game keeps asking Steam and cannot log in."),
         new("Fixes", "OpenWorldPlayerRadar", "Players on the open-world radar",
             "Every other player is a green marker around your plane, at any distance. Off uses the game's rule: squadmates only, and only nearby."),
+        new("Fixes", "AllPlayersOnRadar", "Players on the radar in every map",
+            "Every other player of the room is a marker, in a dungeon too. Off uses the game's rule outside the Nexus: squadmates only."),
         new("Fixes", "IslandMission", "Open-world island mission",
             "Shows the open world's mission: kill the bosses guarding Meowza, then take down Meowza. This game build turns it off. Off keeps it hidden."),
         new("Fixes", "AbuseReportsToHost", "Abuse reports go to the host",

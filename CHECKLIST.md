@@ -25,14 +25,14 @@
 | 9 | Quests, missions and conversations | 9 | 2 | 0 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
-| 12 | Server switching | 3 | 0 | 2 |
+| 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 5 | 0 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 10 | 0 | 0 |
-| 16 | Launcher — Server tab | 11 | 0 | 0 |
-| 17 | Standalone launcher (final goal) | 8 | 0 | 1 |
-| 18 | Editors: maps, AI and formations | 19 | 0 | 1 |
-| | **Total** | **203** | **6** | **9** |
+| 16 | Launcher — Server tab | 12 | 0 | 0 |
+| 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
+| 18 | Editors: maps, AI and formations | 20 | 0 | 0 |
+| | **Total** | **208** | **6** | **5** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, the quest set pieces, the superior salvage of the scheduled events, the squads' power levels and the quest guide of the open-world missions, and several Nexus.
+- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, the quest set pieces, the superior salvage of the scheduled events, the squads' power levels and the quest guide of the open-world missions.
 
 ---
 
@@ -166,7 +166,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Biome boss and carrier requested from the launcher's map (right click)
 - [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt
 - [x] View radius of the enemies (`enemies.viewRadius`)
-- [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`)
+- [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`); in every map, dungeons too, with `AllPlayersOnRadar` (plugin 1.30.0)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
 - [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced in the chat (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt); the minor set-piece bosses are the kept biome bosses
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
@@ -193,7 +193,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it
 - [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys and `/dungeon NAME`
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
-- [x] Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test, the host's file and the creator's file, scripts in rooms, fog of war, and a closed carrier when the folder cannot generate. Waves, gates and scripts of a room are the map's text (no script tab: section 18)
+- [x] Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test, the host's file and the creator's file, scripts in rooms, fog of war, and a closed carrier when the folder cannot generate. The script of a room is edited in the Script tab of the room mode (section 18)
 - [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played
 - [x] Server only uses a procedural dungeon and the Room editor tab makes it: the table (Map file / Rooms folder in one cell, Seed and Reroll only on procedural rows), the Procedural tab of the Server page (the host's file), and the Room editor tab (Rooms, Dungeon, Check, Preview, New dungeon); no window but the room editor of one room (checked in the real window)
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
@@ -245,8 +245,8 @@ Code in `Server\Social`, doc in `docs/social.md`.
 - [x] Nexus ↔ tutorial carrying the same plane, with XP and level
 - [x] Nexus → dungeon and back with the same plane, also from the open world; tested on 23/11 with 3 players
 - [x] Go to another player's server (`43983`/`46627`, Nexus ↔ open world)
-- [ ] Several Nexus and switching between them (`28738`); the list comes from `procs` in the login
-- [ ] Accounts between different hosts (account per host or transfer)
+- [x] Several Nexus and switching between them (`28738`): `nexusCount`, one UDP server and relay room per Nexus, the list in the login `procs` (`docs/multiplayer-and-accounts.md`)
+- [x] Accounts between different hosts: export and import a `.sbaccount` file in Server > Players > Accounts (`Core\AccountTransfer.cs`)
 
 The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vithor's decision).
 
@@ -295,6 +295,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Console by level, command bar ("Run for") and chat monitor per map
 - [x] Maps and dungeons: file of the Nexus, the tutorial and each dungeon, map preview, when each dungeon opens
 - [x] Friends and flocks: lists the flocks and members and edits `social.json`
+- [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)
 
 ## 17. Standalone launcher (final goal)
 
@@ -306,7 +307,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] First-run window (download the game, choose the folder)
 - [x] Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
 - [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, Play with `gameFolder` already written, settings that are not replaced on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`, the manifest passes `{data}`), `--game <folder>` on the launcher and game controller navigation (0.13.0; the controller was tested with scripted input, not with a real pad yet). Linux and macOS are out of scope: the launcher and the depot are Windows only
-- [ ] RecompLauncher catalog entry: submit the project at recomplauncher.com/submit (it needs the maintainer; the answers are in `docs\recomplauncher.md`)
+- [x] RecompLauncher catalog entry: the project is listed at https://recomplauncher.com/game/steambirds-alliance-revive (`docs\recomplauncher.md`)
 
 ## 18. Editors: maps, AI and formations
 
@@ -324,14 +325,14 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
 - [x] Map editor: world floor (`floor.worldTile`, 0.10.0): a map can use the ground of the open world (pieces by weight and scatter)
 - [x] Map editor: rotation of decorations and buildings; enemies and encounters per map (`types`, `encounters`)
-- [ ] No tab to edit a map's `script` (waves, gates and the script of a room stay as the file's text)
+- [x] Map editor: Script tab (0.13.0): rules (conditions and actions picked from lists of what the map has), spawns, stages, speakers, the completion rule and the `/step` jumps; renaming a rule, group, id, gate, point, area, line, room or unit type changes the script too; Check script; room mode edits a room's script; checked in the editor window
 - [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects
 - [x] Play test button (`SteambirdsServer.exe --test-map`): Test loadout picks plane/equipment and enables God mode or 1–5x speed
 - [x] AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2; **Set as the default AI for this unit** writes the map, biome or `enemies.json` default and marks the specific AI for the unit
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
-- [x] Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room). Waves and scripts are the map's text, same as the line above
+- [x] Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room). The script of a room is edited in the Script tab (room mode), same as the map's
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's World map tab.
 
@@ -345,7 +346,7 @@ The global open-world map in the editor was **dropped on 24/11**; the open world
 3. Special dungeon scripts that the engine does not run yet: the Vaults key, Bast altar curses, the thief ambush, conveyors, nurse rails, heat vents, and `nextDungeon`. The Dig drill is done.
 4. What a player hits in a normal run before a new mode: enemies that fly through walls (the active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` is the part of the guide still open).
 5. (Mostly done) Event bosses and scheduled events. Still missing: the quest set pieces and the superior salvage of the weekday events.
-6. Brains for the Appendix C bosses that still have none, then Combat Sim, then the rest of sections 9 to 12 (squad power levels, several Nexus). A script tab in the map editor belongs with step 3, so those scripts are not written by hand only.
+6. Brains for the Appendix C bosses that still have none, then Combat Sim, then the rest of sections 9 to 12 (squad power levels). (The map editor's Script tab is done, so the scripts of step 3 are not written by hand only.)
 
 ## Appendix A — Classes (15)
 

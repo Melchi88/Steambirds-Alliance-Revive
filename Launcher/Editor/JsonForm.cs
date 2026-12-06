@@ -831,11 +831,15 @@ internal sealed class JsonForm : Panel
             default:
             {
                 string value = shown.Trim();
+                string before = TextOf(spec, old).Trim();
                 Apply(spec, () =>
                 {
                     if (value.Length == 0) Remove(data, spec.Key);
                     else Write(data, spec.Key, JsonValue.Create(shown.TrimEnd())!);
+                    spec.OnChanged?.Invoke(data, before, value);
                 });
+                // A hook may have changed other fields of this object (a rename follows everywhere): show them.
+                if (spec.OnChanged != null) Refresh_();
                 break;
             }
         }

@@ -128,6 +128,7 @@ Maintained 100% by the community, with some additions and improvements.
 - `Shared\Defaults\` — `SettingsDefaults.cs`, compiled into `Server`, `Launcher` and `GameFiles` too: creates in `server\` the files of
   `server\defaults\` (the release zip's host settings, maps, rooms, AI files and loot tables) only when they are missing, so an update never
   replaces what the player made or changed; data files are given once (`defaults-delivered.txt`), so a deleted one stays deleted.
+- `Shared\Codes\` — `RedeemCodeRules.cs`: how a redeem code is normalized (spaces, case, 64 characters) and how its dates are read, compiled into `Server` (checks a typed code) and `Launcher` (Server > Redeem codes validates the codes it saves), so the two cannot disagree.
 - `Shared\Maps\` — `DungeonBuildings.cs`: which buildings a dungeon map may place (only the storage carrier, prefab 21), compiled into `Server` (it sends the carrier) and `Launcher` (the map editor places and checks it), so the two cannot disagree.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.

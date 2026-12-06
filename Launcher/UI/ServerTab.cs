@@ -86,11 +86,13 @@ internal sealed class ServerTab : UserControl
         nav.AddGroup(L.T("Monitor"));
         nav.AddPage(L.T("Console"), Pad(consolePage), Icons.Console);
         nav.AddPage(L.T("Chat"), Pad(new ChatPage(context)), Icons.Chat);
+        nav.AddPage(L.T("Abuse reports"), Pad(new AbuseReportsPage(context)), Icons.Report);
         nav.AddGroup(L.T("Game rules"));
         nav.AddPage(L.T("Progression"), Pad(progressionPage), Icons.Progression);
         nav.AddPage(L.T("Items and loot"), Pad(itemsPage), Icons.Items);
         nav.AddPage(L.T("Enemies and difficulty"), Pad(difficultyPage), Icons.Enemies);
         nav.AddPage(L.T("Store"), Pad(new StorePage(context)), Icons.Store);
+        nav.AddPage(L.T("Redeem codes"), Pad(new RedeemCodesPage(context)), Icons.Codes);
         nav.AddGroup(L.T("Players"));
         nav.AddPage(L.T("Accounts"), Pad(new AccountsPage(context)), Icons.Account);
         nav.AddPage(L.T("New accounts"), Pad(new NewAccountsPage(context)), Icons.NewAccount);

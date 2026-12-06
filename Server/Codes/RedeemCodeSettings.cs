@@ -43,26 +43,10 @@ public sealed class RedeemCode
     // Item ids of the game's catalog (the item goes to the cargo of the plane, or to the storage; what does not fit waits for room).
     public List<string> Items { get; set; } = new List<string>();
 
-    // The form the server compares: no spaces, upper case.
-    public static string Normalize(string? text)
-    {
-        if (string.IsNullOrEmpty(text)) return "";
-        var builder = new System.Text.StringBuilder(text.Length);
-        foreach (char c in text)
-            if (!char.IsWhiteSpace(c) && !char.IsControl(c)) builder.Append(char.ToUpperInvariant(c));
-        return builder.Length > 64 ? builder.ToString(0, 64) : builder.ToString();
-    }
+    // The form the server compares: no spaces, upper case (Shared\Codes\RedeemCodeRules.cs, also used by the launcher).
+    public static string Normalize(string? text) => SteambirdsShared.RedeemCodeRules.Normalize(text);
 
-    public static bool TryDate(string text, out DateTime utc)
-    {
-        utc = default;
-        if (string.IsNullOrWhiteSpace(text)) return false;
-        if (!DateTimeOffset.TryParse(text.Trim(), System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTimeOffset when))
-            return false;
-        utc = when.UtcDateTime;
-        return true;
-    }
+    public static bool TryDate(string text, out DateTime utc) => SteambirdsShared.RedeemCodeRules.TryDate(text, out utc);
 }
 
 public static class RedeemCodeSettingsFile

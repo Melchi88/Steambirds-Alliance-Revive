@@ -103,8 +103,18 @@ room**. Gates come from the map's `gates` / `sideGates` (`name`; `Maps.Map.SideG
 
 A room file (`procedural_dungeons\<dungeon>\<type>\*.json`) may have a `script` of the same format, written with the room's own local names (its `points`, `groups`, `areas`, `gates`, the `room` names of its `encounters`, and the names the script makes: a spawn's `name`, `id` and `group`, a rule's `id`). The assembler gives every name the prefix of the room (`r5b2.`), turns the `rot` of a spawn and a ring of units (`startDegrees`, and the two radii swap with an odd number of turns) with the room, and adds the spawns, rules and speakers to the one `script` of the dungeon map. A spawn with no `group` gets `<prefix>units`, and a player's game only knows the units of the rooms in view. Not allowed in a room: `steps`, `stages`, `completeWhen`, the `stage` action, the `line` condition (a room has no lines), a `portal` outside the boss room, a `say` without `by` and a `guide` without `who`. Unit types are the dungeon's (`_dungeon.json`). A spawn is made when the dungeon starts unless it is `asleep` or `"when": "manual"`, wherever its room is: wake or spawn it with a rule such as `{ "when": { "within": { "point": "center", "radius": 10 } }, "do": [ { "wake": "ambushers" } ] }`.
 
+## The Script tab of the map editor
+
+Since 0.13.0 the map editor has a **Script** tab (`Launcher\Editor\Script*.cs`), so nobody has to write this JSON by hand. A **Show** list switches between four sections and **Check script** lists what the server would refuse (same checks as `MapScript.Validate`, in `ScriptValidator.cs`) plus a few warnings (a rule with no action, a `say` with no speaker, a spawn nobody ever makes or wakes).
+
+- **Rules**: the list in file order (Move up / Move down change the order they are checked). For the selected rule, *Fires when* is a list of conditions (all must hold; "Any of these", "All of these" and "The opposite of" nest more conditions) and *Then it does* is a card per action: the verb (say, chat, sound, guide, wake, quiet, area, stage, unlock, open, spawn, remove, portal, log), its fields, a wait, "unless rule" and "only if..." (a condition of its own). Every name (rule, group, unit id, gate, point, area, line, room, unit type) is picked from what the map has; a name can still be typed.
+- **Spawns**: name, unit type, unit id, group, where (one point, every point of a group of points, a ring of units around a point, or "where it was" for a unit id), area, starts asleep and wake radius, invulnerable, rotation, when it is made.
+- **General**: `completeWhen`, `stages`, `note` and the portrait of each speaker.
+- **Steps**: the `/step N` jumps (checkpoint, rules done, rules to run, groups to quiet and to remove, gates to open).
+
+Renaming a rule, a group, a unit id, a spawn name or a gate here (or a point, area, line, room or unit type on its own tab) changes every place of the script that points to it. A group or an id is only renamed everywhere when no other spawn still uses the old name. A map with no script stays without one until something is written; a script that was emptied is not written. In the room mode of the editor the tab edits the script of one room (without `steps`, `stages` and `completeWhen`, which a room may not have).
+
 ## Not done
 
-- Editor tab for scripts in the launcher (the map editor keeps the `script` section when it saves, but only by hand in the file).
 - Actions for the special mechanics (The Dig drill, The Vaults key, Temple of Bast altars, ambushes): they will be new verbs here.
 - The tutorial's unit types (`tutorial_*`) are still registered in `Tutorial.Helpers.cs`; `enemies.json` overrides them.

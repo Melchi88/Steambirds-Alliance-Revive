@@ -54,6 +54,11 @@
     <Compile Include="..\Shared\Maps\*.cs" LinkBase="Shared\Maps" />
   </ItemGroup>
 
+  <!-- What a redeem code looks like once typed and what counts as a date in it, shared so the server and the launcher's Redeem codes page agree. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Codes\*.cs" LinkBase="Shared\Codes" />
+  </ItemGroup>
+
   <!-- Procedural dungeons (rooms, corridors, layout checks), shared by the server and the launcher so the generator, the preview and the editor agree. -->
   <ItemGroup>
     <Compile Include="..\Shared\Procedural\*.cs" LinkBase="Shared\Procedural" />

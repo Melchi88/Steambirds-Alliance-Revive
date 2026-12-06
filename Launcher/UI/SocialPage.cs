@@ -60,7 +60,6 @@ internal sealed class SocialPage : UserControl
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(TabOf(L.T("Flocks"), listPage));
         tabs.TabPages.Add(TabOf(L.T("Social settings"), settings));
-        tabs.TabPages.Add(TabOf(L.T("Codes and reports"), BuildFilesPage(tip)));
         Controls.Add(tabs);
 
         clock = new System.Windows.Forms.Timer { Interval = 3000 };
@@ -73,44 +72,6 @@ internal sealed class SocialPage : UserControl
     {
         if (disposing) clock.Dispose();
         base.Dispose(disposing);
-    }
-
-    // The files the host reads or gets from the players: redeem codes (the Options menu of the game) and abuse reports (the friend list).
-    private Control BuildFilesPage(ToolTip tip)
-    {
-        Label codesNote = Ui.Wrapping(L.T("Redeem codes: the host makes them in redeem-codes.json (code, rewards, how many uses, dates). The server reads the file again by itself. " +
-            "How many times each code was used is kept in redeemed-codes.json. Players type a code in the Options menu of the game or with /redeem CODE."), 700, gray: false);
-        Control codes = FileButton(tip, L.T("Open redeem-codes.json"), "redeem-codes.json",
-            L.T("redeem-codes.json does not exist yet: start the server once and it creates the file with an example."),
-            L.T("Opens the file where the host makes the redeem codes."));
-        Control used = FileButton(tip, L.T("Open redeemed-codes.json"), "redeemed-codes.json",
-            L.T("redeemed-codes.json does not exist yet: it is created when the first code is used."),
-            L.T("Opens the file where the server counts the uses of each code. Change it only with the server stopped."));
-
-        Label reportsNote = Ui.Wrapping(L.T("Abuse reports: when a player reports someone from the friend list, the game sends the report to the host of the server (the Quieter plugin does this), " +
-            "and the server adds it to abuse-reports.txt with the reason, the reporter and the last chat lines."), 700, gray: false);
-        Control reports = FileButton(tip, L.T("Open abuse-reports.txt"), "abuse-reports.txt",
-            L.T("abuse-reports.txt does not exist yet: it is created when the first report arrives."),
-            L.T("Opens the file where the server writes the abuse reports of its players."));
-
-        var page = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
-        page.Controls.Add(codesNote);
-        page.Controls.Add(Ui.WrapFlow(codes, used));
-        page.Controls.Add(reportsNote);
-        page.Controls.Add(Ui.WrapFlow(reports));
-        return page;
-    }
-
-    private ThemedButton FileButton(ToolTip tip, string text, string fileName, string missing, string help)
-    {
-        ThemedButton button = Ui.Button(text, (_, _) =>
-        {
-            string path = LauncherPaths.ServerFile(fileName);
-            if (File.Exists(path)) Ui.OpenFile(FindForm(), path);
-            else Ui.ShowInfo(FindForm(), missing);
-        });
-        tip.SetToolTip(button, help);
-        return button;
     }
 
     private static TabPage TabOf(string title, Control content)

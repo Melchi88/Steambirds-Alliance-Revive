@@ -144,11 +144,12 @@ Checks that were run for this change are in `docs/update-notes-0.9.0.md`; what s
 | Linux and macOS builds | out of scope: the launcher and the depot are Windows only |
 | Checking the game build before setup | `check.file` cannot read `version.bytes`; the tool and the launcher warn about another build, the setup screen does not (needs a new `check` in RecompLauncher) |
 | Recomp Achievements | n/a here: it reports unlocks of recompiled games; this project's own progression lives on the server |
-| Catalog entry | not done: the maintainer submits the project at https://recomplauncher.com/submit?platform=pc (see below) |
+| Catalog entry | done: listed at https://recomplauncher.com/game/steambirds-alliance-revive (see below) |
 
-### Catalog submission
+### Catalog entry
 
-Repo `Vithor14/Steambirds-Alliance-Revive`, platform PC (Windows only). Parts it supports: `recomplauncher.json` (one folder input, setup step `SteambirdsGameFiles.exe --prepare`,
+The project is in the RecompLauncher catalog (submitted through https://recomplauncher.com/submit?platform=pc, platform PC, Windows only). What the entry describes, for the
+next time it has to be edited or resubmitted: repo `Vithor14/Steambirds-Alliance-Revive`; the parts it supports are `recomplauncher.json` (one folder input, setup step `SteambirdsGameFiles.exe --prepare`,
 settings, saves, folders), the data folder, `--game`, controller navigation. It is not a recompilation: the player brings their own Steam copy (depot 386011) and the release
 installs the launcher, the server and the Quieter plugin. Players upgrading from a release that kept everything in `{install}` should restore their RecompLauncher save backup
 or copy `server` from the old folder into `recompdata` by hand (say so in the release notes).

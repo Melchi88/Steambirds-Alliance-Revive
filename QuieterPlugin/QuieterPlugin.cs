@@ -35,6 +35,7 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> fixInventoryDrop;
     private ConfigEntry<bool> passwordLoginWithoutSteam;
     private ConfigEntry<bool> openWorldPlayerRadar;
+    private ConfigEntry<bool> allPlayersOnRadar;
     private ConfigEntry<bool> islandMission;
     private ConfigEntry<bool> abuseReportsToHost;
     private ConfigEntry<KeyCode> saleStallKey;
@@ -43,6 +44,8 @@ public class QuieterPlugin : BaseUnityPlugin
 
     // 1.30.0: the friend list's abuse report goes to the host of the server (abuse-reports.txt) instead of the original developer's
     // Sentry project (AbuseReportRelay.cs), and a key opens and closes the vendor's sale stall (StallHotkey.cs).
+    // 1.30.0 also: the game's squad rule for the radar (squad.showNonSquadPlayersInRadar is false in its config) is lifted in every
+    // map, not only the open world, so the other players of a dungeon are radar markers too (AllPlayersOnRadar, WorldPlayerRadar.cs).
     // 1.29.0: the open world island mission ("Kill N remaining bosses guarding Meowza") shows again (IslandMission.cs).
     // 1.28.0: every other player in the open world is a green radar marker, at any distance (WorldPlayerRadar.cs).
     // 1.27.0: a game opened without Steam shows the username and password screen (NonSteamLogin.cs).
@@ -156,6 +159,8 @@ public class QuieterPlugin : BaseUnityPlugin
             "When Steam is not running, the game shows its username and password screen instead of a Steam ticket. Off: the game keeps trying Steam and cannot log in without it.");
         openWorldPlayerRadar = Config.Bind("Fixes", "OpenWorldPlayerRadar", true,
             "In the open world, every other player shows as a green marker on the ring around your plane, at any distance. Off: the game's own rule, which outside the Nexus only marks squadmates and only within its distance cutoff.");
+        allPlayersOnRadar = Config.Bind("Fixes", "AllPlayersOnRadar", true,
+            "Lifts the game's squad rule for the radar in every map: the game's config has squad.showNonSquadPlayersInRadar off, so outside the Nexus only squadmates are marked. On: every other player of the room is a marker, in a dungeon too (the distance cutoff of the open world has its own switch above). Off: the game's own rule.");
         islandMission = Config.Bind("Fixes", "IslandMission", true,
             "Shows the open world's island mission (free the zone, kill the bosses guarding Meowza, take down Meowza), which this game build turns off in its config (completelyDisableIslandQuests). Off: the game's own setting, no mission.");
         abuseReportsToHost = Config.Bind("Fixes", "AbuseReportsToHost", true,
@@ -335,7 +340,7 @@ public class QuieterPlugin : BaseUnityPlugin
         if (fixInventoryDrop.Value)
             ItemDropFix.Apply(harmony, Logger);
 
-        WorldPlayerRadar.Apply(harmony, Logger, openWorldPlayerRadar.Value);
+        WorldPlayerRadar.Apply(harmony, Logger, openWorldPlayerRadar.Value, allPlayersOnRadar.Value);
         IslandMission.Apply(harmony, Logger, islandMission.Value);
 
         if (exportAsciiMaps.Value)

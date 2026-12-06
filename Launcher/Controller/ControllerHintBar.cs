@@ -30,7 +30,7 @@ internal sealed class ControllerHintBar : Control
             (ps ? "Cross" : "A", L.T("Select")),
             (ps ? "Circle" : "B", L.T("Back")),
             (ps ? "L1 / R1" : "LB / RB", L.T("Tabs")),
-            (ps ? "Options" : "Menu", L.T("Play")),
+            (ps ? "Options" : "Menu", L.T("Play game")),
             (L.T("Right stick"), L.T("Scroll"))
         };
         Invalidate();

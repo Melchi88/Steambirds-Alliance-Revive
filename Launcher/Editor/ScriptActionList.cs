@@ -88,8 +88,8 @@ internal sealed class ScriptActionList : TableLayoutPanel
         // the verb and the buttons that move and remove the action
         var head = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = new Padding(0) };
         head.Controls.Add(VerbBox(action, verb));
-        head.Controls.Add(SmallButton("↑", "Run this action earlier.", index > 0, () => Move(actions, action, -1)));
-        head.Controls.Add(SmallButton("↓", "Run this action later.", index < actions.Count - 1, () => Move(actions, action, 1)));
+        head.Controls.Add(SmallButton("↑", "Run this action earlier.", index > 0, () => MoveAction(actions, action, -1)));
+        head.Controls.Add(SmallButton("↓", "Run this action later.", index < actions.Count - 1, () => MoveAction(actions, action, 1)));
         head.Controls.Add(SmallButton("x", "Remove this action.", true, () => Remove(actions, action)));
         body.Controls.Add(head);
 
@@ -194,7 +194,7 @@ internal sealed class ScriptActionList : TableLayoutPanel
         QueueRebuild();
     }
 
-    private void Move(JsonArray actions, JsonObject action, int step)
+    private void MoveAction(JsonArray actions, JsonObject action, int step)
     {
         int at = actions.IndexOf(action);
         int to = at + step;

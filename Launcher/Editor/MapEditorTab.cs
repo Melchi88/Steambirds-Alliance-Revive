@@ -35,7 +35,9 @@ internal sealed class MapEditorTab : UserControl
     private readonly TabPage unitsTab;
     private readonly TabPage gatesTab;
     private readonly TabPage pointsTab;
+    private readonly TabPage scriptTab;
     private readonly PointsPage pointsPage;
+    private readonly ScriptPage scriptPage;
     private readonly UnitTypesPage typesPage;
     private readonly RoomSettingsPage roomPage;
     private ToolStripMenuItem? saveAsItem;
@@ -78,7 +80,8 @@ internal sealed class MapEditorTab : UserControl
         typesPage = new UnitTypesPage(editor);
         var gatesPage = new GatesPage(editor);
         pointsPage = new PointsPage(editor);
-        pageList.AddRange(new EditorPage[] { pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage });
+        scriptPage = new ScriptPage(editor);
+        pageList.AddRange(new EditorPage[] { pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage, scriptPage });
 
         // The tabs of a map and the tabs of a room (room mode) differ only in the first, "Map" or "Room", and in the title of the second: ApplyMode puts them in.
         pages = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(8, 4) };
@@ -88,6 +91,7 @@ internal sealed class MapEditorTab : UserControl
         unitsTab = MakeTab(L.T("Units"), typesPage, "The unit types of this map: a game unit plus what the map changes (health, AI, what it leaves when it dies).");
         gatesTab = MakeTab(L.T("Gates"), gatesPage, "Gates that close the way until a condition is true.");
         pointsTab = MakeTab(L.T("Points"), pointsPage, "Points, groups, areas, lines, values, routes, checkpoints, signs, decoration, buildings and single floor pieces.");
+        scriptTab = MakeTab(L.T("Script"), scriptPage, "What happens in the map: rules (a condition and the actions that run when it is true) and the units that appear. Check script looks for what the server would refuse.");
         pages.SelectedIndexChanged += (_, _) => ReloadStalePage();
 
         // ---- left palette
@@ -244,13 +248,14 @@ internal sealed class MapEditorTab : UserControl
 
         TabPage? keep = pages.SelectedTab;
         allTabs.Clear();
-        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, gatesTab, pointsTab });
+        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, gatesTab, pointsTab, scriptTab });
         roomsTab!.Text = room ? L.T("Encounters") : L.T("Rooms");
         roomsTab.ToolTipText = room
             ? L.T("The encounters of the room: the place its enemies stay in (the area), when they wake up, and the groups of enemies and waves of each.")
             : tabTips[roomsTab];
         pointsPage.SetRoomMode(room);
         typesPage.SetRoomMode(room);
+        scriptPage.SetRoomMode(room);
 
         if (saveAsItem != null) saveAsItem.Enabled = !room;
         if (centerItem != null) centerItem.Enabled = !room;

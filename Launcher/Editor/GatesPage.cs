@@ -74,7 +74,11 @@ internal sealed class GatesPage : EditorPage
 
     private IEnumerable<FieldSpec> CommonFields()
     {
-        yield return new FieldSpec("name", "Gate", FieldKind.Text) { Help = "Name of the gate. Other parts of the map (rooms, conditions) point to it by this name." };
+        yield return new FieldSpec("name", "Gate", FieldKind.Text)
+        {
+            Help = "Name of the gate. Other parts of the map (rooms, conditions, the script) point to it by this name.",
+            OnChanged = (_, oldName, newName) => ScriptRefactor.Rename(Document.Root, ScriptName.Gate, oldName, newName)
+        };
         yield return new FieldSpec("type", "Unit type of the boxes", FieldKind.Asset)
         {
             Catalog = Context.TypeCatalog,

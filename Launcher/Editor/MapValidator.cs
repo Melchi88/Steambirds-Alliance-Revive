@@ -35,6 +35,7 @@ internal static class MapValidator
         check.Signs();
         check.Collisions();
         if (document.IsDungeon) check.Dungeon();
+        issues.AddRange(ScriptValidator.Check(document));
         // Errors first (OrderBy is stable: the order of the check is kept inside each level).
         return issues.OrderBy(issue => issue.Level).ToList();
     }

@@ -235,36 +235,84 @@ internal static class ReleaseNotes
         return sb.ToString().Trim();
     }
 
+    // SteambirdsLauncher.exe --notes-selftest. Nothing here names the newest release, so the test does not go stale at the next one:
+    // the picking rules run on made-up notes, the closed releases (0.11.0, 0.11.2) are looked up by their version, and the cases that
+    // read a GitHub release text are built from whatever the exe ships as its newest page.
     public static void SelfTest()
     {
+        // Which notes the page picks.
+        Expect(Names(Pick(Docs("0.10.0", "0.10.1", "0.11.0", "0.11.2"))) == "0.11.2,0.11.0", "the latest patch sits above the latest x.y.0");
+        Expect(Names(Pick(Docs("0.10.0", "0.10.1", "0.11.0"))) == "0.11.0", "a patch older than the x.y.0 (0.10.1 shipped inside 0.11.0) stays out");
+        Expect(Names(Pick(Docs("0.11.0", "0.11.1", "0.11.2", "0.12.0"))) == "0.12.0", "the patches of an older x.y.0 stay out");
+        Expect(Names(Pick(Docs("0.12.0", "0.12.1", "0.12.2"))) == "0.12.2,0.12.0", "only the newest of several patches shows");
+        Expect(Names(Pick(Docs("0.11.2"))) == "0.11.2", "a lone patch shows");
+        Expect(Pick(new List<Document>()).Count == 0, "no notes, no page");
+
+        // The markdown the page reads.
+        Document sample = Parse("0.1.0", "# Title\n\nA short intro.\n\n## Play\n\n- **A lead**, then the rest [with a link](http://example.test) and `code`.\n- Plain line.\n", fullLog: null);
+        Expect(sample.Intro == "A short intro.", "the intro is the text before the first section, got '" + sample.Intro + "'");
+        Expect(sample.Sections.Count == 1 && sample.Sections[0].Title == "Play" && sample.Sections[0].Lines.Count == 2, "one section with two lines");
+        Line first = sample.Sections[0].Lines[0];
+        Expect(first.Lead == "A lead," && first.Rest == "then the rest with a link and code.",
+            "the bold lead keeps its comma and the markdown is stripped, got '" + first.Lead + "' / '" + first.Rest + "'");
+        Expect(sample.Sections[0].Lines[1].Lead.Length == 0, "a line with no bold lead has no lead");
+
+        // The notes the exe ships.
         IReadOnlyList<Document> current = Select(null, null);
-        Expect(current.Count == 2, "the page shows the latest patch above its x.y.0");
-        Expect(current[0].VersionText == "0.11.2", "latest patch is 0.11.2, got " + current[0].VersionText);
-        Expect(current[1].VersionText == "0.11.0", "latest major is 0.11.0, got " + current[1].VersionText);
-        Expect(!current[0].Intro.Contains("docs/", StringComparison.Ordinal), "the patch intro does not point at the docs folder");
-        Expect(current[0].Sections.Any(s => s.Title == "Play"), "0.11.2 play section");
-        Expect(current[0].FullLog?.Contains("The Dig drill chews through a wall", StringComparison.Ordinal) == true, "the 0.11.2 long log is paired");
-        Expect(current[1].Sections.Any(s => s.Title == "Open world"), "open world section");
-        Section world = current[1].Sections.First(s => s.Title == "Open world");
+        Expect(current.Count is 1 or 2, "the page shows one or two releases, got " + current.Count);
+        Expect(current.All(d => !d.Intro.Contains("docs/", StringComparison.Ordinal)), "no intro points at the docs folder");
+        Expect(current.All(d => d.Sections.Count > 0), "every page has sections");
+        Expect(current.All(d => !string.IsNullOrEmpty(d.FullLog)), "every shipped release has its long log paired");
+        Expect(current[0].Version == current.Max(d => d.Version), "the newest release is first");
+        Expect(current[^1].Version.Build == 0, "the x.y.0 is always on the page");
+
+        Document v0110 = Shipped("0.11.0");
+        Expect(v0110.Sections.Any(s => s.Title == "Open world"), "0.11.0 open world section");
+        Section world = v0110.Sections.First(s => s.Title == "Open world");
         Expect(world.Lines.Count > 0 && world.Lines[0].Lead.StartsWith("Every other player", StringComparison.Ordinal), "the open-world lead");
-        Expect(current[1].FullLog?.Contains("Geometric steps", StringComparison.Ordinal) == true, "the 0.11.0 long log is paired");
-        Section dig = current[1].Sections.First(s => s.Title == "The Dig");
+        Expect(v0110.FullLog?.Contains("Geometric steps", StringComparison.Ordinal) == true, "the 0.11.0 long log is paired");
+        Section dig = v0110.Sections.First(s => s.Title == "The Dig");
         Expect(dig.Lines[0].Lead.EndsWith(",", StringComparison.Ordinal) && dig.Lines[0].Rest.StartsWith("rebuilt", StringComparison.Ordinal),
             "punctuation stays on the bold lead");
+        Document v0112 = Shipped("0.11.2");
+        Expect(!v0112.Intro.Contains("docs/", StringComparison.Ordinal), "the 0.11.2 intro does not point at the docs folder");
+        Expect(v0112.Sections.Any(s => s.Title == "Play"), "0.11.2 play section");
+        Expect(v0112.FullLog?.Contains("The Dig drill chews through a wall", StringComparison.Ordinal) == true, "the 0.11.2 long log is paired");
 
-        IReadOnlyList<Document> older = Select("0.10.1", "## Old\n\n- **Old** note.\n");
-        Expect(older.Count == 2 && older[0].VersionText == "0.11.2" && older[1].VersionText == "0.11.0", "an older patch is not shown beside the newer release");
+        // A GitHub release the update check read, built from the newest page the exe has.
+        Document major = current[^1];
+        string shown = Names(current);
 
-        IReadOnlyList<Document> patch = Select("0.11.3", "## Fixes\n\n- **A fix** for the test.\n");
-        Expect(patch.Count == 2 && patch[0].VersionText == "0.11.3" && patch[1].VersionText == "0.11.0", "a newer patch sits above its release");
+        Expect(Names(Select("0.1.0", "## Old\n\n- **Old** note.\n")) == shown, "an older release is not shown beside the newer one");
+
+        IReadOnlyList<Document> same = Select("v" + current[0].VersionText, "## Other\n\n- **Other** text.\n");
+        Expect(Names(same) == shown && same[0].FullLog != null, "the release the exe already has keeps its own notes (a leading v is ignored)");
+
+        string patchText = major.Version.Major + "." + major.Version.Minor + "." + (Math.Max(current[0].Version.Build, 0) + 1);
+        IReadOnlyList<Document> patch = Select(patchText, "## Fixes\n\n- **A fix** for the test.\n");
+        Expect(patch.Count == 2 && patch[0].VersionText == patchText && patch[1].VersionText == major.VersionText,
+            "a newer patch sits above its release, got " + Names(patch));
         Expect(patch[0].FullLog == null, "a release the exe does not ship has no long log");
 
-        IReadOnlyList<Document> next = Select("0.12.0", "## Play\n\n- **Something** new.\n");
-        Expect(next.Count == 1 && next[0].VersionText == "0.12.0", "a newer release replaces the previous notes");
+        string nextText = major.Version.Major + "." + (major.Version.Minor + 1) + ".0";
+        IReadOnlyList<Document> next = Select(nextText, "## Play\n\n- **Something** new.\n");
+        Expect(next.Count == 1 && next[0].VersionText == nextText, "a newer release replaces the previous notes, got " + Names(next));
 
-        IReadOnlyList<Document> hidden = Select("0.13.0", "**Status: not released.**\n\n## Later\n\n- **Not yet.**\n");
-        Expect(hidden.Count == 2 && hidden[0].VersionText == "0.11.2" && hidden[1].VersionText == "0.11.0", "a log that is not released stays off the page");
+        string laterText = major.Version.Major + "." + (major.Version.Minor + 2) + ".0";
+        Expect(Names(Select(laterText, "**Status: not released.**\n\n## Later\n\n- **Not yet.**\n")) == shown, "a log that is not released stays off the page");
+        Expect(Names(Select(patchText, "   ")) == shown, "an empty release text adds nothing");
+        Expect(Names(Select("not a version", "## Play\n\n- **Text.**\n")) == shown, "a tag that is not a version adds nothing");
     }
+
+    private static string Names(IReadOnlyList<Document> docs) => string.Join(",", docs.Select(d => d.VersionText));
+
+    private static List<Document> Docs(params string[] versions) =>
+        versions.Select(v => new Document { VersionText = v, Version = Version.Parse(v) }).ToList();
+
+    // A closed release the exe ships, by its version (the newest page changes with every release; these never do).
+    private static Document Shipped(string version) =>
+        Bundled().FirstOrDefault(d => d.VersionText == version)
+        ?? throw new InvalidOperationException("release notes: the exe does not ship the notes of " + version);
 
     private static void Expect(bool ok, string what)
     {
