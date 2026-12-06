@@ -263,7 +263,7 @@ public sealed class WorldEnemyFiles
     // The Enemy AI tab set an AI on a unit of a biome (the file is already written when the call happens).
     public static event Action<string, string, string>? BiomeAiChanged;
 
-    // The AI a unit of one biome runs, with the same rule as Server > World map > Enemies of each biome:
+    // The AI a unit of one biome runs, with the same rule as Server > Open world > Enemies of each biome:
     // the open world's own default is not stored, and a stored AI turns a stored formation off.
     // A region that only gains an "ai" entry keeps the game's groups (Groups stays null).
     // Returns true when "edits" changed.
@@ -343,7 +343,7 @@ public sealed class WorldEnemyFiles
     {
         var file = new EditsFile
         {
-            Note = "Written by the launcher (Server > World map > Enemies). A region listed here replaces the game's own enemy lists " +
+            Note = "Written by the launcher (Server > Open world > Enemies). A region listed here replaces the game's own enemy lists " +
                    "of that region; a region that is not listed keeps them. See docs/open-world.md."
         };
         foreach (KeyValuePair<string, WorldEnemyRegion> pair in edits)

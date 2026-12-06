@@ -52,15 +52,33 @@ internal sealed class QuieterSettingsPage : UserControl
         header.Controls.Add(status, 0, 0);
         header.Controls.Add(restore, 1, 0);
 
-        Control fixes = Group(L.T("Fixes"),
-            L.T("What the plugin changes in the game. Off, that part stays as this client build ships it."),
-            "Fixes");
-        Control logs = Group(L.T("Logs"),
-            L.T("What the plugin hides in the game logs."),
-            "Logs");
-        Control diagnostics = Group(L.T("Diagnostics"),
-            L.T("Files the plugin writes in the BepInEx folder. The unit, action, map info and portrait exports are what SteambirdsGameFiles.exe copies for the server. The others are logs for debugging."),
-            "Diagnostics");
+        // The BepInEx file keeps three sections (Fixes, Logs, Diagnostics); the page splits them by what the player gets from each switch.
+        // A key a newer plugin adds to a section still shows: the last group of each section takes what the others did not.
+        string[] world = { "PlayLocationMusic", "ShowFlockHallArt", "IslandMission" };
+        string[] radar = { "OpenWorldPlayerRadar", "AllPlayersOnRadar" };
+        string[] play = { "FixDeathScreen", "FixClassAbilities", "FixInventoryDrop" };
+        string[] account = { "PasswordLoginWithoutSteam", "AbuseReportsToHost" };
+        string[] serverExports = { "ExportActions", "ExportUnits", "ExportMapInfo", "ExportPortraits" };
+        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(serverExports).ToArray();
+        var groups = new List<Control?>
+        {
+            Group(L.T("Sound and look of the world"), L.T("Music, art and missions the game ships turned off. Off, that part stays as this client build ships it."),
+                s => world.Contains(s.Key)),
+            Group(L.T("Radar"), L.T("Which players show as markers around your plane. Off, the game's own rule."),
+                s => radar.Contains(s.Key)),
+            Group(L.T("Gameplay fixes"), L.T("Bugs of this client build the plugin repairs. Off, that part stays as the game ships it."),
+                s => play.Contains(s.Key)),
+            Group(L.T("Login and reports"), L.T("How the game logs in and where abuse reports go."),
+                s => account.Contains(s.Key)),
+            Group(L.T("More fixes"), L.T("What the plugin changes in the game. Off, that part stays as this client build ships it."),
+                s => s.Section == "Fixes" && !claimed.Contains(s.Key)),
+            Group(L.T("Logs"), L.T("What the plugin hides in the game logs."),
+                s => s.Section == "Logs"),
+            Group(L.T("Exports for the server"), L.T("Files the plugin writes in the BepInEx folder. SteambirdsGameFiles.exe copies them for the server: the unit, action, map info and portrait exports."),
+                s => serverExports.Contains(s.Key)),
+            Group(L.T("Debug files"), L.T("Logs for debugging, written in the BepInEx folder. Leave them off unless you are looking for a problem."),
+                s => s.Section == "Diagnostics" && !claimed.Contains(s.Key))
+        };
 
         var stack = new TableLayoutPanel
         {
@@ -72,9 +90,8 @@ internal sealed class QuieterSettingsPage : UserControl
         };
         stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         Add(stack, header);
-        Add(stack, fixes);
-        Add(stack, logs);
-        Add(stack, diagnostics);
+        foreach (Control? group in groups)
+            if (group != null) Add(stack, group);
         Controls.Add(stack);
 
         RefreshState();
@@ -170,14 +187,16 @@ internal sealed class QuieterSettingsPage : UserControl
         }
     }
 
-    private Control Group(string title, string note, string section)
+    // One card of switches: the settings the filter takes, in the order the plugin binds them. Null when it takes none.
+    private Control? Group(string title, string note, Func<QuieterConfig.Setting, bool> include)
     {
         TableLayoutPanel table = Ui.Table(2);
         table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        int shown = 0;
         foreach (QuieterConfig.Setting setting in QuieterConfig.All)
         {
-            if (setting.Section != section) continue;
+            if (!include(setting)) continue;
             var box = new ThemedCheckBox
             {
                 Text = L.T(setting.Label),
@@ -191,6 +210,12 @@ internal sealed class QuieterSettingsPage : UserControl
             description.Margin = new Padding(3, 8, 3, 8);
             Ui.AddRow(table, box, description);
             rows.Add(new Row(setting, box));
+            shown++;
+        }
+        if (shown == 0)
+        {
+            table.Dispose();
+            return null;
         }
 
         TableLayoutPanel body = Ui.Table(1);

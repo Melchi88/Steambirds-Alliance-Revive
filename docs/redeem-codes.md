@@ -45,7 +45,7 @@ Uses per code and per account (account id and pilot name), written by the server
 
 ## Launcher
 
-Server > Game rules > Redeem codes (`Launcher\UI\RedeemCodesPage.cs`) makes and edits the codes without opening the file.
+Server > Loot and economy > Redeem codes (`Launcher\UI\RedeemCodesPage.cs`) makes and edits the codes without opening the file.
 
 - **The list** shows each code with its uses, its state (Active, Not open yet, Expired, Used up) and a short text of what it gives. Add a code, Duplicate and Remove are under it. The uses come from `redeemed-codes.json` and refresh by themselves while the server runs.
 - **The editor** (right side) has the code, the text the player sees, how many times it works in total, one use per account, the opening and closing dates (UTC, `2026-12-31` or `2026-12-31 18:00`) and the rewards: plane XP, pilot XP and three lists for currencies, ingredients and items. The item and ingredient lists offer the names of `server\catalog\item_catalog.json` once the server has written it; any id can still be typed.

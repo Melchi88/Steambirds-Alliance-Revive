@@ -22,12 +22,12 @@ Maintained 100% by the community, with some additions and improvements.
     edit and delete accounts); choose the map file for the Nexus, the tutorial and each dungeon, with a preview;
     choose when each dungeon becomes available; world map with each player's position.
   - **Map editor:** dungeons, built from the game's own assets, exporting files the server reads, so the community
-    creates many dungeon versions and hosts pick the ones they want. (The open world is edited in the Server > World map
+    creates many dungeon versions and hosts pick the ones they want. (The open world is edited in the Server > Open world
     tab, not in the map editor: decided on 24/11/2026.) Beside it, the Enemy AI and Formation tabs make the enemies' brains.
 
 ## Where things stand
 
-- Version: launcher **0.11.2** (released 05/12/2026; notes `docs/update-notes-0.11.2.md`, GitHub text `docs/release-notes-0.11.2.md`; base 0.11.1 notes `docs/update-notes-0.11.1.md` / `docs/release-notes-0.11.1.md`, and 0.11.0 notes `docs/update-notes-0.11.0.md` / `docs/release-notes-0.11.0.md`, and `docs/update-notes-0.10.1.md` which shipped inside 0.11.0) and **0.12.0 in progress** (`docs/update-notes-0.12.0.md`), plugin Steambirds Quieter **1.30.0**, client build
+- Version: launcher **0.12.0** (released 05/12/2026; notes `docs/update-notes-0.12.0.md`, GitHub text `docs/release-notes-0.12.0.md`; base 0.11.2 notes `docs/update-notes-0.11.2.md` / `docs/release-notes-0.11.2.md`, and 0.11.1 notes `docs/update-notes-0.11.1.md` / `docs/release-notes-0.11.1.md`, and 0.11.0 notes `docs/update-notes-0.11.0.md` / `docs/release-notes-0.11.0.md`, and `docs/update-notes-0.10.1.md` which shipped inside 0.11.0) and **0.13.0 in progress** (`docs/update-notes-0.13.0.md`), plugin Steambirds Quieter **1.30.0**, client build
   **201219.1413**. Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/update-notes-0.10.1.md`, `docs/update-notes-0.11.0.md`, `docs/update-notes-0.11.1.md` and `docs/update-notes-0.11.2.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md`, `docs/release-notes-0.10.0.md`, `docs/release-notes-0.11.0.md`, `docs/release-notes-0.11.1.md` and `docs/release-notes-0.11.2.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
@@ -76,7 +76,8 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.11.0.md`, `docs/release-notes-0.11.0.md` | 0.11.0, released 04/12/2026: full log and the GitHub text (English only) |
 | `docs/update-notes-0.11.1.md`, `docs/release-notes-0.11.1.md` | 0.11.1, released 04/12/2026: full log and the GitHub text (English only) |
 | `docs/update-notes-0.11.2.md`, `docs/release-notes-0.11.2.md` | 0.11.2, released 05/12/2026: full log and the GitHub text (English only) |
-| `docs/update-notes-0.12.0.md` | 0.12.0, in progress: full log (English only) |
+| `docs/update-notes-0.12.0.md`, `docs/release-notes-0.12.0.md` | 0.12.0, released 05/12/2026: full log and the GitHub text (English only) |
+| `docs/update-notes-0.13.0.md` | 0.13.0, in progress: full log (English only) |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default, what reaches existing installs (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
@@ -104,7 +105,7 @@ Maintained 100% by the community, with some additions and improvements.
     tab. Summon amount 0 spawns nothing.
   - Game data exported by the plugin (gitignored, copied from the game): `data\`. Item catalog written by the server: `catalog\`.
   - Accounts: `accounts\<key>\` (gitignored). Chat messages of the client: `Game*.cs`; message IDs: `MessageCatalog.cs`.
-- `Launcher\` — WinForms .NET 8 launcher (0.11.2): it opens on a welcome page with nothing loaded (whether this launcher is current, and the notes of the latest release, with a newer patch when one exists) and two big header buttons, **PLAY** (builds the Client and
+- `Launcher\` — WinForms .NET 8 launcher (0.12.0): it opens on a welcome page with nothing loaded (whether this launcher is current, and the notes of the latest release, with a newer patch when one exists) and two big header buttons, **PLAY** (builds the Client and
   Server tabs) and **CREATE** (builds the editors: Map editor, Room editor, Enemy AI, Formation, and the Units page of Settings); a group that was opened never goes back to a
   button. Tabs are found by key (`MainNav.Select("ai")`), never by position, and a page that links to an editor only shows the link once CREATE was opened
   (`LauncherContext.CreateLoaded`). Creating assets (maps, rooms, AI) and using them to run a server are kept apart: nothing in the Server tab creates content (a procedural dungeon's host settings are in Server > Maps and dungeons > Procedural; its rooms, look and base unit types are in the Room editor tab).
@@ -214,8 +215,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - Never commit game files (assets, DLLs, `configBinary`, decompiled code); `.gitignore` covers them.
   Commit / push only when the user asks.
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
-- **0.12.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
-  `docs/update-notes-0.12.0.md` (in English, in the right section), in the same change. At the release the file is closed and
+- **0.13.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
+  `docs/update-notes-0.13.0.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
   every update (so nothing a player may edit goes in it next to the server: see `server\defaults\`). The launcher can update a release

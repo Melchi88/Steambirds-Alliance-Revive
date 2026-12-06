@@ -102,6 +102,7 @@ internal sealed partial class MapsPage : UserControl
         // What the table columns mean goes behind a "?" in the toolbar.
         HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. In the Nexus: the dungeon has a carrier outside the city. Health ×: multiplies the health of the dungeon's enemies. Procedural: instead of a map file, every dungeon that starts gets a new layout built from the rooms of a folder (server\\procedural_dungeons). Map file / Rooms folder: the map file (any .json of the server\\maps folder; the community can make other versions of each dungeon) of a fixed dungeon, or the folder of rooms of a procedural one. Seed and Reroll (procedural only): 0 = a different layout each time, another number = always that layout. The preview at the right draws a layout of the selected procedural dungeon (Reroll, in the row, picks another one and writes its seed; Use this seed keeps the one shown); Procedural settings... opens the Procedural tab on it (the shape of the dungeon, the gates, the AI of the units and a full preview). Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
             L.T("Dungeons (dungeons.json)"));
+        tableActions.Add(tableHelp);
         var toolbar = Ui.WrapFlow(saveButton, undoButton, openButton, statusLabel, tableHelp);
         AddProceduralButtons(toolbar);
         toolbar.Dock = DockStyle.Top;
@@ -138,23 +139,23 @@ internal sealed partial class MapsPage : UserControl
         tip.SetToolTip(maxBullets, L.T("The most bullets per second one dungeon enemy may put out (its guns slow down together until it fits). 0 = no limit. Lower = easier to dodge."));
         tip.SetToolTip(fireRateScale, L.T("Multiplies the fire rate of every dungeon enemy (0.5 = half as fast)."));
 
-        // Every setting is a small "name over field" block; the blocks wrap onto as many rows as the width needs.
-        FlowLayoutPanel settingsFlow = Ui.WrapFlow(
-            Field(L.T("Max players per dungeon:"), maxPlayers),
-            Field(L.T("Automatic exit after the boss (seconds):"), autoExit),
-            Field(L.T("Enemy fire rate ×:"), fireRateScale),
-            Field(L.T("Max bullets per second per enemy (0 = no limit):"), maxBullets),
+        // Every setting is a small "name over field" block; the blocks wrap onto as many rows as the width needs. Four cards, one per question:
+        // how players get in, what happens during a run, how hard the enemies shoot and what the players get to see.
+        Card entryCard = SettingsGroup(L.T("Entering a dungeon"),
             Field(L.T("How players enter dungeons:"), entryMode),
             Field("", portalsOn),
+            Field(L.T("Max players per dungeon:"), maxPlayers));
+        Card runCard = SettingsGroup(L.T("During a run"),
+            Field(L.T("Automatic exit after the boss (seconds):"), autoExit),
             Field("", lockBossRooms),
-            Field("", enemyViewByRoom),
-            Field("", fogOfWar),
             Field("", modifiers));
+        Card enemiesCard = SettingsGroup(L.T("Enemies"),
+            Field(L.T("Enemy fire rate ×:"), fireRateScale),
+            Field(L.T("Max bullets per second per enemy (0 = no limit):"), maxBullets));
+        Card seeCard = SettingsGroup(L.T("What players see"),
+            Field("", enemyViewByRoom),
+            Field("", fogOfWar));
         Card nexusCard = Ui.Group(L.T("Nexus and tutorial maps"), fixedTable);
-        var settingsCard = new Card { Title = L.T("Dungeon settings"), Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-        settingsFlow.Dock = DockStyle.Top;
-        settingsCard.Controls.Add(settingsFlow);
-        FitWidth(settingsCard, settingsFlow);
         FitWidth(nexusCard, fixedTable);
 
         grid = new DataGridView
@@ -241,12 +242,21 @@ internal sealed partial class MapsPage : UserControl
         proceduralTab = new TabPage(L.T("Procedural")) { Padding = new Padding(2, 10, 2, 4) };
         proceduralTab.Controls.Add(proceduralPanel);
         var settingsTab = new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
-        settingsTab.Controls.Add(settingsCard);
+        var settingsStack = Ui.Table(1);
+        settingsStack.Dock = DockStyle.Top;
+        settingsStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        foreach (Card card in new[] { entryCard, runCard, enemiesCard, seeCard })
+        {
+            card.Dock = DockStyle.Fill;
+            Ui.AddRow(settingsStack, card);
+        }
+        settingsTab.Controls.Add(settingsStack);
         tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab });
         tabs.SelectedIndexChanged += (_, _) =>
         {
             toolbar.Visible = tabs.SelectedTab != proceduralTab;
+            ShowEditorLinks();
             if (tabs.SelectedTab == mapsTab) RefreshFolderChoices();
         };
         toolbar.Padding = new Padding(0, 0, 0, 6);
@@ -259,6 +269,17 @@ internal sealed partial class MapsPage : UserControl
 
         Reload();
         RequestPreview(SelectedText(nexusMap));
+    }
+
+    // One titled card of settings blocks that wrap onto as many rows as the width needs.
+    private static Card SettingsGroup(string title, params Control[] fields)
+    {
+        FlowLayoutPanel flow = Ui.WrapFlow(fields);
+        flow.Dock = DockStyle.Top;
+        var card = new Card { Title = title, Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 0, 10) };
+        card.Controls.Add(flow);
+        FitWidth(card, flow);
+        return card;
     }
 
     // A wrapping flow inside a card needs to know how wide it may be, or it does not grow taller when it wraps.
@@ -452,9 +473,17 @@ internal sealed partial class MapsPage : UserControl
 
     private readonly List<Control> editorLinks = new List<Control>();
 
+    // The toolbar controls that act on the selected dungeon of the table (and the "?" about the table) only show with the table in front:
+    // on the other tabs the toolbar is just Save, Undo and the state of the file.
+    private readonly List<Control> tableActions = new List<Control>();
+
+    private bool OnMapsTab => tabs == null || tabs.SelectedIndex <= 0;
+
     private void ShowEditorLinks()
     {
-        foreach (Control link in editorLinks) link.Visible = context.CreateLoaded;
+        bool onMaps = OnMapsTab;
+        foreach (Control link in editorLinks) link.Visible = context.CreateLoaded && onMaps;
+        foreach (Control action in tableActions) action.Visible = onMaps;
     }
 
     // Loads a map file of the server in the Map editor tab.

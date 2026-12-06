@@ -3,9 +3,10 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// "New accounts" page of the Server tab: the starting state of an account, the first time a player (Steam account)
+// "New account defaults" page of the Server tab: the starting state of an account, the first time a player (Steam account)
 // joins this server. Keys of progression.json and items.json the server already uses: the pilot rank, the unlocks
-// (plane classes as pills), the ingredients and storage items, and the starting money (its own panel at the right).
+// (plane classes as pills), the starting money (a currency editor of its own) and the ingredients and storage items.
+// One page, one Save button: the money is a custom editor of the page like the unlocks.
 internal sealed class NewAccountsPage : UserControl
 {
     private readonly LauncherContext context;
@@ -17,23 +18,18 @@ internal sealed class NewAccountsPage : UserControl
 
         var pilotSection = new SettingsSection(L.T("Pilot"), "progression.json", SettingsSection.Only("startingPilotLevel", "startingUnlocks"));
         pilotSection.CustomEditors["startingUnlocks"] = UnlockEditor;
-        // The starting money has its own panel at the right (StartingMoneyPanel).
+        var moneySection = new SettingsSection(L.T("Starting money"), "items.json", SettingsSection.Only("startingCurrencies"));
+        moneySection.CustomEditors["startingCurrencies"] = MoneyEditor;
         var itemsSection = new SettingsSection(L.T("Ingredients and items"), "items.json",
             SettingsSection.Only("startingIngredients", "startingStorageItems"));
         defaults = new SettingsPage(context.ToolTip,
-            L.T("Used for new accounts: the first time a player (Steam account) joins this server. Accounts that already exist are not changed. The other progression and item settings are in the Progression and Items and loot pages."),
-            pilotSection, itemsSection)
+            L.T("Used for new accounts: the first time a player (Steam account) joins this server. Accounts that already exist are not changed (edit those in the Accounts page). The other progression and item settings are in the Progression and Items and loot pages."),
+            pilotSection, moneySection, itemsSection)
         {
             Dock = DockStyle.Fill
         };
 
-        var moneyCard = new Card { Title = L.T("Starting money of new accounts"), Dock = DockStyle.Fill, Margin = Padding.Empty };
-        moneyCard.Controls.Add(new StartingMoneyPanel(context) { Dock = DockStyle.Fill });
-        var right = new Panel { Dock = DockStyle.Right, Width = 340, Padding = new Padding(12, 0, 0, 0) };
-        right.Controls.Add(moneyCard);
-
         Controls.Add(defaults);
-        Controls.Add(right);
 
         context.GameDataChanged += OnGameDataChanged;
     }
@@ -49,6 +45,21 @@ internal sealed class NewAccountsPage : UserControl
             () => ToJsonArray(checklist.GetValue()),
             () => !SameItems(checklist.GetValue(), baseline));
         checklist.Changed += editor.NotifyChanged;
+        return editor;
+    }
+
+    // Starting money (items.json "startingCurrencies"): one amount per currency of the game. Gold and iron are what the stores charge.
+    private SettingEditor? MoneyEditor(SettingsSection section, JsoncProperty property)
+    {
+        Dictionary<string, int>? values = ReadAmounts(property.RawValue);
+        if (values == null) return null;
+        var fields = new CurrencyFields(context.GameData.Currencies) { Dock = DockStyle.Top };
+        fields.SetValue(values);
+        Dictionary<string, int> baseline = fields.GetValue();
+        SettingEditor editor = SettingEditor.Custom(section, property, fields,
+            () => CurrencyFields.ToJson(fields.GetValue()),
+            () => !SameAmounts(fields.GetValue(), baseline));
+        fields.Changed += editor.NotifyChanged;
         return editor;
     }
 
@@ -76,6 +87,29 @@ internal sealed class NewAccountsPage : UserControl
             return null;
         }
     }
+
+    private static Dictionary<string, int>? ReadAmounts(string raw)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(raw, JsoncFile.ParseOptions);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            var result = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (JsonProperty property in document.RootElement.EnumerateObject())
+            {
+                if (property.Value.ValueKind != JsonValueKind.Number) continue;
+                result[property.Name] = property.Value.TryGetInt32(out int amount) ? amount : (int)Math.Round(property.Value.GetDouble());
+            }
+            return result;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool SameAmounts(Dictionary<string, int> a, Dictionary<string, int> b) =>
+        a.Count == b.Count && a.All(p => b.TryGetValue(p.Key, out int v) && v == p.Value);
 
     private static string ToJsonArray(List<string> values) =>
         values.Count == 0 ? "[]" : "[ " + string.Join(", ", values.Select(JsoncFile.FormatString)) + " ]";

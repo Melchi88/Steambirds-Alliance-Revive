@@ -193,7 +193,7 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   - `bossArenaMinDistance` (0 to 600)
   - `bossArenaBosses` (per boss unit: `size`, `tile`, which is another `territoryTiles` name or `none`, and `layout`)
 
-  The first three are on Server > World map > World settings. A change builds the waiting world again.
+  The first three are on Server > Open world > World settings. A change builds the waiting world again.
   `world-map.json` lists the arenas (`arenas`: boss, tile, zone, x, y, size, cells), and the launcher's World map draws each square
   with the boss's name.
 - Tested 05/12 on seed 201219 (rings, default size), with the squares of 36 units (3 x 3 cells): all 11 arenas were placed inside their zones,
@@ -233,7 +233,7 @@ world sends its `name` from `world.json` ("Open World"); the other servers still
 - **The end.** When the last guard dies the chat says so, and 10 seconds later every player in the world goes to
   `DungeonFinalBoss` (The Great Leader's Command Center) with their plane, all into the same run. `enabled` of that dungeon in
   `dungeons.json` only hides its carrier, so the trip works either way. `meowzaTransport: false` keeps the players in the world.
-- `world.json`: `meowzaGuardMinTier` (1 to 10), `meowzaTransport` and `meowzaGuidance`, also on Server > World map > World settings.
+- `world.json`: `meowzaGuardMinTier` (1 to 10), `meowzaTransport` and `meowzaGuidance`, also on Server > Open world > World settings.
   A new world starts the mission again.
 
 ### The quest pointer (05/12, 0.12.0)
@@ -294,9 +294,9 @@ same picture shrunk to the inner 86% of the land radius and the land outside tha
 north-east site still reaches further in. The border of the ring wiggles with the same noise as the other borders. `sizeScale` is
 now 1.3333 (radius about 867).
 
-## World map page of the launcher (22/11; tabs since 0.7.1)
+## Open world page of the launcher (22/11; tabs since 0.7.1)
 
-Server tab > World map (`Launcher\UI\WorldMapPage.cs`, `WorldMapView.cs`). Since 0.7.1 this screen has four tabs: Map (this section), Enemies, Enemies of each biome, and World settings (the last three are in *Lists, bosses and requests* below; the Enemies tab fills the window). The server writes two files in its folder
+Server tab > Open world (`Launcher\UI\WorldPage.cs`, `Launcher\UI\WorldMapPage.cs`, `WorldMapView.cs`). Since 0.7.1 this screen has four tabs: Map (this section), Enemies, Enemies of each biome, and World settings (the last three are in *Lists, bosses and requests* below; the Enemies tab fills the window). The server writes two files in its folder
 (`Server\World\WorldLive.cs`): `world-map.json` when the world is built (the zone of every cell) and `world-live.json` every second
 while somebody is in it (players, carriers, counts; `"active": false` when empty, also at server start). The page draws the world with
 one color per zone, the spawn point, the carriers and the players (a dot with its heading and name). Hovering a player shows plane,
@@ -313,14 +313,14 @@ launcher starts.
   standby is built at once (a new random seed when `seed` is 0). If the map settings of `world.json` change (seed, size, layout,
   biome scale, land fraction, spawn point, site spacing, skipped units) while nobody is in the world, the standby is built again.
   With players inside nothing changes until the world is empty.
-- **Launcher, Server > World map** (0.7.1): four tabs, Map, Enemies (spawn numbers; this tab fills the window), Enemies of each biome, and World settings. The settings tab edits the scalar keys of `world.json` (on/off, name,
+- **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0): four tabs, Map, Enemies (spawn numbers; this tab fills the window), Enemies of each biome, and World settings. The settings tab edits the scalar keys of `world.json` (on/off, name,
   maximum players, how it is generated, size, seed, build in advance, island size and land fraction for the random layout, edge wall).
   The nested keys (enemies, carriers, spawn point, Nexus portal) stay in the file (Settings tab, Files). **Reroll world** writes a new random
   seed in `world.json`; the server rebuilds the standby world within a second and the Map tab shows it. With players inside it asks first.
 
 ## Lists, bosses and requests (24/11)
 
-Launcher: Server > World map > **Enemies** tab (spawn numbers) and **Enemies of each biome** tab (groups, AI and boss per biome). Server: `World\WorldEnemyLists.cs`, `WorldEnemyPools.cs`, `WorldServer.Requests.cs`.
+Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of each biome** tab (groups, AI and boss per biome). Server: `World\WorldEnemyLists.cs`, `WorldEnemyPools.cs`, `WorldServer.Requests.cs`.
 
 - **Numbers.** The tab edits `world.json` > `enemies` in place (`JsoncFile.ApplyChangesIn`: the comments stay, a key the object lacks is added):
   `spawnRadius`, `despawnRadius`, `wakeRadius`, `viewRadius`, `maxAlive`, `siteSpacingTiles`, `groupSizeMax`, `respawnScale`,
@@ -406,6 +406,6 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   event (`requiredEvents`) is a popup set piece of that event.
 - `/eventboss [unit]` (the host's PC only, inside the world) calls one now, ignoring the chance and the events; `/worldinfo` lists the ones alive.
 - `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds` (also on Server >
-  World map > World settings) and `eventBossList` (in the file).
+  Open world > World settings) and `eventBossList` (in the file).
 - Not rebuilt: the quest set pieces (`QuestSetpieceConfig`, the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances), the original
   boss-specific brains (the ones in `ai\brains\world` are rebuilt, not the original's), and `limitHistoric` / `limitRate` of the popup set pieces. Not played in the game yet.

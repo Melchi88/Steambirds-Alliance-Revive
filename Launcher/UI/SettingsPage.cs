@@ -27,11 +27,24 @@ internal sealed class SettingsSection
     public string FilePath => LauncherPaths.ServerFile(FileName);
     public Dictionary<string, CustomEditorFactory> CustomEditors { get; } = new Dictionary<string, CustomEditorFactory>(StringComparer.OrdinalIgnoreCase);
 
+    // A part of a page that has several: when the file has none of its keys (an older file, before a setting existed),
+    // the part is left out instead of showing the "none of the keys were found" note.
+    public bool HideWhenEmpty { get; init; }
+
     public static Func<string, bool> Only(params string[] keys)
     {
         var set = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
         return key => set.Contains(key);
     }
+
+    // One titled part of a page: the keys it lists, in the order they have in the file.
+    public static SettingsSection Part(string title, string fileName, string[] keys, string? savedNote = null) =>
+        new SettingsSection(title, fileName, Only(keys)) { HideWhenEmpty = true, SavedNote = savedNote };
+
+    // The last part of a page: every key the other parts (and the pages that own the rest) did not take, so a setting that a newer
+    // server adds still shows up by itself.
+    public static SettingsSection Rest(string title, string fileName, IEnumerable<string> taken, string? savedNote = null) =>
+        new SettingsSection(title, fileName, AllExcept(taken.ToArray())) { HideWhenEmpty = true, SavedNote = savedNote };
 
     public static Func<string, bool> AllExcept(params string[] keys)
     {
@@ -80,6 +93,8 @@ internal sealed class SettingsPage : UserControl
     private readonly List<Tile> tiles = new List<Tile>();
     private readonly List<(SectionHeader Header, SettingsSection Section)> headers = new List<(SectionHeader, SettingsSection)>();
     private readonly List<Label> notes = new List<Label>();
+    private readonly HashSet<string> reportedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private string headerFile = "";
     private readonly Dictionary<string, DateTime> loadedStamps = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Forms.Timer watchTimer;
     private bool loading;
@@ -159,10 +174,13 @@ internal sealed class SettingsPage : UserControl
             tiles.Clear();
             headers.Clear();
             notes.Clear();
+            reportedFiles.Clear();
+            headerFile = "";
             loadedStamps.Clear();
             warnedExternalChange = false;
 
             foreach (SettingsSection section in sections) LoadSection(section);
+            if (tiles.Count == 0 && notes.Count == 0) AddNote(L.T("None of the keys of this part were found in the file."));
             LayoutTiles();
             ApplyFilter();
         }
@@ -177,14 +195,20 @@ internal sealed class SettingsPage : UserControl
 
     private void LoadSection(SettingsSection section)
     {
-        var header = new SectionHeader(section.Title, section.FileName);
+        // The file name goes beside the title of the first part of a file; the next parts of the same file do not repeat it.
+        string previousFile = headerFile;
+        bool sameFile = string.Equals(headerFile, section.FileName, StringComparison.OrdinalIgnoreCase);
+        var header = new SectionHeader(section.Title, sameFile ? "" : section.FileName);
+        headerFile = section.FileName;
         flow.Controls.Add(header);
         flow.SetFlowBreak(header, true);
         headers.Add((header, section));
 
         if (!File.Exists(section.FilePath))
         {
-            AddNote(L.F("File not found: {0}. The server creates it with the default values the first time it starts.", section.FilePath));
+            // One note per file, under the first part that finds the problem; the other parts of that file say nothing.
+            if (!reportedFiles.Add(section.FilePath)) DropHeader(header, previousFile);
+            else AddNote(L.F("File not found: {0}. The server creates it with the default values the first time it starts.", section.FilePath));
             return;
         }
 
@@ -198,7 +222,8 @@ internal sealed class SettingsPage : UserControl
         }
         catch (Exception e)
         {
-            AddNote(L.F("Could not read {0}: {1}. Fix the file (Settings tab, Files) and click Undo changes to read it again.", section.FileName, e.Message));
+            if (!reportedFiles.Add(section.FilePath)) DropHeader(header, previousFile);
+            else AddNote(L.F("Could not read {0}: {1}. Fix the file (Settings tab, Files) and click Undo changes to read it again.", section.FileName, e.Message));
             return;
         }
 
@@ -215,7 +240,20 @@ internal sealed class SettingsPage : UserControl
             AddTile(editor);
             shown++;
         }
-        if (shown == 0) AddNote(L.T("None of the keys of this part were found in the file."));
+        if (shown == 0)
+        {
+            if (section.HideWhenEmpty) DropHeader(header, previousFile);
+            else AddNote(L.T("None of the keys of this part were found in the file."));
+        }
+    }
+
+    // A part with nothing to show leaves no title behind.
+    private void DropHeader(SectionHeader header, string previousFile)
+    {
+        headerFile = previousFile;
+        flow.Controls.Remove(header);
+        headers.RemoveAll(h => h.Header == header);
+        header.Dispose();
     }
 
     // One setting: its name (and a "?" with the note), and the field under it.

@@ -6,7 +6,7 @@ namespace SteambirdsLauncher.UI;
 // "Accounts" page of the Server tab: the accounts of this server, one per player (Steam account), in
 // server\accounts\<key>\ (account.json + inventory.json). Each one can be edited (in its own window), get a new
 // portrait or be removed while the server is stopped. The starting state of NEW accounts is on its own page
-// (NewAccountsPage).
+// (NewAccountsPage, "New account defaults").
 internal sealed class AccountsPage : UserControl
 {
     private readonly LauncherContext context;
@@ -48,9 +48,11 @@ internal sealed class AccountsPage : UserControl
             Ui.OpenFolder(FindForm(), AccountStore.AccountsFolder);
         });
 
+        // Two groups with a gap: what acts on the selected account (the destructive one last, away from Edit), then what acts on the list.
+        importButton.Margin = new Padding(28, importButton.Margin.Top, importButton.Margin.Right, importButton.Margin.Bottom);
         FlowLayoutPanel buttons = Ui.WrapFlow(
-            editButton, rerollButton, removeButton, exportButton, importButton,
-            Ui.Button(L.T("Refresh"), (_, _) => LoadAccounts(force: true)), folderButton,
+            editButton, rerollButton, exportButton, removeButton,
+            importButton, Ui.Button(L.T("Refresh"), (_, _) => LoadAccounts(force: true)), folderButton,
             accountStatus);
         buttons.Dock = DockStyle.Top;
 

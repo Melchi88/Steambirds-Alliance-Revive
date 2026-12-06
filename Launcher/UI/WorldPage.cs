@@ -3,7 +3,7 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// "World map" tab of the Server tab: the map of the open world (WorldMapPage) and its settings (world.json: size, how it is generated,
+// "Open world" page of the Server tab: the map of the open world (WorldMapPage) and its settings (world.json: size, how it is generated,
 // seed...). "Reroll world" writes a new random seed in world.json; the server, which reads the file by itself, builds the new world at
 // once when nobody is in the open world (or when the last player leaves), and the map here changes with it.
 internal sealed class WorldPage : UserControl
@@ -22,22 +22,27 @@ internal sealed class WorldPage : UserControl
         var top = Ui.WrapFlow(rerollButton, rerollStatus);
         top.Dock = DockStyle.Top;
 
+        string savedNote = L.T("The server builds the new world right away if nobody is in the open world.");
         var settings = new SettingsPage(tip,
             L.T("Settings of the open world (world.json). The server reads the file by itself: if nobody is in the world, the new map is built at once (see the Map tab); " +
                 "with players inside it starts when the world is empty. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
-            new SettingsSection(L.T("Open world"), "world.json",
-                SettingsSection.Only("enabled", "name", "maxPlayers", "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeWall", "edgeMargin",
-                    "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance",
-                    "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds"))
-            {
-                SavedNote = L.T("The server builds the new world right away if nobody is in the open world.")
-            });
+            SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
+            SettingsSection.Part(L.T("Map generation"), "world.json",
+                new[] { "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeWall", "edgeMargin" }, savedNote),
+            SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
+                new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
+            SettingsSection.Part(L.T("Event bosses"), "world.json",
+                new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds" }));
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.Add(TabOf(L.T("Map"), new WorldMapPage(context)));
+        TabPage mapTab = TabOf(L.T("Map"), new WorldMapPage(context));
+        TabPage settingsTab = TabOf(L.T("World settings"), settings);
+        tabs.TabPages.Add(mapTab);
         tabs.TabPages.Add(TabOf(L.T("Enemies"), new WorldEnemiesPage(context, WorldEnemiesPart.Spawning)));
         tabs.TabPages.Add(TabOf(L.T("Enemies of each biome"), new WorldEnemiesPage(context, WorldEnemiesPart.Biomes)));
-        tabs.TabPages.Add(TabOf(L.T("World settings"), settings));
+        tabs.TabPages.Add(settingsTab);
+        // Rerolling the world is about the map and its generation: the button is only on those two tabs, not above the enemy tabs.
+        tabs.SelectedIndexChanged += (_, _) => top.Visible = tabs.SelectedTab == mapTab || tabs.SelectedTab == settingsTab;
 
         // Fill first, then the Top control.
         Controls.Add(tabs);

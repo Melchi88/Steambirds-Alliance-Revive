@@ -41,7 +41,7 @@ the READMEs and the LICENSE.
 
 **Never in the zip:** game files (pictures, audio, DLLs, `configBinary`, `server\data`, `editor-assets`), accounts, logs,
 backups, and the files the server writes while it runs (`flocks.json`, `world-map.json`, `world-live.json`,
-`world-enemies.json`, `world-enemy-defaults.json`). So the enemy lists edited in *Server > World map* do **not** ship.
+`world-enemies.json`, `world-enemy-defaults.json`). So the enemy lists edited in *Server > Open world* do **not** ship.
 The script stops when it finds a forbidden file in the package.
 
 A **new folder** of data has to be added to `$releaseFolders`, a **new settings file** to `$hostSettingFiles` and to `saves`

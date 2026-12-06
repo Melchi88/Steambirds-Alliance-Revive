@@ -88,7 +88,9 @@ internal sealed partial class MapsPage
         roomEditorButton.Enabled = false;
         context.ToolTip.SetToolTip(roomEditorButton, L.T("The rooms and the look of this dungeon are made in the Room editor tab."));
         editorLinks.Add(roomEditorButton);
-        ShowEditorLinks();      // the link exists only once CREATE was opened
+        tableActions.Add(useSeedButton);
+        tableActions.Add(proceduralButton);
+        ShowEditorLinks();      // the link exists only once CREATE was opened, and these buttons only show on the Maps tab
         // Before the status text, which takes what is left of the row.
         int at = toolbar.Controls.IndexOf(statusLabel);
         foreach (Button button in new[] { useSeedButton, proceduralButton, roomEditorButton })

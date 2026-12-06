@@ -209,8 +209,8 @@ Gold for tests: `/currency gold 20000`. They follow `network.json` `chatCommands
     the price the player pays now. Filter by text or category and apply discount, stock, limit or sold/not sold to every row shown.
   - *Shelves*: stores open/closed; sections on/off with include and exclude (product picker).
   - The price can only go down: the game window draws prices from its own config, so the discount is the only dial.
-- **Server > Accounts** (`UI\MoneyPanels.cs`): *Starting money of new accounts* writes `startingCurrencies` of `items.json`
-  (one field per currency of the game); *Money of the selected account* writes `Currencies` of its `inventory.json`
+- **Server > New account defaults** (`UI\NewAccountsPage.cs`): *Starting money* writes `startingCurrencies` of `items.json` with the page\'s own Save
+  (one field per currency of the game); in **Server > Accounts**, *Money of the selected account* writes `Currencies` of its `inventory.json`
   (server stopped; a copy goes to `server\_backup`).
 
 ## Not done

@@ -6,7 +6,7 @@ using SteambirdsLauncher.EnemyAi;
 
 namespace SteambirdsLauncher.UI;
 
-// Which half of the open world's enemy settings a WorldEnemiesPage shows (each one is its own tab of Server > World map).
+// Which half of the open world's enemy settings a WorldEnemiesPage shows (each one is its own tab of Server > Open world).
 internal enum WorldEnemiesPart
 {
     // "Enemies": how enemies spawn (world.json > enemies: how many at once, how close a player must be...).
@@ -15,7 +15,7 @@ internal enum WorldEnemiesPart
     Biomes
 }
 
-// Enemy tabs of the open world (Server > World map): how enemies spawn (world.json > enemies) and which enemies live in each biome. The
+// Enemy tabs of the open world (Server > Open world): how enemies spawn (world.json > enemies) and which enemies live in each biome. The
 // lists are saved in world-enemies.json; a biome that was never changed keeps the game's own lists (world-enemy-defaults.json, written
 // by the server). The server reads both files again by itself. One class builds both tabs; WorldEnemiesPart says which one is shown.
 internal sealed class WorldEnemiesPage : UserControl

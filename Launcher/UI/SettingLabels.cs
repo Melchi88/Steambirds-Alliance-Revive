@@ -41,6 +41,8 @@ internal static class SettingLabels
             "The server checks the points, requirements and top level of the pilot skills."),
         ["careerRewards"] = new SettingInfo("Career rewards",
             "Career rewards (Pilot School timeline). Example: { \"id\": \"career_reward_rank5\", \"pilotLevel\": 5, \"rewards\": [ { \"type\": \"PilotXp\", \"amount\": 10 } ] }. Types delivered today: PilotXp, PlaneXp and Unlock (id = unlock item)."),
+        ["events"] = new SettingInfo("Scheduled events",
+            "The game's own calendar (weekday double XP and the bounty weeks), read in UTC: whether the start and the end are announced, what a running event gives and where. /events lists what runs and what comes next."),
 
         // ---------------------------------------------------------------- items.json
         ["lootEnabled"] = new SettingInfo("Enemies drop loot", "Enemies drop loot bags."),
@@ -54,6 +56,8 @@ internal static class SettingLabels
         ["dungeonDifficulty"] = new SettingInfo("Dungeon loot difficulty",
             "Difficulty of the dungeons for \"..._normal\", \"..._difficult\" and \"..._lethal\" loot entries.",
             new[] { "normal", "difficult", "lethal" }),
+        ["extraLootTables"] = new SettingInfo("Extra loot tables on every kill",
+            "Also rolls the extra tables of loot_tables on every kill, on top of the unit's own loot: the crafting copper and catalysts. Off: enemies only drop their own loot."),
         ["lootBagLifetime"] = new SettingInfo("Time a loot bag stays in the world (seconds)", "0 = the game's value, 30."),
         ["sharedCargoForAllPlanes"] = new SettingInfo("Cargo shared by all planes", "Original rule: one cargo pod for every plane of the account."),
         ["extraCargoSlots"] = new SettingInfo("Extra cargo slots", "Extra plane cargo slots for every account."),
@@ -121,6 +125,9 @@ internal static class SettingLabels
             "Port that answers the server search of the launchers (they search on 6444 unless set otherwise in their Settings tab). Changes when the server restarts."),
 
         // ---------------------------------------------------------------- world.json (open world)
+        // "enabled" and "name" are generic keys: only world.json shows them through a settings page.
+        ["enabled"] = new SettingInfo("Open world on", "Off: no portal in the Nexus and /world refuses."),
+        ["name"] = new SettingInfo("World name", "Name on the Nexus portal and in the island mission (\"Free <name> from Imperial control\")."),
         ["seed"] = new SettingInfo("World seed", "The same seed always makes the same world. 0 = a new random world every time it is built. \"Reroll world\" writes a new random seed."),
         ["sizeScale"] = new SettingInfo("World size", "1 = the game's own size (radius 650 units), 2 = twice as wide. The zones grow with it. The default is 1.3333."),
         ["layout"] = new SettingInfo("How the world is generated",
@@ -151,7 +158,7 @@ internal static class SettingLabels
         ["eventBossMaxAlive"] = new SettingInfo("Event bosses alive at once", "No new one appears while this many are alive."),
         ["eventBossLifetimeSeconds"] = new SettingInfo("Event boss stays for (seconds)", "An event boss nobody kills leaves after this long, when no player is near it. 0 = it stays until it is killed."),
 
-        // ---------------------------------------------------------------- social.json (friends, flocks, teleport)
+        // ---------------------------------------------------------------- social.json (friends, flocks, trading, stalls, teleport)
         ["friendsEnabled"] = new SettingInfo("Friend list", "Off: the friend list stays empty."),
         ["maxFriends"] = new SettingInfo("Friends per player", "Blocked and muted players do not count."),
         ["flocksEnabled"] = new SettingInfo("Flocks", "Off: no flocks on this server (the Flock Hall answers with an error)."),
@@ -164,6 +171,8 @@ internal static class SettingLabels
         ["rejoinAfterJoins"] = new SettingInfo("Joins before the wait starts", "-1 = the game's value, 5."),
         ["autoBanMutes"] = new SettingInfo("Mutes that ban a member", "A member muted by this many flockmates is banned from the flock. -1 = the game's value, 5; 0 = never."),
         ["inactiveSeconds"] = new SettingInfo("Seconds until a member shows as inactive", "-1 = the game's value, 7 days."),
+        ["tradeEnabled"] = new SettingInfo("Safe trade between players", "Player menu > Trade, or /trade NAME. Off: trades are refused."),
+        ["tradeTaxes"] = new SettingInfo("Fee on trades", "Off: a trade between two players costs nothing."),
         ["stallsEnabled"] = new SettingInfo("Sale stalls",
             "A vendor opens a stall with /stall (or the stall key of the Quieter plugin): it shows in the world for the other pilots. Off: stalls are refused."),
         ["stallRadius"] = new SettingInfo("Radius of a stall (units)",

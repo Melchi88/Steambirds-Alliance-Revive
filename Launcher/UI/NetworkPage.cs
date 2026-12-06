@@ -49,13 +49,21 @@ internal sealed class NetworkPage : UserControl
         joinGroup.Dock = DockStyle.Top;
 
         // ------------------------------------------------------------ network.json
-        var section = new SettingsSection(L.T("Network"), ServerNetworkFile.FileName, SettingsSection.AllExcept())
-        {
-            SavedNote = L.T("The name, players, commands and message are read again by the server by itself; ports and \"players of other PCs\" change when the server restarts.")
-        };
+        // Which keys change when: the name, the player limits, the commands and the message are read again by the server by itself;
+        // "players of other PCs", the Nexus count and the ports change when the server restarts.
+        string[] whoJoins = { "serverName", "allowOtherPlayers", "showInServerSearch", "maxPlayers" };
+        string[] nexus = { "nexusCount", "extraNexusPort", "maxPlayersPerNexus" };
+        string[] chat = { "chatCommands", "welcomeMessage" };
+        string[] ports = { "httpPort", "nexusPort", "tutorialPort", "dungeonPort", "worldPort", "combatSimPort", "searchPort" };
+        string restartNote = L.T("This changes when the server restarts.");
+        string rereadNote = L.T("The server reads this again by itself; \"players of other PCs\" changes when the server restarts.");
         var settings = new SettingsPage(tip,
             L.T("Name, who can join and ports of the server of this PC (network.json). The launcher of this PC opens the game on these ports by itself; players of other PCs type the login port (httpPort) after the IP when it is not 6443."),
-            section)
+            SettingsSection.Part(L.T("Who can join"), ServerNetworkFile.FileName, whoJoins, rereadNote),
+            SettingsSection.Part(L.T("Nexus"), ServerNetworkFile.FileName, nexus, restartNote),
+            SettingsSection.Part(L.T("Chat"), ServerNetworkFile.FileName, chat, L.T("The server reads this again by itself.")),
+            SettingsSection.Part(L.T("Ports"), ServerNetworkFile.FileName, ports, restartNote),
+            SettingsSection.Rest(L.T("Other"), ServerNetworkFile.FileName, whoJoins.Concat(nexus).Concat(chat).Concat(ports), restartNote))
         {
             Dock = DockStyle.Fill
         };

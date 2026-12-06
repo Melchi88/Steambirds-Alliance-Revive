@@ -62,7 +62,7 @@ A test client (Lidgren, the client's own serializers copied from the decompiled 
 
 ## Not done
 
-- Launcher: Server tab > Friends and flocks (`Launcher\UI\SocialPage.cs`) lists the flocks and their members (read only, from `flocks.json`) and edits `social.json`. Built, not opened yet. Flocks are managed by the players in the Flock Hall, not from the launcher.
+- Launcher: Server tab > Social (`Launcher\UI\SocialPage.cs`; it was called Friends and flocks until 0.13.0) lists the flocks and their members (read only, from `flocks.json`) and edits `social.json`. Built, not opened yet. Flocks are managed by the players in the Flock Hall, not from the launcher.
 - Squads (`13500`–`13505`) and the Combat Sim flock message (`11736`) are still missing (see `CHECKLIST.md`, section 10). Spectate and follow are in `docs/admin-tools.md`.
 - Friends who are only in a dungeon appear as "online" but cannot be joined.
 

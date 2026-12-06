@@ -143,7 +143,7 @@ internal sealed class ClientTab : UserControl
         gamePage.Controls.Add(gameLayout);
 
         // ------------------------------------------------------------ servers page
-        servers = Ui.Grid((L.T("Server"), 220), (L.T("Address"), 160), (L.T("Players"), 70), (L.T("Ping (ms)"), 70),
+        servers = Ui.Grid((L.T("Server"), 300), (L.T("Address"), 160), (L.T("Players"), 100), (L.T("Ping (ms)"), 90),
             (L.T("Network"), 110), (L.T("Status"), 330));
         servers.SelectedIndexChanged += (_, _) => OnServerClicked();
         servers.DoubleClick += async (_, _) => await PlayAsync();
@@ -265,19 +265,15 @@ internal sealed class ClientTab : UserControl
         var textBlock = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
         textBlock.Controls.Add(targetLabel);
         textBlock.Controls.Add(hintLabel);
-        ThemedButton discordButton = Ui.DiscordButton(L.T("Discord"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.DiscordUrl), ButtonKind.Quiet);
-        discordButton.Anchor = AnchorStyles.Right;
-        tip.SetToolTip(discordButton, L.T("Opens the invite to the Steambirds Alliance Revive community on Discord."));
-        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
+        // The Discord invite is on the welcome page and in Settings: here the bar is only about starting the game.
+        var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         bar.Controls.Add(textBlock, 0, 0);
         bar.Controls.Add(startServerWithGame, 1, 0);
-        bar.Controls.Add(discordButton, 2, 0);
-        bar.Controls.Add(playButton, 3, 0);
+        bar.Controls.Add(playButton, 2, 0);
         var playCard = new Card { Dock = DockStyle.Fill, Margin = Padding.Empty, ContentPadding = new Padding(16, 10, 12, 10) };
         playCard.Controls.Add(bar);
         var playHost = new Panel { Dock = DockStyle.Bottom, Height = 94, Padding = new Padding(0, 12, 0, 0) };
@@ -369,6 +365,12 @@ internal sealed class ClientTab : UserControl
         {
             hint = L.T("Game not found: see the Game tab.");
             hintRole = TextRole.Bad;
+        }
+        else
+        {
+            // Who the others will see: the name of the Player card, else the Steam name (the game uses it by itself).
+            string pilot = context.Settings.PlayerName.Length > 0 ? context.Settings.PlayerName : account?.PersonaName ?? "";
+            if (pilot.Length > 0) hint = L.F("Playing as {0}. The name is set in the Game tab.", pilot);
         }
         Ui.SetStatus(hintLabel, hint, hintRole);
 

@@ -2,8 +2,8 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// "Friends and flocks" tab of the Server tab: the flocks of this host with their members (flocks.json, read only: the players manage
-// them in the game's Flock Hall) and the settings of the social features (social.json: friends, flocks, teleport to players).
+// "Social" page of the Server tab: the flocks of this host with their members (flocks.json, read only: the players manage
+// them in the game's Flock Hall) and the settings of the social features (social.json: friends, flocks, trading, sale stalls, teleport to players).
 internal sealed class SocialPage : UserControl
 {
     private readonly ListView flocks;
@@ -21,7 +21,7 @@ internal sealed class SocialPage : UserControl
         summary.Dock = DockStyle.Top;
         summary.AutoSize = true;
 
-        flocks = Ui.Grid((L.T("Flock"), 130), (L.T("Founder"), 110), (L.T("Members"), 65), (L.T("Waiting"), 60), (L.T("Joining"), 100), (L.T("Created"), 120));
+        flocks = Ui.Grid((L.T("Flock"), 130), (L.T("Founder"), 110), (L.T("Members"), 85), (L.T("Waiting"), 80), (L.T("Joining"), 100), (L.T("Created"), 120));
         flocks.Dock = DockStyle.Fill;
         flocks.SelectedIndexChanged += (_, _) => ShowMembers();
 
@@ -52,14 +52,22 @@ internal sealed class SocialPage : UserControl
         listPage.Controls.Add(summary);
         listPage.Controls.Add(top);
 
+        string[] friends = { "friendsEnabled", "maxFriends" };
+        string[] flocksPart = { "flocksEnabled", "requireFounderToken", "maxMembers", "maxFlocksPerPlayer", "rejoinSeconds", "rejoinAfterJoins", "autoBanMutes", "inactiveSeconds" };
+        string[] trading = { "tradeEnabled", "tradeTaxes", "stallsEnabled", "stallRadius", "stallAutoTrade" };
+        string[] teleport = { "toPlayersInWorld", "joinPlayerServers", "spawnNearTarget", "arrivalDistance" };
         var settings = new SettingsPage(tip,
-            L.T("Friends, flocks and teleport to players (social.json). The server reads the file again by itself, also while it is running. " +
+            L.T("Friends, flocks, trading, sale stalls and teleport to players (social.json). The server reads the file again by itself, also while it is running. " +
                 "A number at 0 or -1 uses the game's own value."),
-            new SettingsSection(L.T("Friends and flocks"), "social.json", SettingsSection.AllExcept()));
+            SettingsSection.Part(L.T("Friends"), "social.json", friends),
+            SettingsSection.Part(L.T("Flocks"), "social.json", flocksPart),
+            SettingsSection.Part(L.T("Trading and sale stalls"), "social.json", trading),
+            SettingsSection.Part(L.T("Teleport and Join Server"), "social.json", teleport),
+            SettingsSection.Rest(L.T("Other"), "social.json", friends.Concat(flocksPart).Concat(trading).Concat(teleport)));
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(TabOf(L.T("Flocks"), listPage));
-        tabs.TabPages.Add(TabOf(L.T("Social settings"), settings));
+        tabs.TabPages.Add(TabOf(L.T("Settings"), settings));
         Controls.Add(tabs);
 
         clock = new System.Windows.Forms.Timer { Interval = 3000 };

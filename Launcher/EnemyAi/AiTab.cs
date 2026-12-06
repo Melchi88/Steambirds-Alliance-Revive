@@ -51,7 +51,7 @@ internal sealed class AiTab : Panel
     // The unit type the map editor opened here last (kept in the list of units while the tab lives).
     private AiUnitChoice? mapChoice;
     // The unit type of the map the tab was opened for (the live object of the map document) and how to tell the map editor about a change.
-    // A name that starts with "world/" is an enemy of a biome of the open world (the Server > World map > Enemies list).
+    // A name that starts with "world/" is an enemy of a biome of the open world (the Server > Open world > Enemies list).
     private JsonObject? mapType;
     private string mapTypeName = "";
     private bool IsWorldEnemy => mapTypeName.StartsWith("world/", StringComparison.Ordinal);
@@ -671,7 +671,7 @@ internal sealed class AiTab : Panel
                 ? L.F("{0} runs the AI \"{1}\" in {2}. What you edit here is this AI. Picking another AI in the box above sets it on this unit there.", unit, own.Id,
                     IsWorldEnemy ? L.T("the open world") : L.T("the map you are editing"))
                 : inWorldList
-                    ? L.F("{0} runs the AI \"{1}\" in this biome of the open world (the AI picked in Server > World map > Enemies of each biome, else the default). What you edit here is this AI.", unit, own.Id)
+                    ? L.F("{0} runs the AI \"{1}\" in this biome of the open world (the AI picked in Server > Open world > Enemies of each biome, else the default). What you edit here is this AI.", unit, own.Id)
                     : L.F("{0} runs the AI \"{1}\" (the \"ai\" of the type in enemies.json). What you edit here is this AI.", unit, own.Id);
             if (fromMap && followNote.Length > 0) text += " " + followNote;
             role = TextRole.Good;

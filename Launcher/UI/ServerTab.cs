@@ -5,7 +5,8 @@ namespace SteambirdsLauncher.UI;
 // "Server" tab: hosts the server of this PC for this PC and for players of other PCs,
 // and edits its config files, its network settings (network.json) and the accounts of the players.
 // The pages are grouped in a side navigation: what the server prints (Monitor), how the game is tuned (Game rules),
-// who plays (Players), what is played on (World) and how others join (Connection).
+// what drops and what it costs (Loot and economy), who plays (Players), what is played on (World) and how others join (Connection).
+// Settings pages are split into titled parts (SettingsSection.Part), so a page of a dozen switches reads as a few small groups.
 // Features the server does not have yet (map preview...) are shown grayed out until they exist.
 // Folders and files are opened from the Settings tab.
 internal sealed class ServerTab : UserControl
@@ -28,13 +29,11 @@ internal sealed class ServerTab : UserControl
         startButton = Ui.Primary(L.T("Start server"), (_, _) => context.StartServer());
         stopButton = Ui.Button(L.T("Stop"), (_, _) => context.StopServer());
         restartButton = Ui.Button(L.T("Restart"), (_, _) => context.RestartServer());
-        ThemedButton reportButton = Ui.Button(L.T("Write report now"), (_, _) => context.WriteReport());
-        tip.SetToolTip(reportButton, L.T("Writes logs\\server-report.txt (server output, game logs, account.json and the .txt files of BepInEx)."));
         statePill = new StatusPill { Anchor = AnchorStyles.Right };
         portsLabel = Ui.Note("");
         portsLabel.Margin = new Padding(3, 2, 3, 0);
 
-        FlowLayoutPanel buttons = Ui.Flow(startButton, stopButton, restartButton, reportButton);
+        FlowLayoutPanel buttons = Ui.Flow(startButton, stopButton, restartButton);
         var top = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 2 };
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -59,6 +58,10 @@ internal sealed class ServerTab : UserControl
             context.Settings.ShowServerInfoLines = on;
             context.SaveSettings();
         });
+        // The report is about what the console shows (server output and game logs): its button lives beside Clear and Copy all.
+        ThemedButton reportButton = Ui.Button(L.T("Write report now"), (_, _) => context.WriteReport());
+        tip.SetToolTip(reportButton, L.T("Writes logs\\server-report.txt (server output, game logs, account.json and the .txt files of BepInEx)."));
+        console.Toolbar.Controls.Add(reportButton);
         // Commands of the server, run as the player the host picks (ConsoleCommandBar, Server\Admin\ConsoleCommands.cs).
         var commandRow = new ConsoleCommandBar(context) { Dock = DockStyle.Bottom };
         var consolePage = new Panel { Dock = DockStyle.Fill };
@@ -66,14 +69,35 @@ internal sealed class ServerTab : UserControl
         consolePage.Controls.Add(commandRow);
 
         // ------------------------------------------------------------ game rules
+        // The keys the New account defaults page owns are left out here; a key a newer server adds lands in the last part by itself.
+        string[] progressionParts = { "planeXpMultiplier", "pilotXpMultiplier", "capXpPerKill", "permadeath", "deathPilotXpBonus",
+            "unlockAllClasses", "unlockClassesByLevel", "skillLoadoutSlots", "hangarSlots", "validateSkills", "killSkillTrigger",
+            "postFightDetails", "randomPortrait", "careerRewards", "events", "startingPilotLevel", "startingUnlocks" };
         var progressionPage = new SettingsPage(tip,
             L.T("Pilot, planes and skills (progression.json). Can be changed with the server running: it reads the file again by itself."),
-            new SettingsSection(L.T("Progression"), "progression.json", SettingsSection.AllExcept("startingPilotLevel", "startingUnlocks")));
+            SettingsSection.Part(L.T("Experience"), "progression.json", new[] { "planeXpMultiplier", "pilotXpMultiplier", "capXpPerKill" }),
+            SettingsSection.Part(L.T("When a plane goes down"), "progression.json", new[] { "permadeath", "deathPilotXpBonus" }),
+            SettingsSection.Part(L.T("Classes, skills and hangar"), "progression.json",
+                new[] { "unlockAllClasses", "unlockClassesByLevel", "skillLoadoutSlots", "hangarSlots", "validateSkills", "killSkillTrigger" }),
+            SettingsSection.Part(L.T("After the fight and portraits"), "progression.json", new[] { "postFightDetails", "randomPortrait" }),
+            SettingsSection.Part(L.T("Rewards and events"), "progression.json", new[] { "careerRewards", "events" }),
+            SettingsSection.Rest(L.T("Other"), "progression.json", progressionParts));
 
+        // Loot and what a plane keeps when it falls. The starting money, ingredients and items belong to New account defaults and the
+        // dungeon loot difficulty to Enemies and difficulty.
+        string[] itemParts = { "lootEnabled", "lootRolls", "normalLootTable", "bossLootTable", "useGameUnitLoot", "extraLootTables", "lootBagLifetime",
+            "sharedCargoForAllPlanes", "extraCargoSlots", "extraStorageSlots", "keepCargoOnDeath", "keepEquippedOnDeath",
+            "deathSalvageRandomEquipment", "degradeSalvagedItems", "mulchOnTrash", "reforgeEnabled",
+            "startingCurrencies", "startingIngredients", "startingStorageItems", "dungeonDifficulty" };
         var itemsPage = new SettingsPage(tip,
             L.T("Loot, cargo, storage, reforge and what is lost when a plane goes down (items.json). The loot tables are in server\\loot_tables. Can be changed with the server running."),
-            new SettingsSection(L.T("Items and loot"), "items.json",
-                SettingsSection.AllExcept("startingCurrencies", "startingIngredients", "startingStorageItems", "dungeonDifficulty")));
+            SettingsSection.Part(L.T("Loot drops"), "items.json",
+                new[] { "lootEnabled", "lootRolls", "normalLootTable", "bossLootTable", "useGameUnitLoot", "extraLootTables", "lootBagLifetime" }),
+            SettingsSection.Part(L.T("Cargo and storage"), "items.json", new[] { "sharedCargoForAllPlanes", "extraCargoSlots", "extraStorageSlots" }),
+            SettingsSection.Part(L.T("What is kept when a plane goes down"), "items.json",
+                new[] { "keepCargoOnDeath", "keepEquippedOnDeath", "deathSalvageRandomEquipment", "degradeSalvagedItems" }),
+            SettingsSection.Part(L.T("Workshop"), "items.json", new[] { "mulchOnTrash", "reforgeEnabled" }),
+            SettingsSection.Rest(L.T("Other"), "items.json", itemParts));
         itemsPage.AddToolbarButton(L.T("Edit loot tables"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.ServerFile("loot_tables")));
 
         var difficultyPage = new SettingsPage(tip,
@@ -89,17 +113,18 @@ internal sealed class ServerTab : UserControl
         nav.AddPage(L.T("Abuse reports"), Pad(new AbuseReportsPage(context)), Icons.Report);
         nav.AddGroup(L.T("Game rules"));
         nav.AddPage(L.T("Progression"), Pad(progressionPage), Icons.Progression);
-        nav.AddPage(L.T("Items and loot"), Pad(itemsPage), Icons.Items);
         nav.AddPage(L.T("Enemies and difficulty"), Pad(difficultyPage), Icons.Enemies);
+        nav.AddGroup(L.T("Loot and economy"));
+        nav.AddPage(L.T("Items and loot"), Pad(itemsPage), Icons.Items);
         nav.AddPage(L.T("Store"), Pad(new StorePage(context)), Icons.Store);
         nav.AddPage(L.T("Redeem codes"), Pad(new RedeemCodesPage(context)), Icons.Codes);
         nav.AddGroup(L.T("Players"));
         nav.AddPage(L.T("Accounts"), Pad(new AccountsPage(context)), Icons.Account);
-        nav.AddPage(L.T("New accounts"), Pad(new NewAccountsPage(context)), Icons.NewAccount);
-        nav.AddPage(L.T("Friends and flocks"), Pad(new SocialPage(context)), Icons.Friends);
+        nav.AddPage(L.T("New account defaults"), Pad(new NewAccountsPage(context)), Icons.NewAccount);
+        nav.AddPage(L.T("Social"), Pad(new SocialPage(context)), Icons.Friends);
         nav.AddGroup(L.T("World"));
         nav.AddPage(L.T("Maps and dungeons"), Pad(new MapsPage(context)), Icons.Maps);
-        nav.AddPage(L.T("World map"), Pad(new WorldPage(context)), Icons.World);
+        nav.AddPage(L.T("Open world"), Pad(new WorldPage(context)), Icons.World);
         nav.AddGroup(L.T("Connection"));
         nav.AddPage(L.T("Network and multiplayer"), Pad(new NetworkPage(context)), Icons.Network);
 
@@ -162,10 +187,15 @@ internal sealed class ServerTab : UserControl
         }
 
         statePill.Set(text, role);
+        // One short line: which server and who can join. The ports are the tooltip of the line and the Ports part of the Network page.
         ServerNetworkFile network = ServerNetworkFile.Read();
-        string ports = L.F("{0}: {1}", network.ServerName, network.PortsDescription) + "  ·  " +
+        string ports = network.ServerName + "  ·  " +
                        (network.AllowOtherPlayers ? L.T("accepts players of other PCs") : L.T("only this PC"));
-        if (portsLabel.Text != ports) portsLabel.Text = ports;
+        if (portsLabel.Text != ports)
+        {
+            portsLabel.Text = ports;
+            context.ToolTip.SetToolTip(portsLabel, network.PortsDescription);
+        }
         startButton.Enabled = server.State == ServerState.Stopped;
         stopButton.Enabled = server.State == ServerState.Starting || server.State == ServerState.Running;
         restartButton.Enabled = server.State == ServerState.Running;

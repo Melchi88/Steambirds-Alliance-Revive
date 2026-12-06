@@ -13,7 +13,7 @@ internal static class FormationHelp
             "The map, a world site and a dungeon only place the leader. The server adds the other pieces when the leader's AI names this formation, when the AI is generic and \"Use this formation for the leader unit\" is on, or when the map or the biome names this formation on that unit.",
             "## On a map and in a biome",
             "- Map editor, Units, Enemy AI: the Formation field. The placed unit is born with every piece of that formation.",
-            "- Server, World map, Enemies of each biome: the Formation box under the list. It applies when that enemy leads the group or spawns alone. The escorts of the group are not also created.",
+            "- Server, Open world, Enemies of each biome: the Formation box under the list. It applies when that enemy leads the group or spawns alone. The escorts of the group are not also created.",
             "## Formation and AI",
             "- Put a glued group here: the train, the Sergeant Pup, the Five Star ring. The pieces do not fly on their own; the formation holds them and their AI only shoots.",
             "- Put a fight that summons units during the battle in the leader's AI (Phase summons), not in the formation. The Ambassador does that: cats and diplomats appear in phases, they are not born with him.",

@@ -7,4 +7,4 @@ Since 0.13.0 this folder also holds the AIs of 21 world bosses (`<unit>_ai.json`
 kaiju3B, kraken, notra, pharaoh, phoenix5, raceboss, raijin, raijin3B, solarissun, spiderboss, sprinkles, tank, teslahq, thunderboss and
 thunderboss3B). Each one goes through the gun groups its unit data names, one state per group, and fires everything, faster, near the
 end of the boss's health. They are reconstructions (the original AI is not in the game files), so a host can choose another AI for any of
-those bosses in Server > World map. An AI whose `units` list names a unit is the open world's default for that unit (when exactly one does).
+those bosses in Server > Open world. An AI whose `units` list names a unit is the open world's default for that unit (when exactly one does).
