@@ -398,7 +398,8 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   Treasure Ship 3, Kraken 4, White Spider, Kaiju, Raijin and Lightning Boss 6).
 - The spot is a free place on land 140 to 420 units from a random player, out of the spawn's safe zone and 45 units from any boss arena.
   The boss comes with its parts and minions (the same group as the launcher's "Spawn boss here"), awake, free to roam. Its AI is the one the
-  host gave it (Enemy AI tab) or the generic one: the original brains are lost.
+  host gave it (Enemy AI tab), else the brain made for that unit in `Server\ai\brains\world` (Kraken, Race Boss, White Spider, Kaiju, Raijin
+  and Lightning Boss have one), else the generic one (the Treasure Ship).
 - The chat announces it with the direction (`announceOnSpawn`, default "An event boss appeared in {zone}: {boss}."), says so when it dies
   (`announceOnDeath`, default "{boss} has been defeated!") and when it leaves: a boss nobody kills goes away after `eventBossLifetimeSeconds`
   (1800, 0 = stays) once no player is within 160 units of it. At most `eventBossMaxAlive` (1) are alive at once. A boss that needs an
@@ -407,4 +408,4 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
 - `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds` (also on Server >
   World map > World settings) and `eventBossList` (in the file).
 - Not rebuilt: the quest set pieces (`QuestSetpieceConfig`, the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances), the original
-  boss-specific brains of the event bosses, and `limitHistoric` / `limitRate` of the popup set pieces. Not played in the game yet.
+  boss-specific brains (the ones in `ai\brains\world` are rebuilt, not the original's), and `limitHistoric` / `limitRate` of the popup set pieces. Not played in the game yet.

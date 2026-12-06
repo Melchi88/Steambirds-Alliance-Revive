@@ -11,7 +11,7 @@ using Lidgren.Network;
 // "wait time for spawn" of the biome lists already do). The island config itself is empty in every build, so which boss appears where,
 // how often and for how long is rebuilt here and set in world.json (eventBosses, eventBossList...).
 // Not rebuilt: the quest set pieces (QuestSetpieceConfig, the SP_5XHMT_* units) and the original's boss-specific brains: an event boss
-// runs the AI the host gave it (Enemy AI tab) or the generic one.
+// runs the AI the host gave it (Enemy AI tab), else the brain made for it in ai\brains\world (BossAi), else the generic one.
 //
 // How it works: every eventBossCheckSeconds, while a player is in the world, the server rolls eventBossChance. On a hit it picks a boss of
 // eventBossList by weight (one whose requiredEvents are running, and that is not alive already), a zone near the players that fits it
