@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "teslahq_ai",
+  "name": "teslahq_ai",
+  "author": "Steambirds Revive",
+  "description": "The Tesla HQ fires its main gun and adds the second one under half its health. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "teslahq"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "main2",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "main2",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "rateMult": 1.15
+      }
+    }
+  ]
+}

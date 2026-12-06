@@ -49,6 +49,9 @@ public static class DungeonCatalog
         // One dungeon modifier per run (the game's dungeonmod_* buffs: a help and a drawback). The list follows
         // items.json dungeonDifficulty. false: no modifier.
         public bool Modifiers { get; set; } = true;
+        // The quest pointer of the mission (the game's own flag per mission: Quests\MissionQuests.cs): the brown circle at the edge of the
+        // screen that points at the boss of the mission in the dungeons whose quest has guidance on. false: never.
+        public bool QuestPointer { get; set; } = true;
         // How near (tiles) the plane must be to a piece of the floor for it to be told. A little more than the screen shows.
         public float FogOfWarTiles { get; set; } = 5f;
         // Map files (maps folder, without .json) of the Nexus (Rebel City) and of the walker tutorial. Empty or missing
@@ -282,6 +285,7 @@ public static class DungeonCatalog
     public static float EnemyViewMarginTiles => Math.Clamp(Reload().EnemyViewMarginTiles, 0f, 3f);
     public static bool FogOfWar => Reload().FogOfWar;
     public static bool Modifiers => Reload().Modifiers;
+    public static bool QuestPointer => Reload().QuestPointer;
     public static float FogOfWarTiles => Math.Clamp(Reload().FogOfWarTiles, 2f, 12f);
 
     // Map file of the Nexus / of the tutorial chosen by the host (dungeons.json). A name without a file falls back to

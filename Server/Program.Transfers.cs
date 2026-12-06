@@ -34,31 +34,35 @@ public static partial class Program
 
     // Switches the client to the Nexus. With a live plane ClientSwitchToServerWithPlane goes out: the client stores the
     // characterId and, at the Nexus, requests the spawn of that plane by itself (the same plane of the tutorial).
-    static void SendToNexus(NetServer server, NetConnection connection, string reason)
+    // Several Nexus: "nexus" is the Nexus to go to (null = the one the player was in last, Program.Nexus.cs).
+    static void SendToNexus(NetServer server, NetConnection connection, string reason, int? nexus = null)
     {
         // Also called by the update loop (tutorial and dungeon exit): the account is the one of this connection's player.
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
         // A Combat Sim death must not carry the temporary plane back. The hangar plane is the one they docked with.
         string? characterId = CombatSimServer.HangarCharacter(connection) ?? Game.GetPlaneCharacterId(connection);
         Accounts.SavedPlane? plane = Accounts.GetPlane(characterId);
-        IPEndPoint destination = PlayerSessions.AddressFor(connection, NexusAddress);
+        int index = ChooseNexus(connection, nexus);
+        IPEndPoint destination = PlayerSessions.AddressFor(connection, NexusRooms.Address(index));
+        string hostName = NexusRooms.Several ? NexusRooms.Name(index) : "Nexus";
 
         var swap = server.CreateMessage();
         if (plane != null)
         {
-            PlayerData.WriteClientSwitchToServerWithPlane(swap, destination, HostIdNexus, "Nexus", BuildVersion, NexusTags,
+            PlayerData.WriteClientSwitchToServerWithPlane(swap, destination, NexusRooms.HostId(index), hostName, BuildVersion, NexusTags,
                 Accounts.AccountId, plane.CharacterId, plane.Class, plane.Variant, plane.Level, plane.Xp);
         }
         else
         {
-            PlayerData.WriteClientSwitchToServer(swap, destination, HostIdNexus, "Nexus", BuildVersion, NexusTags);
+            PlayerData.WriteClientSwitchToServer(swap, destination, NexusRooms.HostId(index), hostName, BuildVersion, NexusTags);
         }
         int bytes = swap.LengthBytes;
         server.SendMessage(swap, connection, NetDeliveryMethod.ReliableOrdered, 0);
         DisconnectIfStillHere(connection);
         WatchArrival(Accounts.AccountIdText, PlayerSessions.NameOf(connection), destination, RoleNexus, "Nexus");
         Log("NEXUS", $"{reason} -> {(plane != null ? "ClientSwitchToServerWithPlane" : "ClientSwitchToServer")} to {destination} " +
-            $"({PlayerSessions.NameOf(connection)}, {bytes} bytes{(plane != null ? $", plane {plane.Class}/{plane.Variant} {plane.CharacterId}" : ", no plane")})");
+            $"({PlayerSessions.NameOf(connection)}, {bytes} bytes{(plane != null ? $", plane {plane.Class}/{plane.Variant} {plane.CharacterId}" : ", no plane")}" +
+            $"{(NexusRooms.Several ? ", " + NexusRooms.Name(index) : "")})");
     }
 
     // Switches the client to the dungeon server, with the plane, for the dungeon "type" (client terrain, e.g. DungeonBomb).
@@ -240,7 +244,7 @@ public static partial class Program
         Game.PlaneCreated(connection, RoleName(role), shortId, spawnX, spawnY, Clock.Elapsed.TotalSeconds, characterId, record.Class);
         // Multiplayer: the plane appears for the other players of the server, and theirs for this one.
         PlayerRelay.PlaneSpawned(connection, characterId, idBytes, record.Class, netClass, netVariant, model.Hash,
-            Accounts.Pilot().Level, spawnX, spawnY, spawnRot, Clock.Elapsed.TotalSeconds, look);
+            Accounts.Pilot().Level, spawnX, spawnY, spawnRot, Clock.Elapsed.TotalSeconds, look, Log);
         // Progression: statistics of nearby players (pilot skills) from now on.
         PilotProgression.PlaneSpawned(server, connection, RoleName(role), characterId, Clock.Elapsed.TotalSeconds);
 
@@ -267,7 +271,7 @@ public static partial class Program
         {
             // Nexus: encounters of enemies.json for "nexus" (if any) and the arrival message.
             Enemies.PlayerPlaneSpawned(server, connection, RoleName(role), Clock.Elapsed.TotalSeconds, Log);
-            if (WelcomedInNexus.Add(peerId))
+            if (MarkWelcomedInNexus(peerId))
             {
                 // Buildings already went out when the player joined (the plane-selection camera needs the Hangar).
                 // Carriers of the dungeons open in dungeons.json (entering takes you to the dungeon server).
@@ -278,6 +282,14 @@ public static partial class Program
                     $"Welcome to {Nexus.Name}! (Map rebuilt from Open Beta videos; the stores open, but buying does not work yet.)");
                 ServerNetworkSettings network = ServerNetworkSettingsFile.Current;
                 if (!string.IsNullOrWhiteSpace(network.WelcomeMessage)) WorldObjects.SendChat(server, connection, network.WelcomeMessage);
+                // Several Nexus: which one this is (the others cannot see these players) and how to change.
+                if (NexusRooms.Several)
+                {
+                    int here = NexusRooms.IndexOf(server);
+                    WorldObjects.SendChat(server, connection,
+                        $"You are in {NexusRooms.Name(here)} ({NexusRooms.PlayersIn(here)}/{NexusRooms.Capacity} players). " +
+                        "The options menu (Teleport to other Nexus) lists the other Nexus.");
+                }
                 List<string> online = PlayerSessions.OnlineNames();
                 if (online.Count > 1)
                 {

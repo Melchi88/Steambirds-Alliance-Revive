@@ -24,7 +24,10 @@ public static partial class DungeonServer
                 UpdateCheckpoint(s, member, pa, pb, log);
                 UpdateReveal(s, member, pa, pb, log);
                 UpdateRooms(s, pa, pb, now, log);
-                UpdateEnemyView(s, member, pa, pb);     // after the rooms: a room that was just built is hidden before the clients are told
+                // A spectator's camera, or the place a dead plane fell, is the view instead of the plane (Admin\Spectate.cs).
+                float va = pa, vb = pb;
+                if (Spectate.TryViewpoint(member, out float cameraX, out float cameraY)) Ground.ToGrid(cameraX, cameraY, out va, out vb);
+                UpdateEnemyView(s, member, va, vb);     // after the rooms: a room that was just built is hidden before the clients are told
             }
         }
         if (s.ByZone) RefreshZoneCheckpoint(s, log);
@@ -36,6 +39,7 @@ public static partial class DungeonServer
         UpdateGates(s, now, log);
         UpdateBuildings(s, now, log);
         UpdateDeferred(s, now, log);
+        UpdateGuidance(s, now);
         s.Script?.Update(now);
         CheckExit(s, now, log);
     }

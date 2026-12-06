@@ -14,12 +14,15 @@ public static class PlayerQuests
         var current = new List<CraftingWire.Progress>(CraftingHandler.CurrentProgress());
         var previous = new Dictionary<string, (long Ticks, bool Successful)>(StringComparer.Ordinal);
 
+        bool activeCleared = false;
         (List<CraftingWire.Progress> pub, Dictionary<string, long> done, bool tutorial, List<string> expired) = Accounts.Change(d =>
         {
             // Quests whose time ran out leave the list here, and go out once as a failed outcome.
             d.Quests.DropExpired(DateTime.UtcNow.Ticks);
             var gone = new List<string>(d.Quests.Expired);
             d.Quests.Expired.Clear();
+            // The active quest follows the list: one that was handed in, dropped or ran out is not active any more.
+            activeCleared = ActiveQuests.ClearIfGone(d.Quests);
             var list = new List<CraftingWire.Progress>();
             foreach (KeyValuePair<string, ActiveQuest> p in d.Quests.Active)
             {
@@ -60,6 +63,12 @@ public static class PlayerQuests
         NetOutgoingMessage m = server.CreateMessage();
         CraftingWire.WritePlayerQuests(m, current, previous, outcomes);
         server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
+        if (activeCleared)
+        {
+            // The client clears its quest box and the pointer; the open world's pointer goes with it.
+            ActiveQuests.Send(server, connection, "");
+            WorldServer.ActiveQuestChanged(connection, "", 0.0);       // the pointer is chosen again on the next tick (no-op outside the open world)
+        }
         return current.Count;
     }
 }

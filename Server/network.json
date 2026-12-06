@@ -12,6 +12,16 @@
   // Players at the same time.
   "maxPlayers": 16,
 
+  // Several Nexus: how many Nexus this server runs (1 to 8). Each extra one has its own UDP port and its own crowd: the players see
+  // the list in the game's options menu (Teleport to other Nexus). Changes when the server restarts.
+  "nexusCount": 1,
+
+  // First UDP port of the extra Nexus (Nexus 2 uses it, Nexus 3 the next one...). Forward these ports in the router too.
+  "extraNexusPort": 1121,
+
+  // Players at the same time in each Nexus (0 = no limit besides maxPlayers). Only matters with more than one Nexus.
+  "maxPlayersPerNexus": 0,
+
   // Who can use the chat commands (/xp, /dungeon, /items...): "everyone", "host" (only the game of this PC) or "none".
   "chatCommands": "everyone",
 

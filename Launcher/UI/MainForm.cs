@@ -1,3 +1,4 @@
+using SteambirdsLauncher.Controller;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
 using SteambirdsLauncher.EnemyAi;
@@ -78,6 +79,7 @@ internal sealed class MainForm : Form
 
         RestoreWindow();
         Theme.AttachWindow(this);
+        SetUpController();
 
         refreshTimer = new System.Windows.Forms.Timer { Interval = 1000 };
         refreshTimer.Tick += (_, _) => RefreshStatus();
@@ -88,6 +90,14 @@ internal sealed class MainForm : Form
         context.ClientNotice(L.T("this console shows the new lines of the BepInEx LogOutput.log and of the Unity Player.log while the game runs"));
         context.ServerNotice(L.F("server: {0}", LauncherPaths.ServerExe) + (File.Exists(LauncherPaths.ServerExe) ? "" : " " + L.T("(NOT FOUND: run Build launcher.ps1)")));
         context.ServerNotice(L.F("server data (maps, settings, accounts): {0}", LauncherPaths.ServerFolder));
+        if (LauncherPaths.HasDataFolder)
+        {
+            context.ClientNotice(L.F("Data folder: {0}", LauncherPaths.DataFolder));
+            // Nothing is copied from an older install by itself: say where the old files are, so a missing account is not a mystery.
+            string oldAccounts = Path.Combine(LauncherPaths.ServerProgramFolder, "accounts");
+            if (Directory.Exists(oldAccounts) && !Directory.Exists(AccountStore.AccountsFolder))
+                context.ServerNotice(L.F("Player files from an older install are still in {0} and are not used with a data folder: copy them into {1} (accounts, maps and the settings), or restore a RecompLauncher backup.", LauncherPaths.ServerProgramFolder, LauncherPaths.ServerFolder));
+        }
         if (!context.GameData.Loaded) context.ClientNotice(L.F("game data not read ({0}): the lists of classes, currencies and game languages use the built-in values", context.GameData.Error));
 
         Shown += async (_, _) =>
@@ -103,6 +113,54 @@ internal sealed class MainForm : Form
             }
         };
         FormClosing += HandleClosing;
+    }
+
+    // ------------------------------------------------------------------ game controller
+
+    private ControllerHost? pad;
+    private ControllerHintBar? padHints;
+
+    // What the buttons do is written at the top of Controller\ControllerHost.cs.
+    private void SetUpController()
+    {
+        padHints = new ControllerHintBar();
+        Controls.Add(padHints);     // after the tabs, so it is behind them in z-order: docked first, and the tabs take what is left
+        pad = new ControllerHost(this, new XInputSource(), new PostedKeys())
+        {
+            Enabled = () => context.Settings.ControllerNavigation,
+            ChangeTab = step => nav?.SelectRelative(step),
+            Primary = PadPrimary
+        };
+        pad.StateChanged += RefreshPadHints;
+        pad.Start();
+        FormClosed += (_, _) => pad.Dispose();
+        RefreshPadHints();
+    }
+
+    // The strip of button hints: after a controller was used, or always when RecompLauncher started the launcher in Big Picture mode.
+    private void RefreshPadHints()
+    {
+        if (padHints == null || pad == null) return;
+        bool show = context.Settings.ControllerNavigation && (ControllerHost.BigPicture || (pad.Connected && pad.Used));
+        if (padHints.Visible != show) padHints.Visible = show;
+        else if (show) padHints.Invalidate();       // the theme may have changed
+    }
+
+    // Start: open PLAY, then the Client tab, then press Play.
+    private void PadPrimary()
+    {
+        if (nav == null) return;
+        if (!playLoaded)
+        {
+            LoadPlay();
+            return;
+        }
+        if (nav.SelectedKey != "client")
+        {
+            nav.Select("client");
+            return;
+        }
+        clientTab?.PressPlay();
     }
 
     // Builds (or builds again) the header in the current language: the welcome page, then for each group its tabs when it was loaded and its button when
@@ -424,12 +482,14 @@ internal sealed class MainForm : Form
             L.Load(context.Settings.Language, out string? error);
             if (error != null) Ui.ShowError(this, error);
             BuildTabs(nav?.SelectedKey ?? "settings");
+            padHints?.Rebuild();
             context.ClientNotice(L.F("launcher language: {0}", L.Code));
         }));
     }
 
     private void RefreshStatus()
     {
+        RefreshPadHints();
         clientTab?.RefreshStatus();
         if (nav == null) return;
 
@@ -466,7 +526,8 @@ internal sealed class MainForm : Form
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(Math.Min(bounds.Width, area.Width), Math.Min(bounds.Height, area.Height));
         }
-        if (s.WindowMaximized) WindowState = FormWindowState.Maximized;
+        // RecompLauncher's Big Picture mode is a full-screen view for a controller: the launcher fills the screen too.
+        if (s.WindowMaximized || ControllerHost.BigPicture) WindowState = FormWindowState.Maximized;
     }
 
     private bool closingForUpdate;

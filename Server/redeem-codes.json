@@ -1,0 +1,26 @@
+// Redeem codes: the Options menu button "Redeem code" of the game. Save the file and the server reloads it by itself.
+// The original server never had codes the host could make (its handler is empty in this build), so every code here is yours.
+// How many times each code was used is kept in redeemed-codes.json (written by the server: leave it alone).
+//
+// Example of one code (copy it inside "codes" and change it):
+//   {
+//     "code": "WELCOME",                 // what the player types (any case)
+//     "message": "Welcome aboard, pilot!", // optional: the line the player reads (otherwise the server lists the rewards)
+//     "maxUses": 0,                        // total uses by everybody, 0 = no limit
+//     "oneUsePerAccount": true,            // false = the same account can use it again until maxUses
+//     "notBefore": "",                   // optional UTC date: "2026-12-24" or "2026-12-24T18:00:00Z"
+//     "expires": "",                     // optional UTC date, same format
+//     "planeXp": 0,                        // plane XP for the plane in the air (no plane = the code is not used up)
+//     "pilotXp": 100,
+//     "currencies": { "newscrap": 500 },   // currency id: amount
+//     "ingredients": { "ingredient_whitesteel": 5 },
+//     "items": [ "item_id_from_the_catalog" ]
+//   }
+{
+  "enabled": true,
+
+  // A player who types this many wrong codes in one minute has to wait for the minute to end.
+  "maxWrongTriesPerMinute": 5,
+
+  "codes": []
+}

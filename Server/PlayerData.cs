@@ -472,8 +472,9 @@ public static class PlayerData
         buf.Write(serverRole == 1 ? WorldSettingsFile.Current.Name : "revive");
         buf.Write(scenario ?? "");             // scenario
         buf.Write(1);                          // clientHostSpace (guess)
+        // The active quest the account saved (Quests\ActiveQuests.cs); never chosen = the island mission in the open world.
         WritePlayerData(buf, accountId, playerName, acceptances, planes, finishedDungeons, pilot, simPlane,
-            serverRole == 1 ? WorldServer.IslandQuestId(procId) : "");
+            ActiveQuests.ForWelcome(serverRole == 1 ? WorldServer.IslandQuestId(procId) : ""));
         buf.Write("revive-world");             // worldId
         buf.Write(bossesInitial);              // bossesInitial (open world: the bosses guarding Meowza, WorldServer.Meowza.cs)
         buf.Write(bossesRemaining);            // bossesRemaining ("Kill N remaining bosses guarding Meowza")

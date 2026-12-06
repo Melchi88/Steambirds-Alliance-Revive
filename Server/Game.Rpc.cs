@@ -168,6 +168,14 @@ public static partial class Game
             return;
         }
 
+        // Options > Redeem code (Codes\RedeemCodes.cs).
+        if (RedeemCodes.IsRpc(info.Id))
+        {
+            RedeemCodes.HandleRpc(server, msg, j.Role, log);
+            j.Rpcs++;
+            return;
+        }
+
         // The Flock Hall: create, join, leave, roster, invites, roles (Social\SocialHandler.Flocks.cs).
         if (SocialHandler.IsRpc(info.Id))
         {

@@ -44,6 +44,7 @@ public static partial class Game
     private const ushort MsgSlashCommand = 29486;
     private const ushort MsgLocale = 30011;
     private const ushort MsgReportCloudHeal = 27910;     // ServerReportCloudHeal (Game.CloudEffects.cs)
+    private const ushort MsgReportCloudEffect = 27911;   // ServerReportCloudEffect (Game.CloudEffects.cs): a message no client sends
     private const ushort MsgReportDamageBoost = 13949;   // ServerReportDamageBoost (Skills\DamageBoost.cs)
     private const ushort MsgReportUnitDamage = 38890;
     private const ushort MsgSpawnUnitsBatch = 45862;
@@ -94,6 +95,7 @@ public static partial class Game
         [13948] = "PLANE",    // ServerReportPlaneLevel
         [13949] = "SKILL",    // ServerReportDamageBoost
         [27910] = "SKILL",    // ServerReportCloudHeal
+        [27911] = "SKILL",    // ServerReportCloudEffect
         [38890] = "SHOT",     // ServerReportUnitDamage
         [60850] = "EFFECT",   // ServerShowInstantEffect
         [65043] = "SKILL",    // TriggerOtherPlayerSkill
@@ -321,6 +323,10 @@ public static partial class Game
                     // The client healed itself with a cloud: the server does not heal again (Game.CloudEffects.cs).
                     j.LastClientHeal = now;
                     break;
+
+                case MsgReportCloudEffect:
+                    HandleCloudEffectReport(msg, j, times, log);
+                    return true;
 
                 case MsgEnterStore:
                     HandleStore(server, j, msg, log);

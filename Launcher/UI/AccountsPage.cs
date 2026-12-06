@@ -18,6 +18,8 @@ internal sealed class AccountsPage : UserControl
     private readonly ThemedButton removeButton;
     private readonly ThemedButton folderButton;
     private readonly ThemedButton rerollButton;
+    private readonly ThemedButton exportButton;
+    private readonly ThemedButton importButton;
     private readonly PortraitParts portraitParts = PortraitParts.Load();
     private readonly System.Windows.Forms.Timer watchTimer;
     private List<AccountStore.Summary> accounts = new List<AccountStore.Summary>();
@@ -38,6 +40,8 @@ internal sealed class AccountsPage : UserControl
         editButton = Ui.Primary(L.T("Edit account..."), (_, _) => EditAccount());
         removeButton = Ui.Danger(L.T("Remove account"), (_, _) => RemoveAccount());
         rerollButton = Ui.Button(L.T("Reroll portrait"), (_, _) => RerollPortrait());
+        exportButton = Ui.Button(L.T("Export account..."), (_, _) => ExportAccount());
+        importButton = Ui.Button(L.T("Import account..."), (_, _) => ImportAccount());
         folderButton = Ui.Button(L.T("Accounts folder"), (_, _) =>
         {
             Directory.CreateDirectory(AccountStore.AccountsFolder);
@@ -45,7 +49,7 @@ internal sealed class AccountsPage : UserControl
         });
 
         FlowLayoutPanel buttons = Ui.WrapFlow(
-            editButton, rerollButton, removeButton,
+            editButton, rerollButton, removeButton, exportButton, importButton,
             Ui.Button(L.T("Refresh"), (_, _) => LoadAccounts(force: true)), folderButton,
             accountStatus);
         buttons.Dock = DockStyle.Top;
@@ -92,6 +96,9 @@ internal sealed class AccountsPage : UserControl
         editButton.Enabled = selected && !serverRunning && Selected!.Error.Length == 0;
         removeButton.Enabled = selected && !serverRunning;
         rerollButton.Enabled = selected && !serverRunning && Selected!.Error.Length == 0 && portraitParts.Available;
+        // Exporting only reads the files; importing writes them, so it waits for the server to stop like editing does.
+        exportButton.Enabled = selected && Selected!.Error.Length == 0 && AccountTransfer.IsSafeKey(Selected.Key);
+        importButton.Enabled = !serverRunning;
         if (serverRunning)
         {
             serverNote.Text = L.T("Stop the server to edit or remove accounts: the server keeps the accounts of the players who joined in memory while it runs and would write over the changes.");
@@ -249,6 +256,86 @@ internal sealed class AccountsPage : UserControl
         catch (Exception e)
         {
             Ui.ShowError(FindForm(), L.F("Could not remove the account: {0}", e.Message));
+        }
+        LoadAccounts(force: true);
+    }
+
+    // ------------------------------------------------------------------ moving an account to another host
+
+    // Writes the selected account to a .sbaccount file the host of another server can import (Core\AccountTransfer.cs).
+    private void ExportAccount()
+    {
+        AccountStore.Summary? chosen = Selected;
+        if (chosen == null) return;
+        using var dialog = new SaveFileDialog
+        {
+            Title = L.T("Export account"),
+            Filter = L.T("Account packages") + " (*" + AccountTransfer.Extension + ")|*" + AccountTransfer.Extension,
+            DefaultExt = AccountTransfer.Extension.TrimStart('.'),
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = AccountTransfer.SuggestedFileName(chosen)
+        };
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+        try
+        {
+            List<string> included = AccountTransfer.Export(chosen, dialog.FileName, ServerNetworkFile.Read().ServerName);
+            context.ServerNotice(L.F("account of {0} exported to {1} ({2})", chosen.Name, dialog.FileName, string.Join(", ", included)));
+            string text = L.F("The account of {0} was exported to:\n{1}\n\nGive this file to the host of the other server. They import it here, in Server > Players > Accounts, with their server stopped.", chosen.Name, dialog.FileName);
+            if (context.Server.IsActive) text += "\n\n" + L.T("The server is running and saves an account now and then: stop it before exporting to be sure the file has the newest progress.");
+            Ui.ShowInfo(FindForm(), text);
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(FindForm(), L.F("Could not export the account: {0}", e.Message));
+        }
+    }
+
+    // Reads a .sbaccount file, shows whose account it is and writes it to server\accounts (a copy of the account it replaces goes to server\_backup).
+    private void ImportAccount()
+    {
+        if (!ServerStoppedOrWarn()) return;
+        using var dialog = new OpenFileDialog
+        {
+            Title = L.T("Import account"),
+            Filter = L.T("Account packages") + " (*" + AccountTransfer.Extension + ")|*" + AccountTransfer.Extension + "|" + L.T("All files") + "|*.*"
+        };
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+
+        AccountTransfer.Package package;
+        try
+        {
+            package = AccountTransfer.Read(dialog.FileName);
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Ui.ShowError(FindForm(), L.F("Could not import the account: {0}", e.Message));
+            return;
+        }
+
+        AccountTransfer.Manifest made = package.Manifest;
+        AccountStore.Summary? existing = AccountTransfer.FindExisting(package);
+        string question = L.F("Import the account of {0}?\n\nKey {1}, pilot rank {2}, {3} plane(s). Exported from \"{4}\" on {5}.",
+            made.Name.Length > 0 ? made.Name : made.Key, made.Key, made.PilotLevel, made.Planes,
+            made.SourceServer.Length > 0 ? made.SourceServer : "?", made.ExportedAt.ToString("dd/MM/yyyy HH:mm"));
+        if (existing != null)
+        {
+            AccountFile.Pilot? pilot = existing.Data?.Pilot;
+            question += "\n\n" + L.F("This server already has an account with this key ({0}: pilot rank {1}, {2} plane(s)). Importing REPLACES it; its files are copied to server\\_backup first.",
+                existing.Name, pilot != null ? Number(pilot.Level) : "?", existing.Data?.Planes.Count ?? 0);
+        }
+        if (!Ui.Confirm(FindForm(), question)) return;
+
+        try
+        {
+            AccountTransfer.ImportResult result = AccountTransfer.Import(package, replace: existing != null);
+            context.ServerNotice(result.Replaced
+                ? L.F("account {0} imported from {1}; the account it replaced was copied to {2}", result.Key, dialog.FileName, result.Backup)
+                : L.F("account {0} imported from {1}", result.Key, dialog.FileName));
+        }
+        catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Ui.ShowError(FindForm(), L.F("Could not import the account: {0}", e.Message));
         }
         LoadAccounts(force: true);
     }

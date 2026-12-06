@@ -235,6 +235,7 @@ internal static class SelfUpdate
         {
             Zip = ZipCachePath(version),
             Install = Path.GetFullPath(installDir),
+            Data = LauncherPaths.HasDataFolder ? LauncherPaths.DataFolder : "",
             Pid = Environment.ProcessId
         };
         string jsonPath = Path.Combine(helperDir, "apply.json");
@@ -269,10 +270,12 @@ internal static class SelfUpdate
             return 1;
         }
 
+        // With a data folder (--data), launcher.json and logs\ are there, not next to the programs.
+        string written = request.Data.Length > 0 ? request.Data : request.Install;
         LauncherPaths.LangFolderOverride = Path.Combine(request.Install, "lang");
-        L.Load(ReadLanguage(Path.Combine(request.Install, "launcher.json")), out _);
+        L.Load(ReadLanguage(Path.Combine(written, "launcher.json")), out _);
 
-        string logPath = Path.Combine(request.Install, "logs", "launcher-update.txt");
+        string logPath = Path.Combine(written, "logs", "launcher-update.txt");
         try
         {
             if (!WaitForExit(request.Pid, TimeSpan.FromSeconds(60)))
@@ -287,7 +290,7 @@ internal static class SelfUpdate
             ApplyZip(request.Zip, request.Install, Log);
             Log("applied");
             try { File.Delete(request.Zip); } catch { /* the zip is only a cache */ }
-            StartLauncher(request.Install);
+            StartLauncher(request.Install, request.Data);
             return 0;
         }
         catch (Exception e)
@@ -302,7 +305,7 @@ internal static class SelfUpdate
                 // The dialog still says what failed.
             }
             tell(L.F("The update failed. The launcher will open again.\n\n{0}\n\nDetails: {1}", e.Message, logPath));
-            try { StartLauncher(request.Install); } catch { /* the dialog is the result */ }
+            try { StartLauncher(request.Install, request.Data); } catch { /* the dialog is the result */ }
             return 1;
         }
     }
@@ -673,10 +676,17 @@ internal static class SelfUpdate
         }
     }
 
-    private static void StartLauncher(string install)
+    // data: the data folder the launcher was started with ("" = none), so it opens on the same files after the update.
+    private static void StartLauncher(string install, string data)
     {
         string exe = Path.Combine(install, "SteambirdsLauncher.exe");
-        Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = install, UseShellExecute = true });
+        var start = new ProcessStartInfo(exe) { WorkingDirectory = install, UseShellExecute = true };
+        if (data.Length > 0)
+        {
+            start.ArgumentList.Add(SteambirdsShared.DataRoot.OptionName);
+            start.ArgumentList.Add(data);
+        }
+        Process.Start(start);
     }
 
     private static string ReadLanguage(string launcherJson)
@@ -806,6 +816,7 @@ internal static class SelfUpdate
     {
         public string Zip { get; set; } = "";
         public string Install { get; set; } = "";
+        public string Data { get; set; } = "";
         public int Pid { get; set; }
     }
 }

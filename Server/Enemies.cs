@@ -52,6 +52,9 @@ public static partial class Enemies
         // The elemental damage of a player's hit is multiplied by the enemy's weakness or resistance to that element, as the game's
         // unit files say (a flamer takes double from water and half from fire). Off = every enemy takes the element as it comes.
         public bool ElementalSusceptibility { get; set; } = true;
+        // Enemies stop at the walls of the map (the closed sub-cells of a dungeon or of the tutorial, the wall lines of the open world)
+        // and slide along them, instead of flying through. Off = they are only kept inside their room's area (Enemies.Walls.cs).
+        public bool WallCollision { get; set; } = true;
         // Sparks, camera shake and banners the server asks the client for (ScreenEffects.cs).
         public ScreenEffects.Settings Effects { get; set; } = new ScreenEffects.Settings();
         public float GlobalHealthMultiplier { get; set; } = 1f;
@@ -112,6 +115,8 @@ public static partial class Enemies
         public float OpensAfterHitSeconds { get; set; }
         // No area: flies free, without the arena square (an ally that goes from one room to another).
         public bool FreeRoam { get; set; }
+        // true: the unit flies through the walls of the map (a ghost, a digger). The drill of The Dig always does.
+        public bool PassesWalls { get; set; }
         // Visual effect shown on the unit from the start (name of a configBinary "statefulEffects" entry, e.g.
         // "tankShield"). Sent in FieldUpdate EFFECTSTATE1; the id is MonoHash.StatefulEffectId(name).
         public string VisualEffect { get; set; } = "";
@@ -414,6 +419,9 @@ public static partial class Enemies
 
         // The player's current room (script): wave enemies and commands spawn and fly inside it.
         public Ground.Rect? DefaultArea;
+
+        // Is there a wall at this world point? Set by the server of the map (Enemies.SetWallTest); null = no walls known.
+        public Func<float, float, bool>? SolidAt;
     }
 
     // Position of one player of the instance, with the velocity estimated from samples (lead aim).
@@ -441,7 +449,6 @@ public static partial class Enemies
     private const ushort MsgSpawnUnitsBatch = 45862;
     private const ushort MsgKillUnitsBatch = 45863;
     private const ushort MsgUpdateUnitsBatch = 45864;
-    private const ushort MsgGunFire = 62326;
     private const ushort MsgClientReceiveText = 14789;               // string text, byte type (0 = ServerSays)
     private const ushort MsgClientSetNumBossesRemaining = 18380;     // int count
 

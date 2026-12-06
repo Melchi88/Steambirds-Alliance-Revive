@@ -42,6 +42,12 @@ internal sealed class ClientTab : UserControl
     private readonly Label hintLabel;
     private readonly ThemedCheckBox startServerWithGame;
     private readonly ThemedButton playButton;
+
+    // The controller's Start button: the same as clicking PLAY, when PLAY can be pressed.
+    public void PressPlay()
+    {
+        if (playButton.Enabled) playButton.PerformClick();
+    }
     private Font? boldFont;
     private DateTime nextPluginCheck = DateTime.MinValue;
     private bool launching;

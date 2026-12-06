@@ -1,0 +1,168 @@
+{
+  "format": 1,
+  "id": "notra_ai",
+  "name": "notra_ai",
+  "author": "Steambirds Revive",
+  "description": "Dr. Not-Ra goes through his patterns, aimed shots, bum rush and starburst; under 30% health he fires the three final guns. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "notra"
+  ],
+  "initial": "pattern",
+  "states": [
+    {
+      "id": "pattern",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 6,
+              "max": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aim",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          3,
+          4
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "bumrush",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bumrush",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "starburst",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "starburst",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          12
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "pattern",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 3,
+              "max": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          9,
+          10,
+          11,
+          3,
+          4
+        ],
+        "rateMult": 1.15
+      }
+    }
+  ]
+}

@@ -29,6 +29,11 @@
   // enemy takes the element as it comes (x1).
   "elementalSusceptibility": true,
 
+  // The enemies stop at the walls of the map (pillars, narrowings, the sides of a corridor, the wall lines of the open world) and slide
+  // along them, instead of flying through. false = they are only kept inside the area of their room. A unit type with "passesWalls": true
+  // always goes through (a ghost, a digger).
+  "wallCollision": true,
+
   // Small effects asked of the client (ScreenEffects.cs). damageSparks: spark where a player's turret hit an enemy.
   // remoteBulletKill: a player's bullet ends where it hit on the screens of the other players. missionAccomplished: the banner
   // when a dungeon is cleared. bossDeathShakeLevel / bossDeathShakeSeconds: camera shake when a boss dies and a dungeon is cleared (0 = off).

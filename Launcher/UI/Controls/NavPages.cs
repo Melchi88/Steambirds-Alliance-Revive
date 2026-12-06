@@ -2,7 +2,7 @@ namespace SteambirdsLauncher.UI;
 
 // Side navigation: a list of pages grouped under small headings on the left, the selected page on the right.
 // Used where there are many pages (Server, Settings). Similar pages sit together under one heading.
-internal sealed class NavPages : Control, IPageSwitcher
+internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Controller.IPadFocusArea
 {
     private sealed class Entry
     {
@@ -55,6 +55,17 @@ internal sealed class NavPages : Control, IPageSwitcher
     }
 
     public int PageCount => entries.Count(e => !e.IsGroup);
+
+    // The game controller (Controller\PadFocus): the list on the left is what takes the focus, not the page beside it.
+    public Rectangle PadArea => new Rectangle(0, 0, Math.Min(Width, NavWidth), Height);
+
+    // True when Up (-1) or Down (1) would select another page: the controller sends the arrow while it can, and moves the focus away at the ends.
+    public bool CanStep(int direction)
+    {
+        for (int i = selected + direction; i >= 0 && i < entries.Count; i += direction)
+            if (!entries[i].IsGroup) return true;
+        return false;
+    }
 
     public int SelectedPage
     {

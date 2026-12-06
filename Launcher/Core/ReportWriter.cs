@@ -18,6 +18,7 @@ public static class ReportWriter
         writer.WriteLine("Generated at: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss"));
         writer.WriteLine("Windows: " + Environment.OSVersion.VersionString);
         writer.WriteLine("Launcher: " + LauncherInfo.Version + " (" + LauncherPaths.BaseFolder + ")");
+        if (LauncherPaths.HasDataFolder) writer.WriteLine("Data folder: " + LauncherPaths.DataFolder);
         writer.WriteLine("Server: " + DescribeFile(LauncherPaths.ServerExe));
         writer.WriteLine("Plugin bundled with the launcher: " + DescribeFile(LauncherPaths.BundledPlugin) + PluginVersionText(LauncherPaths.BundledPlugin));
         if (GameInstall.HasGame(gameFolder))

@@ -282,6 +282,9 @@ public static partial class DungeonServer
         {
             ScreenEffects.MissionAccomplished(s.Server, member);
             ScreenEffects.BossDeathShake(s.Server, member);
+            // The mission's closing line (Quests\QuestDialogues.cs) and the offer to pick the next mission (Dungeons\MissionUpdates.cs).
+            QuestDialogues.Closing(s.Server, member, s.Entry.Type, log);
+            MissionUpdates.PickFollowUp(s.Server, member, log);
         }
         log("DUNGEON", "[dungeon] " + s.Entry.Label + " completed in " + (now - s.StartedAt).ToString("0", Inv) + " s" +
             (taken > 0 ? " (" + taken + " remaining unit(s) exploded)" : ""));

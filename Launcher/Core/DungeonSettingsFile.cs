@@ -30,7 +30,7 @@ internal static class DungeonSettingsFile
     // The host file the release ships for a dungeon (null in a tree that has no server\defaults).
     public static string? ShippedHostPath(string folder)
     {
-        string path = Path.Combine(LauncherPaths.ServerFolder, SteambirdsShared.SettingsDefaults.FolderName, "procedural_dungeons", folder, HostFileName);
+        string path = Path.Combine(LauncherPaths.ServerProgramFolder, SteambirdsShared.SettingsDefaults.FolderName, "procedural_dungeons", folder, HostFileName);
         return File.Exists(path) ? path : null;
     }
 

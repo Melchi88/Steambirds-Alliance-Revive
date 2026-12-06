@@ -193,7 +193,8 @@ public static partial class Enemies
         }
     }
 
-    // GunFire (62326), in the order of GunFireSpecSerializer.Write, for a unit that is not a player:
+    // GunFire (62326) or, with several shots in the same turn, GunFireBatch (62327): the bytes are written by GunFireBatcher in the
+    // order of GunFireSpecSerializer.Write, for a unit that is not a player:
     // byte (seed 0-31 | 64 if it has a target), ownerId, time, ownerPos (x64), ownerRotation (x256), mountIndex (byte),
     // mountRotation (x256), idCounter, multiple (byte) and, with a target, targetShortId.
     // With a target the bullet becomes homing (BulletScript follows the target in a curve): only with "homingBullets".
@@ -217,20 +218,21 @@ public static partial class Enemies
                     : PlayerRelay.RelayIdOf(inst.FocusPeer);
             }
 
-            NetOutgoingMessage m = inst.Server.CreateMessage();
-            m.Write(MsgGunFire);
-            m.Write((byte)(seed | (target != 0 ? 64 : 0)));
-            m.WriteVariableInt32(enemy.ShortId);
-            m.Write((float)now);
-            WriteScaled(m, enemy.X, 64f);
-            WriteScaled(m, enemy.Y, 64f);
-            WriteScaled(m, NormalizeAngle(enemy.Rot), 256f);
-            m.Write((byte)Math.Clamp(gun.Index, 0, 255));
-            WriteScaled(m, NormalizeAngle(gunRotation), 256f);
-            m.WriteVariableInt32(enemy.BulletCounter);
-            m.Write((byte)Math.Clamp(enemy.Type.DamageMultiple, 1, 10));
-            if (target != 0) m.WriteVariableInt32(target);
-            inst.Server.SendMessage(m, member, NetDeliveryMethod.ReliableOrdered, 0);
+            // Queued and sent with the other shots of this turn (GunFireBatcher: one GunFireBatch when there are several).
+            GunFireBatcher.Queue(member, new GunFireBatcher.Spec
+            {
+                Seed = seed,
+                OwnerId = enemy.ShortId,
+                Time = (float)now,
+                X = enemy.X,
+                Y = enemy.Y,
+                Rotation = NormalizeAngle(enemy.Rot),
+                MountIndex = (byte)Math.Clamp(gun.Index, 0, 255),
+                MountRotation = NormalizeAngle(gunRotation),
+                Counter = enemy.BulletCounter,
+                Multiple = (byte)Math.Clamp(enemy.Type.DamageMultiple, 1, 10),
+                Target = target
+            });
         }
 
         // Each bullet of the shot uses an id (BulletId = owner << 32 | counter).

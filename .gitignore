@@ -36,6 +36,9 @@ FileList.txt
 # Server: accounts of the map test (the map editor's "Play test")
 /Server/maptest/
 /Server/flocks.json
+# Server: what the server writes about redeem codes and abuse reports (the codes themselves are redeem-codes.json)
+/Server/redeemed-codes.json
+/Server/abuse-reports.txt
 /Server/combat-sim-leaderboard.json
 /Server/_backup/
 /Server/client-uploads/

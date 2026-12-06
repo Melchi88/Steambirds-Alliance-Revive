@@ -16,6 +16,7 @@ internal sealed class CollectionPanel : Panel
     private readonly Button addButton;
     private readonly Button duplicateButton;
     private readonly Button deleteButton;
+    private readonly FlowLayoutPanel buttonRow;
     private readonly TextBox? nameBox;
     private readonly Button? renameButton;
     private readonly Func<ListItem, AssetPicture?>? picture;
@@ -63,8 +64,8 @@ internal sealed class CollectionPanel : Panel
         duplicateButton = Ui.Button(L.T("Duplicate"), (_, _) => DuplicateItem());
         deleteButton = Ui.Button(L.T("Delete"), (_, _) => DeleteItem());
         duplicateButton.Visible = source.CanDuplicate;
-        FlowLayoutPanel buttons = Ui.Flow(addButton, duplicateButton, deleteButton);
-        AddRow(table, buttons, SizeType.AutoSize, 0);
+        buttonRow = Ui.Flow(addButton, duplicateButton, deleteButton);
+        AddRow(table, buttonRow, SizeType.AutoSize, 0);
 
         if (source.NamedByKey)
         {
@@ -94,6 +95,9 @@ internal sealed class CollectionPanel : Panel
     }
 
     public JsonForm PropertyForm { get; }
+
+    // A button of the page next to Add, Duplicate and Delete (the script lists put Move up and Move down there).
+    public void AddButton(Control button) => buttonRow.Controls.Add(button);
 
     // The selected entry (null when nothing is selected).
     public ListItem? Current => list.SelectedItem as ListItem;

@@ -38,6 +38,11 @@
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Sale stall key (StallHotkey.cs): Input.GetKeyDown. -->
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- Export mode (GameFilesExport.cs): Texture2D.EncodeToPNG and AudioListener. -->
     <Reference Include="UnityEngine.ImageConversionModule">
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>

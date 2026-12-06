@@ -67,6 +67,10 @@ public sealed class LauncherSettings
     // Opens PLAY (the Client and Server tabs) by itself when the launcher starts. Off: the launcher starts on the welcome page.
     public bool PlayOnStart { get; set; }
 
+    // Game controller: the D-pad and the left stick move between controls, A presses, B goes back, LB and RB change tabs (Controller\).
+    // Only while a window of the launcher is in front. Off: the controller is not read at all.
+    public bool ControllerNavigation { get; set; } = true;
+
     // Looks for a newer GitHub release when the launcher opens and asks once. Off: Settings > General > Check now still looks.
     // Ignored when RecompLauncher started the launcher (it brings each release itself).
     public bool CheckForUpdates { get; set; } = true;

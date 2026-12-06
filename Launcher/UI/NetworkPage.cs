@@ -75,9 +75,11 @@ internal sealed class NetworkPage : UserControl
         ServerNetworkFile file = ServerNetworkFile.Read();
         if (file.AllowOtherPlayers)
         {
-            Ui.SetStatus(acceptState, file.ShowInServerSearch
+            // Several Nexus: the extra ones need their UDP ports forwarded too.
+            string nexus = file.NexusCount > 1 ? " · " + L.F("{0} Nexus: forward UDP {1} and {2}", file.NexusCount, file.NexusPort, string.Join(", ", file.ExtraNexusPorts)) : "";
+            Ui.SetStatus(acceptState, (file.ShowInServerSearch
                 ? L.F("accepted (up to {0} players), and the server shows up in the search of the launchers", file.MaxPlayers)
-                : L.F("accepted (up to {0} players), but hidden from the search: they type the address", file.MaxPlayers), TextRole.Good);
+                : L.F("accepted (up to {0} players), but hidden from the search: they type the address", file.MaxPlayers)) + nexus, TextRole.Good);
         }
         else
         {

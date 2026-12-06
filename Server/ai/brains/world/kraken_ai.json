@@ -1,0 +1,220 @@
+{
+  "format": 1,
+  "id": "kraken_ai",
+  "name": "kraken_ai",
+  "author": "Steambirds Revive",
+  "description": "The Kraken fires its tentacle groups one at a time (wiggle, straight, whoosh), then charges its laser and splats; under 30% it fires the straight and whoosh groups and the splat together. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "kraken"
+  ],
+  "initial": "wiggle",
+  "states": [
+    {
+      "id": "wiggle",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          12,
+          13
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "straight",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "straight",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "whoosh",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "whoosh",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "laser",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laser",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          23
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "splat",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 6,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "splat",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          21,
+          22
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "wiggle",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.25
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          21,
+          22
+        ],
+        "rateMult": 1.15
+      }
+    }
+  ]
+}

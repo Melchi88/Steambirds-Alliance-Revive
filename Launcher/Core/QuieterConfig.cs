@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.29.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.30.0). A new Config.Bind there needs a row in All.
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,7 +15,7 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.29.0";
+    private const string FallbackVersion = "1.30.0";
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -78,6 +78,8 @@ internal static class QuieterConfig
             "Every other player is a green marker around your plane, at any distance. Off uses the game's rule: squadmates only, and only nearby."),
         new("Fixes", "IslandMission", "Open-world island mission",
             "Shows the open world's mission: kill the bosses guarding Meowza, then take down Meowza. This game build turns it off. Off keeps it hidden."),
+        new("Fixes", "AbuseReportsToHost", "Abuse reports go to the host",
+            "The friend list's Report button sends the report to the host of the server you are on (abuse-reports.txt) instead of the original developer's error service. Off uses the game's own method."),
 
         new("Logs", "HideDebugAndWarnings", "Hide debug and warnings",
             "Player.log keeps errors and exceptions and drops Debug.Log and Debug.LogWarning."),
@@ -167,7 +169,7 @@ internal static class QuieterConfig
 
             string sample = string.Join("\r\n", new[]
             {
-                "## Settings file was created by plugin Steambirds Quieter v1.29.0",
+                "## Settings file was created by plugin Steambirds Quieter v1.30.0",
                 "## Plugin GUID: local.steambirds.quieter",
                 "",
                 "[CustomSection]",

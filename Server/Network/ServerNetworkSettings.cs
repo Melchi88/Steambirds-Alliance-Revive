@@ -18,6 +18,16 @@ public sealed class ServerNetworkSettings
     // Players at the same time (accounts online). Whoever comes when it is full gets "server full".
     public int MaxPlayers { get; set; } = 16;
 
+    // Several Nexus (Network\NexusRooms.cs): how many Nexus this server runs (1 to 8). Each extra one is one more UDP server with its
+    // own port and its own crowd; the game's options menu lists them ("Teleport to other Nexus"). Changes when the server restarts.
+    public int NexusCount { get; set; } = 1;
+
+    // First UDP port of the extra Nexus (Nexus 2 uses it, Nexus 3 the next one...). Changes when the server restarts.
+    public int ExtraNexusPort { get; set; } = NetworkPorts.DefaultExtraNexus;
+
+    // Players at the same time in each Nexus (0 = no limit besides "maxPlayers"). Only matters with more than one Nexus.
+    public int MaxPlayersPerNexus { get; set; }
+
     // Who can use the chat commands (/xp, /dungeon, /items...): "everyone", "host" (only the game of this PC) or "none".
     // /leave and /players always work.
     public string ChatCommands { get; set; } = "everyone";
@@ -56,19 +66,27 @@ public sealed class NetworkPorts
     public const int DefaultDungeon = 1113;
     public const int DefaultWorld = 1114;
     public const int DefaultCombatSim = 1115;
+    public const int DefaultExtraNexus = 1121;
     public const int DefaultSearch = 6444;
 
     public int Http { get; init; } = DefaultHttp;
     public int Nexus { get; init; } = DefaultNexus;
+
+    // Several Nexus: how many run in this session and the first UDP port of the extra ones (Nexus 2 = ExtraNexus, Nexus 3 = +1...).
+    public int NexusCount { get; init; } = 1;
+    public int ExtraNexus { get; init; } = DefaultExtraNexus;
     public int Tutorial { get; init; } = DefaultTutorial;
     public int Dungeon { get; init; } = DefaultDungeon;
     public int World { get; init; } = DefaultWorld;
     public int CombatSim { get; init; } = DefaultCombatSim;
     public int Search { get; init; } = DefaultSearch;
 
+    // UDP port of Nexus "index" (0 = the first one).
+    public int NexusPortOf(int index) => index <= 0 ? Nexus : ExtraNexus + index - 1;
+
     public override string ToString() =>
-        "HTTP " + Http + " (TCP), Nexus " + Nexus + ", tutorial " + Tutorial + ", dungeon " + Dungeon + ", world " + World +
-        ", combat sim " + CombatSim + ", search " + Search + " (UDP)";
+        "HTTP " + Http + " (TCP), Nexus " + Nexus + (NexusCount > 1 ? " (+" + (NexusCount - 1) + " more from " + ExtraNexus + ")" : "") +
+        ", tutorial " + Tutorial + ", dungeon " + Dungeon + ", world " + World + ", combat sim " + CombatSim + ", search " + Search + " (UDP)";
 }
 
 public static class ServerNetworkSettingsFile
@@ -182,11 +200,36 @@ public static class ServerNetworkSettingsFile
                 search = NetworkPorts.DefaultSearch;
             }
 
-            Ports = new NetworkPorts { Http = http, Nexus = nexus, Tutorial = tutorial, Dungeon = dungeon, World = world, CombatSim = combatSim, Search = search };
+            // Several Nexus: the extra ones take consecutive UDP ports that must not clash with the ports above.
+            int nexusCount = Math.Clamp(s.NexusCount, 1, NexusRooms.MaxCount);
+            if (nexusCount != s.NexusCount) log("NETWORK", "nexusCount = " + s.NexusCount + " is not between 1 and " + NexusRooms.MaxCount + ": using " + nexusCount);
+            int extraNexus = ValidPort(s.ExtraNexusPort, NetworkPorts.DefaultExtraNexus, "extraNexusPort");
+            if (nexusCount > 1)
+            {
+                var taken = new HashSet<int> { nexus, tutorial, dungeon, world, combatSim, search };
+                if (!ExtraNexusPortsFit(extraNexus, nexusCount, taken))
+                {
+                    log("NETWORK", "the ports " + extraNexus + " to " + (extraNexus + nexusCount - 2) + " of the extra Nexus clash with another UDP port or pass 65535: using " +
+                        NetworkPorts.DefaultExtraNexus + " onward");
+                    extraNexus = NetworkPorts.DefaultExtraNexus;
+                    if (!ExtraNexusPortsFit(extraNexus, nexusCount, taken))
+                    {
+                        log("NETWORK", "the default extra Nexus ports clash too: running one Nexus (change extraNexusPort in " + FileName + ")");
+                        nexusCount = 1;
+                    }
+                }
+            }
+
+            Ports = new NetworkPorts
+            {
+                Http = http, Nexus = nexus, Tutorial = tutorial, Dungeon = dungeon, World = world, CombatSim = combatSim, Search = search,
+                NexusCount = nexusCount, ExtraNexus = extraNexus
+            };
             OpenToOtherPcs = s.AllowOtherPlayers;
             log("NETWORK", "server '" + s.ServerName + "': " + Ports + "; " +
                 (OpenToOtherPcs ? "accepts players from other PCs" : "only this PC (allowOtherPlayers = false)") +
-                ", up to " + Math.Max(1, s.MaxPlayers) + " player(s), " +
+                ", up to " + Math.Max(1, s.MaxPlayers) + " player(s)" +
+                (nexusCount > 1 ? " (" + (s.MaxPlayersPerNexus > 0 ? s.MaxPlayersPerNexus + " per Nexus" : "no limit per Nexus") + ")" : "") + ", " +
                 (s.ShowInServerSearch ? "shows in the launchers' search" : "does not show in the search") +
                 ", chat commands: " + NormalizedCommands(s.ChatCommands));
         }
@@ -197,6 +240,16 @@ public static class ServerNetworkSettingsFile
     {
         string v = (value ?? "").Trim().ToLowerInvariant();
         return v == "host" || v == "none" ? v : "everyone";
+    }
+
+    private static bool ExtraNexusPortsFit(int first, int nexusCount, HashSet<int> taken)
+    {
+        if (first + nexusCount - 2 > 65535) return false;
+        for (int i = 0; i < nexusCount - 1; i++)
+        {
+            if (taken.Contains(first + i)) return false;
+        }
+        return true;
     }
 
     private static int ValidPort(int port, int fallback, string key)
@@ -221,8 +274,10 @@ public static class ServerNetworkSettingsFile
             if (read.ServerName.Length > 48) read.ServerName = read.ServerName.Substring(0, 48);
             read.WelcomeMessage ??= "";
             if (read.MaxPlayers < 1) read.MaxPlayers = 1;
+            if (read.MaxPlayersPerNexus < 0) read.MaxPlayersPerNexus = 0;
 
             bool portsChanged = !atStart && (read.HttpPort != Ports.Http || read.NexusPort != Ports.Nexus ||
+                                             read.NexusCount != Ports.NexusCount || (read.NexusCount > 1 && read.ExtraNexusPort != Ports.ExtraNexus) ||
                                              read.TutorialPort != Ports.Tutorial || read.DungeonPort != Ports.Dungeon || read.WorldPort != Ports.World ||
                                              read.CombatSimPort != Ports.CombatSim ||
                                              read.SearchPort != Ports.Search || read.AllowOtherPlayers != OpenToOtherPcs);
@@ -257,6 +312,16 @@ public static class ServerNetworkSettingsFile
 
   // Players at the same time.
   ""maxPlayers"": 16,
+
+  // Several Nexus: how many Nexus this server runs (1 to 8). Each extra one has its own UDP port and its own crowd: the players see
+  // the list in the game's options menu (Teleport to other Nexus). Changes when the server restarts.
+  ""nexusCount"": 1,
+
+  // First UDP port of the extra Nexus (Nexus 2 uses it, Nexus 3 the next one...). Forward these ports in the router too.
+  ""extraNexusPort"": 1121,
+
+  // Players at the same time in each Nexus (0 = no limit besides maxPlayers). Only matters with more than one Nexus.
+  ""maxPlayersPerNexus"": 0,
 
   // Who can use the chat commands (/xp, /dungeon, /items...): ""everyone"", ""host"" (only the game of this PC) or ""none"".
   ""chatCommands"": ""everyone"",

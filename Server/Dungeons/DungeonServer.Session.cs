@@ -259,6 +259,8 @@ public static partial class DungeonServer
         s.Started = true;
         s.StartedAt = now;
         if (s.Rooms.Count > 0) Enemies.SetDefaultArea(s.Server, s.Connection, Role, s.Rooms[0].Area, now);
+        // The enemies stop at the walls of the map inside their room (pillars, narrowings), not only at the room's edge.
+        Enemies.SetWallTest(s.Server, s.Connection, Role, Enemies.WallTestOf(() => s.Plant), now);
 
         int pieces = 0;
         foreach (GateState gate in s.Gates)

@@ -44,6 +44,9 @@ public static partial class SocialHandler
         else if (targetId == me.IdText || there == null) refusal = NotFound;
         else if (!HasBond(me, targetId) || IsBlockedBy(targetId, me)) refusal = NotFound;
         else if (!Presence.IsJoinable(there)) refusal = NotJoinable;
+        // Several Nexus: a friend in another Nexus that is full cannot be joined.
+        else if (there.Role == Presence.RoleNexus && mine.Role == Presence.RoleNexus && mine.NexusIndex != there.NexusIndex &&
+                 !NexusRooms.HasRoom(there.NexusIndex, me)) refusal = NotJoinable;
         if (refusal.Length > 0)
         {
             SocialWire.SendJoinFailed(server, connection, target, refusal);
@@ -51,7 +54,7 @@ public static partial class SocialHandler
             return;
         }
 
-        if (mine!.Role == there!.Role)
+        if (mine!.Role == there!.Role && mine.NexusIndex == there.NexusIndex)
         {
             // The same server: the plane just flies next to the player.
             if (!PlayerRelay.PositionOfAccount(target, out float x, out float y, out float rotation))
@@ -68,7 +71,7 @@ public static partial class SocialHandler
 
         string why = "joining " + targetName + " (" + Presence.PlaceName(there) + ")";
         if (there.Role == Presence.RoleWorld) SwitchToWorld?.Invoke(server, connection, why);
-        else SwitchToNexus?.Invoke(server, connection, why);
+        else SwitchToNexus?.Invoke(server, connection, why, there.NexusIndex);
     }
 
     // ServerRequestSpawnPlayerPlane carries the account the player was going to join (the "teleportOnJoinTargetAccountId" of the client).
@@ -83,7 +86,7 @@ public static partial class SocialHandler
         string targetId = PlayerData.ToBase64Url(target);
         Presence.Here? mine = Presence.Of(connection);
         Presence.Here? there = Presence.Find(targetId);
-        if (mine == null || there == null || there.Role != mine.Role || targetId == me.IdText) return null;
+        if (mine == null || there == null || there.Role != mine.Role || there.NexusIndex != mine.NexusIndex || targetId == me.IdText) return null;
         if (!HasBond(me, targetId) || IsBlockedBy(targetId, me)) return null;
         if (!PlayerRelay.PositionOfAccount(target, out float x, out float y, out float rotation)) return null;
 

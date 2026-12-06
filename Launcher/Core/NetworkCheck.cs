@@ -44,6 +44,10 @@ public static class NetworkCheck
         if (IsUdpBound(ports.DungeonPort)) return L.F("UDP port {0} (dungeon)", ports.DungeonPort);
         if (IsUdpBound(ports.WorldPort)) return L.F("UDP port {0} (open world)", ports.WorldPort);
         if (IsUdpBound(ports.CombatSimPort)) return L.F("UDP port {0} (Combat Sim)", ports.CombatSimPort);
+        foreach (int extra in ports.ExtraNexusPorts)
+        {
+            if (IsUdpBound(extra)) return L.F("UDP port {0} (extra Nexus)", extra);
+        }
         return null;
     }
 

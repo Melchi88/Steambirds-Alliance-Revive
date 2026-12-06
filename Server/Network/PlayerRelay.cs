@@ -6,7 +6,8 @@ using Lidgren.Network;
 // forwards that to the other clients as a "remote plane":
 //  - SpawnUnitsBatch with playerAuthority = the OWNER's peer id (so the observer does not treat it as its own plane);
 //  - UpdateUnitsBatch with position, velocity, rotation, aim and health of the owner;
-//  - GunFire of the owner (the observer creates the bullets locally);
+//  - GunFire of the owner (the observer creates the bullets locally); the shots wait in GunFireBatcher and go out once per server
+//    turn as one GunFire or one GunFireBatch;
 //  - KillUnitsBatch when the plane is destroyed, swapped in the hangar or the owner leaves;
 //  - ClientProximityChat for chat bubbles and the chat panel;
 //  - ClientReceiveRemotePlayerData, when the observer asks for the data of the owner's account (name plate, equipment).
@@ -20,7 +21,8 @@ using Lidgren.Network;
 // The shot time of GunFire is the shooter's own clock (Time.fixedTime). The observers compare it with the server clock, so
 // the relay converts it with the offset the shooter reports in every input message (ClockSample).
 // Skill clouds of a player (poison, heal, damage blast...) are created for every member of the room by the Skills module
-// (PlayerRelay.Observers); TriggerOtherPlayerSkill is forwarded to the cloud's owner (ForwardSkillTrigger).
+// (PlayerRelay.Observers); a plane that enters the room later gets the clouds still alive (PlaneSpawned, Game.LiveClouds.cs);
+// TriggerOtherPlayerSkill is forwarded to the cloud's owner (ForwardSkillTrigger).
 public static class PlayerRelay
 {
     public const string NexusRoom = "nexus";
@@ -30,7 +32,6 @@ public static class PlayerRelay
 
     private const ushort MsgSpawnUnitsBatch = 45862;
     private const ushort MsgUpdateUnitsBatch = 45864;
-    private const ushort MsgGunFire = 62326;
     private const ushort MsgProximityChat = 1612;          // ClientProximityChat
 
     // FieldUpdate mask bits (FieldUpdateSerializer).
@@ -100,6 +101,8 @@ public static class PlayerRelay
     {
         lock (Gate)
         {
+            // This client starts a room with no clouds (it may be coming back from another server).
+            Game.ForgetCloudReceiver(connection.RemoteUniqueIdentifier);
             members[connection.RemoteUniqueIdentifier] = new Member
             {
                 Peer = connection.RemoteUniqueIdentifier,
@@ -114,6 +117,16 @@ public static class PlayerRelay
         }
     }
 
+    // Players of a room that are connected right now (Several Nexus: the crowd of each Nexus). "except" is an account that is not counted.
+    public static int CountInRoom(string room, byte[]? except = null)
+    {
+        lock (Gate)
+        {
+            return members.Values.Count(m => m.Room == room && m.Connection.Status == NetConnectionStatus.Connected &&
+                                             (except == null || !m.Account.AsSpan().SequenceEqual(except)));
+        }
+    }
+
     // The connection dropped (or the player left to another server).
     public static void Left(NetConnection? connection)
     {
@@ -123,6 +136,7 @@ public static class PlayerRelay
             long peer = connection.RemoteUniqueIdentifier;
             if (!members.TryGetValue(peer, out Member? member)) return;
             if (member.Connection != connection) return;   // an older connection of the same client (it switched servers)
+            GunFireBatcher.Forget(connection);
             RemoveFromObservers(member, ReasonDisconnected, lastNow);
             members.Remove(peer);
             foreach (Member other in members.Values) other.Seen.Remove(peer);
@@ -134,7 +148,7 @@ public static class PlayerRelay
     // The player's plane entered the world (SpawnPlane in Program.cs). It is shown to everybody and everybody is shown to it.
     public static void PlaneSpawned(NetConnection connection, string characterId, byte[] characterBytes,
         string classId, short netClass, short netVariant, short template, int rank, float x, float y, float rotation, double now,
-        SavedDecoration? decoration = null)
+        SavedDecoration? decoration = null, Action<string, string>? log = null)
     {
         lock (Gate)
         {
@@ -163,6 +177,11 @@ public static class PlayerRelay
                 SendSpawn(other, member, now);
                 if (other.RelayId != 0) SendSpawn(member, other, now);
             }
+
+            // The skill clouds that are alive in the room when this plane arrives (the owner's plane is known to it by now).
+            Game.ReplayLiveClouds(member.Server, member.Connection, member.Room, now,
+                ownerPeer => member.Seen.Contains(ownerPeer) && members.TryGetValue(ownerPeer, out Member? cloudOwner) ? cloudOwner.RelayId : 0,
+                log);
         }
     }
 
@@ -177,6 +196,7 @@ public static class PlayerRelay
             foreach (Member observer in members.Values)
             {
                 if (observer == owner || !observer.Seen.Contains(peer)) continue;
+                GunFireBatcher.FlushFor(observer.Connection);   // the shot that made this bullet goes first
                 ScreenEffects.KillBullet(observer.Server, observer.Connection, id, x, y, rotation, result);
             }
         }
@@ -331,21 +351,23 @@ public static class PlayerRelay
             {
                 if (observer == owner || !observer.Seen.Contains(peer) || observer.Connection.Status != NetConnectionStatus.Connected) continue;
 
-                // GunFireSpecSerializer.Write, for a player's gun (isPlayer: mountId as a variable integer).
-                NetOutgoingMessage m = observer.Server.CreateMessage();
-                m.Write(MsgGunFire);
-                m.Write((byte)((shot.Seed & 0x1F) | (target != 0 ? 64 : 0) | 128));
-                m.WriteVariableInt32(owner.RelayId);
-                m.Write(shotTime);
-                WriteScaled(m, shot.X, 64f);
-                WriteScaled(m, shot.Y, 64f);
-                WriteScaled(m, shot.Rotation, 256f);
-                m.WriteVariableUInt32(shot.Gun);
-                WriteScaled(m, shot.GunRotation, 256f);
-                m.WriteVariableInt32(shot.Counter);
-                m.Write((byte)Math.Clamp(shot.Multiple, 0, 255));
-                if (target != 0) m.WriteVariableInt32(target);
-                observer.Server.SendMessage(m, observer.Connection, NetDeliveryMethod.ReliableOrdered, 0);
+                // A player's gun (isPlayer: mountId as a variable integer), queued with the other shots of this turn: the server loop
+                // sends them as one GunFire or one GunFireBatch (GunFireBatcher.cs).
+                GunFireBatcher.Queue(observer.Connection, new GunFireBatcher.Spec
+                {
+                    Seed = (byte)(shot.Seed & 0x1F),
+                    IsPlayer = true,
+                    OwnerId = owner.RelayId,
+                    Time = shotTime,
+                    X = shot.X,
+                    Y = shot.Y,
+                    Rotation = shot.Rotation,
+                    MountId = shot.Gun,
+                    MountRotation = shot.GunRotation,
+                    Counter = shot.Counter,
+                    Multiple = (byte)Math.Clamp(shot.Multiple, 0, 255),
+                    Target = target
+                });
             }
         }
     }
@@ -444,6 +466,43 @@ public static class PlayerRelay
             Member? owner = members.Values.FirstOrDefault(m => m.RelayId == relayId && m.Room == from.Room &&
                                                                m.Connection.Status == NetConnectionStatus.Connected);
             return owner?.Connection;
+        }
+    }
+
+    // Spectator camera (Admin\Spectate.cs): the plane of the pilot called "name" (the whole name, else the start of it) in the room of "asker",
+    // with the id the asker's client knows it by. The asker's own plane is not looked for.
+    public static bool FindPlayerByName(NetConnection asker, string name, out int relayId, out string foundName)
+    {
+        relayId = 0;
+        foundName = "";
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        lock (Gate)
+        {
+            if (!members.TryGetValue(asker.RemoteUniqueIdentifier, out Member? from)) return false;
+            List<Member> here = members.Values.Where(m => m != from && m.RelayId != 0 && m.Room == from.Room &&
+                                                          m.Connection.Status == NetConnectionStatus.Connected).ToList();
+            Member? match = here.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ??
+                            here.FirstOrDefault(m => m.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+            if (match == null) return false;
+            relayId = match.RelayId;
+            foundName = match.Name;
+            return true;
+        }
+    }
+
+    // Where the plane with this relay id is now (as the asker's client knows it). False when it is gone or in another room.
+    public static bool PositionOfRelayId(NetConnection asker, int relayId, out float x, out float y)
+    {
+        x = 0f;
+        y = 0f;
+        lock (Gate)
+        {
+            if (!members.TryGetValue(asker.RemoteUniqueIdentifier, out Member? from)) return false;
+            Member? owner = members.Values.FirstOrDefault(m => m.RelayId == relayId && m.Room == from.Room);
+            if (owner == null) return false;
+            x = owner.X;
+            y = owner.Y;
+            return true;
         }
     }
 

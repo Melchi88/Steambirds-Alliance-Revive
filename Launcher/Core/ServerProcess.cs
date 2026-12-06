@@ -105,6 +105,8 @@ public sealed class ServerProcess : IDisposable
             startInfo.Environment["STEAMBIRDS_GAME"] = gameFolder;
             startInfo.Environment["STEAMBIRDS_BEPINEX"] = GameInstall.BepInExFolder(gameFolder);
         }
+        // The server works in the data folder's server\ (its working folder, set above) and tells the same to what it starts.
+        if (LauncherPaths.HasDataFolder) startInfo.Environment[SteambirdsShared.DataRoot.EnvironmentVariable] = LauncherPaths.DataFolder;
 
         StreamWriter writer;
         try

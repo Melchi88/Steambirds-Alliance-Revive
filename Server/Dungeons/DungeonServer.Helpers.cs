@@ -35,6 +35,14 @@ public static partial class DungeonServer
         if (key.Contains("..", StringComparison.Ordinal) || key.EndsWith("_", StringComparison.Ordinal)) return;   // ranges and prefixes: documentation only
         float pick;
         lock (random) pick = (float)random.NextDouble();
+        // "keyA|keyB|keyC": one unit says several lines one after the other, in a single ClientShowBatchSpeech (Quests\BatchSpeech.cs).
+        if (key.Contains('|'))
+        {
+            var lines = key.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(k => new BatchSpeech.Line { BarkKey = k, Format = WorldObjects.SpeechBig, RandomBark = pick }).ToList();
+            foreach (NetConnection member in s.Members.ToList()) BatchSpeech.Send(s.Server, member, unitId, lines);
+            return;
+        }
         foreach (NetConnection member in s.Members.ToList())
             WorldObjects.SendSpeech(s.Server, member, unitId, key, 5f, WorldObjects.SpeechBig, "", pick);
     }

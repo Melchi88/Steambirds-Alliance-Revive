@@ -27,7 +27,7 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.11.2** (released 05/12/2026; notes `docs/update-notes-0.11.2.md`, GitHub text `docs/release-notes-0.11.2.md`; base 0.11.1 notes `docs/update-notes-0.11.1.md` / `docs/release-notes-0.11.1.md`, and 0.11.0 notes `docs/update-notes-0.11.0.md` / `docs/release-notes-0.11.0.md`, and `docs/update-notes-0.10.1.md` which shipped inside 0.11.0) and **0.12.0 in progress** (`docs/update-notes-0.12.0.md`), plugin Steambirds Quieter **1.29.0**, client build
+- Version: launcher **0.11.2** (released 05/12/2026; notes `docs/update-notes-0.11.2.md`, GitHub text `docs/release-notes-0.11.2.md`; base 0.11.1 notes `docs/update-notes-0.11.1.md` / `docs/release-notes-0.11.1.md`, and 0.11.0 notes `docs/update-notes-0.11.0.md` / `docs/release-notes-0.11.0.md`, and `docs/update-notes-0.10.1.md` which shipped inside 0.11.0) and **0.12.0 in progress** (`docs/update-notes-0.12.0.md`), plugin Steambirds Quieter **1.30.0**, client build
   **201219.1413**. Closed notes: `docs/update-notes-0.7.0.md`,
   `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/update-notes-0.10.1.md`, `docs/update-notes-0.11.0.md`, `docs/update-notes-0.11.1.md` and `docs/update-notes-0.11.2.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md`, `docs/release-notes-0.10.0.md`, `docs/release-notes-0.11.0.md`, `docs/release-notes-0.11.1.md` and `docs/release-notes-0.11.2.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
@@ -54,6 +54,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/nexus-rebel-city.md` | Rebel City (Nexus) rebuild, buildings, docking, client uploads |
 | `docs/tutorial.md` | walker tutorial (Training Grounds), ClientMapInfo, exit portal |
 | `docs/procedural-dungeons.md` | procedural dungeons: the folder of rooms, the room file, the two settings files (`_dungeonassets.json` of the creator, `_dungeonhost.json` of the host), what the generator makes, fog of war, the launcher tools (preview, settings form, room editor) and the release (English) |
+| `docs/redeem-codes.md` | redeem codes: the host's `redeem-codes.json` (rewards, uses, dates), `redeemed-codes.json`, `/redeem` and the Options button (`Server\Codes\`) (English) |
 | `docs/enemies.md` | enemy AI protocol, scripted enemies, chat commands |
 | `docs/enemy-ai.md` | Enemy AI editor: AI/behavior files (`Server\ai`), shared core `Shared\EnemyAi`, launcher tab and simulator (English) |
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |
@@ -90,7 +91,7 @@ Maintained 100% by the community, with some additions and improvements.
     `Accounts.cs`, `PlayerData.cs`, `Ground.cs`, `MapInfo.cs`, `Nexus.cs`, `WorldObjects.cs`, `PlaneSpawn.cs`, `ScreenEffects.cs`,
     `CopperReader.cs`, `MessageCatalog.cs`, `MessageLog.cs`.
   - Host configs (`Server\*.json`, with comments, reread when they change): `progression.json`, `items.json`, `enemies.json`,
-    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json` (created with defaults on first start). `unit-origins.json` is a launcher setting the server ignores (Settings > Units: what the unit pickers list; `docs/enemy-ai.md`).
+    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json`, `redeem-codes.json` (created with defaults on first start). `unit-origins.json` is a launcher setting the server ignores (Settings > Units: what the unit pickers list; `docs/enemy-ai.md`).
     `flocks.json`, `world-map.json` and `world-live.json` are written by the server (gitignored).
   - Procedural dungeons: `procedural_dungeons\<dungeon>\` (`_dungeonassets.json` + `_dungeonhost.json` + the rooms by type; `docs/procedural-dungeons.md`); the generator and the assembler are in `Shared\Procedural\`.
   - Maps: `maps\*.json` (format: `docs/map-format.md`, all field names in English). Loot: `loot_tables\`. Enemy AI: `ai\`

@@ -135,8 +135,22 @@ public static partial class Program
                 connection.Disconnect($"Server full ({max} players)");
                 return;
             }
+            // Several Nexus: the UDP server that took this connection says which Nexus the player is in, and each Nexus has its own limit.
+            // (SendToNexus only sends a player to a Nexus that has room, so this only refuses someone who typed the address of a full one.)
+            int nexusIndex = role == RoleNexus ? NexusRooms.IndexOf(server) : 0;
+            if (role == RoleNexus)
+            {
+                if (NexusRooms.Several && !NexusRooms.HasRoom(nexusIndex, player.Account))
+                {
+                    PlayerSessions.Unbind(connection);
+                    Log("PLAYER", $"{name} refused: {NexusRooms.Name(nexusIndex)} is full ({NexusRooms.Capacity} player(s))");
+                    connection.Disconnect($"{NexusRooms.Name(nexusIndex)} is full ({NexusRooms.Capacity} players)");
+                    return;
+                }
+                player.NexusIndex = nexusIndex;
+            }
 
-            var procId = role == RoleNexus ? "revive-1" : role == RoleDungeon ? DungeonServer.ProcId : role == RoleWorld ? "revive-world-1" : role == RoleCombatSim ? CombatSimServer.ProcId : "revive-tutorial-1";
+            var procId = role == RoleNexus ? NexusRooms.ProcId(nexusIndex) : role == RoleDungeon ? DungeonServer.ProcId : role == RoleWorld ? WorldServer.ProcId : role == RoleCombatSim ? CombatSimServer.ProcId : "revive-tutorial-1";
             // Dungeon server: the session is born before the welcome, which carries the dungeon's terrain (the client's TerrainConfig).
             // The open world works the same way: its map exists before the welcome, which carries the terrain "Basic".
             // Combat Sim: the join was stored on the Nexus; without it this connection is turned away.
@@ -177,9 +191,12 @@ public static partial class Program
             Game.Identify(connection, RoleName(role), Accounts.AccountId, name, procId, Clock.Elapsed.TotalSeconds);
             // Multiplayer: from now on the other players of this server can see and hear this one (Network\PlayerRelay.cs).
             // The Nexus is one group; each dungeon instance is a group of its own; the tutorial is private.
-            string? relayRoom = role == RoleNexus ? PlayerRelay.NexusRoom : role == RoleDungeon ? DungeonServer.RoomKey(connection) : role == RoleWorld ? WorldServer.RoomKey(connection) : role == RoleCombatSim ? CombatSimServer.RoomKey(connection) : null;
+            string? relayRoom = role == RoleNexus ? NexusRooms.RoomKey(nexusIndex) : role == RoleDungeon ? DungeonServer.RoomKey(connection) : role == RoleWorld ? WorldServer.RoomKey(connection) : role == RoleCombatSim ? CombatSimServer.RoomKey(connection) : null;
             if (relayRoom != null)
                 PlayerRelay.Joined(server, connection, relayRoom, name, Accounts.AccountId, procId, Accounts.Pilot().Level);
+            // The open world and each dungeon instance are one squad (Social\Squads.cs): the radar only draws the players of the squad.
+            if (relayRoom != null && (role == RoleWorld || role == RoleDungeon))
+                Squads.Joined(server, connection, relayRoom, Accounts.AccountId, name, Log);
             // Social: online for the friend list and the flock roster, and the default flock goes to the client.
             SocialHandler.PlayerIdentified(server, connection, role, RoleName(role));
             PilotProgression.PlayerIdentified(server, connection, RoleName(role), Clock.Elapsed.TotalSeconds);
@@ -394,6 +411,13 @@ public static partial class Program
             return;
         }
 
+        // ServerSendMeToOtherNexus: string procId. "Teleport to other Nexus" of the options menu (Several Nexus, NexusRooms.cs).
+        if (msgId == MsgServerSendMeToOtherNexus)
+        {
+            SwitchNexus(server, msg.SenderConnection, role, msg.ReadString() ?? "");
+            return;
+        }
+
         // ServerAcceptLegalNotice: ushort 54200, string legalNoticeId, LegalNoticeAcceptance
         if (msgId == PlayerData.MsgServerAcceptLegalNotice)
         {
@@ -500,13 +524,14 @@ public static partial class Program
             return;
         }
 
-        // ServerSetPlayerActiveQuest: string activeQuestId (the quest box's [-]). In the open world the island mission's quest pointer
-        // follows it (World\WorldServer.Guidance.cs); the other servers only log it.
-        if (msgId == MsgServerSetPlayerActiveQuest && role == RoleWorld)
+        // ServerSetPlayerActiveQuest: string activeQuestId (the quest box's [-]). Saved in the account on every server, so the next welcome
+        // carries it back (Quests\ActiveQuests.cs). In the open world the quest pointer follows it (World\WorldServer.Guidance.cs).
+        if (msgId == MsgServerSetPlayerActiveQuest)
         {
             string questId = msg.ReadString();
-            WorldServer.ActiveQuestChanged(msg.SenderConnection, questId, Clock.Elapsed.TotalSeconds);
-            Log("QUEST", $"[{RoleName(role)}] {PlayerSessions.NameOf(msg.SenderConnection)} set the active quest to '{questId}'");
+            string saved = ActiveQuests.Set(questId);
+            if (role == RoleWorld) WorldServer.ActiveQuestChanged(msg.SenderConnection, saved, Clock.Elapsed.TotalSeconds);
+            Log("QUEST", $"[{RoleName(role)}] {PlayerSessions.NameOf(msg.SenderConnection)} set the active quest to '{saved}'");
             return;
         }
 
@@ -526,8 +551,24 @@ public static partial class Program
         if (QuestHandler.Handle(server, msg, msgId, RoleName(role)))
             return;
 
+        // Conversations: what the client asks for and reports (Quests\Conversations.cs).
+        if (Conversations.Handle(server, msg, msgId, RoleName(role), Log))
+            return;
+
+        // Squads: the client's request to join or leave its squad (Social\Squads.cs).
+        if (Squads.Handle(msg, msgId, RoleName(role), Log))
+            return;
+
         // Debug and admin messages of the client (debug settings, ServerWatchAI, ServerQuery).
         if (AdminHandler.Handle(server, msg, msgId, RoleName(role), Clock.Elapsed.TotalSeconds, Log))
+            return;
+
+        // Spectator camera and viewpoints (/spectate, /follow, the view of a dead plane): Admin\Spectate.cs.
+        if (Spectate.Handle(server, msg, msgId, RoleName(role), Log))
+            return;
+
+        // Sale stalls (RequestOpenStall, RequestCloseStall): Social\SaleStalls.cs.
+        if (SaleStalls.Handle(server, msg, msgId, RoleName(role), Clock.Elapsed.TotalSeconds, Log))
             return;
 
         // Pilot progression: skills, loadouts, portrait, buffs, career rewards and skill reports.

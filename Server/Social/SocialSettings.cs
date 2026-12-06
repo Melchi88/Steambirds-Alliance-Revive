@@ -53,6 +53,19 @@ public sealed class SocialSettings
     // the original server's formula is not in the client, so this is a reconstruction). false: trading is free.
     public bool TradeTaxes { get; set; } = true;
 
+    // ---------------------------------------------------------------- sale stalls
+
+    // false: ServerOpenStall (RequestOpenStall) is refused and /stall answers that stalls are off.
+    public bool StallsEnabled { get; set; } = true;
+
+    // Radius (units) of a stall: pilots this close to a vendor's stall trade with them without the vendor accepting, and two stalls
+    // cannot be closer than twice this. The game's own value is 5 (its "trading" config).
+    public float StallRadius { get; set; } = 5f;
+
+    // true: a pilot inside the radius who asks the vendor to trade (player menu > Trade) gets the trade window at once.
+    // false: the stall is only a sign, the vendor still answers each request.
+    public bool StallAutoTrade { get; set; } = true;
+
     // ---------------------------------------------------------------- teleport
 
     // The game's own teleport to a player on the same server (radar, friend list or /tp NAME) in the open world. false: the
@@ -162,6 +175,7 @@ public static class SocialSettingsFile
         s.MaxMembers = Math.Clamp(s.MaxMembers, 0, 500);
         s.MaxFlocksPerPlayer = Math.Clamp(s.MaxFlocksPerPlayer, 0, 50);
         s.ArrivalDistance = Math.Clamp(s.ArrivalDistance, 4f, 60f);
+        s.StallRadius = Math.Clamp(s.StallRadius, 2f, 30f);
     }
 
     private const string DefaultFileText =
@@ -196,6 +210,12 @@ public static class SocialSettingsFile
   // Safe trade between two players (player menu > Trade, or /trade NAME). tradeTaxes false = no fee.
   ""tradeEnabled"": true,
   ""tradeTaxes"": true,
+
+  // Sale stalls (/stall, or the plugin's stall key): a vendor's stall shows in the world, and a pilot inside its radius (the game's
+  // own value is 5) who picks Trade on the vendor gets the trade window without the vendor accepting (stallAutoTrade).
+  ""stallsEnabled"": true,
+  ""stallRadius"": 5,
+  ""stallAutoTrade"": true,
 
   // The game's own teleport to a player on the same server (radar, friend list, /tp NAME) in the open world.
   ""toPlayersInWorld"": true,

@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 05/12/2026** — launcher **0.11.2** (released 05/12/2026), **0.12.0 in progress** (`docs\update-notes-0.12.0.md`), Steambirds Quieter plugin **1.29.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 05/12/2026** — launcher **0.11.2** (released 05/12/2026), **0.12.0 in progress** (`docs\update-notes-0.12.0.md`), Steambirds Quieter plugin **1.30.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -14,25 +14,25 @@
 
 | # | Area | Done | Partial | Missing |
 |---|---|---|---|---|
-| 1 | Base: connection, login and account | 13 | 1 | 0 |
+| 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 0 | 0 |
 | 3 | Pilot, permadeath and progression | 13 | 0 | 0 |
-| 4 | Combat and enemies | 13 | 3 | 0 |
+| 4 | Combat and enemies | 15 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 9 | 0 | 2 |
 | 7 | Open world (islands) | 11 | 1 | 2 |
 | 8 | Dungeons and tutorials | 22 | 2 | 2 |
-| 9 | Quests, missions and conversations | 5 | 3 | 3 |
-| 10 | Social: chat, friends, flocks and trade | 5 | 0 | 4 |
+| 9 | Quests, missions and conversations | 9 | 2 | 0 |
+| 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 3 | 0 | 2 |
 | 13 | Audio, interface and extras | 5 | 0 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 10 | 0 | 0 |
 | 16 | Launcher — Server tab | 11 | 0 | 0 |
-| 17 | Standalone launcher (final goal) | 7 | 1 | 0 |
+| 17 | Standalone launcher (final goal) | 8 | 0 | 1 |
 | 18 | Editors: maps, AI and formations | 19 | 0 | 1 |
-| | **Total** | **189** | **11** | **16** |
+| | **Total** | **201** | **6** | **10** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, set pieces and scheduled events, mission squads and the quest guide, sale stalls, and several Nexus.
+- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, set pieces and scheduled events, the squads' power levels and the quest guide of the open-world missions, and several Nexus.
 
 ---
 
@@ -62,7 +62,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Login by username and password: a game opened without Steam shows the game's screen (plugin 1.27.0, account `user_<name>`); `passwordLogin` still makes a new Steam player register. Not played (`docs/admin-tools.md`)
 - [x] `/msg_interface_config`: the client never calls it; it answers empty
 - [x] Every player joins as admin (avoids the disconnect after 120 s idle); who uses the chat commands is chosen in `network.json` (`chatCommands`)
-- [ ] 🟡 Multiplayer: the `PlayerRelay` repeats planes, shots, names, clouds and who is online (Nexus, world, dungeons). `GunFireBatch` `62327` is not sent, and a player who joins later does not get the clouds already in the room
+- [x] Multiplayer: the `PlayerRelay` repeats planes, shots (one `GunFire` or one `GunFireBatch` `62327` per server turn), names, clouds (also to a player who joins later) and who is online (Nexus, world, dungeons); 0.13.0, not played yet
 
 ## 2. Plane, classes and hangar
 
@@ -107,14 +107,14 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Test commands in the chat (`/enemy`, `/spawn`, `/boss`, `/wave`, `/catalog`, `/brains`...)
 - [x] AI in files (`Server\ai`: behaviors, state AIs and formations; every unit runs an AI; reread when it changes); `docs/enemy-ai.md`
 - [x] Weapons read from the `configBinary` (spread, sprinkler, sync between weapons, `mountSync`; 0.9.0)
-- [ ] 🟡 Original AI of each enemy: armed units run a generic brain, and every boss with a file in `Server\ai\brains` has a hand-made one. The unit ids in Appendix C that have no brain of their own still run a generic brain
+- [ ] 🟡 Original AI of each enemy: armed units run a generic brain, and every boss with a file in `Server\ai\brains` has a hand-made one (21 world bosses got one in 0.13.0, rebuilt from the names of their gun groups). The four unit ids left in Appendix C still run a generic brain
 - [x] Elemental weakness and resistance of the enemies (`namedSusceptibilities` of the `configBinary`, `enemies.json` `elementalSusceptibility`)
 - [x] Damage of the poison clouds (with numbers) and of the bash to enemies (`Skills\CloudDamage.cs`)
 - [x] Class abilities on the server (medic heal, dagger knight shield shown by plugin 1.23.0, turrets and mines)
 - [x] Visual rotation of the turrets (`FIELDMASK_GUNS`)
-- [ ] 🟡 Enemies go through walls (they are only kept inside the room's area)
+- [x] Enemies stop at the walls of the map and slide along them (`Enemies.Walls.cs`, `enemies.json` `wallCollision`, `passesWalls` per type); 0.13.0, not played yet
 - [x] Allies: `ServerSpawnGreenTeamAlly` `23584` spawns the engineer's turrets and the raptor's mines (`Enemies.SpawnAllies`)
-- [ ] 🟡 `ServerReportCloudEffect` `27911` is not handled. Wrecks use `ClientInstantEffect` `58535`; `ClientCloudEffect` `32571` goes out for poison, damage boost and shields
+- [x] `ServerReportCloudEffect` `27911` is accepted and ignored (no client of this build sends it); `ClientCloudEffect` `32571` checked against the client for poison, damage boost and shields; wrecks use `ClientInstantEffect` `58535`
 - [x] Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`)
 
 ## 5. Items, inventory and loot
@@ -209,13 +209,13 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Pub quests (`Server\Quests\`, `quests.json`, `docs/quests.md`): 112 hunts and collects and 14 world-boss quests, a fixed daily set per player
 - [x] Boss and squad bounties and the daily reward (`docs/quests.md`)
 - [x] Accept, check and hand in (`54188`–`54199`) for the Workshop recipes, the Pub quests, the bounties and the daily reward
-- [ ] 🟡 Active quest (`54190`, `54091`): `54090` carries the Pub quests, part-paid recipes and the history (`Quests\PlayerQuests.cs`). `ServerSetPlayerActiveQuest` drives the open world's quest pointer (island mission and Pub quests); not saved per account, `ClientReceivePlayerActiveQuest` not sent, no pointer in dungeons
+- [x] Active quest (`54190`, `54091`): `54090` carries the Pub quests, part-paid recipes and the history (`Quests\PlayerQuests.cs`). The choice is saved per account (`quests.activeQuestId`), carried in the welcome and cleared with `54091` when the quest is handed in, dropped or run out; the open world's pointer follows it (`Quests\ActiveQuests.cs`). The client itself only lets a mission quest or the island mission be active (`onlyMissionQuestsCanBeActive`)
 - [x] Quest rewards (`54197`/`54198`) for the crafting recipes and the Pub quests
-- [ ] Quest dialogues and guide arrow (`7334`, `54088`, `12007`)
-- [ ] 🟡 Carrier missions: the list and the entry exist (section 8). `ClientMissionsChanged` `12002`, `ClientMissionsPickFollowUpMission` `12003` and the schedule are not sent
-- [ ] Mission squads (`13500`–`13505`)
-- [ ] 🟡 Conversations: `ServerReportConversationStart/End` arrive. `ClientStartConversation` `27100` and `ServerRequestConversation` `27101` are not sent
-- [ ] Batch barks (`ClientShowBatchSpeech` `7333`)
+- [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) still answers empty; the open-world hunt missions, which carry most of the other lines, are not in the mission list
+- [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Only dungeon missions are listed
+- [ ] 🟡 Mission squads (`13500`–`13504`): the open world and each dungeon instance are one squad, so the radar draws the other players (`Social\Squads.cs`). `ClientSquadSetPowerLevel` `13505` is not sent
+- [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). No flow of ours starts one by itself: the ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
+- [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
 
 ## 10. Social: chat, friends, flocks and trade
 
@@ -226,10 +226,10 @@ Code in `Server\Social`, doc in `docs/social.md`.
 - [x] Friends (list per account, add, remove, block, mute)
 - [x] Flocks (create, join, leave, invites, roles, kick, ban; `flocks.json`)
 - [x] Secure trade between players (`12500`–`12508`)
-- [ ] Sale stalls (`60871`/`22615`)
-- [ ] Spectate and follow players (`17500` and the viewpoints)
-- [ ] Redeem codes (`30006`), which could become codes made by the host
-- [ ] Abuse report (could write to a file of the host)
+- [x] Sale stalls (`60871`/`22615`): `/stall` and the plugin key F6, the sign for the others, one-click trade within the radius (`Social\SaleStalls.cs`)
+- [x] Spectate and follow players (`17500`, `14265`, `34455`, `3276`, `3761`): the view of the open world and the dungeons follows the viewpoint (`Admin\Spectate.cs`)
+- [x] Redeem codes (`30006`): the host's `redeem-codes.json`, uses in `redeemed-codes.json`, `/redeem` (`Codes\`)
+- [x] Abuse report: the plugin sends it to the host, who gets `abuse-reports.txt` (`Admin\AbuseReports.cs`)
 
 ## 11. Combat Sim
 
@@ -304,7 +304,8 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Detect Steam and the login (folder from the registry, logged-in account); Steam closed does not block Play, the game asks for a username and password (plugin 1.27.0)
 - [x] First-run window (download the game, choose the folder)
 - [x] Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
-- [ ] 🟡 RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, Play with `gameFolder` already written, and settings that are not replaced on update. Still missing: `--data` / `RECOMPLAUNCHER_DATA`, `--game` on the launcher, a controller-friendly launcher, Linux and macOS, and the catalog entry
+- [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, Play with `gameFolder` already written, settings that are not replaced on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`, the manifest passes `{data}`), `--game <folder>` on the launcher and game controller navigation (0.13.0; the controller was tested with scripted input, not with a real pad yet). Linux and macOS are out of scope: the launcher and the depot are Windows only
+- [ ] RecompLauncher catalog entry: submit the project at recomplauncher.com/submit (it needs the maintainer; the answers are in `docs\recomplauncher.md`)
 
 ## 18. Editors: maps, AI and formations
 
@@ -341,9 +342,9 @@ The global open-world map in the editor was **dropped on 24/11**; the open world
 1. (Done) Multiplayer of the Nexus and the dungeons, and the open world with spawns per region, carriers and the World map page.
 2. (Done) Stores, social, variants, keys, XP boost, retiring a plane, class abilities, turrets, Mission Transport, the editors and the weapons. A playtest that was never asked for does not keep an item open.
 3. Special dungeon scripts that the engine does not run yet: the Vaults key, Bast altar curses, the thief ambush, conveyors, nurse rails, heat vents, and `nextDungeon`. The Dig drill is done.
-4. What a player hits in a normal run before a new mode: enemies that fly through walls, the active quest and the guide arrow, and carrier follow-up (`12002`/`12003`).
+4. What a player hits in a normal run before a new mode: enemies that fly through walls (the active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` is the part of the guide still open).
 5. Open-world set pieces, event bosses and scheduled events (the data is in the `configBinary`; nothing spawns them).
-6. Brains for the Appendix C bosses that still have none, then Combat Sim, then the rest of sections 9 to 12 (squads, stalls, spectate, several Nexus). A script tab in the map editor belongs with step 3, so those scripts are not written by hand only.
+6. Brains for the Appendix C bosses that still have none, then Combat Sim, then the rest of sections 9 to 12 (squad power levels, several Nexus). A script tab in the map editor belongs with step 3, so those scripts are not written by hand only.
 
 ## Appendix A — Classes (15)
 
@@ -356,6 +357,6 @@ All tested in the game on 22/11 (creation, spawn and starting items): walker, as
 
 ## Appendix C — Bosses of `units_config.txt` (44)
 
-A boss with a file in `Server\ai\brains` already has a hand-made AI and counts as done (arenacube, avatar, berserker, bombboss, dragonsnake01, escortevilorb, iceboss, meowza, meowza2, octopus, smokeboss, sneezy, summonermaster, swarmboss, turbineking, ufo, plus the world set pieces Ambassador, Inquisitor, the train, Sergeant Pup and Five Star). `*DEATH` units are wrecks, not a second brain. The ids below have no brain of their own and still run a generic one:
+A boss with a file in `Server\ai\brains` already has a hand-made AI and counts as done (arenacube, avatar, berserker, bombboss, dragonsnake01, escortevilorb, iceboss, meowza, meowza2, octopus, smokeboss, sneezy, summonermaster, swarmboss, turbineking, ufo, plus the world set pieces Ambassador, Inquisitor, the train, Sergeant Pup and Five Star). Since 0.13.0 the world bosses clockboss, crawler, gargantua, hypnotist, jester, kaiju, kaiju3B, kraken, notra, pharaoh, phoenix5, raceboss, raijin, raijin3B, solarissun, spiderboss, sprinkles, tank, teslahq, thunderboss and thunderboss3B have one in `Server\ai\brains\world` too: a reconstruction from the names of their gun groups, not the original. `*DEATH` units are wrecks, not a second brain. The ids below have no brain of their own and still run a generic one:
 
-bosstrain01, clockboss, crawler, gargantua, hypnotist, jester, kaiju, kaiju3B, kraken, notra, orbitroid, orbitroid_lasergrid, orbitroid_minion, pharaoh, phoenix5, raceboss, raijin, raijin3B, solarissun, spiderboss, sprinkles, tank, teslahq, thunderboss, thunderboss3B.
+bosstrain01 (a formation), orbitroid, orbitroid_lasergrid and orbitroid_minion (the event arena, which needs its map).

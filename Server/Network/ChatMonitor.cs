@@ -26,6 +26,8 @@ public static class ChatMonitor
     public static string LabelOfRoom(string room)
     {
         if (room == PlayerRelay.NexusRoom) return "Rebel City (Nexus)";
+        // Several Nexus (NexusRooms.RoomKey): "nexus:2" is the second one.
+        if (room.StartsWith(PlayerRelay.NexusRoom + ":", StringComparison.Ordinal)) return "Rebel City (Nexus " + room.Substring(PlayerRelay.NexusRoom.Length + 1) + ")";
         if (room == WorldServer.RelayRoom) return "Open world";
         if (room.StartsWith("dungeon:", StringComparison.Ordinal)) return DungeonServer.LabelOf(room) ?? "Dungeon";
         return room;

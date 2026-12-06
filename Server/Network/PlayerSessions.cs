@@ -16,6 +16,10 @@ public sealed class PlayerSession
     // every server switch and portal, so the game of another PC does not try to join 127.0.0.1.
     public IPAddress ServerAddress { get; set; } = IPAddress.Loopback;
 
+    // The Nexus this player is in, or was in last (0 = the first one; NexusRooms.cs). A dungeon, the open world or the tutorial
+    // sends them back to this one; the game's "Teleport to other Nexus" changes it.
+    public int NexusIndex { get; set; }
+
     public IPAddress? ClientAddress { get; init; }
 
     // The player's game runs on the PC of the server (loopback or one of the PC's own addresses).

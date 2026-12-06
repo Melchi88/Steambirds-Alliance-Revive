@@ -1,0 +1,149 @@
+{
+  "format": 1,
+  "id": "sprinkles_ai",
+  "name": "sprinkles_ai",
+  "author": "Steambirds Revive",
+  "description": "Sprinkles keeps firing its sprinkler guns and pushes a player who gets within 14 units away with its backoff blast; under 30% health it is faster and fires faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "sprinkles"
+  ],
+  "initial": "sprinkle",
+  "states": [
+    {
+      "id": "sprinkle",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "transitions": [
+        {
+          "to": "frenzy",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "backoff",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "backoff",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          6,
+          7,
+          8,
+          3,
+          4,
+          5
+        ]
+      },
+      "transitions": [
+        {
+          "to": "frenzy",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "sprinkle",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2,
+              "max": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frenzy",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.2
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "rateMult": 1.25
+      },
+      "transitions": [
+        {
+          "to": "frenzy_backoff",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frenzy_backoff",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.2
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          6,
+          7,
+          8,
+          3,
+          4,
+          5
+        ],
+        "rateMult": 1.25
+      },
+      "transitions": [
+        {
+          "to": "frenzy",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2,
+              "max": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

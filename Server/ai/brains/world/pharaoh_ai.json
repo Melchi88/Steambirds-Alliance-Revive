@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "id": "pharaoh_ai",
+  "name": "pharaoh_ai",
+  "author": "Steambirds Revive",
+  "description": "The Pharaoh fires the guns of its first stage, switches to the second stage's guns under half its health and fires them faster under 20%. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "pharaoh"
+  ],
+  "initial": "stage1",
+  "states": [
+    {
+      "id": "stage1",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "transitions": [
+        {
+          "to": "stage2",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage2",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "rateMult": 1.3
+      }
+    }
+  ]
+}

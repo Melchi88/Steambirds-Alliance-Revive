@@ -121,6 +121,24 @@ internal sealed class SettingsTab : UserControl
         Ui.AddRow(startTable, Ui.Wrapping(L.T("The launcher starts on a welcome page with nothing loaded. With this on, it opens PLAY (the Client and Server tabs) by itself. CREATE (the editors) is always opened by hand."), 420, true));
         Ui.AddRow(startTable, Ui.Flow(playOnStart));
 
+        // Game controller (Controller\): moves between controls and presses, only while the launcher is in front.
+        var controllerSwitch = new ThemedCheckBox
+        {
+            Text = L.T("Use a game controller in the launcher"),
+            OffText = L.T("Use a game controller in the launcher"),
+            Checked = settings.ControllerNavigation,
+            Switch = true
+        };
+        controllerSwitch.CheckedChanged += (_, _) =>
+        {
+            settings.ControllerNavigation = controllerSwitch.Checked;
+            context.SaveSettings();
+        };
+        TableLayoutPanel controllerTable = Ui.Table(1);
+        controllerTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        Ui.AddRow(controllerTable, Ui.Wrapping(L.T("With a controller connected: the D-pad or the left stick moves between buttons and lists, A presses, B goes back, LB and RB change tabs, Start opens PLAY and then plays, the right stick scrolls. It only works while the launcher is in front, never while the game is."), 420, true));
+        Ui.AddRow(controllerTable, Ui.Flow(controllerSwitch));
+
         // A newer GitHub release. RecompLauncher brings its own, so the check stays off when it started the launcher.
         updateHelp = Ui.Wrapping(L.T("When this is on, the launcher asks once at startup if GitHub has a newer release."), 640, true);
         checkOnStart = new ThemedCheckBox
@@ -155,6 +173,7 @@ internal sealed class SettingsTab : UserControl
         var generalPage = Page(L.T("General"),
             Stack(Columns(Ui.Group(L.T("Appearance"), appearance), Ui.Group(L.T("Language"), languageTable)),
                   Ui.Group(L.T("When the launcher starts"), startTable),
+                  Ui.Group(L.T("Game controller"), controllerTable),
                   Ui.Group(L.T("Updates"), updateTable),
                   Ui.Group(L.T("Community"), communityTable),
                   Ui.Group(L.T("Discord Rich Presence"), presenceTable)));
@@ -264,11 +283,22 @@ internal sealed class SettingsTab : UserControl
         var launcherFolder = Ui.Note(L.F("Launcher folder: {0}", LauncherPaths.BaseFolder));
         launcherFolder.Margin = new Padding(3, 4, 3, 3);
 
+        // With a data folder (--data or RECOMPLAUNCHER_DATA) the settings, logs, accounts and maps are there, not next to the launcher.
+        var folderNotes = new List<Control> { launcherFolder };
+        if (LauncherPaths.HasDataFolder)
+        {
+            var dataFolder = Ui.Note(L.F("Data folder: {0}", LauncherPaths.DataFolder));
+            dataFolder.Margin = new Padding(3, 4, 3, 3);
+            folderNotes.Add(dataFolder);
+        }
+
         filesPage = Page(L.T("Folders and files"), Stack(
-            Ui.Group(L.T("Folders"), folders),
-            Ui.Group(L.T("Logs"), logFiles),
-            Ui.Group(L.T("Server files"), configFiles),
-            launcherFolder));
+            new Control[]
+            {
+                Ui.Group(L.T("Folders"), folders),
+                Ui.Group(L.T("Logs"), logFiles),
+                Ui.Group(L.T("Server files"), configFiles)
+            }.Concat(folderNotes).ToArray()));
 
         tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.AddRange(new[] { generalPage, gamePage, serverPage, filesPage });

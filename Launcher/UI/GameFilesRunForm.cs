@@ -106,6 +106,12 @@ internal sealed class GameFilesRunForm : Form
         startInfo.ArgumentList.Add("--game");
         startInfo.ArgumentList.Add(gameFolder);
         startInfo.ArgumentList.Add("--no-pause");
+        // With a data folder the tool writes the server's data, the editor pictures and its log there, like the launcher does.
+        if (LauncherPaths.HasDataFolder)
+        {
+            startInfo.ArgumentList.Add(SteambirdsShared.DataRoot.OptionName);
+            startInfo.ArgumentList.Add(LauncherPaths.DataFolder);
+        }
 
         try
         {

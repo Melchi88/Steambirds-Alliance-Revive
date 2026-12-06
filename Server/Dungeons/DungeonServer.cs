@@ -142,6 +142,11 @@ public static partial class DungeonServer
         public readonly List<NetConnection> Members = new List<NetConnection>();
         // Players that already received the units, gates and objects that exist (a late joiner gets them once).
         public readonly HashSet<long> Synced = new HashSet<long>();
+        // Mission quest (Quests\MissionQuests.cs): the players whose plane already got the mission's start line, the unit the quest
+        // pointer shows each one and when the pointers are looked at again (DungeonServer.Guidance.cs).
+        public readonly HashSet<long> Briefed = new HashSet<long>();
+        public readonly Dictionary<long, int> Pointer = new Dictionary<long, int>();
+        public double PointerNext;
         public string Id = "";
         public long Peer;
         public NetServer Server = null!;
@@ -342,6 +347,8 @@ public static partial class DungeonServer
             Enemies.PlayerRespawned(connection);
             if (s.Map == null || s.Data == null) return;
             DungeonModifiers.Grant(server, connection, s.Modifier, log);
+            // The Sergeant's start line of the mission of this dungeon, once per player per run (a respawn does not say it again).
+            if (s.Briefed.Add(connection.RemoteUniqueIdentifier)) QuestDialogues.Briefing(server, connection, s.Entry.Type, log);
             if (!s.Started)
             {
                 s.Synced.Add(connection.RemoteUniqueIdentifier);

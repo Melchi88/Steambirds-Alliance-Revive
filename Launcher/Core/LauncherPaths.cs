@@ -8,23 +8,45 @@ namespace SteambirdsLauncher.Core;
 //   server\                  SteambirdsServer.exe and its data (maps, configs, accounts)
 //   server\_backup\          copies made before the launcher (or the build script) replaced a file
 //   plugin\                  QuieterPlugin.dll, copied into the game's BepInEx\plugins on request
+//
+// With a data folder (--data <folder> or RECOMPLAUNCHER_DATA, SteambirdsShared.DataRoot) the programs stay where they are (the exe,
+// lang\, plugin\, server\SteambirdsServer.exe and server\defaults\) and everything written moves to <data>: launcher.json, logs\,
+// editor-assets\ and server\ (the server's working folder: accounts, game data, settings, maps...). BaseFolder is the programs'
+// folder, DataFolder the one for the files.
 public static class LauncherPaths
 {
+    // The folder of the programs: the exe, lang\, plugin\, GameFiles and the server's exe.
     public static string BaseFolder { get; } = ResolveBaseFolder();
 
-    public static string SettingsFile => Path.Combine(BaseFolder, "launcher.json");
+    // The folder of what is written: BaseFolder, or the data folder when one was asked for (UseDataFolder).
+    public static string DataFolder { get; private set; } = BaseFolder;
+
+    // True when a data folder is in use (DataFolder is not the programs' folder).
+    public static bool HasDataFolder { get; private set; }
+
+    // Called once by Main, before anything reads a path.
+    public static void UseDataFolder(string folder)
+    {
+        DataFolder = Path.GetFullPath(folder);
+        HasDataFolder = !string.Equals(DataFolder.TrimEnd('\\', '/'), BaseFolder.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string SettingsFile => Path.Combine(DataFolder, "launcher.json");
     // The update helper runs from a temp copy of the exe and reads the install's lang\ through this.
     public static string? LangFolderOverride { get; set; }
 
     public static string LangFolder =>
         string.IsNullOrEmpty(LangFolderOverride) ? Path.Combine(BaseFolder, "lang") : LangFolderOverride;
-    public static string LogsFolder => Path.Combine(BaseFolder, "logs");
+    public static string LogsFolder => Path.Combine(DataFolder, "logs");
     public static string ReportFile => Path.Combine(LogsFolder, "server-report.txt");
     public static string ErrorLogFile => Path.Combine(LogsFolder, "launcher-errors.txt");
 
-    public static string ServerFolder => Path.Combine(BaseFolder, "server");
+    // The server's working folder: its data, host settings, maps, rooms, AI files and accounts.
+    public static string ServerFolder => Path.Combine(DataFolder, "server");
+    // Where SteambirdsServer.exe is, with its defaults\ (the release's copies of the host settings, maps, rooms, AI files and loot tables).
+    public static string ServerProgramFolder => Path.Combine(BaseFolder, "server");
     public static string ServerExeName => "SteambirdsServer.exe";
-    public static string ServerExe => Path.Combine(ServerFolder, ServerExeName);
+    public static string ServerExe => Path.Combine(ServerProgramFolder, ServerExeName);
     public static string MapsFolder => Path.Combine(ServerFolder, "maps");
     // Rooms of the procedural dungeons: one folder per dungeon, with its two settings files (_dungeonassets.json, _dungeonhost.json) and the rooms by type (docs/procedural-dungeons.md).
     public static string ProceduralFolder => Path.Combine(ServerFolder, "procedural_dungeons");

@@ -45,37 +45,36 @@ public static partial class Program
         return client != null ? PlayerSessions.LocalAddressToward(client) : IPAddress.Loopback;
     }
 
-    // Ozy account answer: the Nexus proc points to the address the game used to reach it.
+    // Ozy account answer: the Nexus procs point to the address the game used to reach them. One proc per Nexus (Several Nexus,
+    // Network\NexusRooms.cs); the game lists them in "Teleport to other Nexus" and asks to pick one when it logs in without -connecttolocal.
     static object AccountResponse(PlayerSession session)
     {
-        ServerNetworkSettings network = ServerNetworkSettingsFile.Current;
+        string address = session.ServerAddress.ToString();
+        object[] procs = Enumerable.Range(0, NexusRooms.Count).Select(i => (object)new
+        {
+            ips = new[] { address },
+            port = NexusRooms.Port(i),
+            procid = NexusRooms.ProcId(i),
+            role = "Nexus",
+            scenario = "",
+            meta = "",
+            region = "UN.UN",
+            procname = NexusRooms.Name(i),
+            started_by = "",
+            players_connected = NexusRooms.PlayersShown(i),
+            players_family = -1,
+            players_max = NexusRooms.Capacity,
+            is_closing = false,
+            is_ready = true,
+            protocol_version = ProtocolVersion,
+            peerid = NexusRooms.HostId(i).ToString("X")      // the client reads it as hexadecimal (PeerId.FromString)
+        }).ToArray();
         return new
         {
             username = session.Name,
             userid = session.Account.IdText,
             sessid = session.Ticket,
-            procs = new[]
-            {
-                new
-                {
-                    ips = new[] { session.ServerAddress.ToString() },
-                    port = NexusPort,
-                    procid = "revive-1",
-                    role = "Nexus",
-                    scenario = "",
-                    meta = "",
-                    region = "UN.UN",
-                    procname = network.ServerName,
-                    started_by = "",
-                    players_connected = PlayerSessions.OnlineCount(),
-                    players_family = -1,
-                    players_max = Math.Max(1, network.MaxPlayers),
-                    is_closing = false,
-                    is_ready = true,
-                    protocol_version = ProtocolVersion,
-                    peerid = "1"
-                }
-            }
+            procs
         };
     }
 
@@ -255,6 +254,7 @@ public static partial class Program
             ["playerDetails"] = PlayerStatus.Describe(),
             ["httpPort"] = HttpPort,
             ["nexusPort"] = NexusPort,
+            ["nexusCount"] = NexusRooms.Count,
             ["openToOtherPcs"] = ServerNetworkSettingsFile.OpenToOtherPcs,
             ["acceptsPlayerName"] = true,
             ["accountsPerPlayer"] = true
@@ -335,6 +335,16 @@ public static partial class Program
             {
                 ctx.Response.ContentType = "application/json";
                 await ctx.Response.WriteAsync(JsonSerializer.Serialize(ServerInfo()));
+                return;
+            }
+
+            // Abuse report of the game (friend list > Report), sent by the Quieter plugin: written in abuse-reports.txt (Admin\AbuseReports.cs).
+            if (httpPath == AbuseReports.Route)
+            {
+                (int status, object answer) = await AbuseReports.ReceiveAsync(ctx, Log);
+                ctx.Response.StatusCode = status;
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.WriteAsync(JsonSerializer.Serialize(answer));
                 return;
             }
 

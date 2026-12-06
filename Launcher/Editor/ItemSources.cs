@@ -52,7 +52,7 @@ internal abstract class ItemSource
 }
 
 // "name": { ... } entries: pontos, areas, tipos.
-internal sealed class ObjectDictionarySource : ItemSource
+internal class ObjectDictionarySource : ItemSource
 {
     private readonly Func<JsonObject?> find;
     private readonly Func<JsonObject> findOrCreate;
@@ -107,7 +107,7 @@ internal sealed class ObjectDictionarySource : ItemSource
 }
 
 // [ { ... }, ... ] entries named by a field of their own (gates by "name", rooms by "room").
-internal sealed class ObjectArraySource : ItemSource
+internal class ObjectArraySource : ItemSource
 {
     private readonly Func<JsonArray?> find;
     private readonly Func<JsonArray> findOrCreate;

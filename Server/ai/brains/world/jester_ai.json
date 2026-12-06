@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "id": "jester_ai",
+  "name": "jester_ai",
+  "author": "Steambirds Revive",
+  "description": "The Jester shoots one pattern at a time: its plain shot, then the groups of threes, fours and sixes, and fires them all in the last quarter of its health. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "jester"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "to": "threes",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "threes",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "to": "main_b",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "main_b",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "to": "fours",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fours",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "to": "main_c",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "main_c",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "to": "sixes",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sixes",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            }
+          ]
+        },
+        {
+          "to": "main",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.3
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "rateMult": 1.15
+      }
+    }
+  ]
+}

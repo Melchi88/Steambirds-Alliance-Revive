@@ -179,6 +179,15 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     public string SelectedKey => current?.Key ?? "";
 
+    // The next (1) or previous (-1) main tab, as Ctrl+Tab does. The game controller uses it for LB and RB.
+    public void SelectRelative(int step)
+    {
+        List<int> tabs = Enumerable.Range(0, items.Count).Where(i => items[i].Page != null && !items[i].Hidden).ToList();
+        if (tabs.Count < 2) return;
+        int position = tabs.IndexOf(selected);
+        Select(tabs[(Math.Max(0, position) + step + tabs.Count) % tabs.Count]);
+    }
+
     public void Select(string key)
     {
         int index = items.FindIndex(i => i.Page != null && i.Key == key);

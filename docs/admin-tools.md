@@ -71,6 +71,25 @@ The Steam build hardcodes Steam login (`ExternalAuthServiceSteam.IsActive` is al
 `pilotXpCurrencyAwardThreshold` on (the three come from the game's `configBinary`). Paid when a plane is retired and when it is destroyed (with permadeath off a plane that falls again only
 pays the part it had not paid yet). The client shows `ClientNotificationGiveCurrencyForPilotXp` `54391`. `docs/progression.md`.
 
+## Spectate and follow (`Spectate.cs`, `Enemies.Spectate.cs`, 0.13.0, built, not played yet)
+
+`/spectate` and `/follow NAME` are the game's own commands: the client turns the camera loose from the plane (and hides the corner HUD) once the server says yes, moves it with the arrow keys or the right mouse button, and follows a unit once the server gives its id. In the original server every one of these answers was empty (always "no" and 0), so the feature is the camera plus what the server owes it: the units around the viewpoint.
+
+| Message | What the server does |
+| --- | --- |
+| `ServerSpectate` `17500` (RPC, bool) | Yes for whoever may use the chat commands (`network.json` `chatCommands`), no otherwise. The viewpoint starts at the plane. |
+| `ServerMoveViewpoint` `34455` | Keeps the new viewpoint of the player (a position within 8000 units). |
+| `ServerViewpointFollow` `14265` (RPC, id) | Finds the target: your own plane, a player of the same server by name (`PlayerRelay.FindPlayerByName`), or an enemy by short id or unit name (the nearest one to the viewpoint). Answers the id this client knows the unit by (0 = not found) and then follows it every tick. |
+| `ServerCreateViewpointUnitAtPosition` `3276` / `ServerRemoveViewportUnit` `3761` | A dead pilot keeps a viewpoint where the plane fell, until the next plane is chosen. |
+
+The viewpoint replaces the plane position where the server decides what a player sees: the enemy view radius of the open world (`Enemies.Interest.cs`) and the room view of the dungeons (`DungeonServer.Tick.cs`, `UpdateEnemyView`). The spectator's own plane stays in the world and can be hit (the client keeps flying it): use `/god` or spectate in the Nexus.
+
+## Abuse reports (`AbuseReports.cs`, `QuieterPlugin\AbuseReportRelay.cs`, 0.13.0, built, not played yet)
+
+The friend list's Report button (cheating, chat, other) calls `ErrorTrackingIntegration.SendAbuseReport`, which posted the report to a Sentry project of the original developer. The plugin (config `AbuseReportsToHost`, on) replaces that call: it posts a JSON body (type, the reported player and account, the reason, the links to the log and the clip, the last 30 chat lines with the colour tags removed) to `<server>/ozy/revive/abuse_report` with the session ticket in the `X-Session` header, on a worker thread (8 s timeout). Nothing is sent to Sentry any more.
+
+The server (`Program.Http.cs` routes it before the login code) writes a readable entry to `serverbuse-reports.txt` and a `[ABUSE]` line to the log. The reporter comes from the ticket (`PlayerSessions.ByTicket`); a report with no known ticket is kept and marked unverified. Limits: 64 KB a report (413), 8 reports per address in 10 minutes (429), a body that is not JSON (400). The file is not read by the server again: it is the host's inbox. Server tab > Friends and flocks > Codes and reports opens it.
+
 ## Console commands (24/11/2026)
 
 The launcher (Server tab, Console page) and a terminal can run the chat commands above for a player: `Server\Admin\ConsoleCommands.cs` reads lines from the standard input (`NAME<TAB>/command`, `*<TAB>/command` for everybody, `/command` for the game of this PC; `/players` lists who is online) and queues the command for the UDP server each player is connected to; the loop of that server runs it with `Game.RunCommand`, as the player, ignoring `chatCommands`. Each run is a `[CONSOLE]` log line.

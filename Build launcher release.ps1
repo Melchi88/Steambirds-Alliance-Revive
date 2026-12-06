@@ -54,14 +54,14 @@ $releaseFolders   = @("maps", "loot_tables", "ai", "procedural_dungeons")
 # Host settings in the root of Server\: they go into server\defaults\ of the release, never next to the server. An update that
 # unpacks over the folder (RecompLauncher does) would replace the values the host chose; the server, the launcher and SteambirdsGameFiles.exe copy each
 # file to server\ when it is missing (Shared\Defaults\SettingsDefaults.cs). A new host setting must be added here on purpose.
-$hostSettingFiles = @("combatsim.json", "crafting.json", "dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "quests.json", "social.json", "stores.json", "unit-origins.json", "world.json")
+$hostSettingFiles = @("combatsim.json", "crafting.json", "dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "quests.json", "redeem-codes.json", "social.json", "stores.json", "unit-origins.json", "world.json")
 
 # Files in the root of Server\ that go into the release as they are, next to the server (not host settings).
 $serverRootFiles = @("appsettings.json")
 
 # Files in the root of Server\ that never go into the release: development settings, account files and what the server writes
 # while it runs (the open world and the flocks). They are not defaults.
-$excludedRootFiles = @("appsettings.Development.json", "account.json", "inventory.json", "acceptances.json", "flocks.json",
+$excludedRootFiles = @("appsettings.Development.json", "account.json", "inventory.json", "acceptances.json", "flocks.json", "redeemed-codes.json",
     "world-map.json", "world-live.json", "world-enemy-defaults.json", "world-enemies.json", "world-request-result.json")
 
 # Folders of Server\ that are known and never released: build output, game data, accounts, logs, backups.

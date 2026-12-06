@@ -1,0 +1,176 @@
+{
+  "format": 1,
+  "id": "phoenix5_ai",
+  "name": "phoenix5_ai",
+  "author": "Steambirds Revive",
+  "description": "The Phoenix rotates its aimed shots and beak, its two wing barrages and its tail; under 30% health it adds the long wing barrage and flies faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "phoenix5"
+  ],
+  "initial": "aim",
+  "states": [
+    {
+      "id": "aim",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "wings_a",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wings_a",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          3,
+          4,
+          5
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "tail",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tail",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "wings_b",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wings_b",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          8,
+          6,
+          7
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.3
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ],
+        "rateMult": 1.2
+      }
+    }
+  ]
+}

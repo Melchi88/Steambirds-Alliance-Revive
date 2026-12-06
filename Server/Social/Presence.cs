@@ -21,6 +21,9 @@ public static class Presence
         public NetServer Server = null!;
         public NetConnection Connection = null!;
         public byte Role;
+
+        // Several Nexus: which Nexus this connection is (0 = the first; always 0 outside the Nexus).
+        public int NexusIndex;
         public string AccountId = "";
         public byte[] Account = new byte[16];
         public string Name = "";
@@ -39,6 +42,7 @@ public static class Presence
                 Server = server,
                 Connection = connection,
                 Role = role,
+                NexusIndex = role == RoleNexus ? NexusRooms.IndexOf(server) : 0,
                 Account = (byte[])account.Clone(),
                 AccountId = PlayerData.ToBase64Url(account),
                 Name = name
@@ -106,7 +110,7 @@ public static class Presence
     {
         switch (here.Role)
         {
-            case RoleNexus: return Nexus.Name;
+            case RoleNexus: return Nexus.Name + (NexusRooms.Several ? " (" + NexusRooms.Label(here.NexusIndex) + ")" : "");
             case RoleWorld: return WorldSettingsFile.Current.Name;
             case RoleDungeon: return "Dungeon";
             case RoleCombatSim: return "Combat Sim";
@@ -131,7 +135,8 @@ public static class Presence
     public static byte[]? ProcId(Here? here)
     {
         if (here == null || !IsJoinable(here)) return null;
-        string key = here.Role == RoleWorld ? "world" : "nexus";
+        // Each Nexus is its own place (Several Nexus); the first one keeps the key it always had.
+        string key = here.Role == RoleWorld ? "world" : NexusRooms.RoomKey(here.NexusIndex);
         byte[] hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("proc|" + key));
         byte[] id = new byte[16];
         Array.Copy(hash, id, 16);

@@ -522,6 +522,9 @@ public static partial class Enemies
             targetY = Math.Clamp(targetY, arena.CenterY - limit, arena.CenterY + limit);
         }
 
+        float prevX = enemy.X;
+        float prevY = enemy.Y;
+
         // Turn toward the destination, or slide straight there while the body spins (Shared\EnemyAi\AiMath.cs).
         if (slide && enemy.Ai != null)
             AiMotion.Slide(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, out _, targetX, targetY,
@@ -535,11 +538,16 @@ public static partial class Enemies
         {
             // Never crosses the room's wall.
             ConfineTo(enemy.Area, false, ref enemy.X, ref enemy.Y, HardMargin);
-            return;
         }
-        float hard = limit + 4f;
-        enemy.X = Math.Clamp(enemy.X, arena.CenterX - hard, arena.CenterX + hard);
-        enemy.Y = Math.Clamp(enemy.Y, arena.CenterY - hard, arena.CenterY + hard);
+        else
+        {
+            float hard = limit + 4f;
+            enemy.X = Math.Clamp(enemy.X, arena.CenterX - hard, arena.CenterX + hard);
+            enemy.Y = Math.Clamp(enemy.Y, arena.CenterY - hard, arena.CenterY + hard);
+        }
+
+        // The walls inside the room (pillars, narrowings, the sides of a corridor): the unit stops at them and slides along.
+        if (mode != "drill") KeepOutOfWalls(inst, enemy, prevX, prevY);
     }
 
     // Degrees per second the body of the unit turns by itself in the state it is in (0 = it does not). The turn multipliers

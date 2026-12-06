@@ -179,6 +179,8 @@ public static partial class WorldServer
             Session? s = session;
             if (s == null || !s.Members.Contains(connection)) return;
             s.Server = server;
+            // The active quest the account saved (Quests\ActiveQuests.cs; the island mission until they pick another): the pointer follows it.
+            s.ActiveQuest[connection.RemoteUniqueIdentifier] = ActiveQuests.ForWelcome(IslandQuestId(ProcId));
             if (s.Map == null)
             {
                 WorldObjects.SendChat(server, connection, "The open world did not load: " + s.LoadError + ". Going back to the Nexus.");
@@ -193,6 +195,8 @@ public static partial class WorldServer
             }
             (int bytes, int messages) = WorldFloor.Send(server, connection, s.Map);
             log("FLOOR", "[world] ClientReceiveTerrainTiles sent (" + messages + " message(s), " + bytes + " bytes, " + s.Map.Summary + ")");
+            // The enemies stop at the wall lines of the world (Enemies.Walls.cs).
+            Enemies.SetWallTest(server, connection, Role, (x, y) => s.Map?.IsWall(x, y) ?? false, now);
         }
     }
 

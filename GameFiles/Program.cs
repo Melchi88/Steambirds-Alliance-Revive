@@ -29,6 +29,12 @@ internal static class Program
         ConsoleUi.Interactive = !options.NoPause;
         ConsoleUi.Prepare = options.Prepare;
         ToolLayout layout = ToolLayout.Resolve(options);
+        if (layout.DataError != null)
+        {
+            ConsoleUi.Error(layout.DataError);
+            Console.WriteLine(Options.Usage);
+            return 2;
+        }
         ConsoleUi.OpenLog(Path.Combine(layout.LogsFolder, "game-files.log"));
 
         int code;
@@ -61,6 +67,7 @@ internal static class Program
         ConsoleUi.Say("  - configBinary and the data the server needs (units, skills, map info, portraits);");
         ConsoleUi.Say("  - the pictures of the floor pieces, units and visual effects for the map editor and the Enemy AI editor.");
         ConsoleUi.Say("Package: " + layout.Kind + " (" + layout.BaseFolder + ")");
+        if (layout.DataFolder.Length > 0) ConsoleUi.Say("  data folder     -> " + layout.DataFolder);
         ConsoleUi.Say("  server data     -> " + layout.ServerDataFolder);
         ConsoleUi.Say("  editor pictures -> " + layout.EditorAssetsFolder);
 
@@ -68,7 +75,7 @@ internal static class Program
         // an update never replaces what the host made or changed. This tool may be the first program to run from a fresh package, and
         // it reads network.json for the ports of the export server (which also needs the data), so it creates the missing files itself.
         // Nothing already in server\ is touched; without a defaults folder nothing happens.
-        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder);
+        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder, layout.ServerProgramFolder);
         if (created.Count > 0)
             ConsoleUi.Info("server files created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));
 
@@ -205,7 +212,7 @@ internal static class Program
             }
             else
             {
-                ConsoleUi.Warn(ToolLayout.ServerExeName + " is not in " + layout.ServerFolder + "; the game opens without a server.");
+                ConsoleUi.Warn(ToolLayout.ServerExeName + " is not in " + layout.ServerProgramFolder + "; the game opens without a server.");
                 useServer = false;
             }
         }

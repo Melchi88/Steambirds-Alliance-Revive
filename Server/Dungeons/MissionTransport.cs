@@ -1,3 +1,4 @@
+using System.Globalization;
 using Lidgren.Network;
 
 // Mission Transport: the mega carrier at the end of the main ramp of Rebel City (Nexus building prefab 30, "carrier of the
@@ -10,6 +11,9 @@ using Lidgren.Network;
 //
 // The host chooses how players get into dungeons in dungeons.json "entryMode": "both" (carriers outside the city and
 // this list), "portals" (carriers only: the list stays empty) or "missionTransport" (this list only: no carriers).
+//
+// The rest of the chain of the game's mission messages (MissionUpdates.cs): ClientMissionsChanged (12002) when the list changes, the
+// schedule (the "Upcoming" half of the list: a dungeon with a future "opensAt") and ClientMissionsPickFollowUpMission (12003) after a run.
 //
 // Note: the client hides the missions of a higher tier than the plane while there are missions of the plane's own tier
 // (MissionConfig.hideBelowPlaneLevel / defaultQuestTierHideBelowPlaneLevel of the game). That is the game's own rule.
@@ -27,11 +31,12 @@ public static class MissionTransport
     private const ulong MissionHigh = 0x1000000000000001UL;
     private const ulong SquadHigh = 0x1000000000000002UL;
 
-    private sealed class MissionRef
+    public sealed class MissionRef
     {
         public string Type = "";
         public string ConfigId = "";
         public ulong Low;
+        public DateTime StartUtc;         // look-ahead entries only: when the dungeon opens
     }
 
     private static Dictionary<string, string>? configIds;   // dungeon type -> id of its mission in the game's config
@@ -42,22 +47,26 @@ public static class MissionTransport
     public static void HandleRpc(NetServer server, NetIncomingMessage msg, ushort id, string tag, Action<string, string> log)
     {
         NetConnection connection = msg.SenderConnection;
-        bool inNexus = tag == "[nexus]";
+        // The Nexus has the Mission Transport; a player who just finished a run is offered the list where they stand, to pick the next
+        // mission without going back to the city (MissionUpdates.PickFollowUp).
+        bool offered = DungeonCatalog.MissionTransportEnabled && (tag == "[nexus]" || MissionUpdates.FollowUpOpen(connection));
 
         if (id == MsgServerListMissions)
         {
             ushort rpc = msg.ReadUInt16();
-            List<MissionRef> missions = inNexus && DungeonCatalog.MissionTransportEnabled ? Available() : new List<MissionRef>();
+            List<MissionRef> missions = offered ? Available() : new List<MissionRef>();
+            List<MissionRef> upcoming = offered ? Upcoming() : new List<MissionRef>();
 
             NetOutgoingMessage r = server.CreateMessage();
             r.Write(MsgRpcReply);
             r.Write(rpc);
             r.Write(true);
-            WriteList(r, missions);
+            WriteList(r, missions, upcoming);
             server.SendMessage(r, connection, NetDeliveryMethod.ReliableOrdered, 0);
             log("MISSION", tag + " ServerListMissions -> " + missions.Count + " mission(s)" +
-                (missions.Count > 0 ? ": " + string.Join(", ", missions.Select(m => m.ConfigId)) : inNexus
-                    ? " (entryMode '" + DungeonCatalog.EntryMode + "')" : " (only the Nexus has the Mission Transport)"));
+                (missions.Count > 0 ? ": " + string.Join(", ", missions.Select(m => m.ConfigId)) : tag == "[nexus]"
+                    ? " (entryMode '" + DungeonCatalog.EntryMode + "')" : " (only the Nexus has the Mission Transport)") +
+                (upcoming.Count > 0 ? "; upcoming: " + string.Join(", ", upcoming.Select(m => m.ConfigId + " at " + m.StartUtc.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture))) : ""));
             return;
         }
 
@@ -68,7 +77,7 @@ public static class MissionTransport
         msg.ReadUInt64();
         ushort joinRpc = msg.ReadUInt16();
 
-        MissionRef? mission = inNexus && DungeonCatalog.MissionTransportEnabled ? Available().FirstOrDefault(m => m.Low == low) : null;
+        MissionRef? mission = offered ? Available().FirstOrDefault(m => m.Low == low) : null;
         DungeonCatalog.Entry? entry = mission == null ? null : DungeonCatalog.Find(mission.Type);
         if (entry != null && !entry.IsOpen(DateTime.Now, out _)) entry = null;
 
@@ -85,11 +94,12 @@ public static class MissionTransport
             return;
         }
         log("MISSION", tag + " ServerMissionJoin(" + mission!.ConfigId + ") -> SWITCH_SERVER: " + entry.Label);
-        DungeonServer.SwitchToDungeon?.Invoke(server, connection, entry.Type, "[nexus] Mission Transport (" + entry.Label + ")");
+        MissionUpdates.Joined(connection);
+        DungeonServer.SwitchToDungeon?.Invoke(server, connection, entry.Type, tag + " Mission Transport (" + entry.Label + ")");
     }
 
     // Open dungeons that have a mission in the game's config.
-    private static List<MissionRef> Available()
+    public static List<MissionRef> Available()
     {
         Dictionary<string, string> ids = ConfigIds();
         var list = new List<MissionRef>();
@@ -103,8 +113,27 @@ public static class MissionTransport
         return list;
     }
 
-    // MissionsAndLookAheadSerializer: count, each MissionData (MissionDataSerializer), count of the upcoming ones (none).
-    private static void WriteList(NetBuffer b, List<MissionRef> missions)
+    // The schedule: turned-on dungeons with a mission that open later ("opensAt" in the future), the soonest first. The client lists
+    // them under the missions ("upcoming") with the time they start; at most lookAheadTotalMaxVisible of the game's config.
+    public static List<MissionRef> Upcoming()
+    {
+        Dictionary<string, string> ids = ConfigIds();
+        var list = new List<MissionRef>();
+        DateTime now = DateTime.Now;
+        foreach (DungeonCatalog.Entry d in DungeonCatalog.All())
+        {
+            if (!d.Enabled || string.IsNullOrWhiteSpace(d.OpensAt)) continue;
+            if (!DateTime.TryParse(d.OpensAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime opens) || opens <= now) continue;
+            if (!ids.TryGetValue(d.Type, out string? configId)) continue;
+            list.Add(new MissionRef { Type = d.Type, ConfigId = configId, Low = Hash(d.Type), StartUtc = opens.ToUniversalTime() });
+        }
+        int limit = ConfigBinary.Loaded ? Math.Max(1, ConfigBinary.Get("missions")["lookAheadTotalMaxVisible"].AsInt(5)) : 5;
+        return list.OrderBy(m => m.StartUtc).Take(limit).ToList();
+    }
+
+    // MissionsAndLookAheadSerializer: count, each MissionData (MissionDataSerializer), count of the upcoming ones and each
+    // MissionDataLookAhead (MissionDataLookAheadSerializer: string configId, long start ticks, variable priority).
+    private static void WriteList(NetBuffer b, List<MissionRef> missions, List<MissionRef> upcoming)
     {
         long start = DateTime.UtcNow.AddMinutes(-1).Ticks;
         long end = DateTime.UtcNow.AddDays(1).Ticks;
@@ -129,7 +158,13 @@ public static class MissionTransport
             b.WriteVariableInt32(0);               // ListSortPriority (x1024)
             b.WriteVariableInt32(0);               // Progress (x1024)
         }
-        b.WriteVariableInt32(0);                   // Upcoming
+        b.WriteVariableInt32(upcoming.Count);
+        foreach (MissionRef m in upcoming)
+        {
+            b.Write(m.ConfigId);
+            b.Write(m.StartUtc.Ticks);             // StartTime
+            b.WriteVariableInt32(0);               // Priority
+        }
     }
 
     // dungeon terrain -> id of its mission in the "missions" file of the game's configBinary (the first one of the terrain).

@@ -279,6 +279,9 @@ public sealed class QuestSave
     public int Completed { get; set; }
     // Quests that ran out of time and were dropped, not told to the client yet (it shows them as failed once).
     public List<string> Expired { get; set; } = new List<string>();
+    // The quest the player tracks (the quest box's [-], PlayerData.activeQuestId): the instance id of a quest taken, an island quest
+    // id ("Q-island-...") or "" for none. Null = the player never chose one (the open world then starts on its island mission).
+    public string? ActiveQuestId { get; set; }
 
     // Drops the quests whose time is over (they go to Expired). Returns how many.
     public int DropExpired(long nowTicks)

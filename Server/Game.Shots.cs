@@ -192,6 +192,10 @@ public static partial class Game
         // Debug and admin tools (/debug, /god, /sound, /screenshot, /stats, /audit, /passwd...).
         if (AdminHandler.Command(server, connection, role, pieces, now, log)) return;
         if (StoreHandler.Command(server, connection, role, pieces, now, log)) return;
+        // /redeem CODE (Codes\RedeemCodes.cs).
+        if (RedeemCodes.Command(server, connection, role, pieces, log)) return;
+        // /stall (Social\SaleStalls.cs).
+        if (SaleStalls.Command(server, connection, role, pieces, now, log)) return;
         // Friends (/friends, /addfriend NAME).
         if (SocialHandler.Command(server, connection, role, pieces, now, log)) return;
         // Dungeons (/dungeons, /dungeon X; inside a dungeon /room, /boss, /leave, /restart) before the tutorial,
@@ -317,7 +321,8 @@ public static partial class Game
             Y = y,
             Name = name
         });
-        foreach (var (observer, relayOwnerId) in PlayerRelay.Observers(connection))
+        var observers = PlayerRelay.Observers(connection);
+        foreach (var (observer, relayOwnerId) in observers)
         {
             SendCloudSpawn(server, observer, shortId, relayOwnerId, cloud, start, x, y, rotation, art);
             pendingDeaths.Add(new PendingDeath
@@ -333,6 +338,9 @@ public static partial class Game
         }
 
         j.Units[shortId] = new Unit { ShortId = shortId, Prefab = cloud.PrefabIndex, X = x, Y = y, Rotation = rotation };
+
+        // A player whose plane enters the room while the cloud lasts gets it then (Game.LiveClouds.cs).
+        RememberCloud(j, connection, shortId, name, cloud, start, x, y, rotation, art, now + duration, observers);
 
         // Damage clouds/blasts: damage boost for the allies inside (Skills\DamageBoost.cs).
         DamageBoost.CloudCreated(j.Peer, BoostRoom(connection, j.Role), j.Role, name, x, y, cloud.FinalRadius, duration, now, log,
@@ -401,6 +409,7 @@ public static partial class Game
     // still in the queue cancels the spawn (GameClient.ClientKillUnit -> CancelQueuedSpawnUnit).
     private static void SendDueDeaths(double now, Action<string, string> log)
     {
+        DropEndedClouds(now);
         for (int i = pendingDeaths.Count - 1; i >= 0; i--)
         {
             PendingDeath p = pendingDeaths[i];

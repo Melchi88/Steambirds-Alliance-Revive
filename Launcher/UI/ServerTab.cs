@@ -78,7 +78,7 @@ internal sealed class ServerTab : UserControl
 
         var difficultyPage = new SettingsPage(tip,
             L.T("Enemy health and loot difficulty. The enemies of each dungeon also have their own health multiplier, in the Maps and dungeons page. The enemy types and encounters of the tutorial and the Nexus are in enemies.json (Settings tab, Files)."),
-            new SettingsSection(L.T("Enemies"), "enemies.json", SettingsSection.Only("globalHealthMultiplier", "chatWarnings", "mountSync", "elementalSusceptibility")),
+            new SettingsSection(L.T("Enemies"), "enemies.json", SettingsSection.Only("globalHealthMultiplier", "chatWarnings", "mountSync", "elementalSusceptibility", "wallCollision")),
             new SettingsSection(L.T("Dungeon loot"), "items.json", SettingsSection.Only("dungeonDifficulty")));
 
         // ------------------------------------------------------------ pages in the side navigation

@@ -87,6 +87,7 @@ public static class MapTestLoadoutFile
             };
             info.Environment["STEAMBIRDS_GAME"] = gameFolder;
             info.Environment["STEAMBIRDS_BEPINEX"] = GameInstall.BepInExFolder(gameFolder);
+            if (LauncherPaths.HasDataFolder) info.Environment[SteambirdsShared.DataRoot.EnvironmentVariable] = LauncherPaths.DataFolder;
             try
             {
                 using Process process = Process.Start(info) ?? throw new InvalidOperationException(L.T("Windows did not start the process."));

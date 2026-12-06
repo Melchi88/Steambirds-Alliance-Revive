@@ -44,7 +44,8 @@ public static partial class SocialHandler
     private static Action<string, string> log = (_, _) => { };
 
     // Links set by Program.cs: the server switches. (Nexus <-> open world.)
-    public static Action<NetServer, NetConnection, string>? SwitchToNexus;
+    // The int is the Nexus to go to (Several Nexus; null = the one the player was in last).
+    public static Action<NetServer, NetConnection, string, int?>? SwitchToNexus;
     public static Action<NetServer, NetConnection, string>? SwitchToWorld;
 
     // Once, when the server starts: settings, saved friends and flocks.
@@ -151,6 +152,7 @@ public static partial class SocialHandler
     public static void PlayerLeft(NetConnection? connection)
     {
         Presence.Left(connection);
+        SaleStalls.PlayerLeft(connection, log);
     }
 
     // ------------------------------------------------------------------ helpers shared by the parts

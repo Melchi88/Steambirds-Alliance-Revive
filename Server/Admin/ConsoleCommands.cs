@@ -99,9 +99,10 @@ public static class ConsoleCommands
     }
 
     // Called by the loop of each UDP server: runs what is waiting for the players connected to this server.
-    public static void Run(NetServer server, string role, double now, Action<string, string> log)
+    // queueKey: one queue per UDP server. It is the role, except for the extra Nexus (Several Nexus), which share the role "nexus".
+    public static void Run(NetServer server, string role, double now, Action<string, string> log, string? queueKey = null)
     {
-        ConcurrentQueue<Pending> queue = queues.GetOrAdd(role, _ => new ConcurrentQueue<Pending>());
+        ConcurrentQueue<Pending> queue = queues.GetOrAdd(queueKey ?? role, _ => new ConcurrentQueue<Pending>());
         while (queue.TryDequeue(out Pending? pending))
         {
             foreach (NetConnection connection in server.Connections.ToList())

@@ -19,6 +19,8 @@
   "fireRateScale": 1.0,
   "maxBulletsPerSecond": 10,
   "fireNote": "Dungeon enemies. fireRateScale multiplies every fire rate (0.5 = half). maxBulletsPerSecond is the most bullets one unit may put out (its guns slow down together until it fits; 0 = no limit). The original units used one gun pattern at a time; this server fires all the guns of the template, so without a limit some units are impossible to dodge.",
+  "questPointer": true,
+  "questPointerNote": "true: the quest arrow of the game points at the mission's target in a dungeon (the boss, the thief's chest...), the way it does in the open world, for the dungeons whose mission has a pointer in the game's data. false: no arrow.",
   "enemyView": "room",
   "enemyViewMarginTiles": 0.5,
   "fogOfWar": true,

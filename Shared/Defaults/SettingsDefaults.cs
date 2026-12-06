@@ -25,12 +25,17 @@ public static class SettingsDefaults
     //   - the other files are given once (DeliveredFileName); a file a later release adds is created as any new one.
     // Returns the names created (with the subfolder). Never throws: a file that cannot be copied (locked, no permission, or another
     // process copied it a moment ago) is skipped and tried again at the next start.
-    public static List<string> CopyMissing(string serverFolder)
+    //
+    // programServerFolder: where the release's server\ (with defaults\) is, when it is not <serverFolder> itself: with a data folder
+    // (DataRoot) the programs stay in the install and <serverFolder> is <data>\server. A defaults\ already in <serverFolder> wins.
+    public static List<string> CopyMissing(string serverFolder, string? programServerFolder = null)
     {
         var copied = new List<string>();
         try
         {
             string source = Path.Combine(serverFolder, FolderName);
+            if (!Directory.Exists(source) && !string.IsNullOrEmpty(programServerFolder))
+                source = Path.Combine(programServerFolder, FolderName);
             if (!Directory.Exists(source)) return copied;
 
             string record = Path.Combine(serverFolder, DeliveredFileName);

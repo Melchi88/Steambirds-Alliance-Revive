@@ -116,5 +116,56 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
    the quest pointer (`ClientChooseGuidanceTarget`, `54088`) shows the nearest unit of the active Pub quest's unfinished kill and
    collect goals, or the nearest guard of Meowza for the island mission (`docs/open-world.md`, "The quest pointer";
    `QuestHandler.GuidanceUnits`, `Server\World\WorldServer.Guidance.cs`).
-6. Later: carrier missions (`type: mission`, with the Mission Transport), Boss Arena, the active quest outside the open world
-   (saved per account, `ClientReceivePlayerActiveQuest`) and the pointer in dungeons (`fallbackGuidanceTargets`).
+6. ~~The active quest outside the open world (saved per account, `ClientReceivePlayerActiveQuest`), the pointer in dungeons
+   (`fallbackGuidanceTargets`), the mission lines, the carrier-mission messages, squads, conversations and batch barks~~ (06/12,
+   0.13.0: "Active quest, mission quests, conversations and squads" below).
+7. Later: the open-world missions (`DQ_*`, `type: mission` with a `World` server role), Boss Arena as a mission, the answer of
+   `ServerRequestQuestGoalSourceInfo` (`12007`) and the squads' power levels (`13505`).
+
+## Active quest, mission quests, conversations and squads (0.13.0, 06/12/2026)
+
+Code in `Server\Quests\` (`ActiveQuests.cs`, `MissionQuests.cs`, `QuestDialogues.cs`, `Conversations.cs`, `BatchSpeech.cs`),
+`Server\Dungeons\` (`MissionTransport.cs`, `MissionUpdates.cs`, `DungeonServer.Guidance.cs`) and `Server\Social\Squads.cs`.
+Compiled and the data checked against the game's `configBinary`; not played yet.
+
+- **Active quest** (`54190` / `54091`). The player's choice is saved per account (`account.json`, `quests.activeQuestId`: `null` = never
+  chosen, `""` = none) on every server, and the welcome carries it (`PlayerData.activeQuestId`). A never-chosen account starts the open
+  world on its island mission, as before. An island id is only used again by the welcome of the same world (the client makes the island
+  mission active by itself on the world and Meowza servers); anything else must be a quest the account has taken. When a quest is
+  handed in, dropped or runs out (`PlayerQuests.Send`), an active quest that is gone is cleared and the client is told with
+  `ClientReceivePlayerActiveQuest`, so the quest box and the pointer clear. This build has `onlyMissionQuestsCanBeActive` true, so the
+  client never lets a Pub quest be active: only a mission quest or the island mission can be.
+- **Mission quest of a dungeon** (`MissionQuests`). The `missions` config gives each dungeon terrain a `questId`
+  (`dungeon_bomb`, `dungeon_finalboss_01`, `BA_tank_3boss`...) and the quest holds the goals (`encounter` / `kill` of a unit) and the
+  game's own `guidanceEnabled`. A dungeon has no quest instance on this server (the mission is picked from the carrier or the list,
+  not taken at a giver), so only these three things are used: the start line, the closing line and the pointer.
+- **Quest dialogues** (`7334`). `ClientShowQuestDialogueOnEvent(questId, "onStart", 0)` makes the client play the Sergeant's lines of
+  `Texts/<language>/quests` (`dialogueOnStart`, `dialogueOnComplete`...) over the player's plane. Sent when a player's plane first
+  appears in a run (not on a respawn) and, with `onComplete`, when the dungeon is completed. Checked against the game's texts: only the start lines of three dungeons play, `dungeon_finalboss_01` (Meowza's throne room, `DungeonFinalBoss`), `dungeon_thief_01` (The Thief) and `dungeon_rescue_01` (the rescue dungeon). No quest of a dungeon has a `dialogueOnComplete` in this build, so the closing call sends nothing there yet (it is ready for a quest that has one). The other quests of the 53 that have lines are tutorial, escort and open-world hunt missions.
+- **Quest pointer in dungeons** (`DungeonServer.Guidance.cs`). The nearest live unit of the mission's goals (and its
+  `fallbackGuidanceTargets`: Meowza's goal is her wreck `meowzaDEATH`, the pointer goes to `meowza`), with the world's timing
+  (`questGuidanceInterval` 8 s, `questGuidanceHysteresis` 15, a dead target replaced at once). Only where the game's goal says
+  `guidanceEnabled` (true by default). In the game's `missions` data the pointer is on for Meowza (both throne rooms), The Three Brothers, The Sneezy and The Thief, and off for the other dungeons of the list (Bomb Factory, Ice, Fire, the arenas, the snake, the temple, the eye, the space dungeon, the grind, the obstacle course): those get no pointer. The goal unit of Meowza's second room and of The Three Brothers is a wreck (`meowza2DEATH`) and a reward box (`3brothers_reward`) that may only exist at the end of the run, and the pointer only shows while such a unit is in the room, so it may stay dark there until the server has one (not checked in the game). `dungeons.json` `questPointer: false` turns it off.
+- **Carrier missions** (`MissionTransport`, `MissionUpdates`). The list gained the schedule: the `Upcoming` half holds the turned-on
+  dungeons with a future `opensAt` (at most `lookAheadTotalMaxVisible` 5, soonest first). Every `missionListUpdatePeriod` (10 s) the
+  Nexus compares what the list holds with what it held and sends `ClientMissionsChanged` (`12002`) to its players when it differs
+  (a dungeon opens, the host turns one on or off, `entryMode` changes), which makes an open mission window ask again. When a dungeon is
+  completed every player gets `ClientMissionsPickFollowUpMission` (`12003`, "press the missions key": the client's opt-in banner for
+  `pickFollowUpTimeout` 600 s); while it is up the dungeon server answers the list and the join like the Nexus, so the next mission can
+  be picked before the exit carrier takes the player back. Nothing is sent when `entryMode` is `portals`.
+- **Conversations** (`27100`-`27103`, `Conversations.cs`). `ServerRequestConversation` (the client wanted one it may not start by
+  itself) is answered with `ClientStartConversation` when the id is one of the game's 62; `/conversation ID` (admin command) starts any
+  of them; `ServerReportConversationStart/End` are logged (`[CONVERSATION]`). 58 of the 62 are `clientTriggerable` and start from the
+  client's own hints and buffs. The four only a server started (`mission_already_completed`, `skydungeonfail`, `skydungeonfail_boss`,
+  `test`) need content the server does not have.
+- **Batch barks** (`7333`, `BatchSpeech.cs`). One message with several lines said by one unit. The format and the list (count + 1) are
+  the client's; the delays are rebuilt (each line starts `dialogueDefaultDelay` -2.5 s before the end of the line before it, with the
+  lifetime the client gives the text). A dungeon map's `barks` entry written `"keyA|keyB|keyC"` is said as one batch (`DungeonServer.Bark`);
+  a key the texts do not have is left out. `docs/map-format.md`.
+- **Squads** (`13500`-`13504`, `Squads.cs`). The open world and each dungeon instance (the rooms of `PlayerRelay`, not the Nexus or the
+  tutorial) are one squad: the first player in leads, the next ones are added (`ClientSquadJoined` to the newcomer,
+  `ClientSquadUpdated ADD_MEMBER` to the others), and when the leader goes the next in line takes over (`SET_LEADER`). By the client's code and
+  its squad config (`showNonSquadPlayersInRadar` false) the radar and the minimap outside the Nexus draw only the players of the squad,
+  so without this no other player should have been on the radar (not seen in the game, before or after). `ServerSquadRequestToLeave` leaves the squad (`ClientSquadLeft`), `ServerSquadRequestToJoin`
+  joins it again. The original grouped by distance (30 units), flock and mission; that is not rebuilt. `ClientSquadSetPowerLevel` (`13505`:
+  damage and armor factors that even out planes of different levels) is not sent: the client keeps factor 1.

@@ -1,0 +1,145 @@
+{
+  "format": 1,
+  "id": "crawler_ai",
+  "name": "crawler_ai",
+  "author": "Steambirds Revive",
+  "description": "The Crawler alternates its light claws, its heavy claws and its bubbles and big gun; under 30% health it uses everything, faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "crawler"
+  ],
+  "initial": "claws",
+  "states": [
+    {
+      "id": "claws",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "heavy_claws",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "heavy_claws",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "bubbles",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bubbles",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          10,
+          11
+        ]
+      },
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "to": "claws",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "rateMult": 1.15
+      }
+    }
+  ]
+}

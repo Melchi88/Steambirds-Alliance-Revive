@@ -52,8 +52,8 @@ On our server every player joins as an admin.
 | Command | What it does | On our server |
 | --- | --- | --- |
 | `/sidelength N` | Changes the size of the visible area (default 11) | Works |
-| `/spectate` | Enters spectator mode | Does not work yet |
-| `/follow NAME` | Follows a player or unit during spectator mode | Does not work yet |
+| `/spectate` | Enters spectator mode | Works (0.13.0, not played yet). The camera is loose from the plane; the arrow keys move it; the plane stays in the world, so use `/god`. Follows `chatCommands` of `network.json` |
+| `/follow NAME` | Follows a player or unit during spectator mode | Works (0.13.0, not played yet). A player by name, or an enemy by id or unit name (the nearest one) |
 | `/combatsim help`, `ui PLACE`, `start MODE [period] [seed]`, `leaderboard MODE` | Opens and starts the Combat Sim | The client handles the command. Daily Solo and Daily Flock join through the Nexus (message 602) when the pilot is rank 20. The server answers 603 when the mode, the period, the plane or the attempt is refused |
 
 ### Debug
@@ -186,6 +186,7 @@ Work on any server.
 | `/boss` | Calls the boss wave (inside a dungeon, `/boss` is the dungeon command) |
 | `/enemy TYPE [count]` | Creates enemies near you (up to 20). TYPE is a type of `enemies.json`, or an AI id: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter. A summon named like an AI file (the cats, the diplomat) uses that file too |
 | `/spawn TEMPLATE [count]` | Creates any unit of the game by its template name (up to 20) |
+| `/conversation ID` | Starts one of the game's 62 conversations (the dialogue box with a portrait and replies) for you. With no id, lists them |
 | `/clear` | Removes every enemy and stops the waves |
 | `/reset` | Restarts the encounter |
 | `/encounter [name]` | Lists the encounters or starts one |
@@ -206,6 +207,16 @@ Store server (`Server\Stores`), not tested in the game yet. Also answers to `/lo
 | `/store buy PRODUCT [PRICE]` | Buys a product from the first shelf that has it (PRICE: `normal` = gold, or `iron`) |
 | `/store reset` | Forgets the purchases of the account (slots go back to the base; items and currencies stay) |
 | `/store restock` | Refills the server stock (`stock` in `stores.json`) |
+
+### Redeem codes and sale stalls
+
+Work on any server (0.13.0, not played yet). The codes are the host's own (`redeem-codes.json`, `docs/redeem-codes.md`); stalls are `social.json` (`docs/social.md`).
+
+| Command | What it does |
+| --- | --- |
+| `/redeem CODE` | Redeems a code of the host. The Options menu button does the same |
+| `/stall` (or `/stall open`) | Opens your sale stall where your plane is: the other pilots see it and can trade with you from close by. The plugin key (F6) does the same |
+| `/stall close` | Closes your stall |
 
 ## Notes
 

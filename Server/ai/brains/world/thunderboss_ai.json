@@ -1,0 +1,170 @@
+{
+  "format": 1,
+  "id": "thunderboss_ai",
+  "name": "thunderboss_ai",
+  "author": "Steambirds Revive",
+  "description": "The thunder boss alternates its bolts and its lightning field. Under half its health it gets angry (its 'pissed' burst) and both go faster and harder. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "thunderboss"
+  ],
+  "initial": "bolts",
+  "states": [
+    {
+      "id": "bolts",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          1,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "pissed",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "field",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "transitions": [
+        {
+          "to": "pissed",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "bolts",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 6,
+              "max": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pissed",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.2
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          7,
+          8,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "transitions": [
+        {
+          "to": "furious_bolts",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "furious_bolts",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.25
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          1,
+          2
+        ],
+        "rateMult": 1.3
+      },
+      "transitions": [
+        {
+          "to": "furious_field",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "furious_field",
+      "move": {
+        "mode": "builtin",
+        "speedMult": 1.25
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "rateMult": 1.3
+      },
+      "transitions": [
+        {
+          "to": "furious_bolts",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5,
+              "max": 7
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

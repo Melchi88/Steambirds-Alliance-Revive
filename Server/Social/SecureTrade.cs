@@ -145,6 +145,16 @@ public static partial class SecureTrade
         }
 
         int myRelayId = PlayerRelay.RelayIdOf(me.RemoteUniqueIdentifier);
+
+        // A vendor with a stall open takes the trades of the pilots at the stall without answering (Social\SaleStalls.cs).
+        if (SaleStalls.OpensTradeFor(other, me))
+        {
+            log("TRADE", "[" + role + "] " + trade.Initiator.Name + " asked " + trade.Target.Name + " to trade at their stall");
+            Say(server, me, trade.Target.Name + "'s stall: the trade window opens.");
+            Respond(server, other, role, myRelayId, true);
+            return;
+        }
+
         server.SendMessage(WriteRequest(server, trade.Initiator.Name, myRelayId), other, NetDeliveryMethod.ReliableOrdered, 0);
         Say(server, me, "Trade request sent to " + trade.Target.Name + ".");
         log("TRADE", "[" + role + "] " + trade.Initiator.Name + " asked " + trade.Target.Name + " to trade");

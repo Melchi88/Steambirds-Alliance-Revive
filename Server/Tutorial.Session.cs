@@ -21,6 +21,8 @@ public static partial class Tutorial
         BuildPlan(sess);
         sess.Script = new MapScriptRunner(new Host(sess));
         sessions[sess.Peer] = sess;
+        // The enemies of the tutorial stop at the walls drawn in the map (Enemies.Walls.cs).
+        Enemies.SetWallTest(server, connection, Role, Enemies.WallTestOf(() => sess.FloorPlan), now);
         return sess;
     }
 

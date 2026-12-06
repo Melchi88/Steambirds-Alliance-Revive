@@ -41,11 +41,14 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 
 The server output while the tool runs it goes to `logs\game-files-server.log`.
 
+With `--data <folder>` (or `RECOMPLAUNCHER_DATA`) the tool writes in one data folder instead: the server data in `<folder>\server\data`, the pictures in `<folder>\editor-assets` and the logs in `<folder>\logs`. The server of the package is still started from its own folder, with `<folder>\server` as its working folder, and the missing host settings, maps, rooms, AI files and loot tables are created there from the package's `server\defaults`. `--server` and `--editor-assets` still win over it. Nothing is copied from an older install.
+
 ## Options
 
 ```
 --game <folder>           game folder
 --server <folder>         server folder
+--data <folder>           one folder for what is written: server\, editor-assets\ and logs\ (default: RECOMPLAUNCHER_DATA, else next to the tool)
 --editor-assets <folder>  where the map editor pictures go
 --plugin <file>           QuieterPlugin.dll to install (default: plugin\QuieterPlugin.dll next to the tool)
 --copy-only               only copy configBinary and the data files already in BepInEx (does not open the game)
@@ -56,7 +59,7 @@ The server output while the tool runs it goes to `logs\game-files-server.log`.
 
 ## `--prepare`: the setup step of RecompLauncher
 
-[RecompLauncher](https://recomplauncher.com) runs `SteambirdsGameFiles.exe --prepare --game <folder>` on its setup screen
+[RecompLauncher](https://recomplauncher.com) runs `SteambirdsGameFiles.exe --prepare --game <folder> --data <folder>` on its setup screen
 (`recomplauncher.json`, `docs\recomplauncher.md`). Without `--prepare` nothing below happens. With it the tool is `--no-pause` plus:
 
 - **`progress 0.4 Text` lines**, from 0 to 1. While the game is open for the export, a line every 20 s says how long it has been and how

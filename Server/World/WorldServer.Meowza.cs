@@ -23,6 +23,9 @@ public static partial class WorldServer
     // (QuieterPlugin\IslandMission.cs, 1.29.0).
     public static string IslandQuestId(string procId) => "Q-island-" + procId;
 
+    // The procId of the open world server (the welcome and the island quest id use it).
+    public const string ProcId = "revive-world-1";
+
     // The guards of Meowza of a new world.
     private static void BuildGuards(Session s, WorldSettings settings, Action<string, string> log)
     {

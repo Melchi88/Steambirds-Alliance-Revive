@@ -48,7 +48,7 @@ public static class PlayerStatus
             {
                 case "nexus":
                     place = "nexus";
-                    where = Nexus.Name;
+                    where = Nexus.Name + (NexusRooms.Several ? " (" + NexusRooms.Label(session.NexusIndex) + ")" : "");
                     break;
                 case "tutorial":
                     place = "tutorial";

@@ -27,10 +27,10 @@ choose the folder): nothing in the launcher depends on RecompLauncher.
 | Part | Used | How |
 |---|---|---|
 | Launch (`inputs`, `start`) | yes | one folder input `game` (`check.file` = `Steambirds.exe`); `start.program` = `SteambirdsLauncher.exe` |
-| Game path (`config`) | yes | `config[launcher].game_path` = `gameFolder` of `{install}/launcher.json`. No code change in the launcher |
+| Game path (`config`) | yes | `config[launcher].game_path` = `gameFolder` of `{data}/launcher.json`. No code change in the launcher |
 | Setup step (`prepare`) | yes | `SteambirdsGameFiles.exe --prepare --game {input:game}`; `done` = `server/data/configBinary` and `units_config.txt` |
 | Settings (`settings`) | yes | four settings of `launcher.json`: start the server with the game, theme, launcher language, Discord Rich Presence |
-| Saves (`saves`) | yes | `server/accounts`, `flocks.json`, the host settings (`crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` |
+| Saves (`saves`) | yes | `{data}/server/accounts`, `flocks.json`, the host settings (`crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` | (all under `{data}/server`)
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
 | Looks | off | `looks.allowed = false`: the program RecompLauncher starts is the launcher, not the game |
 | System | yes | Windows 10 or later |
@@ -65,10 +65,13 @@ Set Up; a `BepInEx_win_x64_*.zip` next to the tool is used instead, for PCs with
 
 ## Where everything is written
 
-Everything the launcher, the server and the tool write is under `{install}` (the folder of `SteambirdsLauncher.exe`): `launcher.json`,
-`logs\`, `server\accounts\`, `server\_backup\`, `server\data\` (from the game), `editor-assets\`. Nothing lands under
-`{install}/usr/` (there is no AppImage) and nothing needs `{data}`. The launcher does not read `RECOMPLAUNCHER_DATA` yet: that
-Standard is not met (see "Not met yet" below; the launcher, the server and the tool would each need one data root option).
+Everything the launcher, the server and the tool write goes to **one data folder**: RecompLauncher passes it as `--data {data}` (and as `RECOMPLAUNCHER_DATA`), and
+a release unzipped by hand can pass the same (`SteambirdsLauncher.exe --data <folder>`; the option wins over the variable). Without either, everything stays next to the
+programs, as before. The data folder holds `launcher.json`, `logs\`, `editor-assets\` and `server\` (the server's working folder: `accounts`, `data` from the game, the host settings,
+maps, rooms, AI files and loot tables). The programs (`SteambirdsLauncher.exe`, `SteambirdsGameFiles.exe`, `lang\`, `plugin\`, `server\SteambirdsServer.exe` and `server\defaults\`) stay in `{install}`.
+The three programs read the option the same way (`Shared\Defaults\DataRoot.cs`). Nothing is copied from an older install into the data folder (RecompLauncher's guide forbids
+copying old files over at the first start): the `saves` entries of `recomplauncher.json` moved to `{data}` in place, same count and order, so RecompLauncher's save backups carry
+them across. The game data and the pictures are made again by the setup step. The old files stay in `{install}\server` and the launcher says so in the Server console.
 
 The game client itself (Unity) writes `Player.log` to `%USERPROFILE%\AppData\LocalLow\SpryFox\Steambirds Alliance\` and its
 preferences to the registry. That is the original game, not ours.
@@ -131,13 +134,21 @@ the project's launcher opens with the game folder already set.
 Checks that were run for this change are in `docs/update-notes-0.9.0.md`; what still needs a real run is in `CHECKLIST.md`
 (section 17).
 
-## Not met yet (Recomp Standards)
+## Recomp Standards: what is met and what is not
 
-| Standard | Why players care | Size |
-|---|---|---|
-| One data folder with a way to move it (`--data`, `RECOMPLAUNCHER_DATA`) | the launcher could keep everything with the game even outside its folder | medium |
-| `--game <folder>` option in `SteambirdsLauncher.exe` | scripts and shortcuts could start it without the `launcher.json` edit | small |
-| Controller-friendly launcher (Big Picture mode) | the WinForms launcher needs a mouse | large |
-| Linux and macOS builds | the launcher and the depot are Windows only | large |
-| Checking the game build before setup | `check.file` cannot read `version.bytes`; the tool and the launcher warn about another build, the setup screen does not | small (needs a new `check` in RecompLauncher) |
-| Recomp Achievements | achievements, Beaten and Mastered, leaderboards ([RecompAchievements](https://github.com/elripalda/RecompAchievements)) | n/a here: it reports unlocks of recompiled games; this project's own progression lives on the server |
+| Standard | State |
+|---|---|
+| One data folder with a way to move it (`--data`, `RECOMPLAUNCHER_DATA`) | met (0.13.0): launcher, server and `SteambirdsGameFiles.exe`; checked on a scratch copy laid out like a release |
+| `--game <folder>` option in `SteambirdsLauncher.exe` | met (0.13.0): a folder with `Steambirds.exe` is used and remembered in `launcher.json`; a bad folder says why and the launcher still opens |
+| Controller-friendly launcher | met for the PLAY flow (0.13.0): D-pad or left stick moves, A presses, B goes back, LB and RB change tabs, Start opens PLAY and plays, right stick scrolls; only while the launcher is in front (`Launcher\Controller\`). `RECOMPLAUNCHER_MODE=bigpicture` maximizes the window and always shows the hint strip, `RECOMPLAUNCHER_PAD=playstation` renames the buttons. Tested with scripted input (`--controller-selftest`), not yet with a real pad. Typing text (the player name) still needs a keyboard |
+| Linux and macOS builds | out of scope: the launcher and the depot are Windows only |
+| Checking the game build before setup | `check.file` cannot read `version.bytes`; the tool and the launcher warn about another build, the setup screen does not (needs a new `check` in RecompLauncher) |
+| Recomp Achievements | n/a here: it reports unlocks of recompiled games; this project's own progression lives on the server |
+| Catalog entry | not done: the maintainer submits the project at https://recomplauncher.com/submit?platform=pc (see below) |
+
+### Catalog submission
+
+Repo `Vithor14/Steambirds-Alliance-Revive`, platform PC (Windows only). Parts it supports: `recomplauncher.json` (one folder input, setup step `SteambirdsGameFiles.exe --prepare`,
+settings, saves, folders), the data folder, `--game`, controller navigation. It is not a recompilation: the player brings their own Steam copy (depot 386011) and the release
+installs the launcher, the server and the Quieter plugin. Players upgrading from a release that kept everything in `{install}` should restore their RecompLauncher save backup
+or copy `server` from the old folder into `recompdata` by hand (say so in the release notes).

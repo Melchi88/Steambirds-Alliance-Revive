@@ -30,6 +30,12 @@
   "tradeEnabled": true,
   "tradeTaxes": true,
 
+  // Sale stalls (/stall, or the plugin's stall key): a vendor's stall shows in the world, and a pilot inside its radius (the game's
+  // own value is 5) who picks Trade on the vendor gets the trade window without the vendor accepting (stallAutoTrade).
+  "stallsEnabled": true,
+  "stallRadius": 5,
+  "stallAutoTrade": true,
+
   // The game's own teleport to a player on the same server (radar, friend list, /tp NAME) in the open world.
   "toPlayersInWorld": true,
 

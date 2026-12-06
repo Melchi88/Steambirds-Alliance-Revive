@@ -14,60 +14,63 @@
   ],
 
   "start": {
-    "program": ["SteambirdsLauncher.exe"]
+    "program": ["SteambirdsLauncher.exe"],
+    "args": ["--data", "{data}"]
   },
 
   "prepare": {
     "program": ["SteambirdsGameFiles.exe"],
-    "args": ["--prepare", "--game", "{input:game}"],
+    "args": ["--prepare", "--game", "{input:game}", "--data", "{data}"],
     "label": "Game data, the Quieter plugin and the map editor pictures from your copy (the game opens once for a few minutes)",
-    "done": ["{install}/server/data/configBinary", "{install}/server/data/units_config.txt"]
+    "done": ["{data}/server/data/configBinary", "{data}/server/data/units_config.txt"]
   },
 
   "config": [
     {
       "id": "launcher",
       "format": "json",
-      "file": [{ "path": "{install}/launcher.json" }],
+      "file": [{ "path": "{data}/launcher.json" }],
       "game_path": "gameFolder"
     }
   ],
 
   "saves": [
-    "{install}/server/accounts",
-    "{install}/server/flocks.json",
-    "{install}/server/crafting.json",
-    "{install}/server/dungeons.json",
-    "{install}/server/enemies.json",
-    "{install}/server/items.json",
-    "{install}/server/network.json",
-    "{install}/server/progression.json",
-    "{install}/server/quests.json",
-    "{install}/server/social.json",
-    "{install}/server/procedural_dungeons/dungeon_bomb/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_eye/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_fire/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_grind/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_ice/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_obstacle/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_rescue/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_snake/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_space/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_temple/_dungeonhost.json",
-    "{install}/server/procedural_dungeons/dungeon_thief/_dungeonhost.json",
-    "{install}/server/stores.json",
-    "{install}/server/unit-origins.json",
-    "{install}/server/world.json",
-    "{install}/server/maps",
-    "{install}/server/procedural_dungeons",
-    "{install}/server/ai",
-    "{install}/server/loot_tables"
+    "{data}/server/accounts",
+    "{data}/server/flocks.json",
+    "{data}/server/crafting.json",
+    "{data}/server/dungeons.json",
+    "{data}/server/enemies.json",
+    "{data}/server/items.json",
+    "{data}/server/network.json",
+    "{data}/server/progression.json",
+    "{data}/server/quests.json",
+    "{data}/server/redeem-codes.json",
+    "{data}/server/redeemed-codes.json",
+    "{data}/server/social.json",
+    "{data}/server/procedural_dungeons/dungeon_bomb/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_eye/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_fire/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_grind/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_ice/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_obstacle/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_rescue/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_snake/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_space/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_temple/_dungeonhost.json",
+    "{data}/server/procedural_dungeons/dungeon_thief/_dungeonhost.json",
+    "{data}/server/stores.json",
+    "{data}/server/unit-origins.json",
+    "{data}/server/world.json",
+    "{data}/server/maps",
+    "{data}/server/procedural_dungeons",
+    "{data}/server/ai",
+    "{data}/server/loot_tables"
   ],
 
   "folders": {
-    "saves": [{ "path": "{install}/server/accounts" }],
-    "logs": [{ "path": "{install}/logs" }],
-    "maps": [{ "path": "{install}/server/maps" }]
+    "saves": [{ "path": "{data}/server/accounts" }],
+    "logs": [{ "path": "{data}/logs" }],
+    "maps": [{ "path": "{data}/server/maps" }]
   },
 
   "settings": [

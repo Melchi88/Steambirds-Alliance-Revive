@@ -67,6 +67,20 @@ public static partial class Game
         public readonly Dictionary<byte, double> NextSend = new Dictionary<byte, double>();   // by cloud type
     }
 
+    // ServerReportCloudEffect (27911: int cloudShortId, int unitShortId, float clientFixedTime, float clientChosenServerTime).
+    // Checked in the decompiled client (build 201219.1413): GeneratedDispatcher has Pack_ServerReportCloudEffect but nothing calls it,
+    // the server-side GameServer.ServerReportCloudEffect has no [Message] attribute and the dispatcher has no case for 27911. The
+    // clouds that report to a server are the heal cloud (ServerReportCloudHeal, above) and the damage boost (ServerReportDamageBoost).
+    // So there is no effect to apply: the message is read, counted and ignored, and the first one of a session is logged.
+    private static void HandleCloudEffectReport(NetIncomingMessage msg, Player j, int times, Action<string, string> log)
+    {
+        int cloud = msg.ReadInt32();
+        int unit = msg.ReadInt32();
+        if (times != 1) return;
+        log("SKILL", j.Role + " ServerReportCloudEffect for cloud " + cloud + " and unit " + unit +
+            ": ignored (no client of this build sends it, and the original server had no case for it)");
+    }
+
     private static readonly List<EffectZone> effectZones = new List<EffectZone>();
     private static readonly Dictionary<long, ShieldState> shields = new Dictionary<long, ShieldState>();
     private static readonly Dictionary<string, double> nextEffectTick = new Dictionary<string, double>();   // by role

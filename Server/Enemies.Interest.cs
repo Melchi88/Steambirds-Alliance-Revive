@@ -97,6 +97,14 @@ public static partial class Enemies
             // No plane yet (still loading, or between planes): nothing changes for this player.
             if (!inst.Tracks.TryGetValue(peer, out PlayerTrack? track) || !track.Has) continue;
 
+            // The view is the plane, except for a spectator's camera and for the place a dead plane fell (Admin\Spectate.cs).
+            float viewX = track.X, viewY = track.Y;
+            if (Spectate.TryViewpoint(member, out float cameraX, out float cameraY))
+            {
+                viewX = cameraX;
+                viewY = cameraY;
+            }
+
             HashSet<int> known = KnownOf(inst, peer);
             inst.Hidden.TryGetValue(peer, out HashSet<string>? hidden);
             List<Enemy>? entering = null;
@@ -112,7 +120,7 @@ public static partial class Enemies
                 else if (radius <= 0f) wanted = true;
                 else
                 {
-                    float dx = enemy.X - track.X, dy = enemy.Y - track.Y;
+                    float dx = enemy.X - viewX, dy = enemy.Y - viewY;
                     float d2 = dx * dx + dy * dy;
                     wanted = isKnown ? d2 <= leave2 : d2 <= enter2;
                 }

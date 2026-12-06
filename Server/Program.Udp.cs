@@ -2,11 +2,14 @@ using System.Net;
 using Lidgren.Network;
 
 // Program (part): one UDP server per role (Nexus, tutorial, dungeon) and its update loop.
+// Several Nexus: the role Nexus has one UDP server per Nexus (nexusIndex 0 is the first one, Network\NexusRooms.cs).
 
 public static partial class Program
 {
-    static void StartUdp(int port, byte role)
+    static void StartUdp(int port, byte role, int nexusIndex = 0)
     {
+        // What the log, the console commands and the server statistics call this UDP server: the role, or "nexus 2" for an extra Nexus.
+        string label = role == RoleNexus && nexusIndex > 0 ? "nexus " + (nexusIndex + 1) : RoleName(role);
         var cfg = new NetPeerConfiguration(AppId) { Port = port, MaximumConnections = 128 };
         cfg.EnableMessageType(NetIncomingMessageType.ConnectionApproval);
         cfg.EnableMessageType(NetIncomingMessageType.StatusChanged);
@@ -17,7 +20,8 @@ public static partial class Program
 
         var server = new NetServer(cfg);
         server.Start();
-        Log("UDP", $"[{RoleName(role)}] listening on port {port}");
+        if (role == RoleNexus) NexusRooms.Register(server, nexusIndex);
+        Log("UDP", $"[{label}] listening on port {port}");
 
         new Thread(() =>
         {
@@ -36,11 +40,11 @@ public static partial class Program
                             // network.json "allowOtherPlayers": false -> only this PC's game gets in.
                             if (!ServerNetworkSettingsFile.OpenToOtherPcs && !PlayerSessions.IsThisPc(remote))
                             {
-                                Log("UDP", $"[{RoleName(role)}] connection from {msg.SenderEndPoint} refused: network.json allowOtherPlayers = false");
+                                Log("UDP", $"[{label}] connection from {msg.SenderEndPoint} refused: network.json allowOtherPlayers = false");
                                 msg.SenderConnection.Deny("This server only accepts players from its own PC");
                                 break;
                             }
-                            Log("UDP", $"[{RoleName(role)}] approval from {msg.SenderEndPoint} hail={Convert.ToHexString(hail)}");
+                            Log("UDP", $"[{label}] approval from {msg.SenderEndPoint} hail={Convert.ToHexString(hail)}");
                             var response = server.CreateMessage();
                             response.Write(ProtocolVersion);
                             msg.SenderConnection.Approve(response);
@@ -49,7 +53,7 @@ public static partial class Program
                         case NetIncomingMessageType.StatusChanged:
                         {
                             var status = (NetConnectionStatus)msg.ReadByte();
-                            Log("UDP", $"[{RoleName(role)}] status {msg.SenderEndPoint}: {status} ({msg.ReadString()})");
+                            Log("UDP", $"[{label}] status {msg.SenderEndPoint}: {status} ({msg.ReadString()})");
 
                             // Connection closed: the session summary comes out and the player's state is discarded.
                             if (status == NetConnectionStatus.Disconnected)
@@ -59,6 +63,7 @@ public static partial class Program
                                 using (Accounts.UseFor(connection))
                                 {
                                     PlayerRelay.Left(connection);
+                                    Squads.Left(connection, Log);
                                     SocialHandler.PlayerLeft(connection);
                                     SecureTrade.PlayerLeft(connection);
                                     Game.Disconnected(connection, Log);
@@ -72,13 +77,12 @@ public static partial class Program
                                     AdminHandler.Disconnected(connection);
                                 }
                                 PlayerSessions.Unbind(connection);
-                                // Only the Nexus thread touches this set.
                                 if (role == RoleNexus && connection != null)
-                                    WelcomedInNexus.Remove(connection.RemoteUniqueIdentifier);
+                                    ForgetWelcomedInNexus(connection.RemoteUniqueIdentifier);
                                 if (whoLeft != null)
                                 {
                                     bool stillOnline = PlayerSessions.IsOnline(whoLeft.Account, null);
-                                    Log("PLAYER", $"{whoLeft.Name} left the {RoleName(role)}" +
+                                    Log("PLAYER", $"{whoLeft.Name} left the {label}" +
                                         (stillOnline ? " (still online on another server)" : $"; {PlayerSessions.OnlineCount()} player(s) online"));
                                     if (!stillOnline && role == RoleNexus)
                                         TellOthers(server, connection, $"{whoLeft.Name} left the server.");
@@ -90,7 +94,7 @@ public static partial class Program
                         {
                             // An error in a handler becomes a log line; the UDP thread keeps going.
                             var received = msg;
-                            MessageLog.RunSafe($"data from {received.SenderEndPoint} [{RoleName(role)}]",
+                            MessageLog.RunSafe($"data from {received.SenderEndPoint} [{label}]",
                                 () => HandleData(server, received, role), t => Log("ERROR", t));
                             break;
                         }
@@ -104,7 +108,7 @@ public static partial class Program
                 }
 
                 // Commands typed in the server console (launcher: Server > Console) for the players of this server.
-                ConsoleCommands.Run(server, RoleName(role), Clock.Elapsed.TotalSeconds, Log);
+                ConsoleCommands.Run(server, RoleName(role), Clock.Elapsed.TotalSeconds, Log, label);
 
                 // Enemies of this server: AI, shots, waves and UpdateUnitsBatch (20 times per second).
                 Enemies.Update(server, RoleName(role), Clock.Elapsed.TotalSeconds, Log);
@@ -124,6 +128,16 @@ public static partial class Program
                 if (role == RoleCombatSim)
                     CombatSimServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
 
+                // Carrier missions: the players of the Nexus are told when the list of missions changes (MissionUpdates).
+                if (role == RoleNexus)
+                    MissionUpdates.Update(server, Clock.Elapsed.TotalSeconds, Log);
+
+                // Sale stalls: the signs follow who sees each vendor; a stall whose vendor is gone closes.
+                SaleStalls.Update(server, Clock.Elapsed.TotalSeconds, Log);
+
+                // The shots of this turn (the enemies' and the other players') go out as one GunFire or one GunFireBatch per player.
+                GunFireBatcher.Flush(server);
+
                 // Progression: players near each plane (ClientReceiveReliableStats), once per second.
                 PilotProgression.Update(server, Clock.Elapsed.TotalSeconds);
 
@@ -131,7 +145,7 @@ public static partial class Program
                 LootDrops.Update(server, Clock.Elapsed.TotalSeconds);
 
                 // Server statistics: how long this turn took (/stats and the game's server time chart).
-                ServerStats.Tick(server, RoleName(role), Clock.Elapsed.TotalSeconds, Clock.Elapsed.TotalSeconds - loopStart);
+                ServerStats.Tick(server, label, Clock.Elapsed.TotalSeconds, Clock.Elapsed.TotalSeconds - loopStart);
 
                 Thread.Sleep(5);
             }

@@ -14,6 +14,8 @@ public sealed class ServerNetworkFile
     public const int DefaultDungeonPort = 1113;
     public const int DefaultWorldPort = 1114;
     public const int DefaultCombatSimPort = 1115;
+    public const int DefaultExtraNexusPort = 1121;
+    public const int MaxNexusCount = 8;
     public const int DefaultSearchPort = 6444;
 
     public static string FilePath => LauncherPaths.ServerFile(FileName);
@@ -29,6 +31,22 @@ public sealed class ServerNetworkFile
     public int WorldPort { get; private set; } = DefaultWorldPort;
     public int CombatSimPort { get; private set; } = DefaultCombatSimPort;
     public int SearchPort { get; private set; } = DefaultSearchPort;
+
+    // Several Nexus (Server\Network\NexusRooms.cs): how many Nexus the server runs and the first UDP port of the extra ones.
+    public int NexusCount { get; private set; } = 1;
+    public int ExtraNexusPort { get; private set; } = DefaultExtraNexusPort;
+    public int MaxPlayersPerNexus { get; private set; }
+
+    // UDP ports of the extra Nexus (Nexus 2 onward). Empty with one Nexus.
+    public List<int> ExtraNexusPorts
+    {
+        get
+        {
+            var ports = new List<int>();
+            for (int i = 0; i < NexusCount - 1 && ExtraNexusPort + i <= 65535; i++) ports.Add(ExtraNexusPort + i);
+            return ports;
+        }
+    }
 
     // Error reading the file (the defaults are used), or null.
     public string? Error { get; private set; }
@@ -51,7 +69,8 @@ public sealed class ServerNetworkFile
     }
 
     public string PortsDescription =>
-        L.F("HTTP {0} (TCP) · Nexus {1} · Tutorial {2} · Dungeon {3} · World {4} · Combat Sim {5} · search {6} (UDP)", HttpPort, NexusPort, TutorialPort, DungeonPort, WorldPort, CombatSimPort, SearchPort);
+        L.F("HTTP {0} (TCP) · Nexus {1} · Tutorial {2} · Dungeon {3} · World {4} · Combat Sim {5} · search {6} (UDP)", HttpPort, NexusPort, TutorialPort, DungeonPort, WorldPort, CombatSimPort, SearchPort) +
+        (NexusCount > 1 ? " · " + L.F("{0} more Nexus on UDP {1}", NexusCount - 1, string.Join(", ", ExtraNexusPorts)) : "");
 
     private static ServerNetworkFile Load()
     {
@@ -73,6 +92,9 @@ public sealed class ServerNetworkFile
             file.WorldPort = Port(ReadInt(root, "worldPort"), DefaultWorldPort);
             file.CombatSimPort = Port(ReadInt(root, "combatSimPort"), DefaultCombatSimPort);
             file.SearchPort = Port(ReadInt(root, "searchPort"), DefaultSearchPort);
+            file.NexusCount = Math.Clamp(ReadInt(root, "nexusCount") ?? 1, 1, MaxNexusCount);
+            file.ExtraNexusPort = Port(ReadInt(root, "extraNexusPort"), DefaultExtraNexusPort);
+            file.MaxPlayersPerNexus = Math.Max(0, ReadInt(root, "maxPlayersPerNexus") ?? 0);
         }
         catch (Exception e)
         {

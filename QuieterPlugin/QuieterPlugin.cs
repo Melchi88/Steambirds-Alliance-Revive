@@ -8,10 +8,10 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.29.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.30.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    private const string Version = "1.29.0";
+    private const string Version = "1.30.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -36,9 +36,13 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> passwordLoginWithoutSteam;
     private ConfigEntry<bool> openWorldPlayerRadar;
     private ConfigEntry<bool> islandMission;
+    private ConfigEntry<bool> abuseReportsToHost;
+    private ConfigEntry<KeyCode> saleStallKey;
     private bool legacySpeedEnginesPatched;
     private float nextLegacySpeedEnginesTry;
 
+    // 1.30.0: the friend list's abuse report goes to the host of the server (abuse-reports.txt) instead of the original developer's
+    // Sentry project (AbuseReportRelay.cs), and a key opens and closes the vendor's sale stall (StallHotkey.cs).
     // 1.29.0: the open world island mission ("Kill N remaining bosses guarding Meowza") shows again (IslandMission.cs).
     // 1.28.0: every other player in the open world is a green radar marker, at any distance (WorldPlayerRadar.cs).
     // 1.27.0: a game opened without Steam shows the username and password screen (NonSteamLogin.cs).
@@ -154,6 +158,10 @@ public class QuieterPlugin : BaseUnityPlugin
             "In the open world, every other player shows as a green marker on the ring around your plane, at any distance. Off: the game's own rule, which outside the Nexus only marks squadmates and only within its distance cutoff.");
         islandMission = Config.Bind("Fixes", "IslandMission", true,
             "Shows the open world's island mission (free the zone, kill the bosses guarding Meowza, take down Meowza), which this game build turns off in its config (completelyDisableIslandQuests). Off: the game's own setting, no mission.");
+        abuseReportsToHost = Config.Bind("Fixes", "AbuseReportsToHost", true,
+            "The abuse report of the friend list (Report: cheating, chat, other) goes to the host of the server you are on, who finds it in abuse-reports.txt. Off: the game's own method, which sends it to a Sentry project of the original developer.");
+        saleStallKey = Config.Bind("Fixes", "SaleStallKey", KeyCode.F6,
+            "Key that opens and closes your sale stall (the game's own stall code is there but nothing calls it). The server shows the stall to the other pilots and lets the ones at it trade with you. None: no key (the chat command /stall still works).");
 
         spawnLogFile = Path.Combine(Paths.BepInExRootPath, "spawn_log.txt");
         dispatchLogFile = Path.Combine(Paths.BepInExRootPath, "dispatch_log.txt");
@@ -187,6 +195,9 @@ public class QuieterPlugin : BaseUnityPlugin
         if (passwordLoginWithoutSteam.Value)
             NonSteamLogin.Apply(harmony, Logger);
         MapTestCheats.Apply(harmony, Logger);
+        if (abuseReportsToHost.Value)
+            AbuseReportRelay.Apply(harmony, Logger);
+        StallHotkey.Apply(harmony, Logger, saleStallKey.Value);
 
         bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);
         if (!musicOn && swallowPlaylistError.Value)

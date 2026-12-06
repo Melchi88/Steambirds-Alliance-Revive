@@ -32,6 +32,7 @@ public static class AdminHandler
         ServerStats.Disconnected(connection);
         InventoryAudit.Disconnected(connection);
         DebugSettings.Disconnected(connection);
+        Spectate.Disconnected(connection);
     }
 
     // ------------------------------------------------------------------ client messages
@@ -128,9 +129,21 @@ public static class AdminHandler
         switch (command)
         {
             case "/admin":
-                Chat(server, connection, "Admin: /debug (settings of your plane), /god, /sound, /soundall (host), /screenshot [player] (host for others), " +
+                Chat(server, connection, "Admin: /debug (settings of your plane), /god, /sound, /soundall (host), /conversation ID, /screenshot [player] (host for others), " +
                     "/stats, /serverstats on|off, /audit, /watchai [id], /passwd NAME PASSWORD (host).");
                 return true;
+
+            case "/conversation":
+            {
+                if (argument.Length == 0)
+                {
+                    Chat(server, connection, "Use /conversation ID. The game has: " + string.Join(", ", Conversations.Ids()));
+                    return true;
+                }
+                if (!Conversations.Start(server, connection, argument, log))
+                    Chat(server, connection, "'" + argument + "' is not a conversation of the game (/conversation lists them).");
+                return true;
+            }
 
             case "/sound":
             {

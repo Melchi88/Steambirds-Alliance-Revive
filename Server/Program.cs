@@ -16,6 +16,7 @@ public static partial class Program
     private const ushort MsgServerSendMeToTutorial = 4060;  // 0x0FDC
     private const ushort MsgServerSetPlayerActiveQuest = 54190;   // string activeQuestId (World\WorldServer.Guidance.cs)
     private const ushort MsgServerSendMeToNexus = 28737;    // 0x7041: the player asked to go back to the Nexus
+    private const ushort MsgServerSendMeToOtherNexus = 28738; // 0x7042: string procId, the Nexus picked in the options menu (Several Nexus)
     private const ushort MsgServerSendMeThroughPortal = 43982; // 0xABCE: int portalShortId
     private const ushort MsgSendMarkDungeonFinished = 60494;   // 0xEC4E: entered a dungeon exit portal
     private const ushort MsgSendResetDungeonFinished = 60495;  // 0xEC4F: /reset_tutorial
@@ -56,15 +57,38 @@ public static partial class Program
     // Name of the tutorial the client asked for (PlayerClassConfig.basicTutorial): marked as finished together.
     private static string RequestedTutorial = "";
 
-    // Players who already got the buildings and the welcome message of the Nexus (Rebel City, Nexus).
+    // Players who already got the buildings and the welcome message of the Nexus (Rebel City, Nexus). Every Nexus has its own
+    // thread (Several Nexus), so the set is only used through the two methods below.
     private static readonly HashSet<long> WelcomedInNexus = new();
+    private static bool MarkWelcomedInNexus(long peer) { lock (WelcomedInNexus) return WelcomedInNexus.Add(peer); }
+    private static void ForgetWelcomedInNexus(long peer) { lock (WelcomedInNexus) WelcomedInNexus.Remove(peer); }
 
 
     public static void Main(string[] args)
     {
+        // Data folder (--data <folder> or RECOMPLAUNCHER_DATA, SteambirdsShared.DataRoot): the server works in <data>\server, where it
+        // reads and writes everything (accounts, game data, host settings, maps...), while the program files stay where they are.
+        // Without one the server keeps using the folder it was started in, as before. The launcher already starts it in that folder.
+        string? dataRoot = SteambirdsShared.DataRoot.Resolve(args, out string? dataError);
+        if (dataError != null)
+        {
+            Console.Error.WriteLine("ERROR: " + dataError);
+            Environment.ExitCode = 2;
+            return;
+        }
+        args = SteambirdsShared.DataRoot.Without(args);
+        if (dataRoot != null)
+        {
+            string dataServerFolder = SteambirdsShared.DataRoot.Server(dataRoot);
+            Directory.CreateDirectory(dataServerFolder);
+            Directory.SetCurrentDirectory(dataServerFolder);
+        }
+
         // Release packages carry the host settings, maps, rooms, AI files and loot tables in defaults\ (so an update never replaces
         // what the host made or changed): create the ones that do not exist yet. Without a defaults folder (the project tree) nothing happens.
-        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory());
+        // The defaults\ folder is next to the program, which is not the working folder when a data folder is in use.
+        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory(), AppContext.BaseDirectory);
+        if (dataRoot != null) Log("DATA", "data folder: " + dataRoot);
         if (created.Count > 0)
             Log("SETTINGS", "created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));
 
@@ -88,6 +112,7 @@ public static partial class Program
         DungeonPort = Ports.Dungeon;
         WorldPort = Ports.World;
         CombatSimPort = Ports.CombatSim;
+        NexusRooms.Configure(Ports);
 
         // Accounts: one per player in accounts\<key>\ (account.json, inventory.json, acceptances.json), loaded at the login.
         Accounts.Load(Log);
@@ -113,7 +138,9 @@ public static partial class Program
         CombatSimAddress = new IPEndPoint(IPAddress.Loopback, CombatSimPort);
         RequestedTutorial = Tutorial.DungeonName;
 
-        var builder = WebApplication.CreateBuilder(args);
+        // The content root is the program's folder (appsettings.json is next to the exe), not the working folder: with a data folder
+        // the working folder holds only the host's files.
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory });
         // allowOtherPlayers: listens on all the PC's networks (LAN, Radmin, Hamachi); otherwise, only on the PC itself.
         builder.WebHost.UseUrls(ServerNetworkSettingsFile.OpenToOtherPcs ? $"http://*:{HttpPort}" : $"http://localhost:{HttpPort}");
         var app = builder.Build();
@@ -152,7 +179,9 @@ public static partial class Program
         // "Join Server" switches between the Nexus and the open world with the same links.
         SocialHandler.Start(Log);
         SecureTrade.Start(Log);
-        SocialHandler.SwitchToNexus = (server, connection, reason) => SendToNexus(server, connection, reason);
+        // Redeem codes (Codes folder): redeem-codes.json (the host's codes) and redeemed-codes.json (the uses).
+        RedeemCodes.Start(Log);
+        SocialHandler.SwitchToNexus = (server, connection, reason, nexus) => SendToNexus(server, connection, reason, nexus);
         SocialHandler.SwitchToWorld = (server, connection, reason) => SendToWorld(server, connection, reason);
 
         // Combat Sim (CombatSim\): the Nexus menu's join, then a fifth UDP server for the arena.
@@ -168,6 +197,11 @@ public static partial class Program
 
         // Map test mode: the Nexus (only the login passes through it) and the dungeon server; nothing else.
         StartUdp(NexusPort, RoleNexus);
+        // Several Nexus: every extra one is one more UDP server with its own port and crowd (Network\NexusRooms.cs).
+        if (!MapTest.Active)
+        {
+            for (int nexus = 1; nexus < NexusRooms.Count; nexus++) StartUdp(NexusRooms.Port(nexus), RoleNexus, nexus);
+        }
         if (!MapTest.Active) StartUdp(TutorialPort, RoleTutorial);
         StartUdp(DungeonPort, RoleDungeon);
         if (!MapTest.Active) StartUdp(WorldPort, RoleWorld);

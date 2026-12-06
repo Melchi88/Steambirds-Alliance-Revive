@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "id": "raceboss_ai",
+  "name": "raceboss_ai",
+  "author": "Steambirds Revive",
+  "description": "The race boss shoots its normal gun, adds its two spinning angry guns under half its health and fires faster under 20%. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": [
+    "raceboss"
+  ],
+  "initial": "normal",
+  "states": [
+    {
+      "id": "normal",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "angry",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "angry",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "furious",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "furious",
+      "move": {
+        "mode": "builtin"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1,
+          2
+        ],
+        "rateMult": 1.4
+      }
+    }
+  ]
+}

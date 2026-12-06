@@ -241,7 +241,7 @@ internal sealed class EditorAssets
     // enemies): all of the game's units, so the lists agree. The Enemy AI tab can still hide the ones with no guns.
     public IEnumerable<GameUnit> ListedUnits => units.Values;
 
-    public static string DefaultFolder => Path.Combine(LauncherPaths.BaseFolder, "editor-assets");
+    public static string DefaultFolder => Path.Combine(LauncherPaths.DataFolder, "editor-assets");
 
     // Reads what exists; never throws (a missing or broken file only leaves that part empty).
     public static EditorAssets Load(string? gameFolder)

@@ -25,6 +25,7 @@ internal sealed class Options
 
     public string? GameFolder { get; private set; }
     public string? ServerFolder { get; private set; }
+    public string? DataFolder { get; private set; }
     public string? EditorAssetsFolder { get; private set; }
     public string? PluginFile { get; private set; }
     public bool CopyOnly { get; private set; }
@@ -40,6 +41,11 @@ internal sealed class Options
         for (int i = 0; i < args.Length && options.Error == null; i++)
         {
             string arg = args[i];
+            if (arg.StartsWith("--data=", StringComparison.OrdinalIgnoreCase))
+            {
+                options.DataFolder = arg.Substring("--data=".Length);
+                continue;
+            }
             switch (arg.ToLowerInvariant())
             {
                 case "--game":
@@ -47,6 +53,9 @@ internal sealed class Options
                     break;
                 case "--server":
                     options.ServerFolder = TakeValue(args, ref i, options);
+                    break;
+                case "--data":
+                    options.DataFolder = TakeValue(args, ref i, options);
                     break;
                 case "--editor-assets":
                     options.EditorAssetsFolder = TakeValue(args, ref i, options);
