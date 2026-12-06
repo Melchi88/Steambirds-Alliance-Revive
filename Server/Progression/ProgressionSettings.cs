@@ -61,6 +61,9 @@ public sealed class ProgressionSettings
 
     // Career rewards shown in the Pilot School timeline and delivered at the rank.
     public List<CareerRewardSetting> CareerRewards { get; set; } = new List<CareerRewardSetting>();
+
+    // Scheduled events: announcements and the bonus XP of the weekday events (ScheduledEvents.cs).
+    public EventSettings Events { get; set; } = new EventSettings();
 }
 
 public sealed class CareerRewardSetting
@@ -153,6 +156,8 @@ public static class ProgressionSettingsFile
             read.CareerRewards ??= new List<CareerRewardSetting>();
             read.CareerRewards.RemoveAll(r => r == null || string.IsNullOrWhiteSpace(r.Id));
             foreach (CareerRewardSetting reward in read.CareerRewards) reward.Rewards ??= new List<CareerRewardItem>();
+            read.Events ??= new EventSettings();
+            read.Events.Fix();
             current = read;
             log("PROGRESSION", FilePath + " read: XP x" + read.PlaneXpMultiplier + ", pilot XP x" + read.PilotXpMultiplier +
                 ", permadeath " + (read.Permadeath ? "yes" : "no") + ", pilot bonus on fall " + read.DeathPilotXpBonus + ", " +
@@ -227,7 +232,26 @@ public static class ProgressionSettingsFile
   // Career rewards (Pilot School timeline). Example:
   // { ""id"": ""career_reward_rank5"", ""pilotLevel"": 5, ""rewards"": [ { ""type"": ""PilotXp"", ""amount"": 10 } ] }
   // Types delivered today: PilotXp, PlaneXp and Unlock (id = unlock item).
-  ""careerRewards"": []
+  ""careerRewards"": [],
+
+  // Scheduled events: the game's own calendar (weekday events and the bounty weeks), read in UTC.
+  // announce: the start and the end of an event show near every plane, and a player who comes into the Nexus or the open world
+  // during an event is told it is on. /events lists what runs and what comes next.
+  // bonuses: what a running event gives. The game's texts promise double XP in a place each weekday: a zone of the open world
+  // (""zones"": the name of the zone or of its region) or a type of dungeon (""dungeons""). Both empty = everywhere.
+  ""events"": {
+    ""enabled"": true,
+    ""announce"": true,
+    ""bonuses"": [
+      { ""event"": ""event_daily_sunday"", ""zones"": [ ""Robot Factory"" ], ""xpMultiplier"": 2.0 },
+      { ""event"": ""event_daily_monday"", ""dungeons"": [ ""DungeonIce"" ], ""xpMultiplier"": 2.0 },
+      { ""event"": ""event_daily_tuesday"", ""zones"": [ ""Hospital Area"" ], ""xpMultiplier"": 2.0 },
+      { ""event"": ""event_daily_wednesday"", ""dungeons"": [ ""DungeonFire"" ], ""xpMultiplier"": 2.0 },
+      { ""event"": ""event_daily_thursday"", ""zones"": [ ""Egyptian Dig"" ], ""xpMultiplier"": 2.0 },
+      { ""event"": ""event_daily_friday"", ""zones"": [ ""Noble Estates"" ], ""xpMultiplier"": 2.0 },
+      { ""event"": ""event_daily_saturday"", ""zones"": [ ""Imperial Palace"" ], ""xpMultiplier"": 2.0 }
+    ]
+  }
 }
 ";
 }

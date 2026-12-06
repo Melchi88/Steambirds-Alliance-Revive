@@ -64,6 +64,16 @@ public sealed class WorldSettings
     // The same pointer at the nearest unit of the active Pub quest (its kill and collect goals not done yet).
     public bool QuestGuidance { get; set; } = true;
 
+    // Event bosses (WorldServer.EventBosses.cs): every EventBossCheckSeconds the server rolls EventBossChance (the game's
+    // EventBossesConfig.spawnChance, 0.1) and an event boss of EventBossList appears in a zone near the players. At most
+    // EventBossMaxAlive are alive; one that nobody kills leaves after EventBossLifetimeSeconds (0 = stays).
+    public bool EventBosses { get; set; } = true;
+    public float EventBossChance { get; set; } = 0.1f;
+    public float EventBossCheckSeconds { get; set; } = 300f;
+    public int EventBossMaxAlive { get; set; } = 1;
+    public float EventBossLifetimeSeconds { get; set; } = 1800f;
+    public List<EventBossEntry> EventBossList { get; set; } = EventBossEntry.Defaults();
+
     // Where players are born and the radius around it where no enemy spawns (units).
     public SpawnSettings Spawn { get; set; } = new SpawnSettings();
 
@@ -76,6 +86,42 @@ public sealed class WorldSettings
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? UnknownKeys { get; set; }
+
+    // One boss of the event list. The game has the units (the "54 - ... Event" folders of the configBinary, with the level each one
+    // is meant for in islandQuestEnemies) and the types of the spawn tables (EventBossSpawnConfig, PopupSetpieceConfig), but the
+    // island config that lists them is empty in every build, so which boss appears where is rebuilt.
+    public sealed class EventBossEntry
+    {
+        // Unit name of the boss ("kraken", "spiderboss").
+        public string Boss { get; set; } = "";
+        // Chance of this boss against the others of the list (the game's spawnWeight).
+        public float Weight { get; set; } = 1f;
+        // Zones where it may appear: the zone's name ("Imperial Palace"), the name of its region ("highmountains2") or its base
+        // ("highmountains"). Empty = every zone whose tier is at least MinRegionTier (2 lowlands, 3 midlands, 4 to 5 highlands, 6
+        // mountains, 8 highmountains).
+        public List<string> Zones { get; set; } = new List<string>();
+        public int MinRegionTier { get; set; } = 3;
+        // Events of the game's calendar that must be running ("event_daily_sunday"): with one, the boss is a popup set piece of that
+        // event. Empty = at any time.
+        public List<string> RequiredEvents { get; set; } = new List<string>();
+        // Chat lines, with {boss} and {zone}. Empty = the default line.
+        public string AnnounceOnSpawn { get; set; } = "";
+        public string AnnounceOnDeath { get; set; } = "";
+
+        public static List<EventBossEntry> Defaults()
+        {
+            return new List<EventBossEntry>
+            {
+                new EventBossEntry { Boss = "raceboss", MinRegionTier = 3 },
+                new EventBossEntry { Boss = "treasureship", MinRegionTier = 3 },
+                new EventBossEntry { Boss = "kraken", MinRegionTier = 4 },
+                new EventBossEntry { Boss = "spiderboss", MinRegionTier = 6 },
+                new EventBossEntry { Boss = "kaiju", MinRegionTier = 6 },
+                new EventBossEntry { Boss = "raijin", MinRegionTier = 6 },
+                new EventBossEntry { Boss = "thunderboss", MinRegionTier = 6 }
+            };
+        }
+    }
 
     public sealed class ArenaSettings
     {
@@ -243,6 +289,21 @@ public static class WorldSettingsFile
         s.BossArenaSize = Math.Clamp(s.BossArenaSize, 24f, 240f);
         s.BossArenaMinDistance = Math.Clamp(s.BossArenaMinDistance, 0f, 600f);
         s.MeowzaGuardMinTier = Math.Clamp(s.MeowzaGuardMinTier, 1, 10);
+        s.EventBossChance = Math.Clamp(s.EventBossChance, 0f, 1f);
+        s.EventBossCheckSeconds = Math.Clamp(s.EventBossCheckSeconds, 10f, 86400f);
+        s.EventBossMaxAlive = Math.Clamp(s.EventBossMaxAlive, 0, 8);
+        s.EventBossLifetimeSeconds = s.EventBossLifetimeSeconds <= 0f ? 0f : Math.Clamp(s.EventBossLifetimeSeconds, 60f, 86400f);
+        s.EventBossList = (s.EventBossList ?? new List<WorldSettings.EventBossEntry>()).Where(b => b != null && !string.IsNullOrWhiteSpace(b.Boss)).ToList();
+        foreach (WorldSettings.EventBossEntry entry in s.EventBossList)
+        {
+            entry.Boss = entry.Boss.Trim();
+            entry.Weight = Math.Clamp(entry.Weight, 0f, 1000f);
+            entry.MinRegionTier = Math.Clamp(entry.MinRegionTier, 0, 10);
+            entry.Zones ??= new List<string>();
+            entry.RequiredEvents ??= new List<string>();
+            entry.AnnounceOnSpawn ??= "";
+            entry.AnnounceOnDeath ??= "";
+        }
         s.BossArenaBosses = new Dictionary<string, WorldSettings.ArenaSettings>(
             (s.BossArenaBosses ?? new Dictionary<string, WorldSettings.ArenaSettings>()).Where(p => p.Value != null),
             StringComparer.OrdinalIgnoreCase);
@@ -335,6 +396,27 @@ public static class WorldSettingsFile
   // questGuidance: the same pointer at the nearest unit of the active Pub quest (kill and collect goals not done yet). A world
   // boss the zones keep comes in asleep where it lives; an ordinary unit is only shown when one is alive somewhere in the world.
   ""questGuidance"": true,
+
+  // Event bosses: every eventBossCheckSeconds the server rolls eventBossChance (the game's own spawnChance is 0.1) and one boss of
+  // eventBossList appears in a zone near the players, announced in the chat. At most eventBossMaxAlive are alive at once, and one
+  // nobody kills leaves after eventBossLifetimeSeconds (0 = stays). An entry: boss (unit name), weight, zones (names; empty = every
+  // zone of at least minRegionTier), requiredEvents (ids of the game's calendar, for example ""event_daily_sunday"": the boss only
+  // appears while one runs, like a popup set piece), announceOnSpawn and announceOnDeath ({boss} and {zone} in the text).
+  // The game's own island config that said which boss appears where is empty in every build, so this list is rebuilt.
+  ""eventBosses"": true,
+  ""eventBossChance"": 0.1,
+  ""eventBossCheckSeconds"": 300,
+  ""eventBossMaxAlive"": 1,
+  ""eventBossLifetimeSeconds"": 1800,
+  ""eventBossList"": [
+    { ""boss"": ""raceboss"", ""minRegionTier"": 3 },
+    { ""boss"": ""treasureship"", ""minRegionTier"": 3 },
+    { ""boss"": ""kraken"", ""minRegionTier"": 4 },
+    { ""boss"": ""spiderboss"", ""minRegionTier"": 6 },
+    { ""boss"": ""kaiju"", ""minRegionTier"": 6 },
+    { ""boss"": ""raijin"", ""minRegionTier"": 6 },
+    { ""boss"": ""thunderboss"", ""minRegionTier"": 6 }
+  ],
 
   // Where players are born (the center of the starting beach) and the radius around it with no enemies (units).
   ""spawn"": { ""x"": 0, ""y"": 8.5, ""rotation"": 0, ""safeZoneRadius"": 70 },

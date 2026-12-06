@@ -157,49 +157,58 @@ public static partial class WorldServer
         }
 
         // The boss and everything that comes with it (parts and minions of its group of the game), around it.
-        WorldEnemyPools.BossGroup bossGroup = WorldEnemyPools.BossGroupOf(region, unit.Name);
-        WorldSettings.EnemySettings settings = WorldSettingsFile.Current.Enemies;
-        string group = "boss:" + request.Id;
-        float rotation = (float)(random.NextDouble() * 360.0 - 180.0);
-        int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, region.Name), x, y, rotation, group, null, null, now, log);
+        int id = CreateBoss(s, handle, region, unit, x, y, "boss:" + request.Id, now, log, out string bossName, out int created);
         if (id == 0)
         {
-            message = "The server could not create " + bossGroup.Name + " (enemy limit or a unit that is not in the catalog).";
+            message = "The server could not create " + bossName + " (enemy limit or a unit that is not in the catalog).";
             return false;
         }
-        int created = Enemies.SpawnFormationMembers(handle, id, now, log);
+
+        message = bossName + (created > 0 ? " with " + created + " part(s)/minion(s)" : "") + " appeared in " + region.ZoneName + " at " +
+                  x.ToString("0") + ", " + y.ToString("0") + ".";
+        Chat(s, "A boss appeared in " + region.ZoneName + ": " + bossName + ". " + Direction(x, y, Players(s)));
+        return true;
+    }
+
+    // The boss of a unit with the parts and minions of its group of the game around it, awake and free to roam. Returns the id of
+    // the boss (0 = the server could not create it) and how many pieces came with it; the pieces share "group".
+    private static int CreateBoss(Session s, NetConnection handle, WorldData.Region region, Enemies.UnitSummary unit, float x, float y,
+        string group, double now, Action<string, string> log, out string bossName, out int created)
+    {
+        WorldMap map = s.Map!;
+        WorldEnemyPools.BossGroup bossGroup = WorldEnemyPools.BossGroupOf(region, unit.Name);
+        WorldSettings.EnemySettings settings = WorldSettingsFile.Current.Enemies;
+        bossName = bossGroup.Name;
+        created = 0;
+        float rotation = (float)(random.NextDouble() * 360.0 - 180.0);
+        int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, region.Name), x, y, rotation, group, null, null, now, log);
+        if (id == 0) return 0;
+        created = Enemies.SpawnFormationMembers(handle, id, now, log);
         if (created == 0 && !Enemies.HasFormation(handle, id))
         {
-        var attached = new List<int>();
-        double offset = random.NextDouble() * Math.PI * 2.0;
-        // Parts the boss's AI summons itself (the Ambassador's cats and diplomats) are not created up front.
-        HashSet<string> summonedByAi = Enemies.TemplatesSummonedBy(BossAi(region.Name, bossGroup.Name, true));
-        for (int i = 0; i < bossGroup.Parts.Count; i++)
-        {
-            if (summonedByAi.Contains(bossGroup.Parts[i])) continue;
-            // Spread on a ring around the boss (a second ring when there are many), on free land when there is some.
-            // A boss with a formation file is created above, not here.
-            double angle = offset + i * Math.PI * 2.0 / Math.Max(1, Math.Min(bossGroup.Parts.Count, 12));
-            float distance = 9f + 6f * (i / 12);
-            float px = x + (float)Math.Sin(angle) * distance;
-            float py = y + (float)Math.Cos(angle) * distance;
-            if (!map.IsFreeLand(px, py))
+            double offset = random.NextDouble() * Math.PI * 2.0;
+            // Parts the boss's AI summons itself (the Ambassador's cats and diplomats) are not created up front.
+            HashSet<string> summonedByAi = Enemies.TemplatesSummonedBy(BossAi(region.Name, bossGroup.Name, true));
+            for (int i = 0; i < bossGroup.Parts.Count; i++)
             {
-                px = x;
-                py = y;
+                if (summonedByAi.Contains(bossGroup.Parts[i])) continue;
+                // Spread on a ring around the boss (a second ring when there are many), on free land when there is some.
+                // A boss with a formation file is created above, not here.
+                double angle = offset + i * Math.PI * 2.0 / Math.Max(1, Math.Min(bossGroup.Parts.Count, 12));
+                float distance = 9f + 6f * (i / 12);
+                float px = x + (float)Math.Sin(angle) * distance;
+                float py = y + (float)Math.Cos(angle) * distance;
+                if (!map.IsFreeLand(px, py))
+                {
+                    px = x;
+                    py = y;
+                }
+                float partRotation = (float)(random.NextDouble() * 360.0 - 180.0);
+                int partId = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Parts[i], settings, false, region.Name), px, py, partRotation, group, null, null, now, log);
+                if (partId != 0) created++;
             }
-            float partRotation = (float)(random.NextDouble() * 360.0 - 180.0);
-            int partId = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Parts[i], settings, false, region.Name), px, py, partRotation, group, null, null, now, log);
-            if (partId == 0) continue;
-            created++;
-            attached.Add(partId);
         }
-        }
-
-        message = bossGroup.Name + (created > 0 ? " with " + created + " part(s)/minion(s)" : "") + " appeared in " + region.ZoneName + " at " +
-                  x.ToString("0") + ", " + y.ToString("0") + ".";
-        Chat(s, "A boss appeared in " + region.ZoneName + ": " + bossGroup.Name + ". " + Direction(x, y, Players(s)));
-        return true;
+        return id;
     }
 
     // The game's unit as a boss ("world/boss/<unit>") or as a part or minion of one ("world/part/<unit>") of the open world: the default

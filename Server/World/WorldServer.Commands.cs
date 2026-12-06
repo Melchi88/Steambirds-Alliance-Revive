@@ -63,8 +63,27 @@ public static partial class WorldServer
                         WorldObjects.SendChat(server, connection, "Carrier: " + carrier.Entry.Label + " at (" + carrier.X.ToString("0") + ", " +
                             carrier.Y.ToString("0") + "), " + Math.Max(0, (int)(carrier.EndsAt - now)) + " s left.");
                     }
+                    foreach (EventBossRun run in s.EventBosses)
+                    {
+                        WorldObjects.SendChat(server, connection, "Event boss: " + run.Boss + " in " + run.Zone + ", " + (int)(now - run.SpawnedAt) + " s ago.");
+                    }
                 }
                 return true;
+            }
+
+            case "/eventboss":
+            {
+                if (!inWorld)
+                {
+                    WorldObjects.SendChat(server, connection, "/eventboss only works inside the open world.");
+                    return true;
+                }
+                if (PlayerSessions.Of(connection)?.FromThisPc != true)
+                {
+                    WorldObjects.SendChat(server, connection, "Only the game of the host's PC can call an event boss.");
+                    return true;
+                }
+                return EventBossCommand(server, connection, argument, now, log);
             }
 
             case "/carrier":

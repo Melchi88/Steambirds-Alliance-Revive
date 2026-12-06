@@ -203,6 +203,8 @@ public static partial class Game
         if (DungeonServer.Command(server, connection, role, pieces, now, log)) return;
         // Open world (/world, /worldinfo, /carrier).
         if (WorldServer.Command(server, connection, role, pieces, now, log)) return;
+        // Scheduled events (/events).
+        if (ScheduledEvents.Command(server, connection, pieces, log)) return;
         if (Tutorial.Command(server, connection, role, pieces, now, log)) return;
         if (!Enemies.Command(server, connection, role, pieces, now, log))
             log("MSG", role + " chat command not handled by the server: " + string.Join(" ", pieces));

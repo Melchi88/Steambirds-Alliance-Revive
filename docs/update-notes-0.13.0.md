@@ -53,3 +53,29 @@ Four items of the checklist that the original server left empty. All of it is re
 - **Game controller navigation.** D-pad or left stick moves between controls, A presses, B goes back, LB and RB change tabs, Start opens PLAY and then plays, right stick scrolls; a hint strip at the bottom shows the buttons once a pad is used. It only reads the pad while a launcher window is in front, and Settings > General > Game controller turns it off. `RECOMPLAUNCHER_MODE=bigpicture` maximizes the window and keeps the strip visible. Checked with scripted input (`SteambirdsLauncher.exe --controller-selftest`) and in the real window, not with a real pad yet.
 - Linux and macOS are not planned: the launcher and the depot are Windows only.
 
+## Open world
+
+- **Event bosses.** The game's event bosses (Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and the Treasure Ship) now
+  appear in the open world. Every `eventBossCheckSeconds` (300) the server rolls `eventBossChance` (0.1, the game's own value) and one boss of
+  `eventBossList` appears in a fitting zone near the players, announced in the chat with its direction; the chat says when it falls or
+  leaves (`eventBossLifetimeSeconds`). An entry can name `zones`, `minRegionTier`, `requiredEvents` (then it is a popup set piece of that event) and its
+  own announcement texts. `world.json` and Server > World map > World settings. The host's `/eventboss [unit]` calls one now; `/worldinfo` lists the ones alive.
+  The game's own island config for these is empty, so the list is rebuilt (`docs/open-world.md`). Not played in the game yet.
+- **Island mission: the last goal.** When the run of The Great Leader's Command Center is won, the server sends `ClientReceiveIslandQuestNotification`
+  (`54199`) Completed to every player of the run, so the client ticks "Take down the Great Leader Meowza" and does not show the "failed" banner on the
+  way out. (The client shows the New and Failed banners by itself.)
+
+## Scheduled events
+
+- **The game's event calendar is live.** The server announces the start and the end of each weekday event to every connected plane (the client shows the
+  event's own text as lore text), tells a player who arrives during an event that it is on, and logs it (`[EVENTS]`). `/events` lists what runs and
+  what comes next (UTC). The client's "Upcoming events" list (options menu, and once at the Nexus) is built by the client from its own config and needs
+  nothing from the server (`docs/scheduled-events.md`).
+- **Double XP of the weekday events.** Sunday Robot Factory, Monday ice dungeon, Tuesday Hospital Area, Wednesday fire dungeon, Thursday Egyptian Dig, Friday
+  Noble Estates and Saturday Imperial Palace give x2 XP on kills in that place while the event runs (08:00 UTC, 23 hours). The places are rebuilt from the game's
+  texts and are in `progression.json` > `events` > `bonuses`, with `enabled` and `announce`. "Superior salvage" is not done.
+
+## Code
+
+- `WorldServer.Requests.cs`: the boss and its pieces are created by `CreateBoss`, shared by the launcher's "Spawn boss here" and the event bosses.
+

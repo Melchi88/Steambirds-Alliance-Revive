@@ -138,6 +138,9 @@ public static partial class Program
                 // The shots of this turn (the enemies' and the other players') go out as one GunFire or one GunFireBatch per player.
                 GunFireBatcher.Flush(server);
 
+                // Scheduled events: tells the planes when one starts or ends (ScheduledEvents).
+                ScheduledEvents.Update(server, RoleName(role), Clock.Elapsed.TotalSeconds, Log);
+
                 // Progression: players near each plane (ClientReceiveReliableStats), once per second.
                 PilotProgression.Update(server, Clock.Elapsed.TotalSeconds);
 

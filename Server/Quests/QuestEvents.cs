@@ -53,6 +53,31 @@ public static class QuestEvents
 
     public static bool Exists(string eventId) => All().ContainsKey(eventId);
 
+    // Every event id of the game's calendar (ScheduledEvents announces them, the bounties read them).
+    public static List<string> Ids() => All().Keys.ToList();
+
+    // The first start of the event after "nowUtc" (the next window; a running event is not counted). Null when it never starts
+    // within the next two months.
+    public static DateTime? NextStart(string eventId, DateTime nowUtc)
+    {
+        if (!All().TryGetValue(eventId, out List<Window>? windows)) return null;
+        DateTime? best = null;
+        foreach (Window w in windows)
+        {
+            for (int i = 0; i <= 62; i++)
+            {
+                DateTime date = nowUtc.Date.AddDays(i);
+                if (w.DayOfWeek.HasValue && (int)date.DayOfWeek != w.DayOfWeek.Value) continue;
+                if (w.Days != null && !w.Days.Contains(date.Day)) continue;
+                DateTime start = date.AddHours(w.Hour).AddMinutes(w.Minute);
+                if (start <= nowUtc) continue;
+                if (best == null || start < best.Value) best = start;
+                break;
+            }
+        }
+        return best;
+    }
+
     // The window of the event that contains "now", if any (the start of the latest one when several overlap).
     public static (DateTime Start, DateTime End)? ActiveAt(string eventId, DateTime nowUtc)
     {

@@ -207,7 +207,8 @@ Code: `Server\World\WorldServer.Meowza.cs`.
 `UpdateIslandQuest`, texts `quest_island_*` of `Texts/en-US/ui`): "Free <zone> from Imperial control", reach level
 `questIslandQuestRecommendedLevel`, "Kill N remaining bosses guarding Meowza", "Take down the Great Leader Meowza". N is
 `GameClient.NumWorldBossesRemaining`: `bossesRemaining` of `ClientWelcomeMessage`, then each `ClientSetNumBossesRemaining`
-(`18380`). The goal is ticked at 0. The last goal is ticked by `ClientReceiveIslandQuestNotification` (`54199`), not sent yet.
+(`18380`). The goal is ticked at 0. The last goal is ticked by `ClientReceiveIslandQuestNotification` (`54199`, `int` = `QuestNotifyType`:
+New, Completed, Failed, Cancelled), which the server sends since 0.13.0 (see "The notice `54199`" below).
 
 **Why it did not show, and the fix:** the `global` config of build 201219 has `completelyDisableIslandQuests: true` (next to
 `restartOverworldInsteadOfMeowza: true` and the `triggerFinalPhaseAfterTimeout*` timers, which only the original server read): the
@@ -360,3 +361,50 @@ Launcher: Server > World map > **Enemies** tab (spawn numbers) and **Enemies of 
   carriers on a player's connection, so with nobody inside (or only the world built in advance) the answer says so.
 - Tested: building, the server writing the lists and bosses of the 12 regions, the refusal with nobody in the world, and the edit of
   `world.json`. Not tested in the game: the boss and the carrier appearing, the tab with real clicks.
+
+## The notice `54199` of the island mission (0.13.0)
+
+Code: `Server\Quests\IslandQuestNotice.cs`, sent from `Server\Dungeons\DungeonServer.Units.cs` (`Finish`).
+
+**From the game:** `GameClient.ClientReceiveIslandQuestNotification(int notificationType)` shows the quest banner of that type with the
+zone's name (`DialogueManager.QuestNotify(type, null)`), and for Completed (1) sets `IslandQuestCompleted`, which ticks the last goal
+("Take down the Great Leader Meowza", `QuestPopupUI`). The client shows **New** by itself when it joins the world with the mission's
+requirements met (`OnWelcome`), and **Failed** by itself when the next server it joins comes after `DungeonFinalBoss` while
+`IslandQuestCompleted` is false, so the server only has to send **Completed**.
+
+**Done:** when the run of `DungeonFinalBoss` is won (the dungeon's `Finish`, the same moment as the "mission accomplished" banner),
+every player of the run gets `54199` with Completed. Players who leave the fight early get the client's own Failed banner. The Inner
+Sanctum (`DungeonFinalBoss2`) is another fight and sends nothing. The notice needs the plugin's island fix (1.29.0): with the game's own
+`completelyDisableIslandQuests: true` the client ignores it.
+
+## Event bosses and popup set pieces (0.13.0)
+
+Code: `Server\World\WorldServer.EventBosses.cs`; the boss creation shared with the launcher's "Spawn boss here" is `CreateBoss` in
+`WorldServer.Requests.cs`.
+
+**From the game:** the units of the "54 - ... Event" folders (Kraken and its tentacles, Race Boss and its track, White Spider and its
+webs, Kaiju and its bubbles, Raijin, Lightning Boss and the Treasure Ship), the level each one is meant for (`islandQuestEnemies`), and the shape
+of the tables the original server read (`IslandConfig.eventBosses`: `spawnChance` 0.1, `EventBossSpawnConfig` with a `spawnWeight`;
+`PopupSetpieceConfig`: `limitAlive`, `requiredEvents`, and the texts `announceOnSpawn` / `announceOnDeath` of `Texts/en-US/popupSetpieces`;
+`setpieceBosses` with `minorSetpieceBossRespawnTime`). The `island` config itself is empty in every build, so which boss appears where
+and how often is rebuilt. The minor set-piece bosses are the bosses each zone keeps (they respawn after the biome's wait time).
+
+**Rebuilt:**
+
+- Every `eventBossCheckSeconds` (300) while a player is in the world the server rolls `eventBossChance` (0.1). On a hit it picks a boss of
+  `eventBossList` by `weight`: one that is not alive and whose `requiredEvents` (ids of the game's calendar, see
+  `docs/scheduled-events.md`) are running. A zone fits it when it is in `zones` (zone name, region name or base), or, with no zones, when its
+  tier is at least `minRegionTier` (lowlands 2, midlands 3, highlands 4 to 5, mountains 6, highmountains 8; the defaults are Race Boss and
+  Treasure Ship 3, Kraken 4, White Spider, Kaiju, Raijin and Lightning Boss 6).
+- The spot is a free place on land 140 to 420 units from a random player, out of the spawn's safe zone and 45 units from any boss arena.
+  The boss comes with its parts and minions (the same group as the launcher's "Spawn boss here"), awake, free to roam. Its AI is the one the
+  host gave it (Enemy AI tab) or the generic one: the original brains are lost.
+- The chat announces it with the direction (`announceOnSpawn`, default "An event boss appeared in {zone}: {boss}."), says so when it dies
+  (`announceOnDeath`, default "{boss} has been defeated!") and when it leaves: a boss nobody kills goes away after `eventBossLifetimeSeconds`
+  (1800, 0 = stays) once no player is within 160 units of it. At most `eventBossMaxAlive` (1) are alive at once. A boss that needs an
+  event (`requiredEvents`) is a popup set piece of that event.
+- `/eventboss [unit]` (the host's PC only, inside the world) calls one now, ignoring the chance and the events; `/worldinfo` lists the ones alive.
+- `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds` (also on Server >
+  World map > World settings) and `eventBossList` (in the file).
+- Not rebuilt: the quest set pieces (`QuestSetpieceConfig`, the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances), the original
+  boss-specific brains of the event bosses, and `limitHistoric` / `limitRate` of the popup set pieces. Not played in the game yet.

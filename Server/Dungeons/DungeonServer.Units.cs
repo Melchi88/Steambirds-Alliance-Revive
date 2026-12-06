@@ -278,6 +278,7 @@ public static partial class DungeonServer
         }
 
         Chat(s, s.Entry.Label + " completed! The exit carrier is arriving.");
+        bool islandEnd = s.Entry.Type.Equals(WorldServer.MeowzaDungeon, StringComparison.OrdinalIgnoreCase);
         foreach (NetConnection member in s.Members.ToList())
         {
             ScreenEffects.MissionAccomplished(s.Server, member);
@@ -285,6 +286,8 @@ public static partial class DungeonServer
             // The mission's closing line (Quests\QuestDialogues.cs) and the offer to pick the next mission (Dungeons\MissionUpdates.cs).
             QuestDialogues.Closing(s.Server, member, s.Entry.Type, log);
             MissionUpdates.PickFollowUp(s.Server, member, log);
+            // Meowza is down: the island mission is complete (the client ticks its last goal and skips the "failed" banner).
+            if (islandEnd) IslandQuestNotice.Send(s.Server, member, IslandQuestNotice.Completed);
         }
         log("DUNGEON", "[dungeon] " + s.Entry.Label + " completed in " + (now - s.StartedAt).ToString("0", Inv) + " s" +
             (taken > 0 ? " (" + taken + " remaining unit(s) exploded)" : ""));

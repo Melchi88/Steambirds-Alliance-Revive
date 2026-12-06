@@ -20,7 +20,7 @@
 | 4 | Combat and enemies | 15 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 9 | 0 | 2 |
-| 7 | Open world (islands) | 11 | 1 | 2 |
+| 7 | Open world (islands) | 13 | 1 | 1 |
 | 8 | Dungeons and tutorials | 22 | 2 | 2 |
 | 9 | Quests, missions and conversations | 9 | 2 | 0 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 11 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 8 | 0 | 1 |
 | 18 | Editors: maps, AI and formations | 19 | 0 | 1 |
-| | **Total** | **201** | **6** | **10** |
+| | **Total** | **203** | **6** | **9** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, set pieces and scheduled events, the squads' power levels and the quest guide of the open-world missions, and several Nexus.
+- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, the quest set pieces, the superior salvage of the scheduled events, the squads' power levels and the quest guide of the open-world missions, and several Nexus.
 
 ---
 
@@ -168,9 +168,10 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] View radius of the enemies (`enemies.viewRadius`)
 - [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
-- [ ] Set-piece bosses, event bosses and set pieces that appear (IslandConfig, EventBossesConfig, PopupSetpieceConfig; the client has the types, the `island` config is empty)
-- [ ] 🟡 Island quest: shown again (plugin 1.29.0), guards of Meowza counted (tier 7+ kept bosses), quest pointer to the nearest guard, trip to Meowza done; `54199` notification not sent
-- [ ] Scheduled events (UGUIUpcomingEventsList)
+- [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced in the chat (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt); the minor set-piece bosses are the kept biome bosses
+- [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
+- [x] Island quest: shown again (plugin 1.29.0), guards of Meowza counted (tier 7+ kept bosses), quest pointer to the nearest guard, trip to Meowza, and `54199` Completed sent when the Meowza fight is won (the client shows New and Failed by itself)
+- [ ] 🟡 Scheduled events: start and end announced, `/events`, double XP in the zone or dungeon of the weekday; the game's own list (UGUIUpcomingEventsList) is built by the client from its config; "superior salvage" not done
 
 ## 8. Dungeons and tutorials
 
@@ -343,7 +344,7 @@ The global open-world map in the editor was **dropped on 24/11**; the open world
 2. (Done) Stores, social, variants, keys, XP boost, retiring a plane, class abilities, turrets, Mission Transport, the editors and the weapons. A playtest that was never asked for does not keep an item open.
 3. Special dungeon scripts that the engine does not run yet: the Vaults key, Bast altar curses, the thief ambush, conveyors, nurse rails, heat vents, and `nextDungeon`. The Dig drill is done.
 4. What a player hits in a normal run before a new mode: enemies that fly through walls (the active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` is the part of the guide still open).
-5. Open-world set pieces, event bosses and scheduled events (the data is in the `configBinary`; nothing spawns them).
+5. (Mostly done) Event bosses and scheduled events. Still missing: the quest set pieces and the superior salvage of the weekday events.
 6. Brains for the Appendix C bosses that still have none, then Combat Sim, then the rest of sections 9 to 12 (squad power levels, several Nexus). A script tab in the map editor belongs with step 3, so those scripts are not written by hand only.
 
 ## Appendix A — Classes (15)

@@ -60,7 +60,8 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |
 | `docs/quests.md` | quests: what the game data has (Pub quests, world-boss quests, bounties, daily reward, missions), the quest messages, the Pub quests (`Server\Quests\`, `quests.json`) and the plan for the rest (English) |
 | `docs/crafting.md` | Workshop crafting: recipes are quests (`Quests/quests_crafting`), rebuilt outputs, quest messages, ingredients and where they dropped, `crafting.json` (English) |
-| `docs/open-world.md` | open world (`Basic`, port 1114): map generator, regions, enemy spawn sites, carriers, `world.json` (English) |
+| `docs/open-world.md` | open world (`Basic`, port 1114): map generator, regions, enemy spawn sites, carriers, boss arenas, island mission, event bosses, `world.json` (English) |
+| `docs/scheduled-events.md` | the game's event calendar: announcements, `/events`, weekday double XP, `progression.json` > `events` (English) |
 | `docs/social.md` | friends, flocks (Flock Hall), whispers, flock chat, teleport and "Join Server", `social.json`, `flocks.json` (English) |
 | `docs/admin-tools.md` | admin and debug tools: debug settings, sounds, screenshots, server stats, inventory audit, password accounts (English) |
 | `docs/update-notes-0.5.0.md`, `docs/release-description-0.5.0.md` | release notes of 0.5.0: full (English and Portuguese) and the short GitHub text |

@@ -256,6 +256,9 @@ public static class PilotProgression
 
             string? characterId = Game.GetPlaneCharacterId(connection);
             float xpMod = DungeonModifiers.XpMultiplier();
+            // A running scheduled event (double XP in the zone or the dungeon of the day).
+            float eventMod = ScheduledEvents.XpMultiplier(role, connection, x, y);
+            xpMod *= eventMod;
             float rawXp = ProgressionData.EnemyXp(templateName, tier, maxHitPoints) * Math.Max(0f, settings.PlaneXpMultiplier) * xpMod;
             int xp = ProgressionData.RoundToInt(rawXp);
 
@@ -267,7 +270,7 @@ public static class PilotProgression
             else if (xp > 0)
             {
                 awarded = AwardPlaneXp(server, connection, role, characterId, xp, settings.CapXpPerKill, "kill of " + templateName +
-                    " (tier " + tier + ")" + (Math.Abs(xpMod - 1f) > 0.001f ? ", dungeon modifier x" + xpMod.ToString("0.##", Inv) : ""), boosted: true);
+                    " (tier " + tier + ")" + (Math.Abs(xpMod - 1f) > 0.001f ? ", dungeon modifier and event x" + xpMod.ToString("0.##", Inv) : ""), boosted: true);
             }
 
             ProgressionData.UnitXpInfo? unit = ProgressionData.GetUnit(templateName);

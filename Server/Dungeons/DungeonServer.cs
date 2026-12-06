@@ -436,6 +436,16 @@ public static partial class DungeonServer
         }
     }
 
+    // The dungeon type ("DungeonIce") this player is in, null when the connection has no run (scheduled events give their bonus by type).
+    public static string? TypeOf(NetConnection? connection)
+    {
+        if (connection == null) return null;
+        lock (Game.Lock)
+        {
+            return sessions.TryGetValue(connection.RemoteUniqueIdentifier, out Session? s) ? s.Entry.Type : null;
+        }
+    }
+
     // ServerSendMeThroughPortal on the dungeon server: only the exit carrier of this connection takes to the Nexus.
     public static bool IsExitPortal(NetConnection connection, int shortId)
     {

@@ -12,7 +12,9 @@ using Lidgren.Network;
 //   - the dungeon carriers that appear from time to time (WorldServer.Carriers.cs);
 //   - the way in (a portal in the Nexus, /world) and the way out (the client's "Return to Rebel City", /leave).
 //
-// Not yet: setpiece and event bosses, island quests, scheduled events, teleports to quest targets (see CHECKLIST.md, section 7).
+// Also in this server: the island mission (WorldServer.Meowza.cs, Guidance.cs), the event bosses (WorldServer.EventBosses.cs) and the
+// scheduled events (Server\Events\ScheduledEvents.cs, which every server uses).
+// Not yet: the quest set pieces, teleports to quest targets (see CHECKLIST.md, section 7).
 public static partial class WorldServer
 {
     public const string Role = "world";
@@ -83,6 +85,9 @@ public static partial class WorldServer
         public readonly Dictionary<long, int> Guidance = new Dictionary<long, int>();
         public readonly Dictionary<long, double> GuidanceNext = new Dictionary<long, double>();
         public readonly Dictionary<long, string> ActiveQuest = new Dictionary<long, string>();
+        // Event bosses alive (WorldServer.EventBosses.cs) and when the chance of the next one is rolled (0 = set on the first look).
+        public readonly List<EventBossRun> EventBosses = new List<EventBossRun>();
+        public double NextEventBossRollAt;
     }
 
     private static Session? session;
@@ -221,6 +226,18 @@ public static partial class WorldServer
             Session? s = session;
             if (s?.Map == null || !s.Members.Contains(connection)) return null;
             return s.Map.RegionOfPoint(x, y)?.Name;
+        }
+    }
+
+    // The region (and so the zone) of the world under a point, for this connection's world. Null over water or outside the world.
+    public static WorldData.Region? RegionAt(NetConnection? connection, float x, float y)
+    {
+        if (connection == null) return null;
+        lock (Game.Lock)
+        {
+            Session? s = session;
+            if (s?.Map == null || !s.Members.Contains(connection)) return null;
+            return s.Map.RegionOfPoint(x, y);
         }
     }
 

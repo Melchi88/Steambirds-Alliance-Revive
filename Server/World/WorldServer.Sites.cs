@@ -84,6 +84,7 @@ public static partial class WorldServer
             UpdateGuidance(s, players, now, log);
         }
         UpdateCarriers(s, players, now, log);
+        UpdateEventBosses(s, players, now, log);
         UpdateMeowza(s, now);
         WriteLive(s, now);
     }

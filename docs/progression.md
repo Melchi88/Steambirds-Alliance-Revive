@@ -35,7 +35,7 @@ Confirmed in the first test (build 201219.1413): 1953 configs, 1641 units, 200 s
 
 ## progression.json (host)
 
-Created with the defaults in the server folder and reread when saved: `planeXpMultiplier`, `pilotXpMultiplier` (multiplies the real-time pilot XP and the bonus), `capXpPerKill`, `permadeath`, `deathPilotXpBonus` (0 = original; 1 = the pilot gets 100% of the plane's value on the fall), `skillLoadoutSlots` (default 3; the original was 1 + store), `hangarSlots` (default 3; the original was 2 + store), `startingPilotLevel`, `startingUnlocks`, `unlockAllClasses`, `unlockClassesByLevel`, `postFightDetails`, `killSkillTrigger`, `randomPortrait`, `validateSkills`, `careerRewards`. Keys the version does not know appear in the log (the old `deathPilotXpShare` is gone).
+Created with the defaults in the server folder and reread when saved: `planeXpMultiplier`, `pilotXpMultiplier` (multiplies the real-time pilot XP and the bonus), `capXpPerKill`, `permadeath`, `deathPilotXpBonus` (0 = original; 1 = the pilot gets 100% of the plane's value on the fall), `skillLoadoutSlots` (default 3; the original was 1 + store), `hangarSlots` (default 3; the original was 2 + store), `startingPilotLevel`, `startingUnlocks`, `unlockAllClasses`, `unlockClassesByLevel`, `postFightDetails`, `killSkillTrigger`, `randomPortrait`, `validateSkills`, `careerRewards`, `events` (0.13.0: announcements and the double XP of the weekday events, `docs/scheduled-events.md`; the kill XP is multiplied by `ScheduledEvents.XpMultiplier` after the dungeon modifier). Keys the version does not know appear in the log (the old `deathPilotXpShare` is gone).
 
 ## Chat commands
 

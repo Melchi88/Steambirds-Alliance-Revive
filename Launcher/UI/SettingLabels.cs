@@ -144,6 +144,12 @@ internal static class SettingLabels
             "While the island mission is the active quest, a pointer at the edge of the screen shows the nearest boss guarding Meowza, with its picture and distance. A guard that is not in the world yet comes in asleep where it lives so the pointer can show it."),
         ["questGuidance"] = new SettingInfo("Point at the active Pub quest's units",
             "While a Pub quest is the active quest, the same pointer shows the nearest unit its unfinished goals need. A world boss the zones keep comes in asleep where it lives; an ordinary unit is only shown when one is alive somewhere in the world."),
+        ["eventBosses"] = new SettingInfo("Event bosses",
+            "From time to time one of the game's event bosses (Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss, Treasure Ship) appears in a zone near the players, announced in the chat with its direction. Which bosses and where is eventBossList in the file."),
+        ["eventBossChance"] = new SettingInfo("Chance of an event boss", "Rolled every check (0 to 1). The game's own value is 0.1."),
+        ["eventBossCheckSeconds"] = new SettingInfo("Seconds between event boss checks", "How often the chance is rolled while a player is in the open world."),
+        ["eventBossMaxAlive"] = new SettingInfo("Event bosses alive at once", "No new one appears while this many are alive."),
+        ["eventBossLifetimeSeconds"] = new SettingInfo("Event boss stays for (seconds)", "An event boss nobody kills leaves after this long, when no player is near it. 0 = it stays until it is killed."),
 
         // ---------------------------------------------------------------- social.json (friends, flocks, teleport)
         ["friendsEnabled"] = new SettingInfo("Friend list", "Off: the friend list stays empty."),

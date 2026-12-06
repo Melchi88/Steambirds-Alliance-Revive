@@ -59,6 +59,27 @@
   // boss the zones keep comes in asleep where it lives; an ordinary unit is only shown when one is alive somewhere in the world.
   "questGuidance": true,
 
+  // Event bosses: every eventBossCheckSeconds the server rolls eventBossChance (the game's own spawnChance is 0.1) and one boss of
+  // eventBossList appears in a zone near the players, announced in the chat. At most eventBossMaxAlive are alive at once, and one
+  // nobody kills leaves after eventBossLifetimeSeconds (0 = stays). An entry: boss (unit name), weight, zones (names; empty = every
+  // zone of at least minRegionTier), requiredEvents (ids of the game's calendar, for example "event_daily_sunday": the boss only
+  // appears while one runs, like a popup set piece), announceOnSpawn and announceOnDeath ({boss} and {zone} in the text).
+  // The game's own island config that said which boss appears where is empty in every build, so this list is rebuilt.
+  "eventBosses": true,
+  "eventBossChance": 0.1,
+  "eventBossCheckSeconds": 300,
+  "eventBossMaxAlive": 1,
+  "eventBossLifetimeSeconds": 1800,
+  "eventBossList": [
+    { "boss": "raceboss", "minRegionTier": 3 },
+    { "boss": "treasureship", "minRegionTier": 3 },
+    { "boss": "kraken", "minRegionTier": 4 },
+    { "boss": "spiderboss", "minRegionTier": 6 },
+    { "boss": "kaiju", "minRegionTier": 6 },
+    { "boss": "raijin", "minRegionTier": 6 },
+    { "boss": "thunderboss", "minRegionTier": 6 }
+  ],
+
   // Where players are born (the center of the starting beach) and the radius around it with no enemies (units).
   "spawn": { "x": 0, "y": 8.5, "rotation": 0, "safeZoneRadius": 70 },
 
