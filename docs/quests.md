@@ -153,6 +153,9 @@ Compiled and the data checked against the game's `configBinary`; not played yet.
   completed every player gets `ClientMissionsPickFollowUpMission` (`12003`, "press the missions key": the client's opt-in banner for
   `pickFollowUpTimeout` 600 s); while it is up the dungeon server answers the list and the join like the Nexus, so the next mission can
   be picked before the exit carrier takes the player back. Nothing is sent when `entryMode` is `portals`.
+  The game's `missions` data has no times (the original server scheduled the missions). A fan guide says that after the
+  "Together" update (12/03/2020) the Meowza fight was offered on the carrier once an hour; that is not rebuilt: `opensAt` is a
+  single date, with no window that repeats (`docs/original-game-history.md`).
 - **Conversations** (`27100`-`27103`, `Conversations.cs`). `ServerRequestConversation` (the client wanted one it may not start by
   itself) is answered with `ClientStartConversation` when the id is one of the game's 62; `/conversation ID` (admin command) starts any
   of them; `ServerReportConversationStart/End` are logged (`[CONVERSATION]`). 58 of the 62 are `clientTriggerable` and start from the
@@ -167,3 +170,12 @@ Compiled and the data checked against the game's `configBinary`; not played yet.
   `ClientSquadUpdated ADD_MEMBER` to the others), and when the leader goes the next in line takes over (`SET_LEADER`). The game's config (`squad`, `showNonSquadPlayersInRadar` false, in its `configBinary`) makes the client draw only the players of its squad on the radar and the minimap outside the Nexus. The squad is what puts the other players of a room on the radar and gives `/tp` its "squad leader" (since Steambirds Quieter 1.31.0 the plugin no longer lifts the squad rule itself: it only lifts the distance cutoff and the cap, `PlayerRadarAnyDistance`; not seen in the game). `ServerSquadRequestToLeave` leaves the squad (`ClientSquadLeft`), `ServerSquadRequestToJoin`
   joins it again. The original grouped by distance (30 units), flock and mission; that is not rebuilt. `ClientSquadSetPowerLevel` (`13505`:
   damage and armor factors that even out planes of different levels) is not sent: the client keeps factor 1.
+  A fan guide (`docs/original-game-history.md`) says the leader was the player with the most XP (the data only says the server
+  picked one when the group changed, `pickLeaderWhenGroupChanges`), that low-level players were buffed near high-level ones (the
+  `13505` power curves) and that a player outside the leader's radius got a zoomed camera. The client does that zoom and a warning
+  by itself (`SquadLostWarning`, `SquadRadius`, `GameClient`): a member farther from the leader than the terrain's
+  `squadClientZoomInDistance` (else `clientDefaultZoomInDistance` 30) sees the "lost squad" warning and the camera zooms in by
+  `clientZoomInMod` 0.99, down to 0.98 over 50 more units; every member sees a pulsing circle around the leader, scaled to that
+  distance. The boss fight terrains (the arenas, both Meowza rooms, The Three Brothers, The Urchin's Sea) set 1000. Since a whole
+  room is one squad here, a player more than 30 units from the leader in the open world or in another dungeon probably gets that
+  warning (not checked in the game).
