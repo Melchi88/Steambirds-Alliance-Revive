@@ -3845,6 +3845,7 @@
   "Nexus combat": "",
   "On: players shoot and use every skill in the Nexus (secondary weapon, maneuvers, clouds, turrets and mines), and the other players of that Nexus see it. There is no damage between players. Each player needs Steambirds Quieter 1.33.0 or newer to shoot there. Off: the Nexus is peaceful, as in the original game.": "",
   "The number of Nexus and their ports change when the server restarts; Nexus combat when a player arrives at the Nexus (or within 30 seconds there).": "",
+  "network.json: added the settings it lacked, with their default values: {0}": "",
   "Loot and economy": "",
   "New account defaults": "",
   "Social": "",

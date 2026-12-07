@@ -498,7 +498,7 @@ public static partial class Program
             (float X, float Y, float Rotation)? beside = SocialHandler.ArrivalPlace(msg.SenderConnection, joining);
             Log("SPAWN", $"[{RoleName(role)}] {PlayerSessions.NameOf(msg.SenderConnection)}: ServerRequestSpawnPlayerPlane characterId='{characterId}'" +
                 (beside != null ? " (next to the player they joined)" : ""));
-            SpawnPlane(server, msg.SenderConnection, role, characterId, PlaneSpawn.PlayerPlaneShortId,
+            SpawnPlane(server, msg.SenderConnection, role, characterId,
                 beside == null ? null : (beside.Value.X, beside.Value.Y, beside.Value.Rotation), -1f, "spawn");
             return;
         }
@@ -515,7 +515,6 @@ public static partial class Program
             if (chosen == null)
                 Log("PLANE", $"[{RoleName(role)}] ServerRequestChangePlayerPlane: '{characterId}' is not in the account (the plane spawns as walker)");
 
-            int newShortId = PlaneSpawn.PlayerPlaneShortId;
             (float X, float Y, float Rot)? place = null;
             float delay = -1f;
             if (Game.RemovePlaneForSwap(connection, out int old, out float x, out float y, out float rot))
@@ -523,7 +522,6 @@ public static partial class Program
                 var exit = server.CreateMessage();
                 PlaneSpawn.WritePlaneSwap(exit, (float)Clock.Elapsed.TotalSeconds - 1f, old, x, y, rot);
                 server.SendMessage(exit, connection, NetDeliveryMethod.ReliableOrdered, 0);
-                newShortId = PlaneSpawn.NextPlaneShortId(old);
                 place = (x, y, rot);
                 // The new plane comes in a little later: so the client removes the old one in one frame and creates the new one in another.
                 delay = 0.25f;
@@ -532,8 +530,8 @@ public static partial class Program
             InventoryHandler.PlaneChanged(server, connection, characterId);
             Log("PLANE", $"[{RoleName(role)}] ServerRequestChangePlayerPlane -> " +
                 (chosen != null ? $"{chosen.Class}/{chosen.Variant} level {chosen.Level}" : characterId) +
-                (place != null ? $": current plane left (ChangePlane), the new one enters as unit {newShortId} in the same place" : ": no live plane, spawns at the normal point"));
-            SpawnPlane(server, connection, role, characterId, newShortId, place, delay, "swap in the hangar");
+                (place != null ? $": current plane (unit {old}) left (ChangePlane), the new one enters with a new id in the same place" : ": no live plane, spawns at the normal point"));
+            SpawnPlane(server, connection, role, characterId, place, delay, "swap in the hangar");
             return;
         }
 

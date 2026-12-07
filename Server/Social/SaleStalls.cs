@@ -165,7 +165,7 @@ public static class SaleStalls
         };
         stalls[peer] = stall;
 
-        // The vendor knows their own plane by its own id; everybody else by the relay id.
+        // The vendor and the players who see the vendor's plane (one plane id for everybody since 0.14.0, PlaneSpawn.NewPlaneShortId).
         Show(stall, connection, planeId, now);
         foreach ((NetConnection observer, int ownerId) in PlayerRelay.Observers(connection))
             Show(stall, observer, ownerId, now);

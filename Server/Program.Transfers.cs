@@ -151,7 +151,8 @@ public static partial class Program
     // position: null = the server's spawn point (tutorial hangar or the Rebel City eagle).
     // spawnDelay: added to the clock in the spawnTime. -1 = the client creates it at once; positive = the client waits that time
     // (the plane swap uses it so the old plane leaves before the new one enters).
-    static void SpawnPlane(NetServer server, NetConnection connection, byte role, string characterId, int shortId,
+    // The plane takes a new id (PlaneSpawn.NewPlaneShortId): its owner and the other players of the room know it by that id.
+    static void SpawnPlane(NetServer server, NetConnection connection, byte role, string characterId,
         (float X, float Y, float Rot)? position, float spawnDelay, string origin)
     {
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
@@ -231,8 +232,9 @@ public static partial class Program
         // 8 directions or always forward and whether the guns follow the mouse.
         var model = PlayerPlaneTemplates.ForClass(record.Class);
 
+        int shortId = PlaneSpawn.NewPlaneShortId();
         var response = server.CreateMessage();
-        PlaneSpawn.WritePlaneSpawn(response, peerId, currentTime + spawnDelay, spawnX, spawnY, spawnRot, options, shortId,
+        PlaneSpawn.WritePlaneSpawn(response, peerId, shortId, currentTime + spawnDelay, spawnX, spawnY, spawnRot, options,
             model.Hash, record.Variant);
         int spawnBytes = response.LengthBytes;
         server.SendMessage(response, connection, NetDeliveryMethod.ReliableOrdered, 0);
@@ -243,7 +245,7 @@ public static partial class Program
         // The game state (Game) now knows which unit is this player's plane.
         Game.PlaneCreated(connection, RoleName(role), shortId, spawnX, spawnY, Clock.Elapsed.TotalSeconds, characterId, record.Class);
         // Multiplayer: the plane appears for the other players of the server, and theirs for this one.
-        PlayerRelay.PlaneSpawned(connection, characterId, idBytes, record.Class, netClass, netVariant, model.Hash,
+        PlayerRelay.PlaneSpawned(connection, shortId, characterId, idBytes, record.Class, netClass, netVariant, model.Hash,
             Accounts.Pilot().Level, spawnX, spawnY, spawnRot, Clock.Elapsed.TotalSeconds, look, Log);
         // Progression: statistics of nearby players (pilot skills) from now on.
         PilotProgression.PlaneSpawned(server, connection, RoleName(role), characterId, Clock.Elapsed.TotalSeconds);

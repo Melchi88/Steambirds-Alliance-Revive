@@ -362,7 +362,8 @@ public static partial class Enemies
         public int AllyKind;
         public long OwnerPeer;
         // Short id of the owner's plane: sent as parentShortId so the client puts the unit in the plane's family
-        // (the engineer's "teleportToTurret" maneuver looks for units of the same family).
+        // (the engineer's "teleportToTurret" maneuver looks for units of the same family). Every player of the instance knows the
+        // owner's plane by this id (PlaneSpawn.NewPlaneShortId), so the unit joins the owner's family on every screen.
         public int OwnerShortId;
         public double ExpiresAt;
     }

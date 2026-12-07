@@ -4051,6 +4051,7 @@
   "Nexus combat": "Combate no Nexus",
   "On: players shoot and use every skill in the Nexus (secondary weapon, maneuvers, clouds, turrets and mines), and the other players of that Nexus see it. There is no damage between players. Each player needs Steambirds Quieter 1.33.0 or newer to shoot there. Off: the Nexus is peaceful, as in the original game.": "Ligado: os jogadores atiram e usam todas as habilidades no Nexus (arma secundária, manobras, nuvens, torretas e minas), e os outros jogadores daquele Nexus veem. Não há dano entre jogadores. Cada jogador precisa do Steambirds Quieter 1.33.0 ou mais novo para atirar lá. Desligado: o Nexus é pacífico, como no jogo original.",
   "The number of Nexus and their ports change when the server restarts; Nexus combat when a player arrives at the Nexus (or within 30 seconds there).": "A quantidade de Nexus e as suas portas mudam quando o servidor reinicia; o combate no Nexus, quando um jogador chega ao Nexus (ou em até 30 segundos lá).",
+  "network.json: added the settings it lacked, with their default values: {0}": "network.json: as configurações que faltavam foram adicionadas, com os valores padrão: {0}",
   "Loot and economy": "Loot e economia",
   "New account defaults": "Padrão das contas novas",
   "Social": "Social",

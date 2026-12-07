@@ -12,9 +12,10 @@ using Lidgren.Network;
 //  - ClientProximityChat for chat bubbles and the chat panel;
 //  - ClientReceiveRemotePlayerData, when the observer asks for the data of the owner's account (name plate, equipment).
 //
-// Every plane gets ONE relay id (7,000,000+) that is the same for every observer. It is different from the owner's own
-// shortId (1000..1999), which the observers never see. A new relay id is used on every new plane (the client discards a
-// spawn whose shortId is still alive), and it also keeps bullet ids unique (a BulletId is owner shortId + counter).
+// Every plane has ONE id (7,000,000+, PlaneSpawn.NewPlaneShortId) that its owner and every observer know it by; the relay calls it
+// the relay id. Each new plane has a new one (the client discards a spawn whose shortId is still alive), and it keeps bullet ids
+// unique (a BulletId is owner shortId + counter). Until 0.14.0 the owner knew its plane as 1000.. and only the observers saw the
+// relay id, so a unit sent with the owner's id (a turret's parentShortId) meant another plane to them.
 //
 // Players are grouped in "rooms": everybody in the Nexus is in the room "nexus", and everybody in the same dungeon instance
 // (DungeonServer.RoomKey) is in the room of that instance. The tutorial has no room: one private world per player.
@@ -26,9 +27,6 @@ using Lidgren.Network;
 public static class PlayerRelay
 {
     public const string NexusRoom = "nexus";
-
-    // First id of the remote planes. Below the loot bags (5,000,000) and above the buildings and enemies.
-    private const int FirstRelayId = 7000000;
 
     private const ushort MsgSpawnUnitsBatch = 45862;
     private const ushort MsgUpdateUnitsBatch = 45864;
@@ -87,7 +85,6 @@ public static class PlayerRelay
     }
 
     private static readonly Dictionary<long, Member> members = new Dictionary<long, Member>();
-    private static int nextRelayId = FirstRelayId;
     private static double lastNow;
 
     // Same lock as Game and Enemies (reentrant), so the handlers that already hold it can call here.
@@ -161,8 +158,9 @@ public static class PlayerRelay
 
     // ------------------------------------------------------------------ plane life cycle
 
-    // The player's plane entered the world (SpawnPlane in Program.cs). It is shown to everybody and everybody is shown to it.
-    public static void PlaneSpawned(NetConnection connection, string characterId, byte[] characterBytes,
+    // The player's plane entered the world (SpawnPlane in Program.cs). It is shown to everybody and everybody is shown to it,
+    // under the id its owner knows it by (planeShortId).
+    public static void PlaneSpawned(NetConnection connection, int planeShortId, string characterId, byte[] characterBytes,
         string classId, short netClass, short netVariant, short template, int rank, float x, float y, float rotation, double now,
         SavedDecoration? decoration = null, Action<string, string>? log = null)
     {
@@ -174,7 +172,7 @@ public static class PlayerRelay
             // A plane that is still shown (not removed by a swap or a death) leaves first.
             if (member.RelayId != 0) RemoveFromObservers(member, ReasonChangePlane, now);
 
-            member.RelayId = nextRelayId++;
+            member.RelayId = planeShortId;
             member.CharacterId = characterId;
             member.CharacterBytes = characterBytes;
             member.ClassId = classId;
@@ -360,8 +358,8 @@ public static class PlayerRelay
             // The shot time is the shooter's clock; the observers wait for their server clock to reach it.
             float shotTime = owner.HasClock ? (float)(shot.Time + owner.ClockOffset) : (float)now;
 
-            // A target that is a plane of another client does not mean the same unit for the observer: no homing then.
-            int target = shot.Target >= PlaneSpawn.PlayerPlaneShortId && shot.Target <= PlaneSpawn.LastPlayerPlaneShortId ? 0 : shot.Target;
+            // The target keeps its id: a plane is known by the same id on every screen (PlaneSpawn.NewPlaneShortId).
+            int target = shot.Target;
 
             foreach (Member observer in members.Values)
             {
@@ -479,7 +477,7 @@ public static class PlayerRelay
         lock (Gate)
         {
             if (!members.TryGetValue(asker.RemoteUniqueIdentifier, out Member? from)) return null;
-            Member? owner = members.Values.FirstOrDefault(m => m.RelayId == relayId && m.Room == from.Room &&
+            Member? owner = members.Values.FirstOrDefault(m => m != from && m.RelayId == relayId && m.Room == from.Room &&
                                                                m.Connection.Status == NetConnectionStatus.Connected);
             return owner?.Connection;
         }
@@ -506,7 +504,8 @@ public static class PlayerRelay
         }
     }
 
-    // Where the plane with this relay id is now (as the asker's client knows it). False when it is gone or in another room.
+    // Where the plane with this relay id is now (as the asker's client knows it). False when it is gone, in another room or the
+    // asker's own plane.
     public static bool PositionOfRelayId(NetConnection asker, int relayId, out float x, out float y)
     {
         x = 0f;
@@ -514,7 +513,7 @@ public static class PlayerRelay
         lock (Gate)
         {
             if (!members.TryGetValue(asker.RemoteUniqueIdentifier, out Member? from)) return false;
-            Member? owner = members.Values.FirstOrDefault(m => m.RelayId == relayId && m.Room == from.Room);
+            Member? owner = members.Values.FirstOrDefault(m => m != from && m.RelayId == relayId && m.Room == from.Room);
             if (owner == null) return false;
             x = owner.X;
             y = owner.Y;

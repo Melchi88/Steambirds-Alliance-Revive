@@ -203,20 +203,13 @@ public static partial class Enemies
         bool homing = enemy.Homing && inst.PlayerShortId != 0;
         byte seed = (byte)rng.Next(32);
 
-        // The target is a plane. Each client knows its own plane as unit 1000.. and the others by their relay id, so with
-        // several players every client gets the id it knows.
+        // The target is a plane, known by the same id on every client (PlaneSpawn.NewPlaneShortId).
         foreach (NetConnection member in inst.Members.Where(c => c.Status == NetConnectionStatus.Connected).ToList())
         {
             // A client that was not told about the shooter has no unit to fire from.
             if (!IsKnownTo(inst, member, enemy)) continue;
 
-            int target = 0;
-            if (homing)
-            {
-                target = member.RemoteUniqueIdentifier == inst.FocusPeer
-                    ? inst.PlayerShortId
-                    : PlayerRelay.RelayIdOf(inst.FocusPeer);
-            }
+            int target = homing ? inst.PlayerShortId : 0;
 
             // Queued and sent with the other shots of this turn (GunFireBatcher: one GunFireBatch when there are several).
             GunFireBatcher.Queue(member, new GunFireBatcher.Spec

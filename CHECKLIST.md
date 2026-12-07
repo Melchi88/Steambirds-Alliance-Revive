@@ -62,7 +62,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Login by username and password: a game opened without Steam shows the game's screen (plugin 1.27.0, account `user_<name>`); `passwordLogin` still makes a new Steam player register. Not played (`docs/admin-tools.md`)
 - [x] `/msg_interface_config`: the client never calls it; it answers empty
 - [x] Every player joins as admin (avoids the disconnect after 120 s idle); who uses the chat commands is chosen in `network.json` (`chatCommands`)
-- [x] Multiplayer: the `PlayerRelay` repeats planes, shots (one `GunFire` or one `GunFireBatch` `62327` per server turn), names, clouds (also to a player who joins later) and who is online (Nexus, world, dungeons); 0.13.0, not played yet
+- [x] Multiplayer: the `PlayerRelay` repeats planes, shots (one `GunFire` or one `GunFireBatch` `62327` per server turn), names, clouds (also to a player who joins later) and who is online (Nexus, world, dungeons); 0.13.0, not played yet; one id per plane on every screen, so turrets and mines join their owner (0.14.0, not played)
 
 ## 2. Plane, classes and hangar
 

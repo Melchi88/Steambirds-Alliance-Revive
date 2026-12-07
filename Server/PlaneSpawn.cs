@@ -16,22 +16,28 @@ public static class PlaneSpawn
     // playerTeam.teamIndex on the client (runtime_values.txt).
     public const int PlayerTeamIndex = 0;
 
-    // Id of the unit in the world. Any positive integer that is not in use.
-    public const int PlayerPlaneShortId = 1000;
+    // Id of a player's plane in the world (its shortId). Every plane that spawns, on any server role, takes a new id from one counter
+    // of the whole server, and the owner's game and the games of the other players in the room know the plane by that same id
+    // (PlayerRelay shows it to them under it). So an id names one plane for everybody: a turret or a mine sent with its owner's plane
+    // as parentShortId joins that plane's family on every screen (the client puts it in the family whose root has that id, and the
+    // engineer's "teleport to turret" looks for its own family), an enemy aiming at a plane names the same plane for every player,
+    // and a bullet id (owner shortId << 32 | counter) is unique in the room. Until 0.14.0 every player's own plane was 1000 (1001...
+    // after a hangar swap) and only the others saw a relay id, so in a shared room a turret of one player was put in the family of
+    // another player's plane. Changing planes in the hangar takes a new id too: the old plane and the new one arrive together and the
+    // client discards a spawn whose shortId is still alive (EntityHandler.SpawnFromQueue).
+    // The range starts above the loot bags (5,000,000) and far above the buildings and the enemies of an instance.
+    public const int FirstPlaneShortId = 7000000;
 
-    // Ids the player's plane can use (1000..1999). Changing planes in the hangar uses the next id:
-    // the old plane and the new one arrive together and the client discards a spawn whose shortId is still alive
-    // (EntityHandler.SpawnFromQueue).
-    public const int LastPlayerPlaneShortId = 1999;
+    private static int lastPlaneShortId = FirstPlaneShortId - 1;
 
     // KillUnitsBatch (GeneratedDispatcher.Pack_KillUnitsBatch) e KillReason.ChangePlane.
     public const ushort MsgKillUnitsBatch = 45863;
     public const byte ReasonPlaneSwap = 16;
 
-    // Next id for the new plane of a hangar swap.
-    public static int NextPlaneShortId(int current)
+    // A new id for a plane that spawns (never given before while this server runs).
+    public static int NewPlaneShortId()
     {
-        return current >= PlayerPlaneShortId && current < LastPlayerPlaneShortId ? current + 1 : PlayerPlaneShortId;
+        return System.Threading.Interlocked.Increment(ref lastPlaneShortId);
     }
 
     // KillUnitsBatch with one item: the player's plane leaves the world because they swapped planes in the hangar
@@ -57,7 +63,7 @@ public static class PlaneSpawn
 
     // Writes the SpawnUnitsBatch message with a single item: the player's plane.
     // options: buffer of PlayerData.WritePlaneOptions (unitOptions). Null = no options.
-    // shortId: PlayerPlaneShortId, or the id of NextPlaneShortId on a plane swap.
+    // shortId: a new id of NewPlaneShortId, on the first spawn and on a plane swap.
     // templateHash: UnitConfig of the plane (PlayerPlaneTemplates.ForClass). It decides how the plane flies and aims:
     // walkerClassPlane = 8 directions + guns follow the mouse; playerPlane = always forward + guns forward.
     // Writing order equal to ListEntitySpawnStructCopperSerializer.Write, EntitySpawnStructSerializer.Write,
@@ -68,8 +74,8 @@ public static class PlaneSpawn
     //    the plane does not spawn and the camera has no target (black screen).
     //  - unitOptions sends LengthBytes + 1. Sending only the size makes the client read one byte less
     //    (it loses the decoration byte and the rest of the message comes out misaligned).
-    public static void WritePlaneSpawn(NetBuffer buf, long playerAuthority, float spawnTime, float x, float y, float rotation,
-        NetBuffer? options = null, int shortId = PlayerPlaneShortId, short templateHash = PlayerPlaneTemplateHash, string? variant = null)
+    public static void WritePlaneSpawn(NetBuffer buf, long playerAuthority, int shortId, float spawnTime, float x, float y, float rotation,
+        NetBuffer? options = null, short templateHash = PlayerPlaneTemplateHash, string? variant = null)
     {
         const int itemCount = 1;
 

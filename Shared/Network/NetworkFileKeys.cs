@@ -1,12 +1,16 @@
 using System.Text;
 using System.Text.Json;
 
+namespace SteambirdsShared;
+
 // The network.json of an older server lacks the keys added since (nexusCount, maxPlayersPerNexus, nexusCombat...). The server reads a
 // missing key as its default value, but the launcher's Server > Network and multiplayer page only shows the keys a file has, so the
-// host could not see or change them. At startup each key of the default file that the host's file lacks is written into it, with its
-// comment and its default value, right after the key that comes before it in the default file (or after the last key of the file).
-// Nothing else changes: the host's values, comments and order stay as they were. A file that is not valid JSON is left alone, and the
-// new text is only written when the result reads back as valid JSON.
+// host could not see or change them. Each key of the default file (NetworkFileDefaults.Text) that the host's file lacks is written into
+// it, with its comment and its default value, right after the key that comes before it in the default file (or after the last key of
+// the file). Nothing else changes: the host's values, comments and order stay as they were. A file that is not valid JSON is left alone,
+// and the new text is only written when the result reads back as valid JSON.
+// Compiled into the server (at startup, ServerNetworkSettings.cs) and the launcher (when it builds Server > Network and multiplayer,
+// NetworkPage.cs), so the new switches show up before the server of the new version has run once.
 public static class NetworkFileKeys
 {
     private static readonly JsonReaderOptions ReaderOptions = new JsonReaderOptions
@@ -24,19 +28,20 @@ public static class NetworkFileKeys
     // One top-level key of a file: the byte where its value ends.
     private readonly record struct KeySpan(string Key, int ValueEnd);
 
-    public static void AddMissing(string path, string defaultText, Action<string, string> log)
+    // The keys it added (empty when the file had them all, or could not be changed).
+    public static List<string> AddMissing(string path, string defaultText, Action<string, string>? log)
     {
+        var added = new List<string>();
         try
         {
             byte[] bytes = File.ReadAllBytes(path);
             string newline = Encoding.UTF8.GetString(bytes).Contains("\r\n") ? "\r\n" : "\n";
             List<(string Key, List<string> Lines)> defaults = DefaultBlocks(defaultText);
 
-            var added = new List<string>();
             for (int i = 0; i < defaults.Count; i++)
             {
                 List<KeySpan> keys = ReadKeys(bytes);
-                if (keys.Count == 0) return;
+                if (keys.Count == 0) return added;
                 if (keys.Any(k => string.Equals(k.Key, defaults[i].Key, StringComparison.OrdinalIgnoreCase))) continue;
 
                 // After the nearest key that comes before it in the default file, else after the last key of the file.
@@ -54,7 +59,7 @@ public static class NetworkFileKeys
                 bytes = InsertAfter(bytes, anchor.ValueEnd, lead + string.Join(newline, defaults[i].Lines));
                 added.Add(defaults[i].Key);
             }
-            if (added.Count == 0) return;
+            if (added.Count == 0) return added;
 
             using (JsonDocument.Parse(bytes.AsMemory(Bom(bytes)), DocumentOptions))
             {
@@ -63,12 +68,14 @@ public static class NetworkFileKeys
             string temp = path + ".tmp";
             File.WriteAllBytes(temp, bytes);
             File.Move(temp, path, true);
-            log("NETWORK", Path.GetFileName(path) + ": added the key(s) " + string.Join(", ", added) +
+            log?.Invoke("NETWORK", Path.GetFileName(path) + ": added the key(s) " + string.Join(", ", added) +
                 " with their default values (the file came from an older version); the launcher shows them now");
+            return added;
         }
         catch (Exception e)
         {
-            log("NETWORK", "could not add the new keys to " + path + " (" + e.Message + "): the server uses their default values");
+            log?.Invoke("NETWORK", "could not add the new keys to " + path + " (" + e.Message + "): the server uses their default values");
+            return new List<string>();
         }
     }
 

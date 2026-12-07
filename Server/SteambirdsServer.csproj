@@ -46,4 +46,9 @@
     <Compile Include="..\Shared\Classes\*.cs" LinkBase="Shared\Classes" />
   </ItemGroup>
 
+  <!-- The default network.json and the keys an older one lacks, shared so the server and the launcher's Network page add the same ones. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Network\*.cs" LinkBase="Shared\Network" />
+  </ItemGroup>
+
 </Project>

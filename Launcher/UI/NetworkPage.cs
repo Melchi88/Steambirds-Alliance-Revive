@@ -1,4 +1,5 @@
 using SteambirdsLauncher.Core;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.UI;
 
@@ -58,6 +59,16 @@ internal sealed class NetworkPage : UserControl
         string[] ports = { "httpPort", "nexusPort", "tutorialPort", "dungeonPort", "worldPort", "combatSimPort", "searchPort" };
         string restartNote = L.T("This changes when the server restarts.");
         string rereadNote = L.T("The server reads this again by itself; \"players of other PCs\" changes when the server restarts.");
+
+        // An older network.json lacks the keys added since (nexusCombat, nexusCount...), and this page only shows the keys the file has:
+        // they are written into it now with their default values (Shared\Network\NetworkFileKeys.cs; the server does the same at startup).
+        if (File.Exists(ServerNetworkFile.FilePath))
+        {
+            List<string> added = NetworkFileKeys.AddMissing(ServerNetworkFile.FilePath, NetworkFileDefaults.Text, null);
+            if (added.Count > 0)
+                context.ServerNotice(L.F("network.json: added the settings it lacked, with their default values: {0}", string.Join(", ", added)));
+        }
+
         var settings = new SettingsPage(tip,
             L.T("Name, who can join and ports of the server of this PC (network.json). The launcher of this PC opens the game on these ports by itself; players of other PCs type the login port (httpPort) after the IP when it is not 6443."),
             SettingsSection.Part(L.T("Who can join"), ServerNetworkFile.FileName, whoJoins, rereadNote),
