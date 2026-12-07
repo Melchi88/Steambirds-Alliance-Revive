@@ -91,7 +91,7 @@ folder, so nothing happens there (`Build launcher.ps1` has the same rule for `di
   release's values.
 - **Data** (maps, rooms, `_dungeonassets.json`, AI files, loot tables) is given **once**: `server\defaults-delivered.txt` lists
   what this PC already got, so a file the player deletes stays deleted. Removing that list brings every missing file back.
-- **New dungeons** (0.14.0): an entry of `defaults\dungeons.json` whose `type` the host's `dungeons.json` lacks is inserted into it
+- **New dungeons** (0.13.2): an entry of `defaults\dungeons.json` whose `type` the host's `dungeons.json` lacks is inserted into it
   as text, after the entry that comes before it in the release, keeping the host's values, comments, line ends and BOM
   (`Shared\Defaults\DungeonListDefaults.cs`). Each type is written down once in `defaults-delivered.txt`
   (`dungeons.json#<type>`), so an entry the host deletes stays deleted. Nothing else of a host setting is ever changed.

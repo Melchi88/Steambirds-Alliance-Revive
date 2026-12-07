@@ -13,7 +13,7 @@ Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dung
   - Signs `*dungeonsign1` (name) and `*dungeonsign2` (random text), and `thiefdungeonsign3/4/6` of the security rooms of the Vaults.
   - Boss barks (`bark`): Phoenix 1–5, Poison God, Frozen Horror, Husky Gang Leader, Bomb Maker, Lazer, Geckelston, N.A.N.A., Doomsday, Cyclopus, Tiffany, Bast Statue, Security Chiefs, Altar of Horus, The Dig's drill, Viceroy, Meowza 1 and 2, Three Brothers.
   - Quests: `dungeon_thief_01` (key → altar), `dungeon_rescue_01` (drill milestones), `dungeon_finalboss_01/02` (Throne of Meowza, turns on `meowzalasergateWE`).
-- From the wiki (wiki.steambirds.com and fandom) and the patch notes: minibosses and bosses, the altar rooms of the Temple of Bast (2, with curses), the drill escort in The Dig, the key and ambushes of the Vaults, the waves of the arenas (10 and 15), anti-rush barricades and heat vents of the Reeducation Camp, the random rooms of the Bomb Factory, rows of conveyors on Lazer's stage.
+- From the wiki (wiki.steambirds.com and fandom) and the patch notes: minibosses and bosses, the altar rooms of the Temple of Bast (2, with curses; a fan guide dates them to the update of 29/08/2019, the day after this build, `docs/original-game-history.md`), the drill escort in The Dig, the key and ambushes of the Vaults, the waves of the arenas (10 and 15), anti-rush barricades and heat vents of the Reeducation Camp, the random rooms of the Bomb Factory, rows of conveyors on Lazer's stage.
 - The page `web.archive.org/.../wiki/Dungeons` could not be opened (blocked for the tool). The current wiki does not describe the room layout of any dungeon.
 
 ## The 17 dungeons
@@ -35,10 +35,10 @@ Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dung
 | dungeon_arena2 | The Elder Arena | 10 | 65 | 3 | 15 waves, minibosses on the 8th and 15th, Dark Sphinx |
 | dungeon_rescue | The Dig | 10 | 45 | 11 | drill escort, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
 | dungeon_finalboss | Command Center | 10 | 35 | 3 | Viceroy with an incineration countdown, Meowza phase 1, portal to the Three Brothers |
-| dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum, Mysterious Spiky Box (a Pain Idol opens a carrier to The Urchin's Sea; 0.14.0) |
+| dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum, Mysterious Spiky Box (a Pain Idol opens a carrier to The Urchin's Sea; 0.13.2) |
 | dungeon_finalboss2 | Inner Sanctum | 10 | 73 | 2 | Meowza phase 2 standing at the center, Defense Grid, souls of the generals |
 
-Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219: The Urchin's Sea is not one of the 17, it is Yebin's community map `dungeon_orbitroid.json` (0.14.0; `docs/map-format.md`), entered from The Three Brothers by a Pain Idol at the Mysterious Spiky Box (`docs/dungeon-server.md`).
+Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219: The Urchin's Sea is not one of the 17, it is Yebin's community map `dungeon_orbitroid.json` (0.13.2; `docs/map-format.md`), entered from The Three Brothers by a Pain Idol at the Mysterious Spiky Box (`docs/dungeon-server.md`).
 
 ## What is original and what is recreated
 

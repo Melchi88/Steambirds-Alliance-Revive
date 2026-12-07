@@ -6,7 +6,7 @@ namespace SteambirdsShared;
 // New dungeons of a release reach a host's dungeons.json (called by SettingsDefaults.CopyMissing).
 //
 // dungeons.json is a host setting: it is only created when it is missing, so a host who already has one would never see a dungeon
-// that a later release adds (The Urchin's Sea in 0.14.0). Here every entry of defaults\dungeons.json whose "type" the host's file
+// that a later release adds (The Urchin's Sea in 0.13.2). Here every entry of defaults\dungeons.json whose "type" the host's file
 // does not have is added to the host's "dungeons" list, right after the entry that comes before it in the release (else at the
 // end). Nothing else of the host's file changes: the new entry is inserted as text, so the host's values, notes, comments, order,
 // line ends and BOM stay as they were, and the result is parsed again before it is written.

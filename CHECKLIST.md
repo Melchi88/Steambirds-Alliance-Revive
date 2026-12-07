@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 07/12/2026** — launcher **0.13.1** (released 07/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.33.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 07/12/2026** — launcher **0.13.2** (released 07/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.33.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -16,13 +16,13 @@
 |---|---|---|---|---|
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
-| 3 | Pilot, permadeath and progression | 13 | 0 | 0 |
+| 3 | Pilot, permadeath and progression | 13 | 0 | 1 |
 | 4 | Combat and enemies | 15 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
 | 7 | Open world (islands) | 13 | 1 | 1 |
 | 8 | Dungeons and tutorials | 23 | 2 | 2 |
-| 9 | Quests, missions and conversations | 9 | 2 | 0 |
+| 9 | Quests, missions and conversations | 9 | 2 | 1 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 14 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 22 | 0 | 0 |
-| | **Total** | **216** | **9** | **5** |
+| | **Total** | **216** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -98,6 +98,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Account buffs (`48945`–`48947`, `/buff`): dungeon modifiers and `playerbuff` consumables grant them
 - [x] Nearby players (`35051`) and `IncrementPlayerStats` (`879`)
 - [x] Admin tools in the chat (`/xp`, `/level`, `/rank`, `/pilot`, `/buff`, `/portrait`...)
+- [ ] Death rule of build 201219 (no permadeath: items worn, `deathUpgradeReduction` 0.5); `"permadeath": true` is the launch rule (`docs/progression.md`)
 
 ## 4. Combat and enemies
 
@@ -220,6 +221,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 Mission squads (`13500`–`13504`): the open world and each dungeon instance are one squad, so the radar of a dungeon shows the teammates (the plugin already does it in the open world) (`Social\Squads.cs`). `ClientSquadSetPowerLevel` `13505` is not sent
 - [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). No flow of ours starts one by itself: the ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
 - [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
+- [ ] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour); `opensAt` is one date (`docs/quests.md`)
 
 ## 10. Social: chat, friends, flocks and trade
 

@@ -141,7 +141,7 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
   - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written. 1.23.0: class ability fixes (`docs/progression.md`). 1.24.0: export mode also draws a picture of every looping visual effect (`statefulEffects`, `GameFilesExport.Effects.cs`) for the effect pickers of the launcher.
   - 1.31.0: lean pass (`docs/update-notes-0.13.0.md`): the Flock Hall art switch, the diagnostic files and logs, `ReduceHarmonyLog` and the second plugin `TerrainDump` are gone, and the data files of the server are written only in export mode. The current plugin is **1.31.0**.
 
-## Nexus combat (host option, 0.14.0; not played yet)
+## Nexus combat (host option, 0.13.2; not played yet)
 
 In the original game the Nexus is peaceful, and the client keeps it so by itself: `EntityHandler.SendGunFire` never sends a shot made in the Nexus (the main gun fires, but only that screen sees it), `UnitScript.applyController` does not send the plane input and ignores the secondary weapon slot there, `UnitScript.doManeuver` refuses every maneuver but `dock`, and `UnitScript.doDropCloudRaw` does not send a cloud skill. All four read `GameClient.ConnectedServerRole`.
 
