@@ -20,8 +20,8 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 4. Starts the server of the package (or uses one already answering on the HTTP port of `network.json`) and opens the
    game once, like the launcher's *This PC* (`OZY_URL=http://localhost:<port>/ozy`, `-connecttolocal`), with
    `STEAMBIRDS_EXPORT=<temporary folder>`.
-5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load, lets QuieterPlugin write its
-   data files to the BepInEx folder, draws a top view of every floor piece and unit art with the game's own meshes,
+5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load, writes the data files to the
+   BepInEx folder (`GameFilesExport.Data.cs`: since plugin 1.31.0 only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
    materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
    moment and drawn with the same top camera), writes `thumbs.json` and `export_done.txt`, and closes the game.
 6. Stops the server it started and copies:

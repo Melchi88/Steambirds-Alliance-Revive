@@ -15,8 +15,8 @@ using UnityEngine;
 // The tool opens the game with the environment variable STEAMBIRDS_EXPORT = <output folder>. QuieterPlugin then adds
 // this component, which:
 //   1. waits until the game has loaded the floor assets (GroundAssetContainer), the "Planes" art pool and SBConfig, and
-//      until QuieterPlugin has written its data files to the BepInEx folder (units, actions, map info, portraits and
-//      floor assets), or until a time limit;
+//      until this component has written the data files to the BepInEx folder (units, actions, map info, portraits and
+//      floor assets: GameFilesExport.Data.cs, since 1.31.0 only in this mode), or until a time limit;
 //   2. draws a top view of every floor piece of the GroundAssetContainer and of every unit art (UnitConfig.art), with the
 //      game's own meshes, materials and light, into <output>\ground\<name>.png and <output>\units\<art>.png, and one frame
 //      of every looping visual effect (statefulEffects, 1.24.0) into <output>\effects\<name>.png (GameFilesExport.Effects.cs);
@@ -45,8 +45,8 @@ public partial class GameFilesExport : MonoBehaviour
     // Far from any map, so nothing of the world is in front of the export camera.
     private static readonly Vector3 RenderPlace = new Vector3(20000f, 20000f, 0f);
 
-    // Files QuieterPlugin writes to the BepInEx folder. The tool copies them to the server (data folder) and to the
-    // map editor (ground_assets.txt).
+    // Files this mode writes to the BepInEx folder (GameFilesExport.Data.cs). The tool copies them to the server (data folder)
+    // and to the map editor (ground_assets.txt).
     private static readonly string[] DataFiles =
     {
         "units_config.txt", "actions_config.txt", "mapinfo_config.txt", "portraits_config.txt", "ground_assets.txt"
@@ -113,7 +113,14 @@ public partial class GameFilesExport : MonoBehaviour
 
     private void Update()
     {
-        if (running || finished)
+        if (finished)
+            return;
+
+        // The data files (GameFilesExport.Data.cs) keep being checked while the pictures are drawn: a writer that sees more entries
+        // than the last time writes its file again.
+        WriteDataFiles();
+
+        if (running)
             return;
 
         float now = Time.realtimeSinceStartup;
@@ -127,7 +134,7 @@ public partial class GameFilesExport : MonoBehaviour
         if (objectsReadyAt < 0f)
         {
             objectsReadyAt = now;
-            Info("Export mode: game loaded; waiting for the data files of the plugin.");
+            Info("Export mode: game loaded; writing the data files.");
         }
 
         if (MissingDataFiles().Count > 0 && now - objectsReadyAt < DataFilesTimeoutSeconds)
@@ -684,7 +691,7 @@ public partial class GameFilesExport : MonoBehaviour
 
     // ------------------------------------------------------------------ files
 
-    // Data files of QuieterPlugin that were not written since the game started.
+    // Data files (GameFilesExport.Data.cs) that were not written since the game started.
     private List<string> MissingDataFiles()
     {
         var missing = new List<string>();

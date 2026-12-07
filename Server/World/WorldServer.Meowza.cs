@@ -20,7 +20,7 @@ public static partial class WorldServer
     // The island mission's quest id (QuestManager.ISLAND_QUEST_PREFIX "Q-island-" + the server's procId). The world welcome sends it
     // as activeQuestId, so the mission is the one on screen when the player arrives ([-] still cycles to the others). The client only
     // shows it when its global config allows island quests: this build turns them off and the plugin turns them back on
-    // (QuieterPlugin\IslandMission.cs, 1.29.0).
+    // (QuieterPlugin\GameConfigTweaks.cs, 1.31.0).
     public static string IslandQuestId(string procId) => "Q-island-" + procId;
 
     // The procId of the open world server (the welcome and the island quest id use it).

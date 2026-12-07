@@ -71,7 +71,7 @@ internal sealed class MapEditorTab : UserControl
 
         EditorAssets.Load(context.GameFolder);
         session = existing ?? new MapSession(MapFactory.Blank("new_dungeon", L.T("New dungeon"), "DungeonBomb", 41));
-        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true };
+        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true, Look = MapLook.Load() };
         editor = new EditorContext(session, canvas, context.ToolTip) { OpenFormation = id => context.OpenFormationTab?.Invoke(id) };
 
         var mapPage = new MapSettingsPage(editor);
@@ -571,6 +571,24 @@ internal sealed class MapEditorTab : UserControl
         return item;
     }
 
+    // View > Floor and wall look: the sliders of the look (a fog tint on the floor, wall contrast, shadow, outline and light edge) sit in
+    // the drop-down itself, so the map behind it changes while a slider moves.
+    private ToolStripMenuItem BuildLookMenu()
+    {
+        var item = new ToolStripMenuItem(L.T("Floor and wall look"));
+        var panel = new MapLookPanel(canvas.Look, context.ToolTip);
+        panel.Changed += () => canvas.Invalidate();
+        panel.Committed += () => canvas.Look.Save();
+        if (item.DropDown is ToolStripDropDownMenu dropDown)
+        {
+            dropDown.ShowImageMargin = false;
+            dropDown.ShowCheckMargin = false;
+        }
+        item.DropDownItems.Add(new ToolStripControlHost(panel) { AutoSize = false, Size = panel.Size, Margin = Padding.Empty, Padding = Padding.Empty });
+        item.DropDownOpening += (_, _) => panel.Reload();
+        return item;
+    }
+
     private void BuildMenu()
     {
         var file = new ToolStripMenuItem(L.T("File"));
@@ -618,6 +636,7 @@ internal sealed class MapEditorTab : UserControl
         pictures.Enabled = EditorAssets.Current.HasPictures;
         if (!pictures.Enabled) pictures.ToolTipText = L.T("The editor-assets folder was not found next to the launcher: shapes and colors are drawn instead of pictures of the game.");
         view.DropDownItems.Add(pictures);
+        view.DropDownItems.Add(BuildLookMenu());
         view.DropDownItems.Add(new ToolStripSeparator());
         view.DropDownItems.Add(Item(L.T("Fit the map in the window"), () => canvas.FitToMap(), "F"));
         view.DropDownItems.Add(Item(L.T("Zoom in"), () => canvas.ZoomBy(1.25)));
@@ -1259,7 +1278,26 @@ internal sealed class MapEditorTab : UserControl
             case Keys.F1:
                 ShowHelp(0);
                 return true;
+            // Undo and redo work from the side panels too (after picking a terrain the focus is on the panel, not on the map),
+            // except while a text box is being edited: there Ctrl+Z is the text box's own undo.
+            case Keys.Control | Keys.Z:
+                if (EditingText()) break;
+                session.Undo();
+                return true;
+            case Keys.Control | Keys.Y:
+            case Keys.Control | Keys.Shift | Keys.Z:
+                if (EditingText()) break;
+                session.Redo();
+                return true;
         }
         return base.ProcessCmdKey(ref message, keyData);
+    }
+
+    // True when the focus is in a control the user types text into.
+    private bool EditingText()
+    {
+        Control? focus = FindForm();
+        while (focus is ContainerControl container && container.ActiveControl != null) focus = container.ActiveControl;
+        return focus is TextBoxBase or NumberBox or NumericUpDown or ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList };
     }
 }

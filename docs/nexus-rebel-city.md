@@ -65,9 +65,10 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
 
 ## Flock Hall
 - The art RebelCity_Building_FlockHall is 6 × 6 and 5.3 tall: square base, water tower, tank with a heart emblem and a round orange lid, pipe, lit door.
-- It arrives from the pool with the 7 renderers turned off (`buildings_log.txt` of 14/11: "renderers=7 (on 0)"). No client code turns those renderers on (searched in ArtInfo, Entity, Building, LODMesh, ClientEventManager).
-- Plugin 1.18.0+: turns on the MeshRenderer/SkinnedMeshRenderer/SpriteRenderer of the art (and the disabled parents) and checks every second. Config `[Fixes] ShowFlockHallArt`. Without the plugin, the Flock Hall stays invisible.
-- Plugin 1.19.0: the `Signs` group (sign, sign (1)) stays off. They are curved signs with "HANGAR" that appeared in the game on 14/11 and do not exist in the video.
+- The building's own art arrives from the pool with the 7 renderers turned off (`buildings_log.txt` of 14/11: "renderers=7 (on 0)"). No client code turns those renderers on (searched in ArtInfo, Entity, Building, LODMesh, ClientEventManager).
+- **That is on purpose** (Ulisesvolador, 06/12/2026): the Flock Hall the players saw in the original is not that art. It is several ground-asset props laid over each other on the map around the building's spot: GuildWindowGlow, GuildSign, Guild_TealBanner, Guild_PurpleBanners, FanHousing, SmokePipe and OrangeBanner, standing on the BackWall pieces. `nexus_by_ulisesvolador` places them (decor entries near u 9, v 27). The building entity itself only docks the plane and opens the Flock Hall window.
+- Plugin 1.18.0 to 1.30.0 turned the leftover art on (`[Fixes] ShowFlockHallArt`, with the curved "HANGAR" signs of that art kept off since 1.19.0). It was a different, unfinished model, and it needed the plugin on every player's PC. **Removed in 1.31.0**: the map shows the Flock Hall, the plugin does nothing for it.
+- The project's own `nexus.json` carries the same seven props at the same spots (copied from `nexus_by_ulisesvolador`, note "Flock Hall prop"), without the BackWall pieces of that map's city.
 - In the video (14:29–14:40), the Flock Hall stands at the end of its street, fitted between city buildings: green roofs, towers with vertical windows, a chimney with steam, a building on stilts with a red staircase on the right.
 - The yellow lit door faces the street, with a round tank with an orange lid beside it. It matches the game's art.
 - On an elevated building near the Store there is a helipad with an "H" and lights at the corners.
@@ -137,10 +138,11 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
   - 1.17.0: turned off the floor signs fix and created `BepInEx\predios_log.txt` (postfix in `Building.Init`).
   - 1.18.0: turns on the Flock Hall art.
   - 1.19.0: removed the sign code (warnings CS0169/CS0414 at compile time) and deletes the old `placas_log.txt`.
-  - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written (`buildings_log.txt`, `terrain_dump.txt`, `ascii_maps.txt`). 1.23.0: class ability fixes (`docs/progression.md`). 1.24.0: export mode also draws a picture of every looping visual effect (`statefulEffects`, `GameFilesExport.Effects.cs`) for the effect pickers of the launcher. The current plugin is **1.24.0**.
+  - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written. 1.23.0: class ability fixes (`docs/progression.md`). 1.24.0: export mode also draws a picture of every looping visual effect (`statefulEffects`, `GameFilesExport.Effects.cs`) for the effect pickers of the launcher.
+  - 1.31.0: lean pass (`docs/update-notes-0.13.0.md`): the Flock Hall art switch, the diagnostic files and logs, `ReduceHarmonyLog` and the second plugin `TerrainDump` are gone, and the data files of the server are written only in export mode. The current plugin is **1.31.0**.
 
 ## Pending
-- Confirm in the game: runway tips (4.3), Flock Hall without the "HANGAR" signs (plugin 1.19.0), the city around the Flock Hall (4.4) and v5 (map in a file) equal to 4.4.
+- Confirm in the game: runway tips (4.3), the city around the Flock Hall (4.4) and v5 (map in a file) equal to 4.4.
 - Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).
 - Nexus collisions (22/11) and Mission Transport: not tested in the game.
 - The Combat Sim building opens the client's menu. The server reads the day's mode from `combatSimulations`, runs the arena on port 1115 and returns the player to the Nexus (`docs/combat-sim.md`). Pub quests are offered (section 9). Real missions on the carrier are still only the dungeons. Stores, storage, Pilot School and Flock Hall exist on the server (`CHECKLIST.md`, sections 6 and 10).

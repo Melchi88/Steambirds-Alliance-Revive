@@ -32,7 +32,7 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
 # Folders that are never scanned (huge, not ours, or the host's data).
 $skipNames = @(".git", ".claude", "Assets", "Asset ripper", "decompiled", "decompilado", "OldVersions", "VersoesAntigas",
-    "accounts", "data", "dist", "Release", "editor-assets", "_backup", "client-uploads", "catalog", "node_modules")
+    "accounts", "data", "dist", "Release", "editor-assets", "_backup", "client-uploads", "death-clips", "catalog", "node_modules")
 $projects = @("Server", "Launcher", "QuieterPlugin", "GameFiles", "Shared")
 
 $actions = New-Object System.Collections.ArrayList   # each: Kind (Delete, Move, Run), Path, Target, Why, Script

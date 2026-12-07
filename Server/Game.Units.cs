@@ -139,6 +139,8 @@ public static partial class Game
             // (GameClient.OnPlayerPlaneDied also takes the plane out of the PlayerData). Plane swaps and disconnects do not count.
             if (wasAlive && ReasonDestroy(code))
             {
+                // The game of a player on another PC sends a copy of its GIF of the crash (Admin\DeathClips.cs). Taken here, while the account still has the plane.
+                DeathClips.Died(connection, j.Role, j.CharacterId, j.Class, j.Peer, code, j.HasPosition, j.X, j.Y);
                 // The Combat Sim plane is not in the hangar. Ending the run here skips the account death
                 // (pilot XP, lost items) and sends the result, then the real plane goes back to the Nexus.
                 if (CombatSimServer.IsSimRole(j.Role))

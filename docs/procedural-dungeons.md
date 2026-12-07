@@ -132,7 +132,7 @@ maps edits the room, so it has everything the Map editor has (floor and wall pai
 gates, the script as text, undo and redo, the pictures of the game). `File > Back to the Room editor` goes back to the Rooms page, which reads the files again.
 
 How a room becomes a document (`Editor\RoomDocument.cs`): the room is opened as a map-format tree. Its own content is the same sections a map has, and what the
-dungeon decides is put in to be drawn: the terrain and the territory (the textures of the floor and the walls), the floor art (`drawingPieces`) and the unit
+dungeon decides is put in to be drawn: the terrain and the territory (the textures of the floor and the walls), the floor art (`drawingPieces` and its frequencies, `pieceWeights`) and the unit
 types (the dungeon's types, with the host's fields, and what the room changes on top of them: `typeOverrides`). Saving takes them out again: the types become
 `typeOverrides` again (only the fields that differ from the dungeon's type, objects field by field, and never `template` or the host's fields), the floor
 keeps its drawing and pieces, and the room is moved so its lowest tile is 0, 0 (the doors, points, enemies and everything that has a place go with it).

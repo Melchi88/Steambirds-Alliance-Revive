@@ -18,12 +18,24 @@ internal sealed partial class MapCanvas
     {
         public string Signature = "";
         public AssetPicture?[] Pieces = Array.Empty<AssetPicture?>();
+
+        // Which piece each slot of the floor gets: the same function the server uses (floor.pieceWeights).
+        public SteambirdsShared.FloorPiecePicker Picker = new SteambirdsShared.FloorPiecePicker(0, null);
         public AssetPicture? Wall;
         public Color FloorColor = Color.FromArgb(98, 106, 118);
         public Color WallColor = Color.FromArgb(66, 58, 54);
         public int[] WallSets = Array.Empty<int>();
         public AssetPicture?[] SetPictures = Array.Empty<AssetPicture?>();
         public Color[] SetColors = Array.Empty<Color>();
+
+        // Pictures this style made itself (the look changes colors on copies, never on the game's pictures).
+        public List<Bitmap> Owned = new List<Bitmap>();
+
+        public void Release()
+        {
+            foreach (Bitmap bitmap in Owned) bitmap.Dispose();
+            Owned.Clear();
+        }
     }
 
     private sealed class UnitLook
@@ -68,19 +80,21 @@ internal sealed partial class MapCanvas
         List<int> ids = Json.Ints(floorJson?["drawingPieces"]);
         string worldTile = Json.Str(floorJson, "worldTile").Trim();
         int[] sets = WallSetIds(floorJson);
-        string signature = string.Join(",", ids) + "|" + Doc.Territory + "|" + string.Join(",", sets) + "|" + Doc.Terrain + "|" + worldTile + "|" + UsePictures;
+        float[]? weights = FloorPieceSettings.WeightsOf(floorJson, ids);
+        GameConfig.WorldTile? tile = WorldFloors.ForTerritory(Doc.Territory);
+        int fog = tile != null && tile.Colors.Length > 1 ? tile.Colors[1].ToArgb() : 0;
+        string signature = string.Join(",", ids) + "|" + (weights == null ? "" : string.Join(",", weights)) + "|" + Doc.Territory + "|" + string.Join(",", sets) + "|" + Doc.Terrain + "|" + worldTile + "|" + UsePictures + "|" + Look.PictureKey + "|" + fog;
         if (style != null && style.Signature == signature) return;
 
         EditorAssets assets = EditorAssets.Current;
-        var fresh = new FloorStyle { Signature = signature };
+        var fresh = new FloorStyle { Signature = signature, Picker = new SteambirdsShared.FloorPiecePicker(ids.Count, weights) };
         if (UsePictures)
         {
             fresh.Pieces = ids.Select(id => assets.GroundPicture(assets.GroundName(id))).ToArray();
 
             // Walls follow the territory, not the floor. A world floor changes the pieces only.
-            GameConfig.WorldTile? look = WorldFloors.ForTerritory(Doc.Territory);
-            string? wallTag = look?.WallTag;
-            string? groundTag = look?.GroundTag;
+            string? wallTag = tile?.WallTag;
+            string? groundTag = tile?.GroundTag;
             if (string.IsNullOrEmpty(wallTag))
             {
                 TerritoryInfo? info = Territories.ForTerritory(Doc.Territory) ?? Territories.ForTerrain(Doc.Terrain);
@@ -116,6 +130,8 @@ internal sealed partial class MapCanvas
             Color wall = fresh.Wall.Average;
             fresh.WallColor = Color.FromArgb(wall.R * 3 / 4, wall.G * 3 / 4, wall.B * 3 / 4);
         }
+        ApplyLook(fresh, tile);
+        style?.Release();
         style = fresh;
     }
 
@@ -228,16 +244,6 @@ internal sealed partial class MapCanvas
         g.Restore(state);
     }
 
-    private static int Variant(int a, int b, int k, int l, int count)
-    {
-        unchecked
-        {
-            int hash = a * 73856093 ^ b * 19349663 ^ (k * 2 + l) * 83492791;
-            hash ^= hash >> 13;
-            return (hash & 0x7fffffff) % count;
-        }
-    }
-
     // ------------------------------------------------------------------ paint
 
     protected override void OnPaint(PaintEventArgs e)
@@ -308,7 +314,7 @@ internal sealed partial class MapCanvas
                         for (int l = 0; l < 2; l++)
                         {
                             Rectangle slot = CellRect(a * MapCoords.Tile + k * MapCoords.Slot, b * MapCoords.Tile + l * MapCoords.Slot, MapCoords.Slot);
-                            AssetPicture? picture = floorStyle.Pieces[Variant(a, b, k, l, floorStyle.Pieces.Length)];
+                            AssetPicture? picture = floorStyle.Pieces[floorStyle.Picker.Index(a, b, k, l)];
                             if (picture == null) g.FillRectangle(flat, slot);
                             else DrawCropped(g, picture, slot, MapCoords.Slot);
                         }
@@ -335,39 +341,49 @@ internal sealed partial class MapCanvas
         int a0 = Math.Max(MapCoords.TileOf(u0) - 1, -64), a1 = Math.Min(MapCoords.TileOf(u1) + 1, 64);
         int b0 = Math.Max(MapCoords.TileOf(v0) - 1, -64), b1 = Math.Min(MapCoords.TileOf(v1) + 1, 64);
 
+        // The wall cells in view first: the shadow goes under all of them, then they are drawn, then the outline and the light edge.
+        var cells = new List<WallCell>();
+        int per = MapCoords.SubsPerTile;
+        for (int a = a0; a <= a1; a++)
+        {
+            for (int b = b0; b <= b1; b++)
+            {
+                if (!floor.HasTile(a, b)) continue;
+                int set = floorStyle.WallSets.Length == 0 ? -1 : WallMix.Index(a, b, floorStyle.WallSets.Length);
+                for (int i = 0; i < per; i++)
+                {
+                    for (int j = 0; j < per; j++)
+                    {
+                        int si = a * per + i, sj = b * per + j;
+                        if (floor.IsWall(si, sj)) cells.Add(new WallCell(CellRect(si * MapCoords.Sub, sj * MapCoords.Sub, MapCoords.Sub), si, sj, set));
+                    }
+                }
+            }
+        }
+        if (cells.Count == 0) return;
+
+        DrawWallShadows(g, cells, a0, a1, b0, b1);
+
         bool pictures = UsePictures && MapCoords.Sub * scale >= 9;
         using var flat = new SolidBrush(floorStyle.WallColor);
         var brushes = new SolidBrush[floorStyle.SetColors.Length];
         for (int n = 0; n < brushes.Length; n++) brushes[n] = new SolidBrush(floorStyle.SetColors[n]);
-        int per = MapCoords.SubsPerTile;
         try
         {
-            for (int a = a0; a <= a1; a++)
+            foreach (WallCell cell in cells)
             {
-                for (int b = b0; b <= b1; b++)
-                {
-                    if (!floor.HasTile(a, b)) continue;
-                    int set = floorStyle.WallSets.Length == 0 ? -1 : WallMix.Index(a, b, floorStyle.WallSets.Length);
-                    Brush fill = set < 0 ? flat : brushes[set];
-                    AssetPicture? picture = set < 0 ? floorStyle.Wall : floorStyle.SetPictures[set];
-                    for (int i = 0; i < per; i++)
-                    {
-                        for (int j = 0; j < per; j++)
-                        {
-                            int si = a * per + i, sj = b * per + j;
-                            if (!floor.IsWall(si, sj)) continue;
-                            Rectangle cell = CellRect(si * MapCoords.Sub, sj * MapCoords.Sub, MapCoords.Sub);
-                            g.FillRectangle(fill, cell);
-                            if (pictures && picture != null) DrawCropped(g, picture, cell, MapCoords.Sub);
-                        }
-                    }
-                }
+                Brush fill = cell.Set < 0 ? flat : brushes[cell.Set];
+                AssetPicture? picture = cell.Set < 0 ? floorStyle.Wall : floorStyle.SetPictures[cell.Set];
+                g.FillRectangle(fill, cell.Rect);
+                if (pictures && picture != null) DrawCropped(g, picture, cell.Rect, MapCoords.Sub);
             }
         }
         finally
         {
             foreach (SolidBrush brush in brushes) brush.Dispose();
         }
+
+        DrawWallEdges(g, cells);
     }
 
     // floor.wallSets, or the map territory when that list is empty.

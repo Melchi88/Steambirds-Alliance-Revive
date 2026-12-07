@@ -111,6 +111,7 @@ internal sealed class ServerTab : UserControl
         nav.AddPage(L.T("Console"), Pad(consolePage), Icons.Console);
         nav.AddPage(L.T("Chat"), Pad(new ChatPage(context)), Icons.Chat);
         nav.AddPage(L.T("Abuse reports"), Pad(new AbuseReportsPage(context)), Icons.Report);
+        nav.AddPage(L.T("Deaths"), Pad(new DeathsPage(context)), Icons.Clips);
         nav.AddGroup(L.T("Game rules"));
         nav.AddPage(L.T("Progression"), Pad(progressionPage), Icons.Progression);
         nav.AddPage(L.T("Enemies and difficulty"), Pad(difficultyPage), Icons.Enemies);

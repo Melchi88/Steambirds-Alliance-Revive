@@ -34,7 +34,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
    - carriers: every `carriers.everySeconds` one open dungeon of `dungeons.json` gets a carrier on free land, for
      `lifetimeSeconds` (the client shows the countdown); the chat says the direction. `ServerSendMeThroughPortal` on a carrier sends
      the player to that dungeon, which returns to the Nexus as always.
-6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. Plugin 1.28.0 (`QuieterPlugin\WorldPlayerRadar.cs`) lifts those three filters in the open world only, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `OpenWorldPlayerRadar`.
+6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter, and the plugin (1.28.0 as `WorldPlayerRadar.cs`, since 1.31.0 `QuieterPlugin\GameConfigTweaks.cs`, `[Fixes] PlayerRadarAnyDistance`) sets the distance cutoff and the cap in the game's config to "no limit" in every map, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `OpenWorldPlayerRadar`.
 7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`.
 
 ## The map (`WorldGenerator`)
@@ -90,12 +90,20 @@ with arrows. The original server did not do that: the client's own PVS code (`PV
 - To check the generator without the game: build `Server`, then a small program that references `SteambirdsServer.csproj`, sets the
   current directory to `Server` and calls `ConfigBinary.Load`, `WorldData.Load` and `WorldGenerator.Build`.
 
-## Edge of the world (invisible wall)
+## Edge of the world (`edgeMode`)
 
-Every wall tag of the client has art, so there is no invisible wall in the client's own data. The server keeps the border instead
-(`WorldServer.Edge.cs`): ten times per second a plane closer than `edgeMargin` (24) units to the border is put back 14 units inside
-with no velocity (`ClientTeleportToCoordinatesAfterTime`), and the chat says so every 8 s. `edgeWall` turns it off. It is a soft wall: the
-plane crosses a few units before the server notices (a client with a very high ping crosses more).
+What happens to a plane that flies out of the world is the host's choice, `world.json` > `edgeMode` (Server > Open world > World settings,
+"At the edge of the world"; applies at once). The server checks ten times per second (`WorldServer.Edge.cs`):
+
+| `edgeMode` | Behavior |
+|---|---|
+| `"wall"` (default) | An invisible wall. Every wall tag of the client has art, so the border is kept by the server: a plane closer than `edgeMargin` (24) units to the border is put back 14 units inside with no velocity (`ClientTeleportToCoordinatesAfterTime`), and the chat says so every 8 s. It is a soft wall: the plane crosses a few units before the server notices (a client with a very high ping crosses more). |
+| `"nexus"` | No wall, the way players remember the original server: the plane may cross the border; the chat warns it ("You are leaving the world...", every 8 s) and a plane that goes `edgeNexusDistance` (20) units past the border is sent back to Rebel City 1.5 s later, through the same list as the other players the world sends away (`Session.Returns`). The 20 comes from the original server's "off map" rule (`WorldMaker.IsPlayerOffMap`, radius + 20); the consequence of that rule is not in the client, so sending the player to the Nexus is a reconstruction. |
+| `"none"` | No limit: nothing is checked and the plane flies on. Every map lookup of the world is bounds-checked (`WorldMap.InGrid`), so this breaks nothing; there is just nothing out there. |
+
+`edgeMode` replaced the old switch `edgeWall` (true = the wall, false = no limit). An older `world.json` is rewritten once when the server
+starts (`WorldSettingsUpgrade.cs`): only the `edgeWall` line (and the comment above it, if the host left it as it was) changes, to the
+same behavior as `edgeMode`, and `edgeNexusDistance` is added under `edgeMargin`. If the file cannot be written the server still honors the old key.
 
 ## Nexus carriers (22/11)
 
@@ -213,8 +221,8 @@ New, Completed, Failed, Cancelled), which the server sends since 0.13.0 (see "Th
 **Why it did not show, and the fix:** the `global` config of build 201219 has `completelyDisableIslandQuests: true` (next to
 `restartOverworldInsteadOfMeowza: true` and the `triggerFinalPhaseAfterTimeout*` timers, which only the original server read): the
 game turned the mission off before it closed. With that flag `QuestManager.GetConnectedIslandQuestId` returns null and the
-mission never draws. Plugin 1.29.0 (`QuieterPlugin\IslandMission.cs`) sets the flag to false on what `SBConfig.GetGlobalConfig`
-returns (`GameBase.globals` comes from the same call); off with `Fixes` / `IslandMission`. The panel also needs the player's
+mission never draws. The plugin (1.29.0 as `IslandMission.cs`, since 1.31.0 `QuieterPlugin\GameConfigTweaks.cs`) sets the flag to false on the object
+`SBConfig.GetGlobalConfig` returns (`GameBase.globals` comes from the same call), checked once a second; off with `Fixes` / `IslandMission`. The panel also needs the player's
 `activeQuestId` to be the island id, `Q-island-` + the server's procId (`QuestManager.ISLAND_QUEST_PREFIX`), so the world welcome
 sends `Q-island-revive-world-1` (`WorldServer.IslandQuestId`); `[-]` (`CyclePlayerActiveQuest`) still switches quests. The game's
 requirements stay: `questIslandQuestRequirements` asks for a finished tutorial and `tut_complete` (sent in `prevQuests` once a
@@ -314,7 +322,7 @@ launcher starts.
   biome scale, land fraction, spawn point, site spacing, skipped units) while nobody is in the world, the standby is built again.
   With players inside nothing changes until the world is empty.
 - **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0): four tabs, Map, Enemies (spawn numbers; this tab fills the window), Enemies of each biome, and World settings. The settings tab edits the scalar keys of `world.json` (on/off, name,
-  maximum players, how it is generated, size, seed, build in advance, island size and land fraction for the random layout, edge wall).
+  maximum players, how it is generated, size, seed, build in advance, island size and land fraction for the random layout, what happens at the edge of the world).
   The nested keys (enemies, carriers, spawn point, Nexus portal) stay in the file (Settings tab, Files). **Reroll world** writes a new random
   seed in `world.json`; the server rebuilds the standby world within a second and the Map tab shows it. With players inside it asks first.
 

@@ -99,8 +99,8 @@ internal sealed class ClientTab : UserControl
         pluginNote = Ui.Note("");
         installPluginButton = Ui.Button(L.T("Install plugin"), (_, _) => InstallPlugin());
         configurePluginButton = Ui.Button(L.T("Configure"));
-        tip.SetToolTip(configurePluginButton, L.T("Opens the Quieter options: each fix, the logs and the files the plugin writes."));
-        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the Flock Hall building invisible in Rebel City, the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), plays the game's music for each place (title screen, Rebel City, open world, dungeons, boss fights), hides the noise of the game logs and turns off the telemetry errors. When Steam is not running, it shows the game's username and password screen. Without it: the game still opens and you can play through Steam, but with those bugs and with a Player.log full of noise. Without Steam, that login screen does not open. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data.")
+        tip.SetToolTip(configurePluginButton, L.T("Opens the Quieter options: each fix and the logs."));
+        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), plays the game's music for each place (title screen, Rebel City, open world, dungeons, boss fights), hides the noise of the game logs and turns off the telemetry errors. When Steam is not running, it shows the game's username and password screen. Without it: the game still opens and you can play through Steam, but with those bugs and with a Player.log full of noise. Without Steam, that login screen does not open. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data.")
             + " " + L.T("Configure, next to Install plugin, opens every option of the plugin."),
             L.T("Quieter plugin"));
         pluginHelp.Margin = new Padding(8, 5, 3, 3);
@@ -222,9 +222,13 @@ internal sealed class ClientTab : UserControl
 
         subTabs = new ThemedTabControl { Dock = DockStyle.Fill };
         configurePluginButton.Click += (_, _) => subTabs.SelectedTab = quieterTab;
-        subTabs.TabPages.AddRange(new[] { serversPage, gamePage, quieterTab, consolePage });
+        // GIFs: the clips this PC's game saved (on a death, or with the Capture GIF key), on any server (GifsPage.cs).
+        var gifsTab = new TabPage(L.T("GIFs")) { Padding = new Padding(2, 14, 2, 4) };
+        gifsTab.Controls.Add(new GifsPage(context) { Dock = DockStyle.Fill });
+        subTabs.TabPages.AddRange(new[] { serversPage, gamePage, gifsTab, quieterTab, consolePage });
         subTabs.SetIcon(serversPage, Icons.Servers);
         subTabs.SetIcon(gamePage, Icons.Game);
+        subTabs.SetIcon(gifsTab, Icons.Clips);
         subTabs.SetIcon(quieterTab, Icons.Settings);
         subTabs.SetIcon(consolePage, Icons.Console);
         // Building the Quieter page touches its switches, and a TabControl selects the page whose handle
@@ -639,8 +643,8 @@ internal sealed class ClientTab : UserControl
         if (!steam)
             context.ClientNotice(L.T("Steam is closed: the game will ask for a username and password."));
 
-        // Without the plugin the client is missing things the server counts on (the Flock Hall building is invisible, for one):
-        // in the 23/11 test a player without it saw no Flock Hall and did not know why.
+        // Without the plugin the client is missing things the server counts on (the radar that marks every player and the island
+        // mission, for example): a player without it does not know why they are not there.
         PluginInfo.Status pluginState = PluginInfo.Check(folder).State;
         if (pluginState is PluginInfo.Status.NotInstalled or PluginInfo.Status.NoBepInEx)
         {
@@ -648,7 +652,7 @@ internal sealed class ClientTab : UserControl
                 ? L.T("Click \"Install plugin\" on this tab first.")
                 : L.T("Run SteambirdsGameFiles.exe once to install BepInEx and the plugin.");
             string ask = steam
-                ? L.F("The Steambirds Quieter plugin is not installed in the game. Without it some things of the revived game do not show up (the Flock Hall building, for example) and some client bugs stay.\n\n{0}\n\nOpen the game anyway?", how)
+                ? L.F("The Steambirds Quieter plugin is not installed in the game. Without it some client bugs stay (the death window, the cargo drop, the music) and the radar and the island mission stay as this build ships them.\n\n{0}\n\nOpen the game anyway?", how)
                 : L.F("Steam is closed, so the game logs in with a username and password. That needs the Steambirds Quieter plugin, which is not installed.\n\n{0}\n\nOpen the game anyway?", how);
             if (!Ui.Confirm(FindForm(), ask))
                 return;

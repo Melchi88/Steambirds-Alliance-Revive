@@ -111,7 +111,7 @@ internal static class ProceduralDungeonMaker
         if (map["floor"] is JsonObject floor)
         {
             var kept = new JsonObject();
-            foreach (string key in new[] { "wallsOnEdges", "voidMargin", "voidTerritory", "drawingPieces" })
+            foreach (string key in new[] { "wallsOnEdges", "voidMargin", "voidTerritory", "drawingPieces", "pieceWeights" })
             {
                 if (floor[key] != null) kept[key] = floor[key]!.DeepClone();
             }

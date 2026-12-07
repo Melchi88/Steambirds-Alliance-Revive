@@ -54,7 +54,7 @@ $releaseFolders   = @("maps", "loot_tables", "ai", "procedural_dungeons")
 # Host settings in the root of Server\: they go into server\defaults\ of the release, never next to the server. An update that
 # unpacks over the folder (RecompLauncher does) would replace the values the host chose; the server, the launcher and SteambirdsGameFiles.exe copy each
 # file to server\ when it is missing (Shared\Defaults\SettingsDefaults.cs). A new host setting must be added here on purpose.
-$hostSettingFiles = @("combatsim.json", "crafting.json", "dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "quests.json", "redeem-codes.json", "social.json", "stores.json", "unit-origins.json", "world.json")
+$hostSettingFiles = @("combatsim.json", "crafting.json", "death-clips.json", "dungeons.json", "enemies.json", "items.json", "network.json", "progression.json", "quests.json", "redeem-codes.json", "social.json", "stores.json", "unit-origins.json", "world.json")
 
 # Files in the root of Server\ that go into the release as they are, next to the server (not host settings).
 $serverRootFiles = @("appsettings.json")
@@ -65,7 +65,7 @@ $excludedRootFiles = @("appsettings.Development.json", "account.json", "inventor
     "world-map.json", "world-live.json", "world-enemy-defaults.json", "world-enemies.json", "world-request-result.json")
 
 # Folders of Server\ that are known and never released: build output, game data, accounts, logs, backups.
-$knownPrivateFolders = @("bin", "obj", "Properties", ".vs", "data", "catalog", "accounts", "client-uploads", "logs", "_backup", "maptest")
+$knownPrivateFolders = @("bin", "obj", "Properties", ".vs", "data", "catalog", "accounts", "client-uploads", "death-clips", "logs", "_backup", "maptest")
 
 New-Item -ItemType Directory -Force -Path $buildFolder | Out-Null
 $script:log = New-Object System.IO.StreamWriter($logFile, $false, (New-Object System.Text.UTF8Encoding($false)))
@@ -363,7 +363,7 @@ function FindForbiddenFiles($folder) {
     $forbiddenNames = @("configBinary", "ground_assets.txt", "thumbs.json", "item_catalog.json", "item_catalog.md",
         "account.json", "inventory.json", "acceptances.json", "launcher.json", "server-report.txt")
     $forbiddenExtensions = @(".assets", ".ress", ".resource", ".bundle", ".unity3d", ".ogg", ".wav", ".glb", ".fbx", ".png", ".jpg", ".pdb", ".log")
-    $forbiddenFolders = @("accounts", "maptest", "data", "catalog", "client-uploads", "_backup", "logs", "editor-assets", "BepInEx")
+    $forbiddenFolders = @("accounts", "maptest", "data", "catalog", "client-uploads", "death-clips", "_backup", "logs", "editor-assets", "BepInEx")
     $found = @()
     foreach ($file in @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force)) {
         $relative = $file.FullName.Substring($folder.Length).TrimStart('\')

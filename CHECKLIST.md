@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 05/12/2026** — launcher **0.12.0** (released 05/12/2026), **0.13.0 in progress** (`docs\update-notes-0.13.0.md`), Steambirds Quieter plugin **1.30.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 06/12/2026** — launcher **0.13.0** (released 06/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.31.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -26,13 +26,13 @@
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
-| 13 | Audio, interface and extras | 5 | 0 | 0 |
+| 13 | Audio, interface and extras | 5 | 2 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
-| 15 | Base launcher — Client tab (intermediate goal) | 10 | 0 | 0 |
-| 16 | Launcher — Server tab | 12 | 0 | 0 |
+| 15 | Base launcher — Client tab (intermediate goal) | 11 | 0 | 0 |
+| 16 | Launcher — Server tab | 13 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 20 | 0 | 0 |
-| | **Total** | **208** | **6** | **5** |
+| 18 | Editors: maps, AI and formations | 22 | 0 | 0 |
+| | **Total** | **212** | **8** | **5** |
 
 Notes and appendices are outside the count.
 
@@ -142,9 +142,9 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 ## 6. Rebel City (Nexus) and buildings
 
 - [x] Map in `maps\nexus.json`: floor, runways, surrounding city and 9 buildings; docking at all of them without the plane getting stuck (since 03/12 the default is the community version `nexus_by_ulisesvolador`, same buildings; docking on it not checked here)
-- [x] Flock Hall visible (needs plugin 1.18.0+)
+- [x] Flock Hall visible: it is the guild props of the map (`nexus` and `nexus_by_ulisesvolador` both place them); the plugin no longer turns its art on (1.31.0)
 - [x] Nexus portal to the open world (`world.json` > `nexusPortal`)
-- [x] Runway tips, the city around the Flock Hall, and the Flock Hall without the "HANGAR" signs (plugin 1.19.0)
+- [x] Runway tips, the city around the Flock Hall, and the the Flock Hall without the "HANGAR" signs (the art that carried them is no longer turned on)
 - [x] Stores and slots (`store_general`, `store_hangar`, `store_storage`, `store_skill_loadouts`): shelves and purchase (`docs/stores.md`)
 - [x] Pilot's Pub and Workshop: the Pub offers the game's quests (section 9) and the Workshop lists the crafting recipes (section 5)
 - [x] Flock Hall: create, join, leave, invites, roles, kick and ban (section 10)
@@ -166,7 +166,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Biome boss and carrier requested from the launcher's map (right click)
 - [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt
 - [x] View radius of the enemies (`enemies.viewRadius`)
-- [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`); in every map, dungeons too, with `AllPlayersOnRadar` (plugin 1.30.0)
+- [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`); in every map, dungeons too, through the squads the server sends (`Server\Social\Squads.cs`) and the plugin's `PlayerRadarAnyDistance` (1.31.0)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
 - [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced in the chat (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt); the minor set-piece bosses are the kept biome bosses
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
@@ -257,6 +257,8 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Debug and admin settings (`/debug`, `/god`, `/watchai`, `ServerQuery` `45861`)
 - [x] Screenshot and audit (`/screenshot`, `/audit`) and server statistics (`/stats`, `/serverstats on`)
 - [x] Music: plugin 1.26.0 plays the game's tracks for the title screen, the server role, the terrain and a boss (`MusicFix`)
+- [ ] 🟡 GIF recorder: the plugin (1.31.0, `GifRecorder`) switches on the client's own recorder (last 7 s, Capture GIF key, clip of a bug or abuse report) and keeps a `.json` of details next to each GIF; built, not tried in the game yet
+- [ ] 🟡 Death clips: every death is a GIF on the player's PC; a copy goes to a server on another PC (`death-clips\`, `death-clips.json`); the receive, match and prune code was tested, not tried with a real death yet
 
 ## 14. Code and repository
 
@@ -281,6 +283,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] PLAY already pointing at the chosen server (this PC with `-connecttolocal`, another PC without)
 - [x] New launcher look (header, grouped tabs, themes)
 - [x] Discord Rich Presence (plane, rank and place; on the host, the server). The application id is `LauncherInfo.DiscordApplicationId`
+- [x] GIFs page: the GIFs this PC's game saved (deaths and Capture GIF key, any server): play, save a copy, open the folder, delete to the Recycle Bin (checked in the launcher window with sample clips)
 
 ## 16. Launcher — Server tab
 
@@ -296,6 +299,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Maps and dungeons: file of the Nexus, the tutorial and each dungeon, map preview, when each dungeon opens
 - [x] Social page (friends, flocks, trading, stalls, teleport): lists the flocks and members and edits `social.json`
 - [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)
+- [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
 
 ## 17. Standalone launcher (final goal)
 
@@ -323,7 +327,9 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
-- [x] Map editor: world floor (`floor.worldTile`, 0.10.0): a map can use the ground of the open world (pieces by weight and scatter)
+- [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now
+- [x] Map editor: Appearance rebuilt (0.13.0): terrain table with filters, a terrain applies at once (Ctrl+Z), floor piece frequencies (`floor.pieceWeights`); checked in the launcher window, not played
+- [x] Map editor: View > Floor and wall look (0.13.0): fog tint on the floor, wall contrast, shadow, outline and light edge; checked in the launcher window
 - [x] Map editor: rotation of decorations and buildings; enemies and encounters per map (`types`, `encounters`)
 - [x] Map editor: Script tab (0.13.0): rules (conditions and actions picked from lists of what the map has), spawns, stages, speakers, the completion rule and the `/step` jumps; renaming a rule, group, id, gate, point, area, line, room or unit type changes the script too; Check script; room mode edits a room's script; checked in the editor window
 - [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects

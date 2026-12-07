@@ -29,9 +29,14 @@
   // shows it and the first player does not wait. false: it is built when the first player arrives.
   "pregenerate": true,
 
-  // Invisible wall at the edge of the world: a plane closer than edgeMargin units to the border is stopped and put back.
-  "edgeWall": true,
+  // What happens to a plane that flies out of the world:
+  //   "wall"  an invisible wall: a plane closer than edgeMargin units to the border is stopped and put back inside.
+  //   "nexus" no wall: a plane that goes edgeNexusDistance units past the border is sent back to Rebel City (what the original
+  //           server did when a player flew out of the map).
+  //   "none"  no limit: the plane flies on past the border.
+  "edgeMode": "wall",
   "edgeMargin": 24,
+  "edgeNexusDistance": 20,
 
   // Fraction of the world's circle that is land (the rest is water).
   "landFraction": 0.6,

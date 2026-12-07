@@ -263,6 +263,9 @@ public static class DungeonAssembler
             }
         };
 
+        // How often each floor piece comes up (the dungeon's own pieces and weights go together).
+        if (floorSource["drawingPieces"] is JsonArray && floorSource["pieceWeights"] is JsonObject pieceWeights) floor["pieceWeights"] = pieceWeights.DeepClone();
+
         var root = new JsonObject
         {
             ["format"] = "steambirds-map",

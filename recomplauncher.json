@@ -37,7 +37,9 @@
   "saves": [
     "{data}/server/accounts",
     "{data}/server/flocks.json",
+    "{data}/server/combatsim.json",
     "{data}/server/crafting.json",
+    "{data}/server/death-clips.json",
     "{data}/server/dungeons.json",
     "{data}/server/enemies.json",
     "{data}/server/items.json",

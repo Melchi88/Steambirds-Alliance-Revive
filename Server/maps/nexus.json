@@ -349,7 +349,14 @@
       "z": 0.9,
       "rot": 225,
       "note": "rock hanging under the island"
-    }
+    },
+    {"id": 64098, "name": "RebelCity_Prop_OrangeBannerPrefab", "u": 12.8, "v": 21.1, "z": -2.5, "rot": 150, "note": "Flock Hall prop"},
+    {"id": 29938, "name": "RebelCity_Prop_FanHousingPrefab", "u": 14.25, "v": 22, "z": -3.85, "rot": 60, "note": "Flock Hall prop"},
+    {"id": 34132, "name": "RebelCity_Prop_GuildWindowGlowPrefab", "u": 9.07, "v": 27.2, "z": 0.4, "rot": 45, "note": "Flock Hall prop"},
+    {"id": 41204, "name": "RebelCity_Prop_GuildSignPrefab", "u": 7.9, "v": 24.9, "z": -2.9, "rot": 45, "note": "Flock Hall prop"},
+    {"id": 54318, "name": "RebelCity_Prop_Guild_TealBannerPrefab", "u": 7, "v": 25.13, "z": -4.4, "rot": 235, "note": "Flock Hall prop"},
+    {"id": 43049, "name": "RebelCity_Prop_Guild_PurpleBannersPrefab", "u": 12.3, "v": 23.1, "z": -1.2, "rot": 150, "note": "Flock Hall prop"},
+    {"id": 30871, "name": "RebelCity_Prop_SmokePipePrefab", "u": 10.9, "v": 24.5, "z": -4.5, "rot": 45, "note": "Flock Hall prop"}
   ],
   "buildings": [
     {"prefab": 24, "name": "Store", "u": 3, "v": 15, "rot": 315, "store": "store_general"},

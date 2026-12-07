@@ -104,8 +104,14 @@ internal static class MapValidator
                 return;
             }
 
-            if (Json.Ints(Json.ObjOrNull(root, "floor")?["drawingPieces"]).Count == 0)
+            List<int> drawn = Json.Ints(Json.ObjOrNull(root, "floor")?["drawingPieces"]);
+            if (drawn.Count == 0)
                 Error(where, L.T("The floor has no pieces: add at least one floor piece in the Map tab."));
+            else
+            {
+                FloorPieceSettings.WeightsOf(Json.ObjOrNull(root, "floor"), drawn, out string weightProblem);
+                if (weightProblem.Length > 0) Error(where, L.F("The floor piece frequencies are wrong: {0}.", weightProblem));
+            }
 
             WorldFloor();
 

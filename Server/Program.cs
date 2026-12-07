@@ -181,6 +181,8 @@ public static partial class Program
         SecureTrade.Start(Log);
         // Redeem codes (Codes folder): redeem-codes.json (the host's codes) and redeemed-codes.json (the uses).
         RedeemCodes.Start(Log);
+        // Death clips (Admin\DeathClips.cs): death-clips.json and the death-clips folder with the GIF of every death and its stats.
+        DeathClips.Start(Log);
         SocialHandler.SwitchToNexus = (server, connection, reason, nexus) => SendToNexus(server, connection, reason, nexus);
         SocialHandler.SwitchToWorld = (server, connection, reason) => SendToWorld(server, connection, reason);
 

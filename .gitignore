@@ -42,6 +42,8 @@ FileList.txt
 /Server/combat-sim-leaderboard.json
 /Server/_backup/
 /Server/client-uploads/
+# Server: the copies of the GIFs of deaths sent by players on other PCs, and their stats (death-clips.json is the host's setting for them)
+/Server/death-clips/
 
 # Server: logs and reports written while it runs
 /Server/logs/

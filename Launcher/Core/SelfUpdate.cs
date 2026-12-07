@@ -27,7 +27,7 @@ internal static class SelfUpdate
 
     private static readonly string[] PlayerServerFolders =
     {
-        "accounts", "data", "catalog", "client-uploads", "logs", "_backup", "maptest"
+        "accounts", "data", "catalog", "client-uploads", "death-clips", "logs", "_backup", "maptest"
     };
 
     // Content the player edits. A release carries it under server\defaults\, and only a README may sit next to the server.

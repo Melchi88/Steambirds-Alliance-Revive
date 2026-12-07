@@ -259,7 +259,7 @@ function CopyServerData() {
     Say "=== Server data -> dist\server ===" Cyan
 
     # Data folders: the ones without code (maps, data, loot_tables, items...). A new data folder is picked up automatically.
-    $ignore = @("bin", "obj", "Properties", "client-uploads", ".vs", "_backup", "accounts", "maptest")
+    $ignore = @("bin", "obj", "Properties", "client-uploads", "death-clips", ".vs", "_backup", "accounts", "maptest")
     $folders = @(Get-ChildItem -LiteralPath $serverFolder -Directory | Where-Object {
         ($ignore -notcontains $_.Name) -and
         -not (Get-ChildItem -LiteralPath $_.FullName -Filter "*.cs" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)
@@ -349,7 +349,7 @@ function CopyGameDataToServer() {
     Say "  game: $gameFolder"
     CopyGameFile (Join-Path $gameFolder "Steambirds_Data\StreamingAssets\configBinary") "configBinary"
 
-    # Pilot portrait pieces, written by the Quieter plugin 1.20.0+ in the game's BepInEx folder.
+    # Pilot portrait pieces, written in the game's BepInEx folder by the plugin's export mode (SteambirdsGameFiles.exe opens the game once).
     $portraits = Join-Path $gameFolder "BepInEx\portraits_config.txt"
     $projectPortraits = Join-Path $serverFolder "data\portraits_config.txt"
     if (Test-Path -LiteralPath $projectPortraits) {
@@ -359,7 +359,7 @@ function CopyGameDataToServer() {
         CopyGameFile $portraits "portraits_config.txt"
     }
     else {
-        Say "  WARNING: portraits_config.txt is not in the game's BepInEx folder (open the game once with the plugin): the pilot has no portrait." Yellow
+        Say "  WARNING: portraits_config.txt is not in the game's BepInEx folder (run SteambirdsGameFiles.exe once: the plugin only writes it in export mode since 1.31.0): the pilot has no portrait." Yellow
     }
 }
 

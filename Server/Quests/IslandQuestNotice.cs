@@ -8,7 +8,7 @@ using Lidgren.Network;
 // stops the "failed" banner the client shows by itself when the next server it joins comes after DungeonFinalBoss.
 // The client already shows New by itself when it joins the world (GameClient.OnWelcome) and Failed when it leaves
 // DungeonFinalBoss without Completed, so the server only has to send Completed: when the run of DungeonFinalBoss is won
-// (DungeonServer.Finish). Nothing is sent when the client has island quests turned off (the plugin turns them on, IslandMission.cs).
+// (DungeonServer.Finish). Nothing is sent when the client has island quests turned off (the plugin turns them on, GameConfigTweaks.cs).
 public static class IslandQuestNotice
 {
     public const ushort MsgClientReceiveIslandQuestNotification = 54199;

@@ -78,14 +78,6 @@ internal sealed class EditorContext
         if (Canvas.PlaceType.Length > 0) return Canvas.PlaceType;
         return TypeNames().FirstOrDefault() ?? "";
     }
-
-    // Terrains the editor knows (dungeons of the game and the other maps).
-    public static IEnumerable<string> Terrains()
-    {
-        foreach (TerritoryInfo info in Territories.Dungeons) yield return info.Terrain;
-        yield return "Nexus";
-        yield return "TutorialWalker";
-    }
 }
 
 // A page of the right-hand side of the editor. Pages are built again when the whole map is replaced (new, open, undo).

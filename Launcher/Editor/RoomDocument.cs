@@ -60,6 +60,7 @@ internal static class RoomDocument
         {
             JsonObject floor = Json.Obj(root, "floor");
             floor["drawingPieces"] = pieces.DeepClone();
+            if (art["pieceWeights"] is JsonObject weights) floor["pieceWeights"] = weights.DeepClone();
         }
 
         var info = new RoomInfo

@@ -58,6 +58,16 @@ internal sealed class ThemedComboBox : ComboBox
     [DllImport("user32.dll")]
     private static extern bool InvalidateRect(IntPtr window, IntPtr rect, bool erase);
 
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr window, out Rect rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+
     [DllImport("gdi32.dll")]
     private static extern int SetBkColor(IntPtr dc, int color);
 
@@ -253,6 +263,8 @@ internal sealed class ThemedComboBox : ComboBox
             string text = SelectedItem != null ? GetItemText(SelectedItem) ?? "" : Text;
             int pictureWidth = DrawChoiceImage(g, ChoiceKey(SelectedItem, text), new Rectangle(0, 0, all.Width, all.Height));
             var textBounds = new Rectangle(Dpi.Px(this, 8) + pictureWidth, 0, Math.Max(0, all.Width - arrowWidth - Dpi.Px(this, 8) - pictureWidth), all.Height);
+            // The closed box shows the short text of a row that has one; the open list shows the whole line.
+            if (SelectedItem is IChoiceId { ClosedText: { Length: > 0 } closed }) text = closed;
             TextRenderer.DrawText(g, text, Font, textBounds, fore,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
@@ -364,6 +376,22 @@ internal sealed class ThemedComboBox : ComboBox
         var info = new ComboBoxInfo { Size = Marshal.SizeOf<ComboBoxInfo>() };
         if (GetComboBoxInfo(Handle, ref info) && info.List != IntPtr.Zero) NativeTheme.StyleHandle(info.List);
         Invalidate();
+        // A wide list (long lines) opened by a box at the right edge of the screen would be cut: move it back inside.
+        if (DropDownWidth > Width) BeginInvoke(new Action(KeepListOnScreen));
+    }
+
+    // Moves the open list left until its right edge is on the screen (it opens under the left edge of the box).
+    private void KeepListOnScreen()
+    {
+        if (IsDisposed || !IsHandleCreated || !DroppedDown) return;
+        var info = new ComboBoxInfo { Size = Marshal.SizeOf<ComboBoxInfo>() };
+        if (!GetComboBoxInfo(Handle, ref info) || info.List == IntPtr.Zero || !GetWindowRect(info.List, out Rect list)) return;
+        Rectangle area = Screen.FromControl(this).WorkingArea;
+        int width = list.Right - list.Left;
+        if (list.Right <= area.Right) return;
+        int boxRight = PointToScreen(new Point(Width, 0)).X;
+        int left = Math.Max(area.Left, Math.Min(boxRight, area.Right) - width);
+        SetWindowPos(info.List, IntPtr.Zero, left, list.Top, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
     }
 
     protected override void OnDropDownClosed(EventArgs e)
@@ -411,4 +439,7 @@ internal sealed class ThemedComboBox : ComboBox
 internal interface IChoiceId
 {
     string Id { get; }
+
+    // A shorter text for the closed box, when the row's own text is a long line (a territory with its pieces and where it comes from).
+    string? ClosedText => null;
 }

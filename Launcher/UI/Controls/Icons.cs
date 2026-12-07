@@ -34,6 +34,7 @@ internal static class Icons
     public const string Chat = "";   // ChatBubbles
     public const string Report = "\uE7C1";   // Flag
     public const string Codes = "\uE8EC";    // Tag
+    public const string Clips = "\uE714";    // Video
     public const string Network ="";
 
     private static readonly Dictionary<float, Font> Fonts = new Dictionary<float, Font>();

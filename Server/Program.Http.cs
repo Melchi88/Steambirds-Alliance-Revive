@@ -257,7 +257,8 @@ public static partial class Program
             ["nexusCount"] = NexusRooms.Count,
             ["openToOtherPcs"] = ServerNetworkSettingsFile.OpenToOtherPcs,
             ["acceptsPlayerName"] = true,
-            ["accountsPerPlayer"] = true
+            ["accountsPerPlayer"] = true,
+            ["deathClips"] = DeathClips.Accepting
         };
     }
 
@@ -330,11 +331,21 @@ public static partial class Program
                 return;
             }
 
-            // Server info for the launcher (Connect by IP and the server list).
-            if (httpPath == "/revive/info")
+            // Server info for the launcher (Connect by IP and the server list); the Quieter plugin asks it under /ozy, like its other calls.
+            if (httpPath == "/revive/info" || httpPath == "/ozy/revive/info")
             {
                 ctx.Response.ContentType = "application/json";
                 await ctx.Response.WriteAsync(JsonSerializer.Serialize(ServerInfo()));
+                return;
+            }
+
+            // The GIF of a player's death, sent by the game of a player on another PC (Admin\DeathClips.cs): matched to the death the server saw.
+            if (httpPath == DeathClips.Route)
+            {
+                (int status, object answer) = await DeathClips.ReceiveAsync(ctx);
+                ctx.Response.StatusCode = status;
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.WriteAsync(JsonSerializer.Serialize(answer));
                 return;
             }
 

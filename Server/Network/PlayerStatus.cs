@@ -22,6 +22,25 @@ public static class PlayerStatus
         return result.OrderBy(p => (string)(p["name"] ?? ""), StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    // Where a game server role puts a player: the kind of place ("nexus", "tutorial", "world" or "dungeon") and its name. The role is the
+    // one of the game's player list ("[dungeon]", with the brackets) or plain; an unknown role gives two empty texts. Also used by the
+    // death clips (Admin\DeathClips.cs).
+    public static (string Place, string Where) PlaceOf(string role, long peer, PlayerSession session)
+    {
+        switch (role.Trim('[', ']'))
+        {
+            case "nexus":
+                return ("nexus", Nexus.Name + (NexusRooms.Several ? " (" + NexusRooms.Label(session.NexusIndex) + ")" : ""));
+            case "tutorial":
+                return ("tutorial", "Training Grounds");
+            case "world":
+                return ("world", WorldSettingsFile.Current.Name);
+            case DungeonServer.Role:
+                return ("dungeon", DungeonServer.LabelOfPeer(peer));
+        }
+        return ("", "");
+    }
+
     private static Dictionary<string, object?> DescribeOne(PlayerSession session)
     {
         bool placed = Game.TryPlaceOf(session.Account.Id, out string role, out string? characterId, out string? planeClass, out long peer);
@@ -42,28 +61,7 @@ public static class PlayerStatus
 
         string place = "";
         string where = "";
-        if (placed)
-        {
-            switch (role)
-            {
-                case "nexus":
-                    place = "nexus";
-                    where = Nexus.Name + (NexusRooms.Several ? " (" + NexusRooms.Label(session.NexusIndex) + ")" : "");
-                    break;
-                case "tutorial":
-                    place = "tutorial";
-                    where = "Training Grounds";
-                    break;
-                case "world":
-                    place = "world";
-                    where = WorldSettingsFile.Current.Name;
-                    break;
-                case DungeonServer.Role:
-                    place = "dungeon";
-                    where = DungeonServer.LabelOfPeer(peer);
-                    break;
-            }
-        }
+        if (placed) (place, where) = PlaceOf(role, peer, session);
 
         return new Dictionary<string, object?>
         {

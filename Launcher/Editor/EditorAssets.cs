@@ -186,12 +186,23 @@ internal sealed class EditorAssets
     // Every territory, including kinds with no floor. The wall picker and the color palette use this list.
     public static IReadOnlyList<GameConfig.WorldTile> TerritoryTiles { get; private set; } = Array.Empty<GameConfig.WorldTile>();
 
+    // Every terrain of the game (a map's "terrain"): the open world, the Nexus, the dungeons, the Combat Sim and the tutorials.
+    public static IReadOnlyList<GameConfig.Terrain> Terrains { get; private set; } = Array.Empty<GameConfig.Terrain>();
+
+    // The game's own weight of a ground piece by its name (only the pieces that do not weigh 1 are listed).
+    public static IReadOnlyDictionary<string, float> GroundWeights { get; private set; } = new Dictionary<string, float>();
+
+    // How often the game picks this ground piece: its own weight, 1 when the game does not say.
+    public static float GameWeightOf(string pieceName) => GroundWeights.TryGetValue(pieceName, out float weight) ? weight : 1f;
+
     public static void UseGameData(GameConfig config)
     {
         UnitNames = config.UnitNames;
         EffectNames = config.EffectNames;
         WorldTiles = config.WorldTiles;
         TerritoryTiles = config.TerritoryTiles;
+        Terrains = config.Terrains;
+        GroundWeights = config.GroundWeights;
         GunCatalog = config.Guns;
         // Units already read (the game data can arrive later, after a change of the game folder) get the mounts' real data too.
         Current.ApplyGunCatalog();

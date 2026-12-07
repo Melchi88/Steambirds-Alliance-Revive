@@ -1,0 +1,19 @@
+// Death clips: the game of a player who joined from another PC saves a GIF of the last seconds when their plane is destroyed (the Quieter
+// plugin turns on the game's own GIF recorder) and sends the server a copy. The server keeps it in the death-clips folder, with the date,
+// the place, the plane and the level, and Server > Deaths of the launcher lists them. A game on this PC sends nothing: its clips stay in
+// its own folder (%USERPROFILE%\AppData\LocalLow\SpryFox\Steambirds Alliance), which that page reads too. Reloaded when it changes.
+{
+  // false: no clip is taken (games are told the server keeps none).
+  "enabled": true,
+
+  // A clip bigger than this (megabytes) is refused. A clip is about 1 to 3 MB.
+  "maxClipMegabytes": 8,
+
+  // The oldest clips are deleted beyond this many, and after this many days (keepDays 0 = no limit of days).
+  "keepClips": 300,
+  "keepDays": 30,
+
+  // The Combat Sim and the Training Grounds are practice: no clip unless you turn these on.
+  "combatSim": false,
+  "tutorial": false
+}

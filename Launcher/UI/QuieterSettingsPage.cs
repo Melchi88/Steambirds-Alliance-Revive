@@ -52,32 +52,30 @@ internal sealed class QuieterSettingsPage : UserControl
         header.Controls.Add(status, 0, 0);
         header.Controls.Add(restore, 1, 0);
 
-        // The BepInEx file keeps three sections (Fixes, Logs, Diagnostics); the page splits them by what the player gets from each switch.
-        // A key a newer plugin adds to a section still shows: the last group of each section takes what the others did not.
-        string[] world = { "PlayLocationMusic", "ShowFlockHallArt", "IslandMission" };
-        string[] radar = { "OpenWorldPlayerRadar", "AllPlayersOnRadar" };
+        // The BepInEx file keeps two sections (Fixes, Logs); the page splits them by what the player gets from each switch.
+        // A key a newer plugin adds to a section still shows: "More fixes" and "Logs" take what the other groups did not.
+        string[] world = { "PlayLocationMusic", "IslandMission" };
+        string[] radar = { "PlayerRadarAnyDistance" };
         string[] play = { "FixDeathScreen", "FixClassAbilities", "FixInventoryDrop" };
         string[] account = { "PasswordLoginWithoutSteam", "AbuseReportsToHost" };
-        string[] serverExports = { "ExportActions", "ExportUnits", "ExportMapInfo", "ExportPortraits" };
-        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(serverExports).ToArray();
+        string[] capture = { "GifRecorder" };
+        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).ToArray();
         var groups = new List<Control?>
         {
-            Group(L.T("Sound and look of the world"), L.T("Music, art and missions the game ships turned off. Off, that part stays as this client build ships it."),
+            Group(L.T("Sound and look of the world"), L.T("Music and missions the game ships turned off. Off, that part stays as this client build ships it."),
                 s => world.Contains(s.Key)),
-            Group(L.T("Radar"), L.T("Which players show as markers around your plane. Off, the game's own rule."),
+            Group(L.T("Radar"), L.T("Which players show as markers around your plane. Off, the game's own distance cutoff and cap."),
                 s => radar.Contains(s.Key)),
             Group(L.T("Gameplay fixes"), L.T("Bugs of this client build the plugin repairs. Off, that part stays as the game ships it."),
                 s => play.Contains(s.Key)),
             Group(L.T("Login and reports"), L.T("How the game logs in and where abuse reports go."),
                 s => account.Contains(s.Key)),
+            Group(L.T("Capture"), L.T("Short clips of your own play. Off, the game's recorder stays switched off as this client build ships it."),
+                s => capture.Contains(s.Key)),
             Group(L.T("More fixes"), L.T("What the plugin changes in the game. Off, that part stays as this client build ships it."),
                 s => s.Section == "Fixes" && !claimed.Contains(s.Key)),
             Group(L.T("Logs"), L.T("What the plugin hides in the game logs."),
-                s => s.Section == "Logs"),
-            Group(L.T("Exports for the server"), L.T("Files the plugin writes in the BepInEx folder. SteambirdsGameFiles.exe copies them for the server: the unit, action, map info and portrait exports."),
-                s => serverExports.Contains(s.Key)),
-            Group(L.T("Debug files"), L.T("Logs for debugging, written in the BepInEx folder. Leave them off unless you are looking for a problem."),
-                s => s.Section == "Diagnostics" && !claimed.Contains(s.Key))
+                s => s.Section == "Logs")
         };
 
         var stack = new TableLayoutPanel

@@ -43,7 +43,10 @@ internal enum FieldKind
     Asset,
 
     // A list of ground asset ids (the floor pieces of a map), picked by ticking pictures in the same window (needs FieldSpec.Catalog).
-    AssetList
+    AssetList,
+
+    // A control the page makes (FieldSpec.Create), as wide as the form and with no caption. FieldSpec.Load puts the values in it.
+    Custom
 }
 
 // One field of a property page: the key in the JSON object ("a.b" reaches the object "a" inside it), the label
@@ -89,6 +92,9 @@ internal sealed class FieldSpec
     // Side of that picture in pixels. 0 = the usual small icon. The color palette uses a large one.
     public int PictureSize { get; init; }
 
+    // Width of the open list in pixels. 0 = the usual one (wider with a large picture). The lists with long labels ask for more.
+    public int DropDownWidth { get; init; }
+
     // Stretch the picture to the full height of the row (a color strip). Other pictures keep their shape.
     public bool PictureStretch { get; init; }
 
@@ -97,6 +103,9 @@ internal sealed class FieldSpec
 
     // Choice: text shown for an id. The file still stores the id, not this text.
     public Func<string, string>? ChoiceLabel { get; init; }
+
+    // Choice: a shorter text for the closed box when the label is a long line. The open list still shows the label.
+    public Func<string, string>? ClosedLabel { get; init; }
 
     // Asset: what the picker lists (AssetCatalog.Ground).
     public AssetCatalog? Catalog { get; init; }
@@ -124,6 +133,10 @@ internal sealed class FieldSpec
 
     // The field is greyed out for good, because the server does not use it yet. Its tip says so.
     public bool Disabled { get; init; }
+
+    // Custom: makes the control (once), and shows the values of the object in it (every time the form is bound or refreshed).
+    public Func<Control>? Create { get; init; }
+    public Action<Control, JsonObject?>? Load { get; init; }
 
     public static FieldSpec Header(string label) => new FieldSpec("", label, FieldKind.Header);
 }
@@ -201,6 +214,17 @@ internal sealed class JsonForm : Panel
             return;
         }
 
+        if (spec.Kind == FieldKind.Custom && spec.Create != null)
+        {
+            Control custom = spec.Create();
+            custom.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            custom.Margin = new Padding(3, 2, 3, 2);
+            rows.Add(new Row { Spec = spec, Editor = custom });
+            table.Controls.Add(custom, 0, rowIndex);
+            table.SetColumnSpan(custom, 2);
+            return;
+        }
+
         Control editor = CreateEditor(spec);
         var row = new Row { Spec = spec, Editor = editor };
         rows.Add(row);
@@ -266,7 +290,7 @@ internal sealed class JsonForm : Panel
                     DropDownStyle = spec.Kind == FieldKind.Choice ? ComboBoxStyle.DropDownList : ComboBoxStyle.DropDown,
                     Dock = DockStyle.Fill,
                     Margin = new Padding(3, 2, 3, 2),
-                    DropDownWidth = spec.PictureSize > 40 ? 480 : 320
+                    DropDownWidth = spec.DropDownWidth > 0 ? spec.DropDownWidth : spec.PictureSize > 40 ? 480 : 320
                 };
                 combo.StretchChoiceImage = spec.PictureStretch;
                 if (spec.PictureSize > 0) combo.ChoiceImageSize = spec.PictureSize;
@@ -429,6 +453,11 @@ internal sealed class JsonForm : Panel
     private void Load(Row row)
     {
         FieldSpec spec = row.Spec;
+        if (spec.Kind == FieldKind.Custom)
+        {
+            spec.Load?.Invoke(row.Editor, Data);
+            return;
+        }
         JsonNode? node = Data == null ? null : spec.Reader != null ? JsonValue.Create(spec.Reader(Data)) : Read(Data, spec.Key);
         switch (row.Editor)
         {
@@ -499,7 +528,9 @@ internal sealed class JsonForm : Panel
             combo.BeginUpdate();
             combo.Items.Clear();
             foreach (string item in wanted)
-                combo.Items.Add(labeled ? new ChoiceRow(item, item.Length == 0 ? "" : spec.ChoiceLabel!(item)) : item);
+                combo.Items.Add(labeled
+                    ? new ChoiceRow(item, item.Length == 0 ? "" : spec.ChoiceLabel!(item), item.Length == 0 ? null : spec.ClosedLabel?.Invoke(item))
+                    : item);
             combo.EndUpdate();
         }
 
@@ -536,14 +567,16 @@ internal sealed class JsonForm : Panel
 
     private sealed class ChoiceRow : IChoiceId
     {
-        public ChoiceRow(string id, string text)
+        public ChoiceRow(string id, string text, string? closedText = null)
         {
             Id = id;
             Text = text;
+            ClosedText = closedText;
         }
 
         public string Id { get; }
         public string Text { get; }
+        public string? ClosedText { get; }
         public override string ToString() => Text;
     }
 

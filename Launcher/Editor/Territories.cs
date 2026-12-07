@@ -58,7 +58,9 @@ internal static class Territories
     private static readonly TerritoryInfo[] Others =
     {
         new TerritoryInfo("Nexus", 37, "Rebel City", "nexus", "nexus"),
-        new TerritoryInfo("TutorialWalker", 63, "Training Grounds", "dungeontutorial", "dungeontutorial")
+        new TerritoryInfo("TutorialWalker", 63, "Training Grounds", "dungeontutorial", "dungeontutorial"),
+        // The name the game and the shipped tutorial map use (maps\tutorial_walker.json).
+        new TerritoryInfo("DungeonTutorialWalker", 63, "Training Grounds", "dungeontutorial", "dungeontutorial")
     };
 
     // Floor pieces (GroundAsset ids, center_01..NN in this order) the generated dungeons use, by floor tag.

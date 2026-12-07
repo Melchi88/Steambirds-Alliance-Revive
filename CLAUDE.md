@@ -27,9 +27,9 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.12.0** (released 05/12/2026; notes `docs/update-notes-0.12.0.md`, GitHub text `docs/release-notes-0.12.0.md`; base 0.11.2 notes `docs/update-notes-0.11.2.md` / `docs/release-notes-0.11.2.md`, and 0.11.1 notes `docs/update-notes-0.11.1.md` / `docs/release-notes-0.11.1.md`, and 0.11.0 notes `docs/update-notes-0.11.0.md` / `docs/release-notes-0.11.0.md`, and `docs/update-notes-0.10.1.md` which shipped inside 0.11.0) and **0.13.0 in progress** (`docs/update-notes-0.13.0.md`), plugin Steambirds Quieter **1.30.0**, client build
+- Version: launcher **0.13.0** (released 06/12/2026; notes `docs/update-notes-0.13.0.md`, GitHub text `docs/release-notes-0.13.0.md`; base 0.12.0 notes `docs/update-notes-0.12.0.md` / `docs/release-notes-0.12.0.md`, and 0.11.2 notes `docs/update-notes-0.11.2.md` / `docs/release-notes-0.11.2.md`, and 0.11.1 notes `docs/update-notes-0.11.1.md` / `docs/release-notes-0.11.1.md`, and 0.11.0 notes `docs/update-notes-0.11.0.md` / `docs/release-notes-0.11.0.md`, and `docs/update-notes-0.10.1.md` which shipped inside 0.11.0) and **0.14.0 in progress** (`docs/update-notes-0.14.0.md`), plugin Steambirds Quieter **1.31.0**, client build
   **201219.1413**. Closed notes: `docs/update-notes-0.7.0.md`,
-  `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/update-notes-0.10.1.md`, `docs/update-notes-0.11.0.md`, `docs/update-notes-0.11.1.md` and `docs/update-notes-0.11.2.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md`, `docs/release-notes-0.10.0.md`, `docs/release-notes-0.11.0.md`, `docs/release-notes-0.11.1.md` and `docs/release-notes-0.11.2.md` (short, for GitHub; English only).
+  `docs/update-notes-0.7.1.md` and `docs/update-notes-0.8.0.md` (full, English and Portuguese), `docs/update-notes-0.8.1.md` (short, English), `docs/update-notes-0.9.0.md` (full, English and Portuguese), `docs/update-notes-0.10.0.md` (full, English only), `docs/update-notes-0.10.1.md`, `docs/update-notes-0.11.0.md`, `docs/update-notes-0.11.1.md`, `docs/update-notes-0.11.2.md` and `docs/update-notes-0.12.0.md` (full, English only), `docs/release-notes-0.7.0.md`, `docs/release-notes-0.7.1.md` `docs/release-notes-0.8.0.md`, `docs/release-notes-0.9.0.md`, `docs/release-notes-0.10.0.md`, `docs/release-notes-0.11.0.md`, `docs/release-notes-0.11.1.md`, `docs/release-notes-0.11.2.md` and `docs/release-notes-0.12.0.md` (short, for GitHub; English only).
   When a design note and a later update note disagree, the later note is the one to follow, then the code.
 - **`CHECKLIST.md` (repo root) is the source of truth**: done / partial / missing per area, and the suggested MVP order.
   It holds the **state only**, one short line per item (details go to `docs\` or the update notes: do not grow the bullets
@@ -63,7 +63,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/open-world.md` | open world (`Basic`, port 1114): map generator, regions, enemy spawn sites, carriers, boss arenas, island mission, event bosses, `world.json` (English) |
 | `docs/scheduled-events.md` | the game's event calendar: announcements, `/events`, weekday double XP, `progression.json` > `events` (English) |
 | `docs/social.md` | friends, flocks (Flock Hall), whispers, flock chat, teleport and "Join Server", `social.json`, `flocks.json` (English) |
-| `docs/admin-tools.md` | admin and debug tools: debug settings, sounds, screenshots, server stats, inventory audit, password accounts (English) |
+| `docs/admin-tools.md` | admin and debug tools: debug settings, sounds, screenshots, the GIF recorder and death clips, server stats, inventory audit, password accounts (English) |
 | `docs/update-notes-0.5.0.md`, `docs/release-description-0.5.0.md` | release notes of 0.5.0: full (English and Portuguese) and the short GitHub text |
 | `docs/update-notes-0.6.0.md`, `docs/release-notes-0.6.0.md` | release notes of 0.6.0: full (English and Portuguese) and the short one for GitHub |
 | `docs/update-notes-0.7.0.md`, `docs/release-notes-0.7.0.md` | release notes of 0.7.0: full (English and Portuguese) and the short one for GitHub |
@@ -77,7 +77,8 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/update-notes-0.11.1.md`, `docs/release-notes-0.11.1.md` | 0.11.1, released 04/12/2026: full log and the GitHub text (English only) |
 | `docs/update-notes-0.11.2.md`, `docs/release-notes-0.11.2.md` | 0.11.2, released 05/12/2026: full log and the GitHub text (English only) |
 | `docs/update-notes-0.12.0.md`, `docs/release-notes-0.12.0.md` | 0.12.0, released 05/12/2026: full log and the GitHub text (English only) |
-| `docs/update-notes-0.13.0.md` | 0.13.0, in progress: full log (English only) |
+| `docs/update-notes-0.13.0.md`, `docs/release-notes-0.13.0.md` | 0.13.0, released 06/12/2026: full log and the GitHub text (English only) |
+| `docs/update-notes-0.14.0.md` | 0.14.0, in progress: full log (English only) |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout (`server\defaults\`), what is not met yet (English) |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default, what reaches existing installs (English) |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server (English) |
@@ -93,7 +94,7 @@ Maintained 100% by the community, with some additions and improvements.
     `Accounts.cs`, `PlayerData.cs`, `Ground.cs`, `MapInfo.cs`, `Nexus.cs`, `WorldObjects.cs`, `PlaneSpawn.cs`, `ScreenEffects.cs`,
     `CopperReader.cs`, `MessageCatalog.cs`, `MessageLog.cs`.
   - Host configs (`Server\*.json`, with comments, reread when they change): `progression.json`, `items.json`, `enemies.json`,
-    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json`, `redeem-codes.json` (created with defaults on first start). `unit-origins.json` is a launcher setting the server ignores (Settings > Units: what the unit pickers list; `docs/enemy-ai.md`).
+    `dungeons.json`, `world.json`, `network.json`, `stores.json`, `social.json`, `crafting.json`, `quests.json`, `redeem-codes.json`, `death-clips.json` (created with defaults on first start; the copy of the GIF of a death of a player on another PC goes to the `death-clips\` folder, `Server\Admin\DeathClips.cs`). `unit-origins.json` is a launcher setting the server ignores (Settings > Units: what the unit pickers list; `docs/enemy-ai.md`).
     `flocks.json`, `world-map.json` and `world-live.json` are written by the server (gitignored).
   - Procedural dungeons: `procedural_dungeons\<dungeon>\` (`_dungeonassets.json` + `_dungeonhost.json` + the rooms by type; `docs/procedural-dungeons.md`); the generator and the assembler are in `Shared\Procedural\`.
   - Maps: `maps\*.json` (format: `docs/map-format.md`, all field names in English). Loot: `loot_tables\`. Enemy AI: `ai\`
@@ -105,7 +106,7 @@ Maintained 100% by the community, with some additions and improvements.
     tab. Summon amount 0 spawns nothing.
   - Game data exported by the plugin (gitignored, copied from the game): `data\`. Item catalog written by the server: `catalog\`.
   - Accounts: `accounts\<key>\` (gitignored). Chat messages of the client: `Game*.cs`; message IDs: `MessageCatalog.cs`.
-- `Launcher\` — WinForms .NET 8 launcher (0.12.0): it opens on a welcome page with nothing loaded (whether this launcher is current, and the notes of the latest release, with a newer patch when one exists) and two big header buttons, **PLAY** (builds the Client and
+- `Launcher\` — WinForms .NET 8 launcher (0.13.0): it opens on a welcome page with nothing loaded (whether this launcher is current, and the notes of the latest release, with a newer patch when one exists) and two big header buttons, **PLAY** (builds the Client and
   Server tabs) and **CREATE** (builds the editors: Map editor, Room editor, Enemy AI, Formation, and the Units page of Settings); a group that was opened never goes back to a
   button. Tabs are found by key (`MainNav.Select("ai")`), never by position, and a page that links to an editor only shows the link once CREATE was opened
   (`LauncherContext.CreateLoaded`). Creating assets (maps, rooms, AI) and using them to run a server are kept apart: nothing in the Server tab creates content (a procedural dungeon's host settings are in Server > Maps and dungeons > Procedural; its rooms, look and base unit types are in the Room editor tab).
@@ -133,9 +134,13 @@ Maintained 100% by the community, with some additions and improvements.
 - `Shared\Maps\` — `DungeonBuildings.cs`: which buildings a dungeon map may place (only the storage carrier, prefab 21), compiled into `Server` (it sends the carrier) and `Launcher` (the map editor places and checks it), so the two cannot disagree.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.
-- `QuieterPlugin\` — BepInEx plugin for the game client (net46): diagnostics, data exports, client-side fixes, location music
-  (`MusicFix.cs`, 1.26.0: the game's tracks for the title screen, Rebel City, the open world, dungeons and bosses), and the
-  export mode (`GameFilesExport.cs` + `GameFilesExport.Effects.cs`, env `STEAMBIRDS_EXPORT`) that draws the editor pictures (floor pieces, units and the looping visual effects) and closes the game.
+- `QuieterPlugin\` — BepInEx plugin for the game client (net46), kept lean since 1.31.0: only what the client alone can do (client bug
+  fixes, login without Steam, abuse reports to the host, location music in `MusicFix.cs`, the GIF recorder the client ships switched off and what happens to its GIFs, a death's copy for the host included (`GifRecorder.cs`, `GifClips.cs`), and the values of the game's own config it
+  sets once in `GameConfigTweaks.cs`: island mission, radar cutoff, legacy speed engines). Anything the server, a map or a game setting
+  can do is not done here (the Flock Hall is the map's guild props, the radar squads come from the server, the telemetry is switched
+  off by `PhantasmBinding.IsTracking`). The export mode (`GameFilesExport.cs`, `.Data.cs`, `.Effects.cs`, env `STEAMBIRDS_EXPORT`, started
+  by `SteambirdsGameFiles.exe`) is the only place that writes the data files for the server and draws the editor pictures (floor pieces,
+  units and the looping visual effects); a normal game session writes no file.
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor
   pictures from each player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README.
   `--prepare` is its mode as the setup step of RecompLauncher (progress lines, the reason last, "Already built" via `PrepareStamp.cs`).
@@ -215,8 +220,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - Never commit game files (assets, DLLs, `configBinary`, decompiled code); `.gitignore` covers them.
   Commit / push only when the user asks.
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
-- **0.13.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
-  `docs/update-notes-0.13.0.md` (in English, in the right section), in the same change. At the release the file is closed and
+- **0.14.0 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
+  `docs/update-notes-0.14.0.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
   every update (so nothing a player may edit goes in it next to the server: see `server\defaults\`). The launcher can update a release

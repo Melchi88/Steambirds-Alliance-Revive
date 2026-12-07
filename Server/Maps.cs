@@ -76,6 +76,9 @@ public static class Maps
         public int VoidMargin { get; set; }
         public int VoidTerritory { get; set; } = 74;
         public List<int>? DrawingPieces { get; set; }
+        // How often each piece of "drawingPieces" comes up: piece id (as text) -> weight. A piece it does not list weighs 1, 0 = never.
+        // Without it the pieces repeat on a fixed diagonal (SteambirdsShared.FloorPiecePicker).
+        public Dictionary<string, float>? PieceWeights { get; set; }
         public DrawingFile? Drawing { get; set; }
         public List<PieceFile>? Pieces { get; set; }
         // World floor: a tile kind of the game's territoryTiles ("lowlands2", "industrialboss"...). The floor uses the pieces and the
@@ -248,6 +251,8 @@ public static class Maps
             return WallSets[SteambirdsShared.WallMix.Index(tileA, tileB, WallSets.Length)];
         }
         public ushort[] DrawingPieces = Array.Empty<ushort>();
+        // One weight per piece of DrawingPieces, or null for the diagonal pattern (floor.pieceWeights).
+        public float[]? PieceWeights;
         // World floor (floor.worldTile): the name in the file and, once the game data is there, the look it gives (null = the drawing's pieces).
         public string WorldTile = "";
         public float? ScatterChance;
@@ -386,6 +391,7 @@ public static class Maps
         public Ground.FloorPlan CreatePlan()
         {
             var plan = new Ground.FloorPlan(Territory, DrawingPieces, WallsOnEdges);
+            plan.PieceWeights = PieceWeights;
             if (WorldLook != null) plan.PiecePicker = WorldLook.Piece;
             foreach ((int A, int B) t in DrawingTiles) plan.AddTile(t.A, t.B);
             foreach ((int Si, int Sj) m in DrawingWalls)
@@ -737,6 +743,7 @@ public static class Maps
         map.VoidMargin = Math.Max(0, floor.VoidMargin);
         map.VoidTerritory = ToByte(floor.VoidTerritory, "floor.voidTerritory");
         map.DrawingPieces = (floor.DrawingPieces ?? new List<int>()).Select(i => Id16(i, "floor.drawingPieces")).ToArray();
+        map.PieceWeights = ReadPieceWeights(map.DrawingPieces, floor.PieceWeights);
         map.WorldTile = (floor.WorldTile ?? "").Trim();
         map.WallSets = ReadWallSets(floor.WallSets);
         if (floor.ScatterChance.HasValue && (floor.ScatterChance.Value < 0f || floor.ScatterChance.Value > 1f))
@@ -876,6 +883,22 @@ public static class Maps
     }
 
     // floor.wallSets: territory ids, in the order the editor saved. Repeated ids are kept (that set is picked more often).
+    // "floor.pieceWeights" as one weight per piece of "drawingPieces" (null = none: the diagonal pattern). A bad weight stops the map.
+    private static float[]? ReadPieceWeights(ushort[] pieces, Dictionary<string, float>? file)
+    {
+        if (file == null || file.Count == 0 || pieces.Length == 0) return null;
+        var byId = new Dictionary<int, float>();
+        foreach (KeyValuePair<string, float> pair in file)
+        {
+            if (!int.TryParse(pair.Key, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int id))
+                throw new InvalidDataException("\"floor.pieceWeights\": \"" + pair.Key + "\" is not a floor piece id");
+            byId[id] = pair.Value;
+        }
+        float[]? weights = SteambirdsShared.FloorPieces.Weights(pieces.Select(p => (int)p).ToList(), byId, out string problem);
+        if (problem.Length > 0) throw new InvalidDataException("\"floor.pieceWeights\": " + problem);
+        return weights;
+    }
+
     private static byte[] ReadWallSets(List<int>? ids)
     {
         if (ids == null || ids.Count == 0) return Array.Empty<byte>();

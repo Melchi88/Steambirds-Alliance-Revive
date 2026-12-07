@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.30.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.31.0). A new Config.Bind there needs a row in All.
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,7 +15,7 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.30.0";
+    private const string FallbackVersion = "1.31.0";
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -37,35 +37,12 @@ internal static class QuieterConfig
     }
 
     // Order inside a section is the order the plugin binds the keys. Sections follow the file BepInEx writes.
+    // 1.31.0: the Diagnostics section is gone (the plugin has no diagnostic switches; the data files of the server are written
+    // only when SteambirdsGameFiles.exe opens the game). A file written by an older plugin still has those keys: they are left alone.
     public static readonly Setting[] All =
     {
-        new("Diagnostics", "ExportPrefabTable", "Export the prefab table",
-            "Writes BepInEx\\prefab_table.txt with the index of each prefab, when a scene loads."),
-        new("Diagnostics", "ExportRuntimeValues", "Export runtime values",
-            "Writes BepInEx\\runtime_values.txt with the peer id, the team, the plane and the starting items."),
-        new("Diagnostics", "ExportTerrainConfigs", "Export terrain configs",
-            "Writes BepInEx\\terrain_config_<name>.txt for each terrain the plane enters."),
-        new("Diagnostics", "ExportAsciiMaps", "Export ASCII maps",
-            "Writes BepInEx\\ascii_maps.txt with each ASCII map loaded from the configs."),
-        new("Diagnostics", "ExportFloorAssets", "Export floor assets",
-            "Writes BepInEx\\ground_assets.txt with each floor piece, when the world loads."),
-        new("Diagnostics", "DiagnoseSpawn", "Log plane spawns",
-            "Writes BepInEx\\spawn_log.txt with each SpawnUnit call."),
-        new("Diagnostics", "DiagnoseDispatch", "Log message dispatch",
-            "Writes BepInEx\\dispatch_log.txt with message dispatch, refusals and receive errors."),
-        new("Diagnostics", "ExportActions", "Export skill clouds and maneuvers",
-            "Writes BepInEx\\actions_config.txt. The server reads it to create skill clouds and to name maneuvers. SteambirdsGameFiles.exe copies it."),
-        new("Diagnostics", "ExportUnits", "Export unit configs",
-            "Writes BepInEx\\units_config.txt. The server reads it to create enemies and bosses. SteambirdsGameFiles.exe copies it."),
-        new("Diagnostics", "ExportMapInfo", "Export client map info",
-            "Writes BepInEx\\mapinfo_config.txt (tutorial and Nexus hints). The server sends it to the client. SteambirdsGameFiles.exe copies it."),
-        new("Diagnostics", "ExportPortraits", "Export pilot portraits",
-            "Writes BepInEx\\portraits_config.txt. The server builds the pilot portrait from it. SteambirdsGameFiles.exe copies it."),
-
         new("Fixes", "PlayLocationMusic", "Play the music of each place",
             "Title screen, Rebel City, the open world, dungeons and boss fights. Off leaves the game's mixer as it is."),
-        new("Fixes", "ShowFlockHallArt", "Show the Flock Hall",
-            "The Flock Hall in Rebel City is invisible in this client until its art is turned on. The curved HANGAR signs stay off."),
         new("Fixes", "FixDeathScreen", "Fix the death window",
             "From the second death on, the window waits for the new numbers instead of showing the previous death."),
         new("Fixes", "FixClassAbilities", "Fix class abilities",
@@ -74,23 +51,17 @@ internal static class QuieterConfig
             "Right-click a cargo slot, drag it onto the world, or use that slot's drop button. The item becomes a loot bag. The inventory menu entry named drop still recycles the item."),
         new("Fixes", "PasswordLoginWithoutSteam", "Log in without Steam",
             "When Steam is closed, the game shows its username and password screen. Off, the game keeps asking Steam and cannot log in."),
-        new("Fixes", "OpenWorldPlayerRadar", "Radar in the open world: every player",
-            "Every other player is a green marker around your plane, at any distance. Off uses the game's rule: squadmates only, and only nearby."),
-        new("Fixes", "AllPlayersOnRadar", "Radar in dungeons and other maps: every player",
-            "Every other player of the room is a marker, in a dungeon too. Off uses the game's rule outside the Nexus: squadmates only."),
+        new("Fixes", "PlayerRadarAnyDistance", "Radar: every player, any distance",
+            "Every other player of the room is a marker around your plane, at any distance and with no limit on how many. The server puts the players of a room in one squad, which is what makes the game mark them. Off uses the game's own cutoff and cap, which hide almost everyone in the open world."),
         new("Fixes", "IslandMission", "Open-world island mission",
             "Shows the open world's mission: kill the bosses guarding Meowza, then take down Meowza. This game build turns it off. Off keeps it hidden."),
         new("Fixes", "AbuseReportsToHost", "Abuse reports go to the host",
             "The friend list's Report button sends the report to the host of the server you are on (abuse-reports.txt) instead of the original developer's error service. Off uses the game's own method."),
+        new("Fixes", "GifRecorder", "Record GIFs of the game",
+            "Turns on the game's GIF recorder, which this client build ships switched off. It keeps the last 7 seconds of play, and the Capture GIF key (Options > Controls) saves them as a GIF in the game's data folder. A bug or abuse report attaches the clip too. Your plane's death is saved the same way (Client > GIFs), and a server on another PC that keeps death clips gets a copy. Off keeps the recorder off."),
 
         new("Logs", "HideDebugAndWarnings", "Hide debug and warnings",
-            "Player.log keeps errors and exceptions and drops Debug.Log and Debug.LogWarning."),
-        new("Logs", "SwallowPlaylistError", "Silence the playlist error",
-            "Swallows a NullReferenceException of the music mixer. The plugin uses this only when the music of each place is off."),
-        new("Logs", "DisablePhantasmTelemetry", "Turn off telemetry",
-            "Stops Phantasm from sending data, which avoids curl errors in the log."),
-        new("Logs", "ReduceHarmonyLog", "Shorten the Harmony log",
-            "HarmonyX logs warnings and errors only. Off, each patch dumps the whole method into the logs.")
+            "Player.log keeps errors and exceptions and drops Debug.Log and Debug.LogWarning.")
     };
 
     public static string FilePath(string gameFolder) =>
@@ -163,15 +134,15 @@ internal static class QuieterConfig
             Set(game, music, false);
             Dictionary<string, bool> created = Read(game);
             Check(created["PlayLocationMusic"] == false, "a new file did not store the switch that was turned off");
-            Check(created["ShowFlockHallArt"], "a new file did not keep the other switches on");
+            Check(created["IslandMission"], "a new file did not keep the other switches on");
             string createdText = File.ReadAllText(FilePath(game));
             Check(createdText.Contains("[Fixes]", StringComparison.Ordinal), "a new file has no Fixes section");
             Check(createdText.Contains("PlayLocationMusic = false", StringComparison.Ordinal), "a new file did not write false");
-            Check(createdText.Contains("ShowFlockHallArt = true", StringComparison.Ordinal), "a new file did not write the default");
+            Check(createdText.Contains("IslandMission = true", StringComparison.Ordinal), "a new file did not write the default");
 
             string sample = string.Join("\r\n", new[]
             {
-                "## Settings file was created by plugin Steambirds Quieter v1.30.0",
+                "## Settings file was created by plugin Steambirds Quieter v1.31.0",
                 "## Plugin GUID: local.steambirds.quieter",
                 "",
                 "[CustomSection]",
@@ -188,17 +159,17 @@ internal static class QuieterConfig
                 "# Default value: true",
                 "PlayLocationMusic = false",
                 "",
-                "## Turns on the Flock Hall art.",
+                "## Shows the open world mission.",
                 "# Setting type: Boolean",
                 "# Default value: true",
-                "ShowFlockHallArt = false",
+                "IslandMission = false",
                 ""
             }) + "\r\n";
             File.WriteAllText(FilePath(game), sample, Utf8);
 
             Dictionary<string, bool> read = Read(game);
             Check(read["PlayLocationMusic"] == false, "reading did not see PlayLocationMusic off");
-            Check(read["ShowFlockHallArt"] == false, "reading did not see ShowFlockHallArt off");
+            Check(read["IslandMission"] == false, "reading did not see IslandMission off");
             Check(read["FixDeathScreen"], "a key missing from the file did not fall back to on");
 
             Set(game, death, false);
@@ -206,18 +177,18 @@ internal static class QuieterConfig
             Check(edited.Contains("ExtraFlag = false", StringComparison.Ordinal), "an unknown key was dropped");
             Check(edited.Contains("[CustomSection]", StringComparison.Ordinal), "an unknown section was dropped");
             Check(edited.Contains("## Plays the game's music for the title screen.", StringComparison.Ordinal), "a comment was dropped");
-            Check(edited.Contains("ShowFlockHallArt = false", StringComparison.Ordinal), "a switch that was not touched changed");
+            Check(edited.Contains("IslandMission = false", StringComparison.Ordinal), "a switch that was not touched changed");
             Check(edited.Contains("PlayLocationMusic = false", StringComparison.Ordinal), "a switch that was not touched changed");
             Check(edited.Contains("FixDeathScreen = false", StringComparison.Ordinal), "a missing key was not added");
             Check(edited.Contains("\r\n", StringComparison.Ordinal), "the file's line endings were changed");
             Dictionary<string, bool> after = Read(game);
             Check(after["FixDeathScreen"] == false, "the added key did not read back");
-            Check(after["ShowFlockHallArt"] == false, "ShowFlockHallArt did not read back");
+            Check(after["IslandMission"] == false, "IslandMission did not read back");
 
             RestoreDefaults(game);
             string restored = File.ReadAllText(FilePath(game));
             Check(restored.Contains("ExtraFlag = false", StringComparison.Ordinal), "restore dropped an unknown key");
-            Check(restored.Contains("ShowFlockHallArt = true", StringComparison.Ordinal), "restore did not turn a known key on");
+            Check(restored.Contains("IslandMission = true", StringComparison.Ordinal), "restore did not turn a known key on");
             Check(restored.Contains("PlayLocationMusic = true", StringComparison.Ordinal), "restore did not turn PlayLocationMusic on");
             Check(Read(game).Values.All(v => v), "restore left a known key off");
         }
@@ -336,7 +307,7 @@ internal static class QuieterConfig
         var sb = new StringBuilder();
         sb.Append("## Settings file was created by plugin Steambirds Quieter v").Append(version).Append(nl);
         sb.Append("## Plugin GUID: ").Append(Guid).Append(nl).Append(nl);
-        foreach (string section in new[] { "Diagnostics", "Fixes", "Logs" })
+        foreach (string section in new[] { "Fixes", "Logs" })
         {
             sb.Append('[').Append(section).Append(']').Append(nl).Append(nl);
             foreach (Setting setting in All)

@@ -28,7 +28,7 @@ internal sealed class WorldPage : UserControl
                 "with players inside it starts when the world is empty. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
             SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
             SettingsSection.Part(L.T("Map generation"), "world.json",
-                new[] { "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeWall", "edgeMargin" }, savedNote),
+                new[] { "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
                 new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
             SettingsSection.Part(L.T("Event bosses"), "world.json",

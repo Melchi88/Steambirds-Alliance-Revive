@@ -156,10 +156,25 @@ public static class Ground
         // Replaces the diagonal pattern of the drawing's pieces (a map with a world floor: WorldFloorLook.Piece).
         public Func<int, int, int, int, ushort>? PiecePicker { get; set; }
 
+        // How often each of the drawing's pieces comes up (floor.pieceWeights): one weight per piece, null = the diagonal pattern.
+        public float[]? PieceWeights
+        {
+            get => pieceWeights;
+            set
+            {
+                pieceWeights = value;
+                weightedPicker = new SteambirdsShared.FloorPiecePicker(assets.Length, value);
+            }
+        }
+
+        private float[]? pieceWeights;
+        private SteambirdsShared.FloorPiecePicker? weightedPicker;
+
         // Floor piece of the slot (k, l) of the tile: a deterministic variant of the drawing's pieces.
         public ushort DefaultPiece(int a, int b, int k, int l)
         {
             if (PiecePicker != null) return PiecePicker(a, b, k, l);
+            if (weightedPicker != null && pieceWeights != null) return assets[weightedPicker.Index(a, b, k, l)];
             return assets[Variant(a, b, k, l, assets.Length)];
         }
 

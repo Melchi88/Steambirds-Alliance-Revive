@@ -37,9 +37,22 @@ public sealed class WorldSettings
     // launcher shows it and the first player does not wait. false: it is built when the first player arrives.
     public bool Pregenerate { get; set; } = true;
 
-    // An invisible wall at the edge of the world: a plane that gets closer than EdgeMargin units to the border is stopped and put back.
-    public bool EdgeWall { get; set; } = true;
+    // What happens to a plane that flies out of the world (WorldServer.Edge.cs), one of EdgeModes:
+    //   "wall"  an invisible wall: a plane closer than EdgeMargin units to the border is stopped and put back inside (default).
+    //   "nexus" no wall: a plane that goes EdgeNexusDistance units past the border is sent back to Rebel City, like the original
+    //           server did when a player flew out of the map.
+    //   "none"  no limit: the plane flies on past the border for as long as it likes.
+    // "" (a world.json from before this key) is "wall", or "none" when its old switch edgeWall was false (WorldSettingsFile.Fix).
+    public string EdgeMode { get; set; } = "";
     public float EdgeMargin { get; set; } = 24f;
+    public float EdgeNexusDistance { get; set; } = 20f;
+
+    public static class EdgeModes
+    {
+        public const string Wall = "wall";
+        public const string Nexus = "nexus";
+        public const string None = "none";
+    }
 
     // Fraction (0 to 1) of the world's circle that is land; the rest is water.
     public float LandFraction { get; set; } = 0.6f;
@@ -234,6 +247,7 @@ public static class WorldSettingsFile
         lock (gate)
         {
             log = logger;
+            WorldSettingsUpgrade.Run(FilePath, logger);
             if (!File.Exists(FilePath))
             {
                 try
@@ -275,6 +289,21 @@ public static class WorldSettingsFile
         }
     }
 
+    // "wall", "nexus" or "none". A file with no edgeMode is from before the key: its old switch edgeWall (true = the wall, false = no limit)
+    // still decides, even when WorldSettingsUpgrade could not rewrite the file. Anything else is refused with a log line and gives the wall.
+    private static string ReadEdgeMode(WorldSettings s)
+    {
+        string mode = (s.EdgeMode ?? "").Trim().ToLowerInvariant();
+        if (mode.Length == 0)
+        {
+            bool oldSwitchOff = s.UnknownKeys != null && s.UnknownKeys.TryGetValue("edgeWall", out JsonElement old) && old.ValueKind == JsonValueKind.False;
+            return oldSwitchOff ? WorldSettings.EdgeModes.None : WorldSettings.EdgeModes.Wall;
+        }
+        if (mode == WorldSettings.EdgeModes.Wall || mode == WorldSettings.EdgeModes.Nexus || mode == WorldSettings.EdgeModes.None) return mode;
+        log("WORLD", "edgeMode '" + s.EdgeMode + "' in " + FileName + " is not wall, nexus or none: using wall");
+        return WorldSettings.EdgeModes.Wall;
+    }
+
     // Puts every value in a range the world can work with.
     private static void Fix(WorldSettings s)
     {
@@ -285,7 +314,9 @@ public static class WorldSettingsFile
         s.SizeScale = Math.Clamp(s.SizeScale, 1f, 4f);
         s.BiomeScale = Math.Clamp(s.BiomeScale, 1f, 6f);
         s.Layout = string.IsNullOrWhiteSpace(s.Layout) ? "rings" : s.Layout.Trim().ToLowerInvariant();
+        s.EdgeMode = ReadEdgeMode(s);
         s.EdgeMargin = Math.Clamp(s.EdgeMargin, 6f, 120f);
+        s.EdgeNexusDistance = Math.Clamp(s.EdgeNexusDistance, 0f, 300f);
         s.BossArenaSize = Math.Clamp(s.BossArenaSize, 24f, 240f);
         s.BossArenaMinDistance = Math.Clamp(s.BossArenaMinDistance, 0f, 600f);
         s.MeowzaGuardMinTier = Math.Clamp(s.MeowzaGuardMinTier, 1, 10);
@@ -367,9 +398,14 @@ public static class WorldSettingsFile
   // shows it and the first player does not wait. false: it is built when the first player arrives.
   ""pregenerate"": true,
 
-  // Invisible wall at the edge of the world: a plane closer than edgeMargin units to the border is stopped and put back.
-  ""edgeWall"": true,
+  // What happens to a plane that flies out of the world:
+  //   ""wall""  an invisible wall: a plane closer than edgeMargin units to the border is stopped and put back inside.
+  //   ""nexus"" no wall: a plane that goes edgeNexusDistance units past the border is sent back to Rebel City (what the original
+  //           server did when a player flew out of the map).
+  //   ""none""  no limit: the plane flies on past the border.
+  ""edgeMode"": ""wall"",
   ""edgeMargin"": 24,
+  ""edgeNexusDistance"": 20,
 
   // Fraction of the world's circle that is land (the rest is water).
   ""landFraction"": 0.6,

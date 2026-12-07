@@ -88,6 +88,14 @@ public static class AbuseReportRelay
 
     private static string ReportUrl()
     {
+        string ozy = OzyBase();
+        return ozy.Length == 0 ? "" : ozy + "/revive/abuse_report";
+    }
+
+    // The address of the server's HTTP API as this game knows it (the OZY_URL the launcher gave it), without a trailing slash.
+    // Shared with GifClips.cs, which talks to the same server.
+    internal static string OzyBase()
+    {
         string ozy = "";
         try
         {
@@ -96,7 +104,7 @@ public static class AbuseReportRelay
         }
         catch { }
         if (ozy.Length == 0) ozy = EnvVars.OzyUrl ?? "";
-        return ozy.Length == 0 ? "" : ozy.TrimEnd('/') + "/revive/abuse_report";
+        return ozy.TrimEnd('/');
     }
 
     private static void Post(string url, string ticket, byte[] body)
@@ -142,12 +150,12 @@ public static class AbuseReportRelay
         return builder.ToString();
     }
 
-    private static string Pair(string key, string value)
+    internal static string Pair(string key, string value)
     {
         return "\"" + key + "\":\"" + Escape(value ?? "") + "\"";
     }
 
-    private static string Escape(string text)
+    internal static string Escape(string text)
     {
         var builder = new StringBuilder(text.Length + 8);
         foreach (char c in text)
