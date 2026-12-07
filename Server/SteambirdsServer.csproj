@@ -41,4 +41,9 @@
     <Compile Include="..\Shared\Discord\*.cs" LinkBase="Shared\Discord" />
   </ItemGroup>
 
+  <!-- The unlock item of the game's pre-release plane classes (Big Bird, Angler), shared with the launcher and the plugin. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Classes\*.cs" LinkBase="Shared\Classes" />
+  </ItemGroup>
+
 </Project>

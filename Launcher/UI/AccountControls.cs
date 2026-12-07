@@ -7,12 +7,17 @@ namespace SteambirdsLauncher.UI;
 // Unlock items as compact pills: one per plane class of the game (its unlock item, like "playerclass_medic"), with
 // "All" and "None" shortcuts, plus a text field for other unlock items. Used for the starting unlocks and in the
 // account editor.
+// The game's pre-release classes (Big Bird, Angler) get a pill marked "(pre-release)" with their own unlock item
+// ("playerclass_" + id, Shared\Classes\PreReleaseClasses.cs): the game gives Big Bird Dagger Knight's, and two pills with one
+// id undid each other when the page loaded (0.14.0). "All" leaves them alone, like the server's unlockAllClasses: they are
+// unfinished planes the host gives on purpose, and every player needs Steambirds Quieter 1.32.0 or newer to see them.
 internal sealed class UnlockChecklist : UserControl
 {
     private readonly GameConfig data;
     private readonly ChipList chips;
     private readonly ThemedTextBox others;
     private readonly Label count;
+    private readonly HashSet<string> preRelease = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private bool loading;
 
     public event Action? Changed;
@@ -25,11 +30,19 @@ internal sealed class UnlockChecklist : UserControl
         MinimumSize = new Size(300, 0);
 
         chips = new ChipList { Dock = DockStyle.Top, Margin = Padding.Empty };
+        var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (GameConfig.PlaneClass planeClass in data.Classes)
         {
+            if (!listed.Add(planeClass.UnlockItem)) continue;
             string name = planeClass.Name.Length > 0 ? planeClass.Name : planeClass.Id;
-            if (planeClass.PreRelease) name += " " + L.T("(pre-release)");
-            chips.Add(new ChipList.Chip(planeClass.UnlockItem, name, planeClass.UnlockItem));
+            string tip = planeClass.UnlockItem;
+            if (planeClass.PreRelease)
+            {
+                preRelease.Add(planeClass.UnlockItem);
+                name += " " + L.T("(pre-release)");
+                tip = L.F("{0}: an unfinished plane of the original game, never released. Every player of the server needs Steambirds Quieter 1.32.0 or newer to see it. \"All\" leaves it out.", planeClass.UnlockItem);
+            }
+            chips.Add(new ChipList.Chip(planeClass.UnlockItem, name, tip));
         }
         chips.Changed += () =>
         {
@@ -39,7 +52,7 @@ internal sealed class UnlockChecklist : UserControl
 
         count = Ui.Note("");
         count.Margin = new Padding(3, 8, 12, 3);
-        ThemedButton all = Ui.Quiet(L.T("All"), (_, _) => chips.SetAll(true));
+        ThemedButton all = Ui.Quiet(L.T("All"), (_, _) => chips.SetAll(true, chip => !preRelease.Contains(chip.Id)));
         ThemedButton none = Ui.Quiet(L.T("None"), (_, _) => chips.SetAll(false));
         FlowLayoutPanel header = Ui.Flow(count, all, none);
         header.Dock = DockStyle.Top;

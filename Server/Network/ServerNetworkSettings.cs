@@ -28,6 +28,12 @@ public sealed class ServerNetworkSettings
     // Players at the same time in each Nexus (0 = no limit besides "maxPlayers"). Only matters with more than one Nexus.
     public int MaxPlayersPerNexus { get; set; }
 
+    // Nexus combat (Network\NexusCombat.cs): true = in the Nexus the players shoot and use every skill (secondary weapon, maneuvers,
+    // clouds, turrets and mines) and the other players of that Nexus see it. false = the original game: the Nexus is peaceful.
+    // The game of whoever shoots needs Steambirds Quieter 1.33.0 (the client itself refuses those actions in the Nexus). Read again
+    // by itself; a player's game asks for it when it arrives at the Nexus and every 30 seconds there.
+    public bool NexusCombat { get; set; }
+
     // Who can use the chat commands (/xp, /dungeon, /items...): "everyone", "host" (only the game of this PC) or "none".
     // /leave and /players always work.
     public string ChatCommands { get; set; } = "everyone";
@@ -175,6 +181,11 @@ public static class ServerNetworkSettingsFile
                     log("NETWORK", "could not create " + FilePath + ": " + e.Message);
                 }
             }
+            else
+            {
+                // An older file gets the keys this version reads and it lacks, with their default values, so the launcher shows them.
+                NetworkFileKeys.AddMissing(FilePath, DefaultFileText, log);
+            }
             ReloadIfChanged(true);
 
             ServerNetworkSettings s = current;
@@ -231,7 +242,8 @@ public static class ServerNetworkSettingsFile
                 ", up to " + Math.Max(1, s.MaxPlayers) + " player(s)" +
                 (nexusCount > 1 ? " (" + (s.MaxPlayersPerNexus > 0 ? s.MaxPlayersPerNexus + " per Nexus" : "no limit per Nexus") + ")" : "") + ", " +
                 (s.ShowInServerSearch ? "shows in the launchers' search" : "does not show in the search") +
-                ", chat commands: " + NormalizedCommands(s.ChatCommands));
+                ", chat commands: " + NormalizedCommands(s.ChatCommands) +
+                ", Nexus combat " + (s.NexusCombat ? "on" : "off"));
         }
     }
 
@@ -281,11 +293,15 @@ public static class ServerNetworkSettingsFile
                                              read.TutorialPort != Ports.Tutorial || read.DungeonPort != Ports.Dungeon || read.WorldPort != Ports.World ||
                                              read.CombatSimPort != Ports.CombatSim ||
                                              read.SearchPort != Ports.Search || read.AllowOtherPlayers != OpenToOtherPcs);
+            bool combatChanged = read.NexusCombat != current.NexusCombat;
             current = read;
             if (!atStart)
             {
                 log("NETWORK", FilePath + " read again: name '" + read.ServerName + "', up to " + read.MaxPlayers + " player(s), commands " +
                     NormalizedCommands(read.ChatCommands) + (portsChanged ? " (ports and allowOtherPlayers only change when the server restarts)" : ""));
+                if (combatChanged)
+                    log("NETWORK", "Nexus combat " + (read.NexusCombat ? "on" : "off") + ": the games of the players see it when they arrive at the " +
+                        "Nexus or within 30 seconds there; the server " + (read.NexusCombat ? "shows" : "no longer shows") + " their shots and skills to the others now");
             }
             if (read.UnknownKeys != null && read.UnknownKeys.Count > 0)
                 log("NETWORK", "key(s) this version does not use in " + FileName + ": " + string.Join(", ", read.UnknownKeys.Keys));
@@ -322,6 +338,10 @@ public static class ServerNetworkSettingsFile
 
   // Players at the same time in each Nexus (0 = no limit besides maxPlayers). Only matters with more than one Nexus.
   ""maxPlayersPerNexus"": 0,
+
+  // true: players shoot and use their skills in the Nexus, and the other players there see it (needs Steambirds Quieter 1.33.0).
+  // false: the Nexus is peaceful, as in the original game. A player's game reads it when it arrives at the Nexus.
+  ""nexusCombat"": false,
 
   // Who can use the chat commands (/xp, /dungeon, /items...): ""everyone"", ""host"" (only the game of this PC) or ""none"".
   ""chatCommands"": ""everyone"",

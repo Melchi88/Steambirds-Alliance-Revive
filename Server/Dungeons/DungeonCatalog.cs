@@ -70,7 +70,7 @@ public static class DungeonCatalog
     // Dungeon types whose runs roll no modifier unless their entry says "modifiers": true (the boss fights).
     public static readonly HashSet<string> NoModifierByDefault = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2"
+        "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2", "DungeonOrbitroid"
     };
 
     public const string EnemyViewRoom = "room";
@@ -115,7 +115,8 @@ public static class DungeonCatalog
         public string ProceduralFolder { get; set; } = "";
         public long Seed { get; set; }
         // This dungeon's runs roll a modifier (only while the top-level "modifiers" is on). Missing = the default of the
-        // type: off for the Meowza fights (DungeonFinalBoss, DungeonFinalBoss2) and the Three Brothers, on for the rest.
+        // type: off for the Meowza fights (DungeonFinalBoss, DungeonFinalBoss2), the Three Brothers and the Urchin (DungeonOrbitroid),
+        // on for the rest.
         public bool? Modifiers { get; set; }
 
         public string Label => string.IsNullOrWhiteSpace(Name) ? Type : Name;
@@ -434,6 +435,7 @@ public static class DungeonCatalog
             case "dungeonfinalboss": return "dungeon_finalboss";
             case "dungeonfinalboss2": return "dungeon_finalboss2";
             case "dungeon3brothers": return "dungeon_3brothers";
+            case "dungeonorbitroid": return "dungeon_orbitroid";
             default: return type.ToLowerInvariant();
         }
     }

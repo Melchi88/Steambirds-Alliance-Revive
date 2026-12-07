@@ -52,6 +52,9 @@ public sealed class FoundServer
     // Typed in "Connect by IP" (kept in the list between sessions).
     public bool Manual { get; set; }
 
+    // One of LauncherInfo.FeaturedServers: always in the list, checked over HTTP by every search.
+    public bool Featured { get; set; }
+
     // Last time it answered (UTC); DateTime.MinValue = not answering.
     public DateTime SeenAt { get; set; } = DateTime.MinValue;
 

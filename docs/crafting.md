@@ -55,7 +55,8 @@ output came from the original server. It is rebuilt here, in this order (`Crafti
 
 The defaults in `crafting.json`: the 9 bundles make `ingredient_<catalyst>_x10_trade` (tradeable "Synthetic Bone (x10)"),
 `craft_trail_orbitroid_wake` makes `trail_wake` ("Craft: Wake Trail"), `craft_summon_orbitroid` makes `summon_orbitroid`
-("Pain Idol"), `craft_token_of_note` makes `create_flock_token`. The server log says how many outputs came from each rule.
+("Pain Idol": used at the Mysterious Spiky Box at the end of The Three Brothers, it opens a carrier to The Urchin's Sea,
+`docs/dungeon-server.md`), `craft_token_of_note` makes `create_flock_token`. The server log says how many outputs came from each rule.
 
 The output is always pristine (condition 0, never supercharged), as the client's confirmation box says.
 

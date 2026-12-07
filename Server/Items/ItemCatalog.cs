@@ -378,7 +378,7 @@ public static class ItemCatalog
                 Name = names[pair.Key]["name"].AsString(c["name"].AsString(pair.Key)),
                 HideIfLocked = c["hideIfLocked"].AsBool(false),
                 PreRelease = c["preRelease"].AsBool(false),
-                UnlockItemId = c["unlockItemId"].AsString("")
+                UnlockItemId = SteambirdsShared.PreReleaseClasses.UnlockItem(pair.Key, c["unlockItemId"].AsString(""), c["preRelease"].AsBool(false))
             };
             foreach (string tag in c["allowedItemTags"].AsStringList()) info.AllowedItemTags.Add(tag);
             foreach (ConfigNode start in c["startingItems"].Items)

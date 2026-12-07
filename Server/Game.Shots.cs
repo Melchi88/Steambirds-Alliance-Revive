@@ -15,8 +15,9 @@ public static partial class Game
         j.Shots++;
         if (d.IsPlayer && j.PlaneShortId == 0) j.PlaneShortId = d.Owner;
 
-        // The other players of the server see the shot (only the shots of the player's own plane).
-        if (d.IsPlayer && d.Owner == j.PlaneShortId) PlayerRelay.PlaneShot(j.Peer, d, now);
+        // The other players of the server see the shot (only the shots of the player's own plane); in the Nexus only with Nexus combat on
+        // (Network\NexusCombat.cs).
+        if (d.IsPlayer && d.Owner == j.PlaneShortId && !NexusCombat.Blocks(j.Role)) PlayerRelay.PlaneShot(j.Peer, d, now);
 
         if (!j.BurstOpen)
         {
@@ -260,6 +261,11 @@ public static partial class Game
 
         if (action == ActionDropCloud)
         {
+            if (NexusCombat.Blocks(j.Role))
+            {
+                log("SKILL", j.Role + " cloud skill '" + parameter + "' of the unit " + shortId + " -> NOT created: Nexus combat is off (network.json nexusCombat)");
+                return;
+            }
             CreateCloud(server, j, msg.SenderConnection, shortId, parameter, x, y, rotation, now, log);
             return;
         }

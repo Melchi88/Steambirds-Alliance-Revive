@@ -127,6 +127,22 @@ public static class PlayerRelay
         }
     }
 
+    // The other players connected to the room of this connection, in the order they joined the relay (Nexus combat: whose enemy
+    // instance a newcomer shares, Network\NexusCombat.cs).
+    public static List<NetConnection> RoomMates(NetConnection connection)
+    {
+        lock (Gate)
+        {
+            var mates = new List<NetConnection>();
+            if (!members.TryGetValue(connection.RemoteUniqueIdentifier, out Member? me) || me.Connection != connection) return mates;
+            foreach (Member m in members.Values)
+            {
+                if (m != me && m.Room == me.Room && m.Connection.Status == NetConnectionStatus.Connected) mates.Add(m.Connection);
+            }
+            return mates;
+        }
+    }
+
     // The connection dropped (or the player left to another server).
     public static void Left(NetConnection? connection)
     {

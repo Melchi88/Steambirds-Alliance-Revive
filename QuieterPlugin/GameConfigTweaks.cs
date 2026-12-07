@@ -16,12 +16,11 @@ using UnityEngine;
 //    (squad.showNonSquadPlayersInRadar is false in the game's config) is not touched here: the server puts the players of a room in
 //    one squad (Server\Social\Squads.cs), which is the game's own way to mark them. A friend keeps the game's star and a flockmate
 //    keeps the game's other color.
-//  - Death GIFs (global.captureAndUploadDeathGif, false in build 201219). The client then saves a GIF of the last seconds when the
-//    plane is destroyed (GameClient.OnPlayerPlaneDied -> TriggerDeathGif) and uploads it; GifClips.cs keeps the file on this PC and sends
-//    a copy to the server. Only while the GIF recorder is on.
+//  - (1.31.1: the death GIF switch global.captureAndUploadDeathGif is no longer set: GifClips.cs makes the GIF of a death itself.)
 //  - Legacy speed engines (items engine_speed_1..10). Build 201219 marks them as obsolete tier 999, which blocks normal engines
 //    from replacing them in auto-equip and inventory comparisons. They are put back as tier 1..10, not obsolete, with the old
 //    superspeed curve of the older depots (0.11.1).
+//  - (1.32.0) The pre-release plane classes: hidden until unlocked, each with its own unlock item (PreReleasePlanes.Tick).
 public static class GameConfigTweaks
 {
     // Farther than any open world the server builds (the client's own radius is 650, and a wider one is still a few thousand).
@@ -32,20 +31,17 @@ public static class GameConfigTweaks
     private static ManualLogSource log;
     private static bool islandMission;
     private static bool playerRadar;
-    private static bool deathGif;
     private static float nextCheck;
     private static bool enginesDone;
     private static bool enginesWarned;
     private static bool islandAnnounced;
     private static bool radarAnnounced;
-    private static bool deathGifAnnounced;
 
-    public static void Configure(ManualLogSource logger, bool island, bool radar, bool deathClips)
+    public static void Configure(ManualLogSource logger, bool island, bool radar)
     {
         log = logger;
         islandMission = island;
         playerRadar = radar;
-        deathGif = deathClips;
     }
 
     // Called from QuieterPlugin.Update: once a second until the config is there, then only to keep the values.
@@ -71,15 +67,6 @@ public static class GameConfigTweaks
                         log.LogInfo("Island mission on: completelyDisableIslandQuests was true, now false.");
                     }
                 }
-                if (deathGif && !global.captureAndUploadDeathGif)
-                {
-                    global.captureAndUploadDeathGif = true;
-                    if (!deathGifAnnounced)
-                    {
-                        deathGifAnnounced = true;
-                        log.LogInfo("Death GIFs on: captureAndUploadDeathGif was false, now true (GifClips.cs keeps the clip and sends a copy).");
-                    }
-                }
                 if (playerRadar && (global.radarPlayerCutoff != UnlimitedCutoff || global.radarPlayersSoftCap != UnlimitedCount ||
                                     global.radarPlayersNonFriendsMin != UnlimitedCount))
                 {
@@ -101,6 +88,8 @@ public static class GameConfigTweaks
 
         if (!enginesDone)
             RestoreLegacySpeedEngines(config);
+
+        PreReleasePlanes.Tick(config);
     }
 
     private static void RestoreLegacySpeedEngines(SBConfig config)

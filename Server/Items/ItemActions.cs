@@ -5,12 +5,15 @@ using Lidgren.Network;
 // invTransport.Consume): health/steam, clouds, guns, maneuvers, buffs and summons need nothing here.
 // The server delivers what lives in the account: unlocks, plane variants, currencies, account buffs, ingredients, the plane XP
 // boost (PlaneXpBoost), dyes and trails (PlaneDecoration: the client repaints the plane, the server keeps the result) and dungeon
-// keys (DungeonKeys: the drop ship takes the player to the dungeon). An item with an action the server does not know is refused
-// (the item stays) instead of being used up for nothing.
+// keys (DungeonKeys: the drop ship takes the player to the dungeon). "nearunit" (the Pain Idol) says the item is used next to a
+// unit: then the "dungeon" action opens a carrier at that unit, inside a dungeon (DungeonServer.UnitCarriers.cs). An item with an
+// action the server does not know is refused (the item stays) instead of being used up for nothing.
 public sealed class ItemActionEffect
 {
-    public string Kind = "";      // unlock, currency, buff, ingredient, xpboost, dungeonkey, deco
-    public string Id = "";
+    public string Kind = "";      // unlock, currency, buff, ingredient, xpboost, dungeonkey, deco, nearunit
+    public string Id = "";        // nearunit: the unit's template
+    public string Unit = "";      // dungeonkey: the unit the item is used next to (its nearunit action), "" = a key used in the Nexus
+    public string ItemName = "";  // nearunit and dungeonkey at a unit: the item's name, for the chat
     public int Amount;            // xpboost: extra percentage
     public int Duration;          // xpboost: seconds
     public ConfigNode? Node;      // deco: the action's settings
@@ -99,6 +102,13 @@ public static class ItemActions
                     case "deco":
                         effects.Add(new ItemActionEffect { Kind = "deco", Node = v });
                         break;
+                    case "nearunit":
+                    {
+                        string id = v["id"].AsString("");
+                        if (id.Length == 0) { unsupported ??= "nearunit without id"; break; }
+                        effects.Add(new ItemActionEffect { Kind = "nearunit", Id = id, ItemName = ItemCatalog.Name(def.Id) });
+                        break;
+                    }
                     case "ingredient":
                     {
                         string id = v["ingredient_id"].AsString("");
@@ -111,6 +121,17 @@ public static class ItemActions
                         else unsupported ??= kind;
                         break;
                 }
+            }
+        }
+
+        // The item is used next to a unit: its dungeon action opens a carrier at that unit (not the drop ship of a key).
+        ItemActionEffect? near = effects.FirstOrDefault(e => e.Kind == "nearunit");
+        if (near != null)
+        {
+            foreach (ItemActionEffect key in effects.Where(e => e.Kind == "dungeonkey"))
+            {
+                key.Unit = near.Id;
+                key.ItemName = near.ItemName;
             }
         }
 
@@ -158,11 +179,21 @@ public static class ItemActions
     public static string? Check(NetConnection connection, string role, List<ItemActionEffect> effects, out string why)
     {
         why = "";
-        foreach (ItemActionEffect e in effects)
+        foreach (ItemActionEffect e in effects.OrderBy(e => e.Kind == "nearunit" ? 0 : 1))   // where the player is comes first
         {
-            if (e.Kind == "dungeonkey")
+            if (e.Kind == "nearunit")
             {
-                string? error = DungeonKeys.Check(role, e.Id, out why);
+                if (!string.Equals(role, "dungeon", StringComparison.OrdinalIgnoreCase))
+                {
+                    why = "used outside a dungeon (it works next to " + e.Id + ")";
+                    return "consumable_item_error_no_effect";
+                }
+                string? error = DungeonServer.CheckNearUnit(connection, e.Id, e.ItemName, out why);
+                if (error != null) return error;
+            }
+            else if (e.Kind == "dungeonkey")
+            {
+                string? error = e.Unit.Length > 0 ? DungeonKeys.CheckTarget(e.Id, out why) : DungeonKeys.Check(role, e.Id, out why);
                 if (error != null) return error;
             }
             else if (e.Kind == "deco" && Game.GetPlaneCharacterId(connection) == null)
@@ -225,7 +256,7 @@ public static class ItemActions
         }
 
         foreach (ItemActionEffect key in effects.Where(e => e.Kind == "dungeonkey"))
-            texts.Add(DungeonKeys.Use(server, connection, role, key.Id));
+            texts.Add(key.Unit.Length > 0 ? DungeonKeys.UseAtUnit(connection, key.Id, key.Unit, key.ItemName) : DungeonKeys.Use(server, connection, role, key.Id));
 
         foreach (ItemActionEffect buff in effects.Where(e => e.Kind == "buff"))
         {

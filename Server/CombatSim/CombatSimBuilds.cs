@@ -57,7 +57,7 @@ public static class CombatSimBuilds
     internal static SimPlane? Create(CombatSimCatalog.Mode mode, int period, int seed, Build build, byte[] accountId)
     {
         if (build.PlaneClass.Length == 0) return null;
-        if (!PlayerData.ClassesNetIdShort.ContainsKey(build.PlaneClass)) return null;
+        if (!PlayerData.TryGetClassNetId(build.PlaneClass, out _)) return null;
         if (!PlayerData.VariantNetIdShort.ContainsKey(build.Variant) && build.Variant != "default")
             build.Variant = "default";
 

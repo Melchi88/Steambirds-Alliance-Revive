@@ -99,6 +99,7 @@ An update only **creates** what is missing in `server\` (`docs\recomplauncher.md
 | change a file that already shipped | **nothing**: the player keeps theirs (deleting theirs brings the new one if it is a setting; for data, also remove its line from `server\defaults-delivered.txt`) |
 | remove or rename a file | the old one stays |
 | change a setting, such as `"nexusMap"` | **nothing**: their `dungeons.json` stays |
+| add a dungeon to `Server\dungeons.json` (a new `type`) | the entry is added to their `dungeons.json`, after the one before it in yours (`Shared\Defaults\DungeonListDefaults.cs`); a later change to that entry does not reach them |
 
 So the new default Nexus reaches new installs by itself. Players who already have the project get the map file, and have to
 pick it in *Server > Maps and dungeons*: say so in the release notes. To get a corrected version of a map to everyone, ship it

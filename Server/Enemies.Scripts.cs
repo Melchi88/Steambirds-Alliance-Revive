@@ -145,6 +145,35 @@ public static partial class Enemies
         }
     }
 
+    // The living unit of this template nearest to (x, y), within radius (world units). 0 when there is none.
+    public static int NearestOfTemplate(NetConnection connection, string template, float x, float y, float radius,
+        out float unitX, out float unitY)
+    {
+        unitX = 0f;
+        unitY = 0f;
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
+            int best = 0;
+            float bestDistance = radius * radius;
+            foreach (Enemy enemy in inst.Enemies.Values)
+            {
+                if (enemy.Wreck) continue;
+                string name = enemy.Type.Template ?? "";
+                if (name.Length == 0 || name.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) name = enemy.Type.Name ?? "";
+                if (!name.Equals(template, StringComparison.OrdinalIgnoreCase)) continue;
+                float dx = enemy.X - x, dy = enemy.Y - y;
+                float distance = dx * dx + dy * dy;
+                if (distance > bestDistance) continue;
+                best = enemy.ShortId;
+                bestDistance = distance;
+                unitX = enemy.X;
+                unitY = enemy.Y;
+            }
+            return best;
+        }
+    }
+
     public static bool IsAlive(NetConnection connection, int shortId)
     {
         if (shortId == 0) return false;
@@ -486,6 +515,15 @@ public static partial class Enemies
         lock (Game.Lock)
         {
             if (instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) ResetSample(inst, connection);
+        }
+    }
+
+    // The connection already has an enemy instance, its own or one it shares (Nexus combat: Network\NexusCombat.cs).
+    public static bool HasInstance(NetConnection connection)
+    {
+        lock (Game.Lock)
+        {
+            return instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) && inst.Members.Contains(connection);
         }
     }
 

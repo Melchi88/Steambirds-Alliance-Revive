@@ -80,6 +80,20 @@ internal sealed class LauncherContext : IDisposable
             var server = new FoundServer { Name = host, Host = host, HttpPort = port, Manual = true, Network = "IP" };
             servers[server.Key] = server;
         }
+        // The featured servers (LauncherInfo.FeaturedServers) are always listed, unless they were removed on this PC.
+        foreach (string address in LauncherInfo.FeaturedServers)
+        {
+            if (IsHiddenFeatured(address) || !ServerBrowser.TryParseAddress(address, out string host, out int port)) continue;
+            var featured = new FoundServer { Name = L.T("Community server"), Host = host, HttpPort = port, Featured = true, Network = L.T("internet") };
+            if (servers.TryGetValue(featured.Key, out FoundServer? typed))
+            {
+                typed.Featured = true;
+                typed.Name = featured.Name;
+                typed.Network = featured.Network;
+                continue;
+            }
+            servers[featured.Key] = featured;
+        }
         if (settings.ServerAddress.Length > 0 && !servers.ContainsKey(settings.ServerAddress.ToLowerInvariant()) &&
             ServerBrowser.TryParseAddress(settings.ServerAddress, out string chosenHost, out int chosenPort))
         {
@@ -309,7 +323,7 @@ internal sealed class LauncherContext : IDisposable
 
     private readonly Dictionary<string, FoundServer> servers = new Dictionary<string, FoundServer>(StringComparer.OrdinalIgnoreCase);
 
-    // Found by the search or typed in "Connect by IP", by name.
+    // Found by the search, typed in "Connect by IP" or featured (LauncherInfo.FeaturedServers): the ones answering first, then by name.
     public List<FoundServer> Servers => servers.Values.OrderByDescending(s => s.Answering).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
     // Answer of a server on this PC in the last search (name, players), or null.
@@ -336,6 +350,8 @@ internal sealed class LauncherContext : IDisposable
     }
 
     // Searches the local network and the VPNs (about 2 seconds). UI thread.
+    // At the same time the typed and the featured servers are asked over HTTP (GET /revive/info, like Connect by IP): a server
+    // on the internet usually forwards only its login and game ports, not the UDP search port.
     public async Task SearchServersAsync()
     {
         if (Searching) return;
@@ -345,18 +361,33 @@ internal sealed class LauncherContext : IDisposable
         {
             int port = Settings.SearchPort;
             List<string> extra = Settings.RecentServers.ToList();
-            ServerBrowser.SearchResult result = await Task.Run(() => ServerBrowser.SearchAsync(port, extra, 1800, CancellationToken.None));
+            List<FoundServer> direct = servers.Values.Where(s => s.Manual || s.Featured).ToList();
+            Task<ServerBrowser.SearchResult> search = Task.Run(() => ServerBrowser.SearchAsync(port, extra, 1800, CancellationToken.None));
+            Task<ServerBrowser.ProbeResult>[] probes = direct
+                .Select(s => Task.Run(() => ServerBrowser.ProbeAsync(s.Host, s.HttpPort, 2500, CancellationToken.None)))
+                .ToArray();
+            ServerBrowser.SearchResult result = await search;
+            ServerBrowser.ProbeResult[] answers = await Task.WhenAll(probes);
 
+            var answered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (FoundServer found in result.Servers)
             {
-                if (servers.TryGetValue(found.Key, out FoundServer? known)) found.Manual = known.Manual;
-                servers[found.Key] = found;
+                Remember(found);
+                answered.Add(found.Key);
             }
-            // Servers found before that stopped answering leave after a few minutes (typed ones and the chosen one stay).
+            // An answer of the search says the network it came from: the HTTP answer counts only when the search had none.
+            for (int i = 0; i < direct.Count; i++)
+            {
+                FoundServer? found = answers[i].Server;
+                if (found == null || answered.Contains(found.Key)) continue;
+                found.Network = direct[i].Network.Length > 0 ? direct[i].Network : found.Network;
+                Remember(found);
+            }
+            // Servers found before that stopped answering leave after a few minutes (typed, featured and the chosen one stay).
             foreach (FoundServer old in servers.Values.ToList())
             {
                 bool chosen = string.Equals(old.Key, Settings.ServerAddress, StringComparison.OrdinalIgnoreCase);
-                if (!old.Manual && !chosen && old.SeenAt != DateTime.MinValue && DateTime.UtcNow - old.SeenAt > TimeSpan.FromMinutes(5))
+                if (!old.Manual && !old.Featured && !chosen && old.SeenAt != DateTime.MinValue && DateTime.UtcNow - old.SeenAt > TimeSpan.FromMinutes(5))
                     servers.Remove(old.Key);
             }
             ThisPcAnswer = result.ThisPc;
@@ -374,22 +405,44 @@ internal sealed class LauncherContext : IDisposable
         }
     }
 
+    // Puts a fresh answer in the list, keeping what the launcher knew of that server (typed, featured).
+    private void Remember(FoundServer found)
+    {
+        if (servers.TryGetValue(found.Key, out FoundServer? known))
+        {
+            found.Manual = known.Manual;
+            found.Featured = known.Featured;
+        }
+        found.Featured |= IsFeaturedAddress(found.Address);
+        servers[found.Key] = found;
+    }
+
+    public static bool IsFeaturedAddress(string address) =>
+        LauncherInfo.FeaturedServers.Any(a => string.Equals(a, address, StringComparison.OrdinalIgnoreCase));
+
+    private bool IsHiddenFeatured(string address) =>
+        Settings.HiddenFeaturedServers.Any(a => string.Equals(a, address, StringComparison.OrdinalIgnoreCase));
+
     // A server checked by "Connect by IP": goes to the list and to the recent servers of launcher.json.
+    // Typing a featured server that was removed brings it back.
     public void AddManualServer(FoundServer server)
     {
         server.Manual = true;
-        servers[server.Key] = server;
+        Remember(server);
         Settings.RecentServers.RemoveAll(a => string.Equals(a, server.Address, StringComparison.OrdinalIgnoreCase));
         Settings.RecentServers.Insert(0, server.Address);
         while (Settings.RecentServers.Count > 12) Settings.RecentServers.RemoveAt(Settings.RecentServers.Count - 1);
+        Settings.HiddenFeaturedServers.RemoveAll(a => string.Equals(a, server.Address, StringComparison.OrdinalIgnoreCase));
         SaveSettings();
         ServersChanged?.Invoke();
     }
 
+    // Removes a typed server; a featured one is hidden on this PC (Connect by IP brings it back).
     public void RemoveServer(FoundServer server)
     {
         servers.Remove(server.Key);
         Settings.RecentServers.RemoveAll(a => string.Equals(a, server.Address, StringComparison.OrdinalIgnoreCase));
+        if (server.Featured && !IsHiddenFeatured(server.Address)) Settings.HiddenFeaturedServers.Add(server.Address);
         if (string.Equals(Settings.ServerAddress, server.Key, StringComparison.OrdinalIgnoreCase))
         {
             Settings.ServerAddress = "";
@@ -414,8 +467,7 @@ internal sealed class LauncherContext : IDisposable
     // Updates a server of the list after "Play" checked it again.
     public void UpdateServer(FoundServer server)
     {
-        if (servers.TryGetValue(server.Key, out FoundServer? known)) server.Manual = known.Manual;
-        servers[server.Key] = server;
+        Remember(server);
         if (string.Equals(Settings.ServerAddress, server.Key, StringComparison.OrdinalIgnoreCase) && Settings.ServerAddressName != server.Name)
         {
             Settings.ServerAddressName = server.Name;

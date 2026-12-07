@@ -6,7 +6,8 @@ namespace SteambirdsLauncher.UI;
 //  - the addresses other players use to join this server (one per network: local network, Radmin VPN, Hamachi...),
 //    with a button to copy each one;
 //  - the Windows Firewall rule for the server (other PCs are blocked without it on "public" networks, like most VPNs);
-//  - the settings of server\network.json: name, who can join, max players, chat commands, welcome message and ports.
+//  - the settings of server\network.json: name, who can join, max players, the Nexus (how many, Nexus combat), chat commands, welcome
+//    message and ports.
 internal sealed class NetworkPage : UserControl
 {
     private readonly LauncherContext context;
@@ -52,7 +53,7 @@ internal sealed class NetworkPage : UserControl
         // Which keys change when: the name, the player limits, the commands and the message are read again by the server by itself;
         // "players of other PCs", the Nexus count and the ports change when the server restarts.
         string[] whoJoins = { "serverName", "allowOtherPlayers", "showInServerSearch", "maxPlayers" };
-        string[] nexus = { "nexusCount", "extraNexusPort", "maxPlayersPerNexus" };
+        string[] nexus = { "nexusCount", "extraNexusPort", "maxPlayersPerNexus", "nexusCombat" };
         string[] chat = { "chatCommands", "welcomeMessage" };
         string[] ports = { "httpPort", "nexusPort", "tutorialPort", "dungeonPort", "worldPort", "combatSimPort", "searchPort" };
         string restartNote = L.T("This changes when the server restarts.");
@@ -60,7 +61,8 @@ internal sealed class NetworkPage : UserControl
         var settings = new SettingsPage(tip,
             L.T("Name, who can join and ports of the server of this PC (network.json). The launcher of this PC opens the game on these ports by itself; players of other PCs type the login port (httpPort) after the IP when it is not 6443."),
             SettingsSection.Part(L.T("Who can join"), ServerNetworkFile.FileName, whoJoins, rereadNote),
-            SettingsSection.Part(L.T("Nexus"), ServerNetworkFile.FileName, nexus, restartNote),
+            SettingsSection.Part(L.T("Nexus"), ServerNetworkFile.FileName, nexus,
+                L.T("The number of Nexus and their ports change when the server restarts; Nexus combat when a player arrives at the Nexus (or within 30 seconds there).")),
             SettingsSection.Part(L.T("Chat"), ServerNetworkFile.FileName, chat, L.T("The server reads this again by itself.")),
             SettingsSection.Part(L.T("Ports"), ServerNetworkFile.FileName, ports, restartNote),
             SettingsSection.Rest(L.T("Other"), ServerNetworkFile.FileName, whoJoins.Concat(nexus).Concat(chat).Concat(ports), restartNote))

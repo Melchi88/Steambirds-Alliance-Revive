@@ -295,7 +295,10 @@ public static partial class DungeonServer
         Schedule(s, now + PortalDelay, "exit portal", time => CreateExitPortal(s, time, log));
         float auto = DungeonCatalog.AutoExitSeconds;
         if (auto > 0f)
-            Schedule(s, now + PortalDelay + auto, "automatic exit", _ => LeaveToNexus(s, "automatic exit (the player did not enter the carrier)", true));
+        {
+            s.AutoExitAt = now + PortalDelay + auto;
+            Schedule(s, s.AutoExitAt, "automatic exit", _ => LeaveToNexus(s, "automatic exit (the player did not enter the carrier)", true));
+        }
     }
 
     private static void CreateExitPortal(Session s, double now, Action<string, string> log, string? pointOverride = null)

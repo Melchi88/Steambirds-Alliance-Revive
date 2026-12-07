@@ -11,6 +11,11 @@ public static class LauncherInfo
 
     // The ports of the server are in server\network.json (ServerNetworkFile), edited in Server > Network and multiplayer.
 
+    // Servers every launcher lists and checks by itself ("<host>:<login port>"): the community server of the maintainer.
+    // Each search asks it over HTTP (GET /revive/info, like Connect by IP), so it shows online or offline in Client > Play
+    // even from outside its network. "Remove from list" hides one on that PC (launcher.json "hiddenFeaturedServers").
+    public static readonly string[] FeaturedServers = { "186.208.148.5:6443" };
+
     // Invite to the community Discord of the project.
     public const string DiscordUrl = "https://discord.gg/sNwTk7T4mu";
 

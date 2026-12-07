@@ -42,6 +42,17 @@ public static class MonoHash
         }
     }
 
+    // NetIdentifiedConfig.netIdShort of a config without hashOverride (a player class, a variant...): the same fold as
+    // TemplateHash, except that a string whose hash is 0 gets 13911.
+    public static short NetIdShort(string id)
+    {
+        unchecked
+        {
+            int h = StringHash(id);
+            return h == 0 ? (short)13911 : (short)(h ^ (h >> 16));
+        }
+    }
+
     // templateHash of a UnitConfig without hashOverride.
     public static short TemplateHash(string templateName)
     {

@@ -70,4 +70,9 @@
     </Reference>
   </ItemGroup>
 
+  <!-- Pre-release plane classes (PreReleasePlanes.cs): their unlock item, the same rule as the server and the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Classes\*.cs" LinkBase="Shared\Classes" />
+  </ItemGroup>
+
 </Project>

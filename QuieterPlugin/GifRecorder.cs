@@ -20,11 +20,12 @@ using UnityEngine;
 // The camera can be replaced when a scene loads, so the check runs every two seconds: a Recorder that is found disabled is enabled.
 //
 // Saving is guarded here too (BeforeSaveGif). Recorder.Save returns without a word when the recorder is not recording or has no picture
-// yet (a second death a moment after a clip: the recorder was just emptied and is recording again). The game's code around it then never
+// yet (a key press a moment after another clip: the recorder was just emptied and is recording again). The game's code around it then never
 // hears back: the flag GameClient.isUserTriggeredGifCapturingRunning stays set for good (no clip, and the Capture GIF key dead too), and
 // the callback it left on Recorder.OnFileSaved fires later with the next clip's file. So when the recorder cannot save, the game's callback
-// is called at once with no file (the key says "could not capture", a death clip is skipped) and Save is not called. A flag that stays set
-// while the recorder is idle is cleared too (Watchdog). What happens to a clip that was saved is in GifClips.cs.
+// is called at once with no file (the key says "could not capture") and Save is not called. A flag that stays set while the recorder is
+// idle is cleared too (Watchdog). The GIF of a death does not go through SaveGif since 1.31.1: GifClips.cs copies the recorder's pictures
+// itself. What happens to a clip that was saved is in GifClips.cs.
 public static class GifRecorder
 {
     private const float CheckEvery = 2f;

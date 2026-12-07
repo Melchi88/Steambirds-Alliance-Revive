@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 07/12/2026** — launcher **0.13.1** (released 07/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.31.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 07/12/2026** — launcher **0.13.1** (released 07/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.33.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -15,24 +15,24 @@
 | # | Area | Done | Partial | Missing |
 |---|---|---|---|---|
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
-| 2 | Plane, classes and hangar | 13 | 0 | 0 |
+| 2 | Plane, classes and hangar | 13 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 13 | 0 | 0 |
 | 4 | Combat and enemies | 15 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
-| 6 | Rebel City (Nexus) and buildings | 9 | 0 | 2 |
+| 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
 | 7 | Open world (islands) | 13 | 1 | 1 |
-| 8 | Dungeons and tutorials | 22 | 2 | 2 |
+| 8 | Dungeons and tutorials | 23 | 2 | 2 |
 | 9 | Quests, missions and conversations | 9 | 2 | 0 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 5 | 2 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
-| 15 | Base launcher — Client tab (intermediate goal) | 11 | 0 | 0 |
+| 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 14 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 22 | 0 | 0 |
-| | **Total** | **213** | **8** | **5** |
+| | **Total** | **216** | **9** | **5** |
 
 Notes and appendices are outside the count.
 
@@ -79,6 +79,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Retire a plane (`12153`: removes the plane, pays the pilot XP and the currency)
 - [x] XP boost (`planexpboost`, `48944`)
 - [x] Permanent plane upgrades (`_accumulatedItems` and `Permanents_`, kept per plane and sent with the inventory)
+- [ ] 🟡 Pre-release classes Big Bird and Angler (plugin 1.32.0, host gives `playerclass_bigbird` / `playerclass_angler`): Angler's anchor does nothing (a stub in the game data)
 
 ## 3. Pilot, permadeath and progression
 
@@ -151,6 +152,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Mission carrier: lists the open dungeons as missions and enters them (section 8)
 - [ ] Pilot School: tutorials of the other classes (section 8)
 - [x] Combat Sim (section 11)
+- [x] Nexus combat (host option `network.json` `nexusCombat`, off by default): shots and every skill in the Nexus, seen by the other players there (plugin 1.33.0; `docs/nexus-rebel-city.md`); not played yet
 - [ ] Maybe: a helipad with an "H" on the elevated building near the Store
 
 ## 7. Open world (islands)
@@ -191,7 +193,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Mission Transport (`12000`/`12001`): lists the open dungeons as missions
 - [x] Nexus collision (`collisions` of the map) and the ClientMapInfo of the dungeon terrains
 - [x] Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it
-- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys and `/dungeon NAME`
+- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys, the Pain Idol's carrier and `/dungeon NAME`
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
 - [x] Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test, the host's file and the creator's file, scripts in rooms, fog of war, and a closed carrier when the folder cannot generate. The script of a room is edited in the Script tab of the room mode (section 18)
 - [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played
@@ -201,8 +203,9 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Armed invisible units: an invisible unit with no gun is not created. Barrel shooters (`bombbarrelboom`, `firebarrelboom`) fire only from the barrel's `onDeath`. The other named traps stay as placed (`docs/dungeons-190828.md`)
 - [x] The Dig drill (`docs/the-dig.md`): straight route; turrets and magnet bombs hurt it; a drone heals it only after a pilot reaches that drone, and spends its own health; its death fails the run
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
-- [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`) and `DungeonOrbitroid`
-- [x] Dungeon modifiers (buffs `dungeonmod_*`, one per run from the loot difficulty; off by default for the Meowza fights and Three Brothers)
+- [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`)
+- [x] The Urchin's Sea (`DungeonOrbitroid`, Yebin's arena `maps\dungeon_orbitroid.json`): Pain Idol at the Mysterious Spiky Box after The Three Brothers (rebuilt) and a carrier in the Nexus
+- [x] Dungeon modifiers (buffs `dungeonmod_*`, one per run from the loot difficulty; off by default for the Meowza fights, Three Brothers and the Urchin)
 
 ## 9. Quests, missions and conversations
 
@@ -257,8 +260,8 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Debug and admin settings (`/debug`, `/god`, `/watchai`, `ServerQuery` `45861`)
 - [x] Screenshot and audit (`/screenshot`, `/audit`) and server statistics (`/stats`, `/serverstats on`)
 - [x] Music: plugin 1.26.0 plays the game's tracks for the title screen, the server role, the terrain and a boss (`MusicFix`)
-- [ ] 🟡 GIF recorder: the plugin (1.31.0, `GifRecorder`) switches on the client's own recorder (last 7 s, Capture GIF key, clip of a bug or abuse report) and keeps a `.json` of details next to each GIF; built, not tried in the game yet
-- [ ] 🟡 Death clips: every death is a GIF on the player's PC; a copy goes to a server on another PC (`death-clips\`, `death-clips.json`); the receive, match and prune code was tested, not tried with a real death yet
+- [ ] 🟡 GIF recorder: the plugin (1.31.0, `GifRecorder`) switches on the client's own recorder (last 7 s, Capture GIF key, clip of a bug or abuse report) and keeps a `.json` of details next to each GIF; seen recording in the game, the key and the report clip not tried
+- [ ] 🟡 Death clips: every death is a GIF on the player's PC, made by the plugin since 1.31.1 (the game's own clip was lost in the dungeon -> Nexus switch); a copy goes to a server on another PC (`death-clips\`, `death-clips.json`); a real remote death in Rebel City arrived (07/12), 1.31.1 not tried in the game yet
 
 ## 14. Code and repository
 
@@ -279,7 +282,8 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Languages: English by default and `lang\pt-BR.json`; `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
 - [x] Quieter plugin options (fixes, logs, diagnostic exports) on the Client tab; saved in the plugin's BepInEx config
-- [x] Server list on the local network (UDP broadcast 6444) and on VPNs (Radmin, Hamachi, ZeroTier) and Connect by IP
+- [x] Server list on the local network (UDP broadcast 6444) and on VPNs (Radmin, Hamachi, ZeroTier), Connect by IP, and the community server in every launcher (typed and featured servers checked over HTTP)
+- [x] Client > Servers and game: one page with the server list (state dot per row), Pilot, Game and Quieter plugin cards above PLAY; PLAY installs or updates an older plugin by itself (checked in the launcher window 07/12)
 - [x] PLAY already pointing at the chosen server (this PC with `-connecttolocal`, another PC without)
 - [x] New launcher look (header, grouped tabs, themes)
 - [x] Discord Rich Presence (plane, rank and place; on the host, the server). The application id is `LauncherInfo.DiscordApplicationId`
@@ -300,7 +304,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Social page (friends, flocks, trading, stalls, teleport): lists the flocks and members and edits `social.json`
 - [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)
 - [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
-- [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; checked against a fake webhook and in the launcher window, not posted to a real channel yet)
+- [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; posted to a real channel 07/12; the host's own deaths were text only until plugin 1.31.1, not tried yet)
 
 ## 17. Standalone launcher (final goal)
 
@@ -358,14 +362,15 @@ The global open-world map in the editor was **dropped on 24/11**; the open world
 ## Appendix A — Classes (15)
 
 All tested in the game on 22/11 (creation, spawn and starting items): walker, assault, medic, rapier, tank, olfaithful, duster, support, paladin, wizard, engineer, pirate, siegetank, daggerknight, vampire.
+Pre-release in the game data: bigbird and angler. The client drops them at load; plugin 1.32.0 loads them, hidden until the host gives their unlock item (`docs/progression.md`). Not flown yet.
 
 ## Appendix B — Terrains of the `mapinfo`
 
-- Served: Nexus (Rebel City), DungeonTutorialWalker (Training Grounds), Basic (open world), and the recreated dungeon terrains (Dungeon3Brothers, DungeonFinalBoss, DungeonFinalBoss2 and the other `dungeon_*.json` maps).
-- No map: DungeonTutorial, DungeonTutorial2, DungeonTutorialWalker2 and DungeonOrbitroid.
+- Served: Nexus (Rebel City), DungeonTutorialWalker (Training Grounds), Basic (open world), and the recreated dungeon terrains (Dungeon3Brothers, DungeonFinalBoss, DungeonFinalBoss2 and the other `dungeon_*.json` maps), and DungeonOrbitroid (The Urchin's Sea, Yebin's arena).
+- No map: DungeonTutorial, DungeonTutorial2 and DungeonTutorialWalker2.
 
 ## Appendix C — Bosses of `units_config.txt` (44)
 
 A boss with a file in `Server\ai\brains` already has a hand-made AI and counts as done (arenacube, avatar, berserker, bombboss, dragonsnake01, escortevilorb, iceboss, meowza, meowza2, octopus, smokeboss, sneezy, summonermaster, swarmboss, turbineking, ufo, plus the world set pieces Ambassador, Inquisitor, the train, Sergeant Pup and Five Star). Since 0.13.0 the world bosses clockboss, crawler, gargantua, hypnotist, jester, kaiju, kaiju3B, kraken, notra, pharaoh, phoenix5, raceboss, raijin, raijin3B, solarissun, spiderboss, sprinkles, tank, teslahq, thunderboss and thunderboss3B have one in `Server\ai\brains\world` too: a reconstruction from the names of their gun groups, not the original. `*DEATH` units are wrecks, not a second brain. The ids below have no brain of their own and still run a generic one:
 
-bosstrain01 (a formation), orbitroid, orbitroid_lasergrid and orbitroid_minion (the event arena, which needs its map).
+bosstrain01 (a formation), orbitroid, orbitroid_lasergrid and orbitroid_minion (the Urchin's arena, `maps\dungeon_orbitroid.json`: the Urchin runs `generic_chase`).

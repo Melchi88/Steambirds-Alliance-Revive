@@ -279,6 +279,12 @@
       "template": "thunderboss3BDEATH",
       "ai": "generic_idle",
       "invulnerable": true
+    },
+    "orbitroid_entrance": {
+      "name": "Mysterious Spiky Box",
+      "template": "orbitroid_entrance",
+      "ai": "generic_idle",
+      "invulnerable": true
     }
   },
   "encounters": [
@@ -429,6 +435,18 @@
             }
           ],
           "wakes": "death:thunderboss3B"
+        },
+        {
+          "type": "orbitroid_entrance",
+          "pos": [
+            {
+              "u": 9.0,
+              "v": 57.0,
+              "rot": 135
+            }
+          ],
+          "wakes": "death:thunderboss3B",
+          "note": "The Mysterious Spiky Box: a Pain Idol (summon_orbitroid) used next to it removes it and opens a carrier to The Urchin's Sea (DungeonOrbitroid). Position rebuilt: the far end of the arena, behind where the brothers appear."
         }
       ]
     }

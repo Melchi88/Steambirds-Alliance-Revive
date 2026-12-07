@@ -63,6 +63,11 @@ decides how the GIF will arrive:
 
 When the wait ends without a GIF the death is posted as text (the log says so).
 
+Until Steambirds Quieter 1.31.1 every death of the host's own game was posted as text: the game never wrote the GIF of a death in a dungeon,
+which sends the player back to the Nexus a moment after the crash (*Death clips* in `docs/admin-tools.md`). The plugin now writes it itself
+about a second after the crash, well inside `gifWaitSeconds`; if a death of the host's game is still posted as text, the game's
+`LogOutput.log` says why (*No death GIF: ...*).
+
 The lost items come the same way, by themselves: `Game.RecordDeath` notes the death (`DeathClips.Died`, which returns its id), lets the account
 lose the plane and its items (`PilotProgression.PlaneDestroyed`, then `InventoryHandler.PlaneDestroyed`, which returns the names of what was
 lost) and then hands the list over (`DeathClips.ItemsLost` -> `DeathDiscord.ItemsLost`, an empty list when nothing was lost). That is the

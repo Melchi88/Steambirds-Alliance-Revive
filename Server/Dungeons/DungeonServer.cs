@@ -196,6 +196,10 @@ public static partial class DungeonServer
         public double NextTick;
         public double StartedAt;
         public int ExitPortal;
+        // Server clock of the automatic exit to the Nexus, 0 when none is scheduled (a carrier out of a unit leaves then).
+        public double AutoExitAt;
+        // Carriers out of a unit (DungeonServer.UnitCarriers.cs): short id -> the dungeon type they lead to.
+        public readonly Dictionary<int, string> UnitCarriers = new Dictionary<int, string>();
         public int Kills;
         // Dungeon modifier of this run (a buff id, or "broken_axis"), "" when the host turned them off. Shared by everyone who joins.
         public string Modifier = "";
@@ -207,6 +211,8 @@ public static partial class DungeonServer
     private static readonly Dictionary<string, string> pendingByAccount = new Dictionary<string, string>(StringComparer.Ordinal);
     private static readonly HashSet<string> mapInfoTerrains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private static int tickErrors;
+    // Server clock of the last Update: for what happens outside the update loop (an item used) and has to be scheduled.
+    private static double lastUpdate;
 
     // ================================================================== public entry points
 
@@ -374,6 +380,7 @@ public static partial class DungeonServer
     {
         lock (Game.Lock)
         {
+            lastUpdate = now;
             foreach (Session s in sessions.Values.Distinct().ToList())
             {
                 if (s.Server != server) continue;

@@ -183,7 +183,7 @@ public static partial class Program
             record = new Accounts.SavedPlane { CharacterId = characterId, Class = "walker", Variant = "default" };
         }
 
-        if (!PlayerData.ClassesNetIdShort.TryGetValue(record.Class, out var netClass) ||
+        if (!PlayerData.TryGetClassNetId(record.Class, out var netClass) ||
             !PlayerData.VariantNetIdShort.TryGetValue(record.Variant, out var netVariant))
         {
             Log("SPAWN", $"class '{record.Class}' or variant '{record.Variant}' has no netIdShort, spawn cancelled ({origin})");
@@ -269,8 +269,11 @@ public static partial class Program
         }
         else
         {
-            // Nexus: encounters of enemies.json for "nexus" (if any) and the arrival message.
+            // Nexus: encounters of enemies.json for "nexus" (if any) and the arrival message. With Nexus combat on, the players of this
+            // Nexus share one enemy instance, so everybody sees the turrets and mines (Network\NexusCombat.cs).
+            bool sharing = NexusCombat.ShareEnemies(server, connection, Clock.Elapsed.TotalSeconds, Log);
             Enemies.PlayerPlaneSpawned(server, connection, RoleName(role), Clock.Elapsed.TotalSeconds, Log);
+            if (sharing) Enemies.SendStateTo(connection, Clock.Elapsed.TotalSeconds);
             if (MarkWelcomedInNexus(peerId))
             {
                 // Buildings already went out when the player joined (the plane-selection camera needs the Hangar).
@@ -282,6 +285,9 @@ public static partial class Program
                     $"Welcome to {Nexus.Name}! (Map rebuilt from Open Beta videos; the stores open, but buying does not work yet.)");
                 ServerNetworkSettings network = ServerNetworkSettingsFile.Current;
                 if (!string.IsNullOrWhiteSpace(network.WelcomeMessage)) WorldObjects.SendChat(server, connection, network.WelcomeMessage);
+                if (network.NexusCombat)
+                    WorldObjects.SendChat(server, connection,
+                        "Nexus combat is on: shoot and use your skills here, the other pilots see them (needs Steambirds Quieter 1.33.0 or newer).");
                 // Several Nexus: which one this is (the others cannot see these players) and how to change.
                 if (NexusRooms.Several)
                 {

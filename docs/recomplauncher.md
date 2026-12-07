@@ -91,6 +91,10 @@ folder, so nothing happens there (`Build launcher.ps1` has the same rule for `di
   release's values.
 - **Data** (maps, rooms, `_dungeonassets.json`, AI files, loot tables) is given **once**: `server\defaults-delivered.txt` lists
   what this PC already got, so a file the player deletes stays deleted. Removing that list brings every missing file back.
+- **New dungeons** (0.14.0): an entry of `defaults\dungeons.json` whose `type` the host's `dungeons.json` lacks is inserted into it
+  as text, after the entry that comes before it in the release, keeping the host's values, comments, line ends and BOM
+  (`Shared\Defaults\DungeonListDefaults.cs`). Each type is written down once in `defaults-delivered.txt`
+  (`dungeons.json#<type>`), so an entry the host deletes stays deleted. Nothing else of a host setting is ever changed.
 
 What this costs: an update **does not change a file the player already has**, even when nobody touched it. Files a release adds
 are created; a fix to a shipped map, room, AI file or loot table reaches only a PC that does not have the file (delete it to get
@@ -105,7 +109,8 @@ over an old folder by hand removes nothing.
 Why not just stop shipping the host settings and rely on the ones the server writes by itself: eight of the first ten can be
 written by the server, and at least four of them differ from the shipped ones (checked on 29/11/2026, for the first six: the
 shipped `stores.json` sells the flock founder token, the shipped `world.json` has another `maxDistance`, `items.json` and
-`network.json` differ in a key or a comment). `dungeons.json` and `enemies.json` are never written by the server. `defaults\`
+`network.json` differ in a key or a comment). `dungeons.json` and `enemies.json` are never created by the server (it only adds a
+release's new dungeons to an existing `dungeons.json`, from `defaults\`). `defaults\`
 keeps a first install identical to the shipped files. A new host setting file has to be added to `$hostSettingFiles` in
 `Build launcher release.ps1` (the script warns about a root `Server\*.json` that is in neither list), a new data folder to
 `$releaseFolders`.

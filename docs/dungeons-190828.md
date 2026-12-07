@@ -35,10 +35,10 @@ Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dung
 | dungeon_arena2 | The Elder Arena | 10 | 65 | 3 | 15 waves, minibosses on the 8th and 15th, Dark Sphinx |
 | dungeon_rescue | The Dig | 10 | 45 | 11 | drill escort, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
 | dungeon_finalboss | Command Center | 10 | 35 | 3 | Viceroy with an incineration countdown, Meowza phase 1, portal to the Three Brothers |
-| dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum |
+| dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum, Mysterious Spiky Box (a Pain Idol opens a carrier to The Urchin's Sea; 0.14.0) |
 | dungeon_finalboss2 | Inner Sanctum | 10 | 73 | 2 | Meowza phase 2 standing at the center, Defense Grid, souls of the generals |
 
-Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219.
+Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219: The Urchin's Sea is not one of the 17, it is Yebin's community map `dungeon_orbitroid.json` (0.14.0; `docs/map-format.md`), entered from The Three Brothers by a Pain Idol at the Mysterious Spiky Box (`docs/dungeon-server.md`).
 
 ## What is original and what is recreated
 

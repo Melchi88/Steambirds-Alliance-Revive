@@ -1,3 +1,5 @@
+using SteambirdsShared;
+
 namespace SteambirdsLauncher.Core.GameData;
 
 // What the launcher takes from the game's configBinary, read once per game folder (about half a second).
@@ -241,13 +243,14 @@ public sealed partial class GameConfig
         var classes = new List<PlaneClass>();
         foreach (KeyValuePair<string, ConfigNode> pair in Get("playerclasses").Pairs)
         {
-            string unlockItem = pair.Value["unlockItemId"].AsString("");
+            // A pre-release class unlocks with its own item (Shared\Classes\PreReleaseClasses.cs): the game gives Big Bird Dagger Knight's.
+            bool preRelease = pair.Value["preRelease"].AsBool(false);
             var planeClass = new PlaneClass
             {
                 Id = pair.Key,
                 Name = names[pair.Key]["name"].AsString(pair.Value["name"].AsString(pair.Key)),
-                UnlockItem = unlockItem.Length > 0 ? unlockItem : "playerclass_" + pair.Key,
-                PreRelease = pair.Value["preRelease"].AsBool(false)
+                UnlockItem = PreReleaseClasses.UnlockItem(pair.Key, pair.Value["unlockItemId"].AsString(""), preRelease),
+                PreRelease = preRelease
             };
             foreach (KeyValuePair<string, ConfigNode> variant in names[pair.Key]["variants"].Pairs)
                 planeClass.Variants.Add(new KeyValuePair<string, string>(variant.Key, variant.Value["name"].AsString(variant.Key)));

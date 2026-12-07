@@ -6,10 +6,10 @@ using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.31.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.33.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.31.0";
+    internal const string Version = "1.33.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -23,6 +23,12 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> gifRecorder;
     private ConfigEntry<KeyCode> saleStallKey;
 
+    // 1.33.0: shots and skills in the Nexus, when the host allows them (network.json nexusCombat): the client's own Nexus checks in
+    // SendGunFire, applyController, doManeuver and doDropCloudRaw see the open world while the host says so (NexusCombat.cs).
+    // 1.32.0: the game's pre-release plane classes, Big Bird and Angler, load like the others and stay hidden until the account has
+    // their unlock item, which only the host gives (PreReleasePlanes.cs).
+    // 1.31.1: the GIF of a death is made by the plugin (GifClips.cs), not by the game's TriggerDeathGif, whose clip was lost when a
+    // dungeon sent the player back to the Nexus a moment after the crash. The death GIF switch of the game's config is no longer set.
     // 1.31.0: lean pass. Everything the server, the map or the game's own settings can do is not done here any more.
     //  - Gone, with nothing reading them: the diagnostic exports (prefab table, runtime values, terrain configs, ASCII maps),
     //    the spawn and dispatch logs, the Building.Init log and the second plugin TerrainDump.
@@ -109,12 +115,17 @@ public class QuieterPlugin : BaseUnityPlugin
         catch (Exception e) { Logger.LogWarning("Could not turn the telemetry off: " + e.GetType().Name + " " + e.Message); }
 
         var harmony = new Harmony("local.steambirds.quieter");
+        // Before the game loads its configs: the pre-release classes are dropped while they load. Always on, because a client
+        // that does not know a class throws when another player flies it.
+        PreReleasePlanes.Apply(harmony, Logger);
         if (passwordLoginWithoutSteam.Value)
             NonSteamLogin.Apply(harmony, Logger);
         MapTestCheats.Apply(harmony, Logger);
         if (abuseReportsToHost.Value)
             AbuseReportRelay.Apply(harmony, Logger);
         StallHotkey.Apply(harmony, Logger, saleStallKey.Value);
+        // No switch of its own: the host decides (GET /revive/info "nexusCombat"), and off it changes nothing.
+        NexusCombat.Apply(harmony, Logger);
 
         // Without the music fix the game's own mixer throws every frame while the config or the terrain is missing.
         bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);
@@ -143,7 +154,7 @@ public class QuieterPlugin : BaseUnityPlugin
         if (fixInventoryDrop.Value)
             ItemDropFix.Apply(harmony, Logger);
 
-        GameConfigTweaks.Configure(Logger, islandMission.Value, playerRadarAnyDistance.Value, gifRecorder.Value);
+        GameConfigTweaks.Configure(Logger, islandMission.Value, playerRadarAnyDistance.Value);
         GifRecorder.Configure(Logger, gifRecorder.Value);
         if (gifRecorder.Value)
             GifRecorder.Apply(harmony, Logger);
@@ -153,6 +164,8 @@ public class QuieterPlugin : BaseUnityPlugin
     {
         GameConfigTweaks.Tick();
         GifRecorder.Tick();
+        GifClips.Tick();
+        NexusCombat.Tick();
     }
 
     // The game's SteambirdsAudioMixer picks the track every frame and throws while the config or the terrain is missing. Returning

@@ -361,7 +361,20 @@ public static partial class Program
                 return;
             }
 
-            // Dungeon: only this session's exit carrier, which leads to the Nexus.
+            // Dungeon: a carrier that came out of a unit (the Pain Idol at the Mysterious Spiky Box) -> that dungeon, with the plane.
+            if (role == RoleDungeon && DungeonServer.UnitCarrierEntry(msg.SenderConnection, portal) is DungeonCatalog.Entry unitCarrier)
+            {
+                var answer = server.CreateMessage();
+                PlayerData.WriteClientPortalResult(answer, portal, true);
+                server.SendMessage(answer, msg.SenderConnection, NetDeliveryMethod.ReliableOrdered, 0);
+                // The dungeon this carrier stands in is complete: it goes to the account like a walk through the exit carrier.
+                DungeonServer.MarkFinished(msg.SenderConnection, Log);
+                Log("PORTAL", $"[dungeon] ServerSendMeThroughPortal({portal}): carrier to {unitCarrier.Label} -> ClientPortalResult true");
+                SendToDungeon(server, msg.SenderConnection, unitCarrier.Type, "[dungeon] carrier to " + unitCarrier.Label);
+                return;
+            }
+
+            // Dungeon: this session's exit carrier, which leads to the Nexus.
             if (role == RoleDungeon)
             {
                 bool exit = DungeonServer.IsExitPortal(msg.SenderConnection, portal);

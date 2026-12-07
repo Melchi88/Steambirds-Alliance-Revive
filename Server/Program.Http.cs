@@ -258,7 +258,9 @@ public static partial class Program
             ["openToOtherPcs"] = ServerNetworkSettingsFile.OpenToOtherPcs,
             ["acceptsPlayerName"] = true,
             ["accountsPerPlayer"] = true,
-            ["deathClips"] = DeathClips.Accepting
+            ["deathClips"] = DeathClips.Accepting,
+            // Nexus combat (Network\NexusCombat.cs): the Quieter plugin reads it to let its game shoot and use skills in the Nexus.
+            ["nexusCombat"] = network.NexusCombat
         };
     }
 

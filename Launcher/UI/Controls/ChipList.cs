@@ -54,12 +54,15 @@ internal sealed class ChipList : Control
         Invalidate();
     }
 
-    public void SetAll(bool value)
+    public void SetAll(bool value) => SetAll(value, _ => true);
+
+    // Only the chips "which" picks change (the unlock pills' All leaves the pre-release classes alone).
+    public void SetAll(bool value, Func<Chip, bool> which)
     {
         bool changed = false;
         foreach (Chip chip in chips)
         {
-            if (chip.Checked == value) continue;
+            if (chip.Checked == value || !which(chip)) continue;
             chip.Checked = value;
             changed = true;
         }

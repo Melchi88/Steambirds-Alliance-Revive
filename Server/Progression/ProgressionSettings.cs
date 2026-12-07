@@ -208,10 +208,12 @@ public static class ProgressionSettingsFile
   // Rank of a new pilot.
   ""startingPilotLevel"": 1,
 
-  // Extra unlocks for all accounts, for example ""playerclass_medic"".
+  // Extra unlocks for all accounts, for example ""playerclass_medic"". The game's unfinished pre-release planes come only
+  // from here or from an account's unlocks (the launcher's Edit account): ""playerclass_bigbird"" (Big Bird) and
+  // ""playerclass_angler"" (Angler). Every player needs Steambirds Quieter 1.32.0 or newer to see them.
   ""startingUnlocks"": [],
 
-  // All classes unlocked from the start.
+  // All classes unlocked from the start (not the pre-release Big Bird and Angler).
   ""unlockAllClasses"": false,
 
   // Classes unlocked by plane level, using the game's ""unlocks"" rules.

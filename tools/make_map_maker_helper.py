@@ -91,6 +91,7 @@ EDITOR_DUNGEONS = (
     ("DungeonFinalBoss", 35, "The Great Leader's Command Center"),
     ("Dungeon3Brothers", 73, "The Three Brothers"),
     ("DungeonFinalBoss2", 73, "The Great Leader's Inner Sanctum"),
+    ("DungeonOrbitroid", 76, "The Urchin's Sea"),
 )
 EDITOR_OTHERS = (
     ("Nexus", 37, "Rebel City"),

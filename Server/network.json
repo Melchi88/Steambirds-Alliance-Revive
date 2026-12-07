@@ -22,6 +22,10 @@
   // Players at the same time in each Nexus (0 = no limit besides maxPlayers). Only matters with more than one Nexus.
   "maxPlayersPerNexus": 0,
 
+  // true: players shoot and use their skills in the Nexus, and the other players there see it (needs Steambirds Quieter 1.33.0).
+  // false: the Nexus is peaceful, as in the original game. A player's game reads it when it arrives at the Nexus.
+  "nexusCombat": false,
+
   // Who can use the chat commands (/xp, /dungeon, /items...): "everyone", "host" (only the game of this PC) or "none".
   "chatCommands": "everyone",
 

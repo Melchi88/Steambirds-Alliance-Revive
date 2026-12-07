@@ -50,6 +50,37 @@ internal sealed class ThemedListView : ListView
     {
         base.OnSizeChanged(e);
         FitLastColumn();
+        // A list that shrinks (a window going back from maximized) showed a horizontal scroll bar while its columns were
+        // still wide, and the native list kept it after the last column shrank to fit: checked once the resize is over.
+        if (IsHandleCreated && FillLastColumn) BeginInvoke(new Action(DropStaleScrollBar));
+    }
+
+    private const int GwlStyle = -16;
+    private const int WsHScroll = 0x00100000;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr window, int index);
+
+    private void DropStaleScrollBar()
+    {
+        if (IsDisposed || !IsHandleCreated || Columns.Count == 0 || View != View.Details) return;
+        FitLastColumn();
+        int total = 0;
+        foreach (ColumnHeader column in Columns) total += column.Width;
+        if (total > ClientSize.Width || (GetWindowLong(Handle, GwlStyle) & WsHScroll) == 0) return;
+        // The columns fit but the bar is still there: a change of the last column makes the list measure again.
+        int last = Columns.Count - 1;
+        int width = Columns[last].Width;
+        fitting = true;
+        try
+        {
+            Columns[last].Width = width - 1;
+            Columns[last].Width = width;
+        }
+        finally
+        {
+            fitting = false;
+        }
     }
 
     // The client area also shrinks when the vertical scroll bar appears.

@@ -727,6 +727,7 @@ public static class PilotProgression
 
     // PlayerData.unlocks: what the account has (only grows). Sources: the walker (always), startingClassUnlocks,
     // the "unlocks" rules of the game (always / classLevelGreater, checked with highestLevels) and progression.json.
+    // The pre-release classes have no rule and unlockAllClasses skips them: the host gives their item (startingUnlocks, an account, a code).
     internal static void RefreshUnlocks(Accounts.AccountData d)
     {
         ProgressionSettings settings = ProgressionSettingsFile.Current;
@@ -743,9 +744,13 @@ public static class PilotProgression
         foreach (string item in ProgressionData.StartingClassUnlocks) Add(item);
         foreach (string item in settings.StartingUnlocks) Add(item);
 
+        // Every class of the game except the pre-release ones (Big Bird, Angler): those come only from their unlock item.
         if (settings.UnlockAllClasses)
         {
-            foreach (string playerClass in ProgressionData.ClassUnlockItems.Keys) Add(playerClass);
+            foreach (string playerClass in ProgressionData.ClassUnlockItems.Keys)
+            {
+                if (!ProgressionData.PreReleaseClasses.Contains(playerClass)) Add(playerClass);
+            }
         }
 
         if (ProgressionData.ClassUnlocks.Count == 0)

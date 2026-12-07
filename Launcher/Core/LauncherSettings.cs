@@ -22,6 +22,9 @@ public sealed class LauncherSettings
     // Servers typed in "Connect by IP" ("<host>:<port>"), most recent first. The search also asks them directly.
     public List<string> RecentServers { get; set; } = new List<string>();
 
+    // Featured servers (LauncherInfo.FeaturedServers, "<host>:<port>") removed from the list on this PC.
+    public List<string> HiddenFeaturedServers { get; set; } = new List<string>();
+
     // UDP port where the launcher looks for servers (network.json "searchPort" of the servers; 6444 by default).
     public int SearchPort { get; set; } = ServerNetworkFile.DefaultSearchPort;
 
@@ -94,6 +97,7 @@ public sealed class LauncherSettings
         {
             LauncherSettings settings = JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(path), Options) ?? new LauncherSettings();
             settings.RecentServers ??= new List<string>();
+            settings.HiddenFeaturedServers ??= new List<string>();
             settings.ServerAddress ??= "";
             settings.ServerAddressName ??= "";
             settings.PlayerName ??= "";

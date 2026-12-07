@@ -6943,7 +6943,7 @@
     {"key": "Combat Sim", "u": -69.2, "v": 254.8, "radius": 34, "rot": 0},
     {"key": "Floor: none   Walls: dungeoncombatsim", "u": -72.4, "v": 251.6, "radius": 34, "rot": 0},
     {"key": "#76  dungeonorbitroid", "u": 9.2, "v": 261.2, "radius": 34, "rot": 0},
-    {"key": "Not used by any terrain", "u": 6.0, "v": 258.0, "radius": 34, "rot": 0},
+    {"key": "Dungeon: The Urchin's Sea (DungeonOrbitroid)", "u": 6.0, "v": 258.0, "radius": 34, "rot": 0},
     {"key": "Floor: crawlerboss   Walls: lowlands", "u": 2.8, "v": 254.8, "radius": 34, "rot": 0}
   ],
   "types": {

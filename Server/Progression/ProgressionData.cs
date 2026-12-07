@@ -228,6 +228,8 @@ public static class ProgressionData
     public static Dictionary<string, SkillGroup> GroupBySkill { get; private set; } = new Dictionary<string, SkillGroup>(StringComparer.Ordinal);
     public static List<ClassUnlock> ClassUnlocks { get; private set; } = new List<ClassUnlock>();
     public static Dictionary<string, string> ClassUnlockItems { get; private set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    // The game's pre-release classes (playerclasses preRelease: Big Bird, Angler). Only the host gives them (their unlock item).
+    public static HashSet<string> PreReleaseClasses { get; private set; } = new HashSet<string>(StringComparer.Ordinal);
     public static Dictionary<string, BuffInfo> Buffs { get; private set; } = new Dictionary<string, BuffInfo>(StringComparer.Ordinal);
     public static List<string> CareerRewardIds { get; private set; } = new List<string>();
 
@@ -467,13 +469,17 @@ public static class ProgressionData
         }
         ClassUnlocks = unlocks;
 
+        // A pre-release class unlocks with its own item (Shared\Classes\PreReleaseClasses.cs): the game gives Big Bird Dagger Knight's.
         var items = new Dictionary<string, string>(StringComparer.Ordinal);
+        var preRelease = new HashSet<string>(StringComparer.Ordinal);
         foreach (KeyValuePair<string, ConfigNode> pair in ConfigBinary.Get("playerclasses").Pairs)
         {
-            string item = pair.Value["unlockItemId"].AsString("");
-            items[pair.Key] = item.Length > 0 ? item : "playerclass_" + pair.Key;
+            bool isPreRelease = pair.Value["preRelease"].AsBool(false);
+            if (isPreRelease) preRelease.Add(pair.Key);
+            items[pair.Key] = SteambirdsShared.PreReleaseClasses.UnlockItem(pair.Key, pair.Value["unlockItemId"].AsString(""), isPreRelease);
         }
         ClassUnlockItems = items.Count > 0 ? items : DefaultUnlockItems();
+        PreReleaseClasses = preRelease;
     }
 
     private static Dictionary<string, string> DefaultUnlockItems()

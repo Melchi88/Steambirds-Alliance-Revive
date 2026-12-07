@@ -65,6 +65,23 @@ public static class PlayerData
         ["vampire"] = -9258,
     };
 
+    // netIdShort of a class: the table above, else what the client computes for a class of the game's "playerclasses"
+    // (NetIdentifiedConfig.netIdShort: its hashOverride when set, else the Mono hash of the id). The pre-release classes
+    // (bigbird 29788, angler 24692) were never in runtime_values.txt because the client dropped them before plugin 1.32.0.
+    // False for a class the game does not have.
+    public static bool TryGetClassNetId(string planeClass, out short netId)
+    {
+        if (ClassesNetIdShort.TryGetValue(planeClass, out netId)) return true;
+        foreach (KeyValuePair<string, ConfigNode> pair in ConfigBinary.Get("playerclasses").Pairs)
+        {
+            if (!string.Equals(pair.Key, planeClass, StringComparison.Ordinal)) continue;
+            int hashOverride = pair.Value["hashOverride"].AsInt(0);
+            netId = hashOverride != 0 ? unchecked((short)hashOverride) : MonoHash.NetIdShort(planeClass);
+            return true;
+        }
+        return false;
+    }
+
     public static readonly Dictionary<string, short> VariantNetIdShort = new Dictionary<string, short>
     {
         ["EpicC"] = -30300,
@@ -372,7 +389,7 @@ public static class PlayerData
     {
         WriteGeneralId(buf, accountId);        // accountId
         buf.Write(playerName);                 // playerName
-        // unlocks: HasUnlockedPlane testa unlocks.Contains(unlockItemId); walker = playerclass_walker
+        // unlocks: HasUnlockedPlane checks unlocks.Contains(unlockItemId); walker = playerclass_walker
         List<string> unlocks = pilot.Unlocks.Count > 0 ? pilot.Unlocks : new List<string> { "playerclass_walker" };
         buf.WriteVariableInt32(unlocks.Count);
         foreach (string item in unlocks) buf.Write(item);

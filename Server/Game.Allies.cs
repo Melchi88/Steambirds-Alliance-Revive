@@ -18,6 +18,12 @@ public static partial class Game
         float distance = msg.ReadSingle();
         bool relative = msg.ReadBoolean();
 
+        if (NexusCombat.Blocks(j.Role))
+        {
+            log("SKILL", j.Role + " ally '" + template + "' requested by the unit " + ownerShortId + " -> NOT created: Nexus combat is off (network.json nexusCombat)");
+            return;
+        }
+
         int created = Enemies.SpawnAllies(msg.SenderConnection, ownerShortId, template, count, x, y, heading, angle, distance, relative, now, log);
         log("SKILL", j.Role + " ally '" + template + "' x" + count + " requested by the unit " + ownerShortId + " at (" +
             CopperReader.Num(x) + ", " + CopperReader.Num(y) + ") -> " + created + " created");

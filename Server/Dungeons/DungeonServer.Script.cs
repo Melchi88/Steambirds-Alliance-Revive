@@ -113,7 +113,10 @@ public static partial class DungeonServer
         {
             CreateExitPortal(s, now, logger, point);
             if (autoExitSeconds > 0f)
-                Schedule(s, now + autoExitSeconds, "automatic exit", _ => LeaveToNexus(s, "automatic exit (the player did not enter the carrier)", s.Finished));
+            {
+                s.AutoExitAt = now + autoExitSeconds;
+                Schedule(s, s.AutoExitAt, "automatic exit", _ => LeaveToNexus(s, "automatic exit (the player did not enter the carrier)", s.Finished));
+            }
         }
 
         public bool RoomCleared(string room) => DungeonServer.RoomCleared(s, room);

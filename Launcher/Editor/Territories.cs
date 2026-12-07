@@ -51,7 +51,9 @@ internal static class Territories
         new TerritoryInfo("DungeonRescue", 45, "The Dig", "dungeoncave", "dungeoncave"),
         new TerritoryInfo("DungeonFinalBoss", 35, "The Great Leader's Command Center", "dungeonboss", "dungeonboss"),
         new TerritoryInfo("Dungeon3Brothers", 73, "The Three Brothers", "dungeonboss2", "dungeonboss2"),
-        new TerritoryInfo("DungeonFinalBoss2", 73, "The Great Leader's Inner Sanctum", "dungeonboss2", "dungeonboss2")
+        new TerritoryInfo("DungeonFinalBoss2", 73, "The Great Leader's Inner Sanctum", "dungeonboss2", "dungeonboss2"),
+        // The Urchin's arena: territory 76 (dungeonorbitroid) has crawlerboss floor and lowlands walls in the game's territoryTiles.
+        new TerritoryInfo("DungeonOrbitroid", 76, "The Urchin's Sea", "crawlerboss", "lowlands")
     };
 
     // Territories of the maps that are not dungeons (only for drawing the floor).
@@ -80,6 +82,7 @@ internal static class Territories
         ["dungeoncave"] = new[] { 34315, 34314 },
         ["dungeonboss"] = new[] { 42135, 42134, 42133, 42132, 42131, 42130, 42129, 42128, 42127, 6451, 6450, 6449 },
         ["dungeonboss2"] = new[] { 58053, 28202, 63887, 10700, 46385, 16534, 52219, 64568, 34717, 22369, 58054, 28203 },
+        ["crawlerboss"] = new[] { 50811, 50808, 50809 },
         ["dungeontutorial"] = new[] { 61856, 61857, 61858, 61851 }
     };
 

@@ -40,6 +40,24 @@ public static class PluginInfo
         return new Report { State = state, InstalledVersion = installedVersion, BundledVersion = bundledVersion, HasBundled = hasBundled };
     }
 
+    // PLAY installs the launcher's plugin by itself when the game has none (BepInEx being there) or an older version.
+    // A different build that is not older (the same version, or a newer one copied by "Build plugin.ps1") is kept:
+    // only the Install / Update button replaces it.
+    public static bool PlayInstalls(Report report) => report.HasBundled && report.State switch
+    {
+        Status.NotInstalled => true,
+        Status.DifferentFromBundled => BundledIsNewer(report),
+        _ => false
+    };
+
+    // The launcher's version is newer than the installed one (or the installed one has no readable version).
+    public static bool BundledIsNewer(Report report)
+    {
+        if (!Version.TryParse(report.BundledVersion, out Version? bundled)) return false;
+        if (!Version.TryParse(report.InstalledVersion, out Version? installed)) return true;
+        return bundled > installed;
+    }
+
     // Copies plugin\QuieterPlugin.dll into <game>\BepInEx\plugins (what "Build plugin.ps1" did).
     public static void Install(string gameFolder)
     {
