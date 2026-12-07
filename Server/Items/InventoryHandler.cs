@@ -97,13 +97,17 @@ public static partial class InventoryHandler
 
     // The plane was destroyed (after PilotProgression.PlaneDestroyed). With permadeath the plane already left the
     // account: its equipped items and cargo are lost, except what items.json keeps or salvages to the storage.
-    public static void PlaneDestroyed(NetServer server, NetConnection connection, string role, string? characterId)
+    // Returns the names of the items this death cost (English; the same name once per item), for the Discord feed of the deaths: the equipped
+    // items that were not salvaged, the cargo that was not kept, and what did not fit in the storage. The starter gear (tier 0 weapons,
+    // armor and engines, which are never worth a storage slot) is left out; a tier 0 consumable is not starter gear and is listed.
+    public static IReadOnlyList<string> PlaneDestroyed(NetServer server, NetConnection connection, string role, string? characterId)
     {
-        if (string.IsNullOrEmpty(characterId)) return;
+        var lostNames = new List<string>();
+        if (string.IsNullOrEmpty(characterId)) return lostNames;
         // Account of the player of this connection (also when called outside a message of the player).
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
         bool planeGone = Accounts.GetPlane(characterId) == null;
-        if (!planeGone) return; // permadeath off: the plane comes back with everything it had
+        if (!planeGone) return lostNames; // permadeath off: the plane comes back with everything it had
         ItemSettings settings = ItemSettingsFile.Current;
         List<string> remainingPlanes = Accounts.Planes().Select(a => a.CharacterId).ToList();
 
@@ -113,6 +117,7 @@ public static partial class InventoryHandler
             if (plane == null) return "the plane had no inventory";
             InvAccess storage = InventoryStore.Resolve(d, d.StorageCharacterId)!;
             var notes = new List<string>();
+            var lostItems = new List<StoredItem>();
 
             // DeathLootConfig.salvageRandomEquipment: random equipped items go to the storage, worn out.
             // Tier 0 items are never salvaged (they are not candidates, so they do not use up a salvage).
@@ -135,6 +140,7 @@ public static partial class InventoryHandler
                 salvaged.Add(item);
             }
             int lostEquipped = equipped.Count - salvaged.Count;
+            lostItems.AddRange(equipped.Where(i => !salvaged.Contains(i)));
 
             // Cargo: lost with the plane, unless keepCargoOnDeath. The shared pod belongs to every plane.
             var cargo = plane.Cargo.Where(i => i != null).Select(i => i!).ToList();
@@ -142,6 +148,7 @@ public static partial class InventoryHandler
             if (!settings.KeepCargoOnDeath)
             {
                 lostCargo = cargo.Count;
+                lostItems.AddRange(cargo);
                 for (int i = 0; i < plane.Cargo.Count; i++) plane.Cargo[i] = null;
             }
             else if (!settings.SharedCargoForAllPlanes)
@@ -149,7 +156,11 @@ public static partial class InventoryHandler
                 // Own cargo kept with the plane goes to the storage, except tier 0 items (discarded).
                 foreach (StoredItem item in cargo)
                 {
-                    if (ItemCatalog.IsTierZero(item)) lostCargo++;
+                    if (ItemCatalog.IsTierZero(item))
+                    {
+                        lostCargo++;
+                        lostItems.Add(item);
+                    }
                     else salvaged.Add(item);
                 }
                 for (int i = 0; i < plane.Cargo.Count; i++) plane.Cargo[i] = null;
@@ -160,7 +171,19 @@ public static partial class InventoryHandler
             {
                 InvPos free = InventoryStore.FirstFreeCargo(storage);
                 if (free.Valid) storage.Cargo[free.Index] = item;
-                else overflow++;
+                else
+                {
+                    overflow++;
+                    lostItems.Add(item);
+                }
+            }
+
+            lostNames.Clear();
+            foreach (StoredItem item in lostItems)
+            {
+                ItemDef? def = ItemCatalog.Get(item.DefId);
+                if (def != null && def.Tier == 0 && def.IsEquippable) continue;
+                lostNames.Add(ItemCatalog.Name(item.DefId));
             }
 
             d.Planes.Remove(characterId);
@@ -177,6 +200,7 @@ public static partial class InventoryHandler
         {
             foreach (string other in remainingPlanes) SendInventory(server, connection, other);
         }
+        return lostNames;
     }
 
     // What the loot draw needs to know about the player.

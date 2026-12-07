@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Lidgren.Network;
+using SteambirdsShared;
 
 // Death clips: the GIF of a player's death, kept by the host. The player's own game records it (the Quieter plugin turns on the game's GIF
 // recorder, QuieterPlugin\GifRecorder.cs and GifClips.cs) and keeps it in its own folder; this is only the host's copy of the deaths of
@@ -14,6 +15,7 @@ using Lidgren.Network;
 // The server never asks for a clip and never takes one without a death it saw: a clip with no waiting death, a second clip for the same
 // death, a game with no login session, or one running on this PC (its clip is in its own folder, which the host's launcher reads, so
 // nothing is copied twice) is refused. Server > Deaths of the launcher reads this folder (and the host's own game's folder) directly.
+// The Discord feed (Admin\DeathDiscord.cs) hangs on the same two moments: Died (the death is known) and the end of ReceiveAsync (the GIF is here).
 public static partial class DeathClips
 {
     public const string Folder = "death-clips";
@@ -55,30 +57,32 @@ public static partial class DeathClips
     {
         log = logger;
         DeathClipSettingsFile.Start(logger);
+        // The Discord feed of the deaths (Admin\DeathDiscord.cs, discord.json).
+        DeathDiscord.Start(logger);
     }
 
     // The plane of this player was destroyed (Game.RecordDeath, before the account loses the plane, so the level is still known).
-    // Never throws: a clip must not get in the way of the death itself.
-    public static void Died(NetConnection connection, string rawRole, string? characterId, string? planeClass, long peer,
+    // Never throws: a clip must not get in the way of the death itself. Returns the id of the death when it was noted (for a clip, the Discord
+    // feed or both), else null: Game.RecordDeath hands that id to ItemsLost once the account has lost the plane's items.
+    public static string? Died(NetConnection connection, string rawRole, string? characterId, string? planeClass, long peer,
         int reasonCode, bool hasPosition, float x, float y)
     {
         try
         {
             DeathClipSettings settings = DeathClipSettingsFile.Current;
-            if (!settings.Enabled) return;
             string role = rawRole.Trim('[', ']');
-            if (CombatSimServer.IsSimRole(rawRole))
-            {
-                if (!settings.CombatSim) return;
-            }
-            else if (role == "tutorial" && !settings.Tutorial)
-            {
-                return;
-            }
+            bool combatSim = CombatSimServer.IsSimRole(rawRole);
 
             PlayerSession? session = PlayerSessions.Of(connection);
-            // A game on the host's own PC keeps its clip in its own folder: nothing is waiting for a copy.
-            if (session == null || session.FromThisPc) return;
+            if (session == null) return null;
+            bool fromThisPc = session.FromThisPc;
+
+            // The copy of the clip: only for a game on another PC (a game on the host's own PC keeps its clip in its own folder, nothing
+            // is waiting for a copy), only when the host keeps clips, and not for practice rooms unless the host asks for them.
+            bool keepClip = settings.Enabled && !fromThisPc && (combatSim ? settings.CombatSim : role != "tutorial" || settings.Tutorial);
+            // The Discord feed has its own switches (discord.json) and posts the death with a GIF, or as text when there is none.
+            DiscordSettings? feed = DeathDiscord.SettingsFor(role, combatSim, fromThisPc);
+            if (!keepClip && feed == null) return null;
 
             string planeName = "";
             int planeLevel = 0;
@@ -99,7 +103,7 @@ public static partial class DeathClips
                 }
             }
 
-            (string place, string where) = PlayerStatus.PlaceOf(role, peer, session);
+            (string place, string where) = combatSim ? ("combatsim", "Combat Sim") : PlayerStatus.PlaceOf(role, peer, session);
             DateTime now = DateTime.UtcNow;
             // The id is plain ASCII (the player's name is not in it) and unique for this run: it is a file name.
             string id = "death" + now.ToString("yyyyMMddHHmmss") + Interlocked.Increment(ref counter).ToString("D4");
@@ -120,6 +124,10 @@ public static partial class DeathClips
             };
             info.Description = Describe(info);
 
+            // Before the clip can arrive: the feed must already wait for it when the game's POST comes.
+            if (feed != null) DeathDiscord.Died(info, feed, fromThisPc, uploadComes: keepClip);
+            if (!keepClip) return id;
+
             lock (waitingGate)
             {
                 foreach (string ticket in waiting.Keys.ToList())
@@ -131,20 +139,28 @@ public static partial class DeathClips
                     waiting[session.Ticket] = list = new List<Waiting>();
                 list.Add(new Waiting { Info = info, ExpiresAt = now + WaitLife });
             }
+            return id;
         }
         catch (Exception e)
         {
             log("DEATHCLIP", "could not note a death for its clip: " + e.GetType().Name + " " + e.Message);
+            return null;
         }
     }
 
-    // "Fulano died in Bomb Factory, level 12" (the plane's level).
+    // The account has lost the plane's items (Game.RecordDeath, after InventoryHandler.PlaneDestroyed): the Discord feed can say which ones.
+    // noted is what Died returned; an empty list means nothing was lost. Never throws.
+    public static void ItemsLost(string? noted, IReadOnlyList<string> items)
+    {
+        if (noted != null) DeathDiscord.ItemsLost(noted, items);
+    }
+
+    // "John Doe died in the Bomb Factory at level 12" (the plane's level).
     public static string Describe(DeathClipInfo info)
     {
         string text = info.Player + " died";
-        if (info.Where.Length > 0) text += " in " + info.Where;
-        else if (info.Place.Length > 0) text += " in the " + info.Place;
-        if (info.PlaneLevel > 0) text += ", level " + info.PlaneLevel;
+        if (info.Where.Length > 0 || info.Place.Length > 0) text += " in " + DiscordDeathText.ThePlaceName(info.Place, info.Where);
+        if (info.PlaneLevel > 0) text += " at level " + info.PlaneLevel;
         return text;
     }
 
@@ -225,6 +241,8 @@ public static partial class DeathClips
                 Prune();
             }
             log("DEATHCLIP", "saved the clip: " + info.Description + " (" + total / 1024 + " KB, " + Path.Combine(folder, info.Id + ".gif") + ")");
+            // The Discord feed may be waiting for this GIF (it posts the death with it).
+            DeathDiscord.GifSaved(info.Id, Path.Combine(folder, info.Id + ".gif"));
             return (200, new { ok = true, id = info.Id });
         }
         catch (Exception e)
@@ -353,6 +371,6 @@ public sealed class DeathClipInfo
 
     public long Bytes { get; set; }
 
-    // "Fulano died in Bomb Factory, level 12".
+    // "John Doe died in the Bomb Factory at level 12".
     public string Description { get; set; } = "";
 }

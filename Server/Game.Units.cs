@@ -140,16 +140,25 @@ public static partial class Game
             if (wasAlive && ReasonDestroy(code))
             {
                 // The game of a player on another PC sends a copy of its GIF of the crash (Admin\DeathClips.cs). Taken here, while the account still has the plane.
-                DeathClips.Died(connection, j.Role, j.CharacterId, j.Class, j.Peer, code, j.HasPosition, j.X, j.Y);
-                // The Combat Sim plane is not in the hangar. Ending the run here skips the account death
-                // (pilot XP, lost items) and sends the result, then the real plane goes back to the Nexus.
-                if (CombatSimServer.IsSimRole(j.Role))
-                    CombatSimServer.PlaneDown(server, connection, now, log);
-                else
+                string? noted = DeathClips.Died(connection, j.Role, j.CharacterId, j.Class, j.Peer, code, j.HasPosition, j.X, j.Y);
+                IReadOnlyList<string> lostItems = Array.Empty<string>();
+                try
                 {
-                    PilotProgression.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId, j.Class);
-                    // Items of the plane: with permadeath the cargo and the equipped items are lost (items.json says what is saved).
-                    InventoryHandler.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId);
+                    // The Combat Sim plane is not in the hangar. Ending the run here skips the account death
+                    // (pilot XP, lost items) and sends the result, then the real plane goes back to the Nexus.
+                    if (CombatSimServer.IsSimRole(j.Role))
+                        CombatSimServer.PlaneDown(server, connection, now, log);
+                    else
+                    {
+                        PilotProgression.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId, j.Class);
+                        // Items of the plane: with permadeath the cargo and the equipped items are lost (items.json says what is saved).
+                        lostItems = InventoryHandler.PlaneDestroyed(server, connection, j.Role.Trim('[', ']'), j.CharacterId);
+                    }
+                }
+                finally
+                {
+                    // The Discord feed of the deaths can say which items the death cost (an empty list when none, or none could be told).
+                    DeathClips.ItemsLost(noted, lostItems);
                 }
             }
         }

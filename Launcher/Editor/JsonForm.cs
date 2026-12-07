@@ -416,6 +416,7 @@ internal sealed class JsonForm : Panel
     public void Bind(JsonObject? data)
     {
         Data = data;
+        heldSpec = null;
         Refresh_();
     }
 
@@ -665,10 +666,19 @@ internal sealed class JsonForm : Panel
 
     // ------------------------------------------------------------------ commits
 
+    private FieldSpec? heldSpec;
+    private long heldAt;
+
     private void Apply(FieldSpec spec, Action change)
     {
         if (loading || Data == null) return;
-        beforeChange();
+        // A spin button held down or a slider being dragged changes the field many times in one gesture: only its first change
+        // makes the undo point, so one undo takes the whole gesture back (and the map is not written out again on every step).
+        long now = Environment.TickCount64;
+        bool sameGesture = ReferenceEquals(spec, heldSpec) && now - heldAt < 700 && SettledRefresh.Editing;
+        heldSpec = spec;
+        heldAt = now;
+        if (!sameGesture) beforeChange();
         change();
         afterChange(spec);
     }

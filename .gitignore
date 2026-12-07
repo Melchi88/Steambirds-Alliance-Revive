@@ -44,6 +44,9 @@ FileList.txt
 /Server/client-uploads/
 # Server: the copies of the GIFs of deaths sent by players on other PCs, and their stats (death-clips.json is the host's setting for them)
 /Server/death-clips/
+# Server: the Discord feed's setting holds a webhook address (a password for the channel) and the server's note of the last post
+/Server/discord.json
+/Server/discord-status.json
 
 # Server: logs and reports written while it runs
 /Server/logs/

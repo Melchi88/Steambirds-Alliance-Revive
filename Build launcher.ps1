@@ -278,7 +278,8 @@ function CopyServerData() {
     # Files in the root: configs (.json) and texts (.md). appsettings.json always comes from the project.
     $rootFiles = @(Get-ChildItem -LiteralPath $serverFolder -File | Where-Object {
         (@(".json", ".md") -contains $_.Extension.ToLowerInvariant()) -and
-        ($_.Name -ne "appsettings.Development.json") -and ($_.Name -ne "appsettings.json") -and ($_.Name -ne "flocks.json")
+        ($_.Name -ne "appsettings.Development.json") -and ($_.Name -ne "appsettings.json") -and ($_.Name -ne "flocks.json") -and
+        ($_.Name -ne "discord.json") -and ($_.Name -ne "discord-status.json")
     })
     foreach ($file in $rootFiles) {
         $target = Join-Path $distServerFolder $file.Name

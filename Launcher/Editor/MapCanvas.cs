@@ -123,8 +123,8 @@ internal sealed partial class MapCanvas : Control
 
     public MapObject? Selected => selected;
 
-    // The Floor / Walls tool is painting or dragging a rectangle (the pages wait for the end instead of refreshing per cell).
-    public bool Painting => drag == DragMode.Paint || drag == DragMode.Rect;
+    // An object is being moved or resized with the mouse (the session changes on every mouse move).
+    public bool Dragging => drag == DragMode.Move || drag == DragMode.Resize;
 
     // The selection changed (the property pages show it).
     public event Action? SelectionChanged;
@@ -626,6 +626,10 @@ internal sealed partial class MapCanvas : Control
         // Only the tools that draw something under the cursor repaint when nothing is dragged: the Select tool draws nothing
         // there, and repainting the whole map on every move is what made the text lag behind the cursor.
         if (drag != DragMode.None || tool != EditorTool.Select) Invalidate();
+
+        // While an object is dragged the mouse messages keep the queue full, and Windows paints only when the queue is empty:
+        // the object would show up at its new place every few moves and the snap could not be seen. Paint right now.
+        if (Dragging) Update();
     }
 
     protected override void OnMouseUp(MouseEventArgs e)

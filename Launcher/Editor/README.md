@@ -66,6 +66,7 @@ How a unit moves, when it shoots, which guns it uses and when it blows up belong
 | File | What it is |
 |---|---|
 | `MapEditorTab.cs` | the tab: menu, toolbar, pages, status bar, open/save/new, undo and redo, closing |
+| `SettledRefresh.cs` | the rule for work that follows the whole map (the form page on screen, the palette lists, the Script summary, the room check): it runs once the edit is finished, i.e. the map stopped changing for a moment and no mouse button is held. While a drag, a paint stroke or a held spin button goes on, only the map is drawn again |
 | `MapDocument.cs` | the map as a JSON tree (`MapDocument`) and its session: undo/redo snapshots, dirty flag, file |
 | `MapCanvas.cs`, `MapCanvas.Paint.cs`, `MapCanvas.Hover.cs`, `MapCanvas.Tip.cs`, `HoverTip.cs` | the view: tools, mouse and keyboard, drawing, the text of the status bar (the cursor position and what is under it) and the Alt tooltip that shows the same lines one under the other (`HoverTip` is its window: owned, never focused, the mouse goes through it) |
 | `MapObjects.cs` | the things on the map that can be selected, moved and deleted (one class per kind) |
@@ -84,5 +85,7 @@ How a unit moves, when it shoots, which guns it uses and when it blows up belong
 | `RoomDocument.cs`, `RoomSettingsPage.cs`, `RoomDoors.cs`, `MapCanvas.Room.cs` | room mode: a room of a procedural dungeon as a document, its tab, the door markers and the neighbors drawn on the canvas |
 | `MapEditorHelp.cs` | the topics of the Help window |
 | `EditorDialogs.cs`, `EditorTheme.cs`, `Json.cs`, `EnemyAiHook.cs` | dialogs, light/dark theme of the menu and buttons, JSON helpers, the AI slot |
+
+A handler of `MapSession.Changed` runs on every step of a drag or a held spin button: keep it cheap, and give anything that reads the whole map or rebuilds a form to a `SettledRefresh` (see `MapEditorTab.OnSessionChanged`).
 
 To support a new field of the map format, add a `FieldSpec` to the page that owns it (the key is the name used in the file; dotted keys edit nested objects), and a check to `MapValidator.cs` when the server needs it. Every text goes through `L.T`/`L.F` (or a `FieldSpec` label/help, translated by `JsonForm`), and its translation goes into `Launcher\lang`.

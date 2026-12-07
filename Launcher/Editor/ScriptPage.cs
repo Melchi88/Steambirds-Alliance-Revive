@@ -28,6 +28,8 @@ internal sealed class ScriptPage : EditorPage
     private readonly Label aboutLabel;
     private readonly Label summaryLabel;
     private readonly Panel host;
+    // The summary checks the whole script: it waits until an edit of the map is finished.
+    private readonly SettledRefresh summarySettle;
 
     // The form of the General list edits the object "script" even when the map has none yet: it is a loose object that goes into the map
     // with the first change (after the undo point), so a map without a script stays without one until the author writes something.
@@ -69,13 +71,21 @@ internal sealed class ScriptPage : EditorPage
 
         Controls.Add(Stack((Ui.Flow(Ui.Text(L.T("Show")), picker, check), false), (summaryLabel, false), (aboutLabel, false), (host, true)));
         SetRoomMode(false);
+        summarySettle = new SettledRefresh(() =>
+        {
+            if (Visible && IsHandleCreated) RefreshSummary();
+        });
         Session.Changed += OnSessionChanged;
         Reload();
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) Session.Changed -= OnSessionChanged;
+        if (disposing)
+        {
+            Session.Changed -= OnSessionChanged;
+            summarySettle.Dispose();
+        }
         base.Dispose(disposing);
     }
 
@@ -169,7 +179,7 @@ internal sealed class ScriptPage : EditorPage
 
     private void OnSessionChanged()
     {
-        if (Visible && IsHandleCreated) RefreshSummary();
+        if (Visible && IsHandleCreated) summarySettle.Request();
     }
 
     // A list changed (something added or deleted): the script may be empty now, and the lists of names the other sections offer changed.

@@ -62,7 +62,8 @@ $serverRootFiles = @("appsettings.json")
 # Files in the root of Server\ that never go into the release: development settings, account files and what the server writes
 # while it runs (the open world and the flocks). They are not defaults.
 $excludedRootFiles = @("appsettings.Development.json", "account.json", "inventory.json", "acceptances.json", "flocks.json", "redeemed-codes.json",
-    "world-map.json", "world-live.json", "world-enemy-defaults.json", "world-enemies.json", "world-request-result.json")
+    "world-map.json", "world-live.json", "world-enemy-defaults.json", "world-enemies.json", "world-request-result.json",
+    "discord.json", "discord-status.json")
 
 # Folders of Server\ that are known and never released: build output, game data, accounts, logs, backups.
 $knownPrivateFolders = @("bin", "obj", "Properties", ".vs", "data", "catalog", "accounts", "client-uploads", "death-clips", "logs", "_backup", "maptest")
@@ -361,7 +362,7 @@ function ShowDistAgainstServer() {
 # Files that belong to the game or to the players and must never be in a public zip.
 function FindForbiddenFiles($folder) {
     $forbiddenNames = @("configBinary", "ground_assets.txt", "thumbs.json", "item_catalog.json", "item_catalog.md",
-        "account.json", "inventory.json", "acceptances.json", "launcher.json", "server-report.txt")
+        "account.json", "inventory.json", "acceptances.json", "launcher.json", "server-report.txt", "discord.json", "discord-status.json")
     $forbiddenExtensions = @(".assets", ".ress", ".resource", ".bundle", ".unity3d", ".ogg", ".wav", ".glb", ".fbx", ".png", ".jpg", ".pdb", ".log")
     $forbiddenFolders = @("accounts", "maptest", "data", "catalog", "client-uploads", "death-clips", "_backup", "logs", "editor-assets", "BepInEx")
     $found = @()

@@ -43,7 +43,7 @@ public sealed class GifEntry
     // A copy reached the server's death-clips folder.
     public bool Sent { get; init; }
 
-    // The server's own sentence for a death ("Fulano died in Bomb Factory, level 12"), when it wrote one.
+    // The server's own sentence for a death ("John Doe died in the Bomb Factory at level 12"), when it wrote one.
     public string Description { get; init; } = "";
 
     public float X { get; init; }

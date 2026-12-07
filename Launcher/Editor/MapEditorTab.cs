@@ -58,6 +58,9 @@ internal sealed class MapEditorTab : UserControl
     private readonly List<EditorPage> pageList = new List<EditorPage>();
     private readonly List<TabPage> allTabs = new List<TabPage>();
     private readonly HashSet<EditorPage> stalePages = new HashSet<EditorPage>();
+    // The pages and the palette follow a change of the map once the edit is finished (SettledRefresh).
+    private readonly SettledRefresh settled;
+    private bool canvasEditedForms;
     private readonly HashSet<string> backedUp = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly SplitContainer split;
     private bool splitPlaced;
@@ -140,6 +143,7 @@ internal sealed class MapEditorTab : UserControl
         canvas.SelectionChanged += OnCanvasSelection;
         canvas.StructureChanged += OnStructureChanged;
         canvas.CommandRequested += OnCommand;
+        settled = new SettledRefresh(OnEditSettled);
         session.Changed += OnSessionChanged;
         session.Replaced += OnSessionReplaced;
         context.GameFolderChanged += OnGameFolderChanged;
@@ -189,6 +193,7 @@ internal sealed class MapEditorTab : UserControl
         {
             session.Changed -= OnSessionChanged;
             session.Replaced -= OnSessionReplaced;
+            settled.Dispose();
             context.GameFolderChanged -= OnGameFolderChanged;
             context.GameDataChanged -= OnGameDataChanged;
             // A newer editor tab may already have taken the hooks (the tabs are rebuilt when the language changes).
@@ -1183,22 +1188,43 @@ internal sealed class MapEditorTab : UserControl
         ReloadVisiblePage();
     }
 
-    // The canvas added, removed or moved objects: the lists of the visible page are read again.
+    // The canvas added, removed or moved objects (the end of a drag or of a paint stroke): the lists of the visible page are
+    // read again, and the refresh that was waiting for the edit to finish is not needed any more.
     private void OnStructureChanged()
     {
+        settled.Cancel();
+        canvasEditedForms = false;
         foreach (EditorPage page in pageList) stalePages.Add(page);
         ReloadVisiblePage();
         RefreshChoices();
     }
 
+    // A drag, a paint stroke or a held spin button changes the map on every step: here only the cheap part runs (the file name
+    // gets its *). The forms of the pages and the lists of the palette wait until the edit is finished (OnEditSettled):
+    // rereading the forms of the pages took ~60 ms, which held the map back while an object was dragged.
     private void OnSessionChanged()
     {
         UpdateFileLabel();
-        // Types, rooms and areas made in the pages feed the palette (not while painting: that ends with StructureChanged).
-        if (!canvas.Painting) RefreshChoices();
-        // The fields of the pages show the numbers the canvas just changed.
-        // Not while painting floor: every cell would rebuild every form. StructureChanged refreshes once at the end.
-        if (!canvas.Painting && (canvas.Focused || canvas.Capture)) RefreshForms(pages);
+        // A change made on the canvas changes numbers the pages show (a change made in a form already shows in that form).
+        if (canvas.Focused || canvas.Capture) canvasEditedForms = true;
+        settled.Request();
+    }
+
+    // The edit is finished: types, rooms and areas made in the pages feed the palette, and the page on screen shows the numbers
+    // the canvas changed. The other pages are read again when they are shown.
+    private void OnEditSettled()
+    {
+        RefreshChoices();
+        if (!canvasEditedForms) return;
+        canvasEditedForms = false;
+        EditorPage? visible = PageOf(pages.SelectedTab);
+        foreach (EditorPage page in pageList)
+        {
+            if (!ReferenceEquals(page, visible)) stalePages.Add(page);
+        }
+        if (visible == null) return;
+        if (stalePages.Remove(visible)) visible.Reload();
+        else RefreshForms(visible);
     }
 
     private void OnSessionReplaced()

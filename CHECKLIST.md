@@ -29,10 +29,10 @@
 | 13 | Audio, interface and extras | 5 | 2 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 11 | 0 | 0 |
-| 16 | Launcher — Server tab | 13 | 0 | 0 |
+| 16 | Launcher — Server tab | 14 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 22 | 0 | 0 |
-| | **Total** | **212** | **8** | **5** |
+| | **Total** | **213** | **8** | **5** |
 
 Notes and appendices are outside the count.
 
@@ -300,6 +300,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Social page (friends, flocks, trading, stalls, teleport): lists the flocks and members and edits `social.json`
 - [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)
 - [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
+- [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; checked against a fake webhook and in the launcher window, not posted to a real channel yet)
 
 ## 17. Standalone launcher (final goal)
 
@@ -332,7 +333,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map editor: View > Floor and wall look (0.13.0): fog tint on the floor, wall contrast, shadow, outline and light edge; checked in the launcher window
 - [x] Map editor: rotation of decorations and buildings; enemies and encounters per map (`types`, `encounters`)
 - [x] Map editor: Script tab (0.13.0): rules (conditions and actions picked from lists of what the map has), spawns, stages, speakers, the completion rule and the `/step` jumps; renaming a rule, group, id, gate, point, area, line, room or unit type changes the script too; Check script; room mode edits a room's script; checked in the editor window
-- [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`): catalogs of pieces, decorations, enemies and effects
+- [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`, `_terrain`): catalogs of pieces, decorations, enemies, effects and terrains
 - [x] Play test button (`SteambirdsServer.exe --test-map`): Test loadout picks plane/equipment and enables God mode or 1–5x speed
 - [x] AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2; **Set as the default AI for this unit** writes the map, biome or `enemies.json` default and marks the specific AI for the unit
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members

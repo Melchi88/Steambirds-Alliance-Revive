@@ -86,10 +86,24 @@ public static class Maps
         public string? WorldTile { get; set; }
         // Territory ids whose wall art is mixed across the floor tiles. Empty = every tile uses "territory".
         public List<int>? WallSets { get; set; }
+        // Rectangles (u, v) whose tiles take another territory than the map's (floor height, wall art, light, fog, palette), walled or
+        // not. A tile follows the last area that holds its center. Wins over "wallSets".
+        public List<TerritoryAreaFile>? TerritoryAreas { get; set; }
         // Chance (0..1) that a tile with no wall gets one scatter piece; without it the kind's own probability. 0 = no scatter.
         public float? ScatterChance { get; set; }
         // Changes which pieces land where (the same seed always gives the same floor).
         public int ScatterSeed { get; set; }
+    }
+
+    public sealed class TerritoryAreaFile
+    {
+        public string Name { get; set; } = "";
+        public int Territory { get; set; }
+        public float MinU { get; set; }
+        public float MaxU { get; set; }
+        public float MinV { get; set; }
+        public float MaxV { get; set; }
+        public string Note { get; set; } = "";
     }
 
     public sealed class DrawingFile
@@ -244,11 +258,30 @@ public static class Maps
         // Territories mixed onto tiles that have a wall. Empty = every such tile uses Territory.
         public byte[] WallSets = Array.Empty<byte>();
 
-        // The territory of one tile. Tiles with a wall pick from WallSets; the pick is stable for that tile.
-        public byte TerritoryOf(int tileA, int tileB)
+        // Tiles given a territory of their own by floor.territoryAreas.
+        public readonly Dictionary<(int A, int B), byte> TileTerritories = new Dictionary<(int A, int B), byte>();
+
+        // The territory of one tile: its own (floor.territoryAreas) first; else a tile with a wall picks from WallSets (the pick is
+        // stable for that tile), and every other tile has the map's.
+        public byte TerritoryOf(int tileA, int tileB, bool hasWalls)
         {
-            if (WallSets.Length == 0) return Territory;
+            if (TileTerritories.TryGetValue((tileA, tileB), out byte own)) return own;
+            if (!hasWalls || WallSets.Length == 0) return Territory;
             return WallSets[SteambirdsShared.WallMix.Index(tileA, tileB, WallSets.Length)];
+        }
+
+        // Gives the tiles whose center is inside the rectangle this territory (a later area wins over an earlier one).
+        public void AddTerritoryArea(byte territory, float minU, float maxU, float minV, float maxV)
+        {
+            const float Tile = Ground.CellSize;
+            int a0 = Math.Max(-Ground.GridCenter, (int)MathF.Ceiling(minU / Tile - 0.5f));
+            int a1 = Math.Min(Ground.GridCenter, (int)MathF.Floor(maxU / Tile - 0.5f));
+            int b0 = Math.Max(-Ground.GridCenter, (int)MathF.Ceiling(minV / Tile - 0.5f));
+            int b1 = Math.Min(Ground.GridCenter, (int)MathF.Floor(maxV / Tile - 0.5f));
+            for (int a = a0; a <= a1; a++)
+            {
+                for (int b = b0; b <= b1; b++) TileTerritories[(a, b)] = territory;
+            }
         }
         public ushort[] DrawingPieces = Array.Empty<ushort>();
         // One weight per piece of DrawingPieces, or null for the diagonal pattern (floor.pieceWeights).
@@ -508,8 +541,9 @@ public static class Maps
 
                 m.Write(Ground.GridCenter + a);
                 m.Write(Ground.GridCenter + b);
-                // A tile with a wall takes one set from floor.wallSets (stable per tile). The others keep the map territory.
-                m.Write(hasWallsEarly ? TerritoryOf(a, b) : Territory);
+                // A tile of floor.territoryAreas has its own territory; else a tile with a wall takes one set from floor.wallSets
+                // (stable per tile). The others keep the map territory.
+                m.Write(TerritoryOf(a, b, hasWallsEarly));
                 for (int i = 0; i < 4; i++) m.Write(PieceCenter);
                 piecesByTile.TryGetValue((a, b), out Piece?[,]? slots);
                 for (int k = 0; k < 2; k++)
@@ -746,6 +780,12 @@ public static class Maps
         map.PieceWeights = ReadPieceWeights(map.DrawingPieces, floor.PieceWeights);
         map.WorldTile = (floor.WorldTile ?? "").Trim();
         map.WallSets = ReadWallSets(floor.WallSets);
+        foreach (TerritoryAreaFile area in floor.TerritoryAreas ?? new List<TerritoryAreaFile>())
+        {
+            string where = "floor.territoryAreas" + (area.Name.Length > 0 ? " '" + area.Name + "'" : "");
+            if (area.MaxU < area.MinU || area.MaxV < area.MinV) throw new InvalidDataException(where + ": max smaller than min");
+            map.AddTerritoryArea(ToByte(area.Territory, where), area.MinU, area.MaxU, area.MinV, area.MaxV);
+        }
         if (floor.ScatterChance.HasValue && (floor.ScatterChance.Value < 0f || floor.ScatterChance.Value > 1f))
             throw new InvalidDataException("\"floor.scatterChance\" outside 0..1: " + Num(floor.ScatterChance.Value));
         map.ScatterChance = floor.ScatterChance;

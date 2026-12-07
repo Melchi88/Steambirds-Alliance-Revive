@@ -64,4 +64,9 @@
     <Compile Include="..\Shared\Procedural\*.cs" LinkBase="Shared\Procedural" />
   </ItemGroup>
 
+  <!-- The Discord feed of the deaths (webhook address check, message text, posting, discord.json), shared so the server and the launcher's Discord tab agree. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Discord\*.cs" LinkBase="Shared\Discord" />
+  </ItemGroup>
+
 </Project>

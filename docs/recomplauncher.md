@@ -30,7 +30,7 @@ choose the folder): nothing in the launcher depends on RecompLauncher.
 | Game path (`config`) | yes | `config[launcher].game_path` = `gameFolder` of `{data}/launcher.json`. No code change in the launcher |
 | Setup step (`prepare`) | yes | `SteambirdsGameFiles.exe --prepare --game {input:game}`; `done` = `server/data/configBinary` and `units_config.txt` |
 | Settings (`settings`) | yes | four settings of `launcher.json`: start the server with the game, theme, launcher language, Discord Rich Presence |
-| Saves (`saves`) | yes | `{data}/server/accounts`, `flocks.json`, the host settings (`combatsim`, `crafting`, `death-clips`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` | (all under `{data}/server`)
+| Saves (`saves`) | yes | `{data}/server/accounts`, `flocks.json`, the host settings (`combatsim`, `crafting`, `death-clips`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`; **not** `discord.json`: it holds the host's Discord webhook address, a password, so it is never in a release or in a backup of the saves, and the host pastes it again after a reinstall) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` | (all under `{data}/server`)
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
 | Looks | off | `looks.allowed = false`: the program RecompLauncher starts is the launcher, not the game |
 | System | yes | Windows 10 or later |

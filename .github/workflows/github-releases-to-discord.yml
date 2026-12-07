@@ -1,6 +1,6 @@
 name: Releases to Discord
 
-# Posts every published GitHub Release (title + notes) to a Discord channel.
+# Posts every published GitHub Release (title + notes) to a Discord channel and pings the @updates role.
 # Needs the repository secret WEBHOOK_URL (Discord channel webhook URL).
 on:
   release:
@@ -43,8 +43,8 @@ jobs:
           username: "Steambirds Revive"
           footer_title: "Changelog"
           reduce_headings: true
-          # Uncomment to ping the channel on each release:
-          # content: "@everyone"
+          # Pings the @updates role on every release (also on a manual re-send).
+          content: "<@&1578929571728986163>"
           # Only filled on manual runs; on a real release the action reads the release itself.
           release_name: ${{ steps.manual.outputs.name }}
           release_body: ${{ steps.manual.outputs.body }}

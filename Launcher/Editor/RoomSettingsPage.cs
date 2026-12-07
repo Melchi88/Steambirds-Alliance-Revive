@@ -21,7 +21,7 @@ internal sealed class RoomSettingsPage : EditorPage
     private readonly ThemedButton ghostPrev;
     private readonly ThemedButton ghostNext;
     private readonly Label ghostText;
-    private readonly System.Windows.Forms.Timer settle;
+    private readonly SettledRefresh settle;
     private List<RoomGhost> ghosts = new List<RoomGhost>();
     private int ghostIndex;
     private ProceduralFolder? rooms;          // the rooms of the dungeon on disk: the neighbors a door can get
@@ -117,14 +117,13 @@ internal sealed class RoomSettingsPage : EditorPage
         scroller.Controls.Add(panel);
         Controls.Add(scroller);
 
-        // The check and the neighbors wait for the editing to settle: they read the whole room.
-        settle = new System.Windows.Forms.Timer { Interval = 350 };
-        settle.Tick += (_, _) =>
+        // The check and the neighbors read the whole room: they wait until the edit is finished (no change for a moment and the
+        // mouse released, so a pause in the middle of a drag or a paint stroke does not run them).
+        settle = new SettledRefresh(() =>
         {
-            settle.Stop();
             UpdateCheck();
             RefreshGhosts();
-        };
+        }, 350);
         Session.Changed += OnSessionChanged;
         Disposed += (_, _) =>
         {
@@ -136,9 +135,8 @@ internal sealed class RoomSettingsPage : EditorPage
 
     private void OnSessionChanged()
     {
-        if (Document.Room == null || Canvas.Painting) return;
-        settle.Stop();
-        settle.Start();
+        if (Document.Room == null) return;
+        settle.Request();
     }
 
     private IEnumerable<FieldSpec> Fields()
