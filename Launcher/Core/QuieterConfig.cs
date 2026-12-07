@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.33.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.34.0). A new Config.Bind there needs a row in All.
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,7 +15,7 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.33.0";
+    private const string FallbackVersion = "1.34.0";
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 

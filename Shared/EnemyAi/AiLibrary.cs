@@ -29,6 +29,8 @@ public sealed class AiCompiledState
     public bool SelfDestruct;
     public string Message = "";
     public string Bark = "";
+    // Quick chat id shown over the unit's head when the state starts (AiStateFile.Emote), in the game's spelling. Empty = none.
+    public string Emote = "";
     // Summons of the state (empty = none). SummonType is the first line, kept so older readers still see something.
     public AiSummonEntry[] Summons = Array.Empty<AiSummonEntry>();
     public string SummonType = "";
@@ -62,6 +64,14 @@ public sealed class AiBrain
     // When the unit dies, what it summoned dies KillSummonsAfter seconds later (AiBrainFile.KillSummonsOnDeath).
     public bool KillSummonsOnDeath;
     public float KillSummonsAfter;
+    // Units left where the unit dies (AiBrainFile.DeathSummons): each line already has a unit, a count above 0 and a place.
+    public AiSummonEntry[] DeathSummons = Array.Empty<AiSummonEntry>();
+    // Seconds before the first shot after the unit wakes up. Null = the unit type's own.
+    public float? FirstShotDelay;
+    // The unit blows up by itself this many seconds after it wakes up. 0 = never.
+    public float DurationSeconds;
+    // Never needed to clear a dungeon room or to call its next wave.
+    public bool ExcludeFromRoomClear;
     public AiCompiledState[] States = Array.Empty<AiCompiledState>();
 
     public int IndexOf(string stateId)
@@ -320,6 +330,35 @@ public sealed class AiLibrary
         return lines.ToArray();
     }
 
+    // The units left where the unit dies. A line with no unit or with amount 0 leaves nothing; an empty place is "here" (the spot of the
+    // death), and a piece of the formation cannot be filled by a unit that is already dead.
+    private static AiSummonEntry[] CompileDeathSummons(AiBrainFile file, List<AiProblem> problems, string where)
+    {
+        if (file.DeathSummons == null || file.DeathSummons.Count == 0) return Array.Empty<AiSummonEntry>();
+        var lines = new List<AiSummonEntry>();
+        string at = where + ", death summons";
+        foreach (AiDeathSummon line in file.DeathSummons)
+        {
+            if (line == null || string.IsNullOrWhiteSpace(line.Unit)) continue;
+            if (AiSummonEntry.IsMemberPlace(line.Place))
+            {
+                problems.Add(new AiProblem(false, at, "\"" + line.Unit.Trim() + "\" cannot fill a piece of the formation when the unit dies: the line is skipped"));
+                continue;
+            }
+            AiSummonEntry clean = NormalizeSummon(new AiSummonEntry
+            {
+                Unit = line.Unit,
+                Ai = line.Ai ?? "",
+                Place = string.IsNullOrWhiteSpace(line.Place) ? "here" : line.Place,
+                Count = line.Count,
+                Distance = line.Distance,
+                Angle = line.Angle
+            }, problems, at);
+            if (clean.Count > 0) lines.Add(clean);
+        }
+        return lines.ToArray();
+    }
+
     private static AiSummonEntry NormalizeSummon(AiSummonEntry line, List<AiProblem> problems, string where)
     {
         // 0 summons nothing. A missing count stays 1 (the property default); only an explicit 0 is skipped.
@@ -423,9 +462,15 @@ public sealed class AiLibrary
             Name = string.IsNullOrWhiteSpace(file.Name) ? id : file.Name,
             Formation = (file.Formation ?? "").Trim(),
             KillSummonsOnDeath = file.KillSummonsOnDeath,
-            KillSummonsAfter = Math.Max(0f, file.KillSummonsAfter)
+            KillSummonsAfter = Math.Max(0f, file.KillSummonsAfter),
+            DeathSummons = CompileDeathSummons(file, problems, where),
+            FirstShotDelay = file.FirstShotDelay.HasValue ? Math.Max(0f, file.FirstShotDelay.Value) : null,
+            DurationSeconds = Math.Max(0f, file.DurationSeconds),
+            ExcludeFromRoomClear = file.ExcludeFromRoomClear
         };
         if (file.KillSummonsAfter < 0f) problems.Add(new AiProblem(false, where, "killSummonsAfter is negative: 0 (at once) is used"));
+        if (file.FirstShotDelay < 0f) problems.Add(new AiProblem(false, where, "firstShotDelay is negative: 0 (at once) is used"));
+        if (file.DurationSeconds < 0f) problems.Add(new AiProblem(false, where, "durationSeconds is negative: 0 (the unit lives on) is used"));
         brain.States = new AiCompiledState[states.Count];
         for (int i = 0; i < states.Count; i++)
         {
@@ -438,6 +483,7 @@ public sealed class AiLibrary
                 SelfDestruct = s.SelfDestruct,
                 Message = s.Message ?? "",
                 Bark = s.Bark ?? "",
+                Emote = AiCatalog.EmoteId(s.Emote),
                 Summons = CompileSummons(s, problems, stateWhere),
                 SummonType = "",
                 SummonCount = 1,
@@ -450,6 +496,8 @@ public sealed class AiLibrary
                 Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
                     : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null
             };
+            if (run.Emote.Length > 0 && AiCatalog.Emote(run.Emote) == null)
+                problems.Add(new AiProblem(false, stateWhere, "emote \"" + run.Emote + "\" is not an icon of the list: the game shows nothing unless it has a quick chat with that id"));
             if (run.Summons.Length > 0)
             {
                 run.SummonType = run.Summons[0].Unit;

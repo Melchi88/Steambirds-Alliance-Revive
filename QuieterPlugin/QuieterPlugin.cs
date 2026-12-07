@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.33.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.33.0";
+    internal const string Version = "1.34.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;

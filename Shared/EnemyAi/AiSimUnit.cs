@@ -130,6 +130,9 @@ public sealed class AiSimUnit
     }
     public string VisualEffect { get; private set; } = "";
     public bool Homing { get; private set; }
+    // Icon over the head (a quick chat id, AiCompiledState.Emote) and until when the game would show it.
+    public string Emote { get; private set; } = "";
+    public double EmoteUntil { get; private set; }
     public int TotalSummoned { get; private set; }
 
     // Starts the counters again (the arena was reset).
@@ -243,6 +246,7 @@ public sealed class AiSimUnit
         DiedAt = world.Time;
         respawnAt = world.Time + 1.5;
         Log(exploded ? "exploded" : "destroyed");
+        world.QueueDeathSummons(this);
     }
 
     private void Log(string text) => world.Log(IsMain ? text : Label + ": " + text);
@@ -304,6 +308,12 @@ public sealed class AiSimUnit
                 {
                     if (entered.Message.Length > 0) Log("message: " + entered.Message);
                     if (entered.Bark.Length > 0) Log("bark: " + entered.Bark);
+                    if (entered.Emote.Length > 0)
+                    {
+                        Log("icon over its head: " + entered.Emote);
+                        Emote = entered.Emote;
+                        EmoteUntil = world.Time + AiCatalog.EmoteSeconds(entered.Emote);
+                    }
                     if (entered.Effect.Length > 0) VisualEffect = entered.Effect;
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
                 }
@@ -317,6 +327,13 @@ public sealed class AiSimUnit
             SetAiShield(o.ShieldOn, o.ShieldEffect);
             if (o.Explode)
             {
+                Die(true);
+                return;
+            }
+            // The AI's durationSeconds, counted from the moment the unit wakes (0.3 s after it is born, as on the server).
+            if (Brain != null && Brain.DurationSeconds > 0f && world.Time >= bornAt + 0.3 + Brain.DurationSeconds)
+            {
+                Log("lived its " + Brain.DurationSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " s");
                 Die(true);
                 return;
             }
@@ -435,7 +452,8 @@ public sealed class AiSimUnit
     private void Fire(AiOutput? o, bool hasTarget)
     {
         double now = world.Time;
-        if (now < bornAt + 0.3 + Math.Max(0f, Tuning.FirstShotDelay)) return;
+        // The AI's own delay wins over the unit type's when it sets one (the server's Enemies.FirstShotDelay).
+        if (now < bornAt + 0.3 + Math.Max(0f, Brain?.FirstShotDelay ?? Tuning.FirstShotDelay)) return;
         // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
         TickMounts(now);
         if (o == null || !o.FireEnabled) return;

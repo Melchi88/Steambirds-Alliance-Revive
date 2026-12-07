@@ -38,6 +38,21 @@ public sealed class AiSummonOrder
     public string Place = "behind";
     public float Distance = 5f;
     public float Angle;
+
+    // The order a summon line gives (a state's line, or a line the unit leaves where it dies).
+    public static AiSummonOrder From(AiSummonEntry line)
+    {
+        return new AiSummonOrder
+        {
+            Type = line.Unit,
+            Count = line.Count,
+            Ai = line.Ai,
+            Role = line.Role,
+            Place = line.Place.Length == 0 ? "behind" : line.Place,
+            Distance = line.Distance <= 0f ? 5f : line.Distance,
+            Angle = line.Angle
+        };
+    }
 }
 
 // What the AI decided this tick. The caller turns toward (TargetX, TargetY), speeds toward TargetVel (AiMotion.Steer) and
@@ -261,16 +276,7 @@ public sealed class AiRuntime
             int alive = s.CountMatching != null ? s.CountMatching(line.Unit, line.Role) : s.SummonsAlive;
             if (alive >= line.Max) return;
         }
-        Out.Summons.Add(new AiSummonOrder
-        {
-            Type = line.Unit,
-            Count = line.Count,
-            Ai = line.Ai,
-            Role = line.Role,
-            Place = line.Place.Length == 0 ? "behind" : line.Place,
-            Distance = line.Distance <= 0f ? 5f : line.Distance,
-            Angle = line.Angle
-        });
+        Out.Summons.Add(AiSummonOrder.From(line));
     }
 
     // The numbers the conditions of a state wait for (a timeInState with a maximum is a random time between the two).

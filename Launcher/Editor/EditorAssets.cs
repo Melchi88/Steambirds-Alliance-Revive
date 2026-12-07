@@ -163,9 +163,11 @@ internal sealed class EditorAssets
     private readonly Dictionary<string, double> groundHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> unitHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> effectHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> emoteHalf = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetPicture?> groundPictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetPicture?> unitPictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetPicture?> effectPictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AssetPicture?> emotePictures = new Dictionary<string, AssetPicture?>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, string> groundNames = new Dictionary<int, string>();
     private readonly Dictionary<string, GameUnit> units = new Dictionary<string, GameUnit>(StringComparer.OrdinalIgnoreCase);
 
@@ -243,6 +245,10 @@ internal sealed class EditorAssets
     // The pictures of the looping visual effects (folder "effects", drawn by plugin 1.24.0 and later). They are a separate set: an
     // older export has the floor and unit pictures and no effects.
     public bool HasEffectPictures { get; private set; }
+
+    // The pictures of the quick chats the game draws over a unit (folder "emotes", plugin 1.34.0 and later): the icons of an AI
+    // state's "Icon over the head". An older export has none.
+    public bool HasEmotePictures { get; private set; }
     public bool HasGroundNames => groundNames.Count > 0;
     public bool HasUnits => units.Count > 0;
     public IReadOnlyDictionary<int, string> GroundNames => groundNames;
@@ -329,9 +335,11 @@ internal sealed class EditorAssets
                 ReadHalves(document.RootElement, "ground", groundHalf);
                 ReadHalves(document.RootElement, "units", unitHalf);
                 ReadHalves(document.RootElement, "effects", effectHalf);
+                ReadHalves(document.RootElement, "emotes", emoteHalf);
             }
             HasPictures = groundHalf.Count > 0 || unitHalf.Count > 0 || HasPictureFiles("units") || HasPictureFiles("ground");
             HasEffectPictures = effectHalf.Count > 0 || HasPictureFiles("effects");
+            HasEmotePictures = emoteHalf.Count > 0 || HasPictureFiles("emotes");
         }
         catch
         {
@@ -496,6 +504,12 @@ internal sealed class EditorAssets
     public AssetPicture? EffectPicture(string name)
     {
         return LoadPicture(effectPictures, effectHalf, "effects", name, HasEffectPictures);
+    }
+
+    // Picture of a quick chat drawn over a unit (its id, such as Enemy_Exclamation; case does not matter). Null when there is none.
+    public AssetPicture? EmotePicture(string id)
+    {
+        return LoadPicture(emotePictures, emoteHalf, "emotes", id, HasEmotePictures);
     }
 
     // First picture that exists among the names ("tag_wall_01", "tag_wall_02"...).

@@ -139,6 +139,7 @@ public static partial class Enemies
             {
                 if (entered.Message.Length > 0) Warn(inst, entered.Message);
                 if (entered.Bark.Length > 0) Speak(inst, enemy, entered.Bark);
+                if (entered.Emote.Length > 0) ShowEmote(inst, enemy, entered.Emote);
                 if (entered.Homing.HasValue) enemy.Homing = entered.Homing.Value;
                 if (entered.Effect.Length > 0)
                 {
@@ -321,8 +322,43 @@ public static partial class Enemies
         return prefixed;
     }
 
+    // Seconds between waking up and the first shot: the AI's firstShotDelay when it sets one, else the unit type's.
+    private static float FirstShotDelay(Enemy enemy)
+    {
+        float? fromAi = enemy.Ai?.Brain.FirstShotDelay;
+        return Math.Max(0f, fromAi ?? enemy.Type.FirstShotDelay);
+    }
+
+    // The AI's durationSeconds is over. The clock starts the first tick the unit is awake and active, so a unit that waits asleep in
+    // a room for the players does not run out before they arrive.
+    private static bool LifetimeOver(Enemy enemy, double now)
+    {
+        float life = enemy.Ai?.Brain.DurationSeconds ?? 0f;
+        if (life <= 0f || enemy.Asleep || enemy.Wreck || now < enemy.ActiveAt) return false;
+        if (enemy.LifeStartedAt < 0) enemy.LifeStartedAt = now;
+        return now >= enemy.LifeStartedAt + life;
+    }
+
+    // The units that died since the last tick leave what their AI names in "deathSummons", where they died. These units have no
+    // summoner: the dead unit's own summons conditions and killSummonsOnDeath never count them.
+    private static void SummonOnDeath(Instance inst, double now, Action<string, string> log)
+    {
+        if (inst.DeathSummonsDue.Count == 0) return;
+        List<Enemy> dead = inst.DeathSummonsDue.ToList();
+        inst.DeathSummonsDue.Clear();
+        foreach (Enemy enemy in dead)
+        {
+            AiRuntime? ai = enemy.Ai;
+            if (ai == null) continue;
+            foreach (AiSummonEntry line in ai.Brain.DeathSummons)
+                SummonUnits(inst, enemy, AiSummonOrder.From(line), now, log, fromDeath: true);
+        }
+    }
+
     // Creates "count" units behind the summoner (they stay in its group and room, so a script counts them together).
-    private static void SummonUnits(Instance inst, Enemy enemy, AiSummonOrder order, double now, Action<string, string>? log)
+    // fromDeath: the summoner has just died (deathSummons): the units are left on its spot with no summoner and no leader.
+    private static void SummonUnits(Instance inst, Enemy enemy, AiSummonOrder order, double now, Action<string, string>? log,
+        bool fromDeath = false)
     {
         if (order.Count <= 0) return;
         // "member:<id>": the units take a place of the leader's formation (FormationMember.Summoned) instead of the ones around the summoner.
@@ -371,15 +407,18 @@ public static partial class Enemies
             // "here" is the corner the summoner is standing on. Rotation 0 keeps a fixed four-way gun on the map axes
             // (the Laser Fence's mount is 45 degrees, and four bullets 90 degrees apart then leave on the cardinals).
             if (AiSummonEntry.IsHere(order.Place)) fresh.Rot = 0f;
-            fresh.Summoner = enemy;
+            fresh.Summoner = fromDeath ? null : enemy;
             fresh.SummonUnit = typeName;
             fresh.SummonRole = order.Role ?? "";
-            fresh.Leader = enemy;
+            fresh.Leader = fromDeath ? null : enemy;
+            // Left by a death: it fights at once, like a summon of a live unit that is awake.
+            if (fromDeath) fresh.Aggro = true;
             summoned.Add(fresh);
         }
         if (summoned.Count == 0) return;
         SendSpawns(inst, summoned, now);
-        log?.Invoke("ENEMY", inst.Role + " " + Describe(enemy) + " summoned " + summoned.Count + " x " + key);
+        log?.Invoke("ENEMY", inst.Role + " " + Describe(enemy) + (fromDeath ? " left " : " summoned ") + summoned.Count + " x " + key +
+            (fromDeath ? " where it died" : ""));
     }
 
     private static void SummonOffset(Enemy enemy, AiSummonOrder order, int index, int count, out float x, out float y)

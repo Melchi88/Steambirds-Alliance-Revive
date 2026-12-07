@@ -35,7 +35,7 @@ A map with errors is not saved as a normal map. The dialog offers **Save as draf
 
 ## Game pictures
 
-The tab reads `editor-assets\` next to the launcher: `ground\<id>.png` (floor pieces), `units\<name>.png` and `thumbs.json`, plus `ground_assets.txt` (names of the floor pieces). They are drawn by `SteambirdsGameFiles.exe` from your own copy of the game, and `Build launcher.ps1` copies them to `dist\editor-assets`. `effects\<name>.png` (plugin 1.24.0 and later) are the pictures of the looping visual effects, used by the effect picker (below). Without the folder the editor still works and draws shapes and flat colors. The pictures are *previews* (shape and vertex colors of the meshes, not the textures); units without a picture are drawn as a letter.
+The tab reads `editor-assets\` next to the launcher: `ground\<id>.png` (floor pieces), `units\<name>.png` and `thumbs.json`, plus `ground_assets.txt` (names of the floor pieces). They are drawn by `SteambirdsGameFiles.exe` from your own copy of the game, and `Build launcher.ps1` copies them to `dist\editor-assets`. `effects\<name>.png` (plugin 1.24.0 and later) are the pictures of the looping visual effects, used by the effect picker (below), and `emotes\<id>.png` (plugin 1.34.0 and later) the icons of the Enemy AI's *Icon over the head* list. Without the folder the editor still works and draws shapes and flat colors. The pictures are *previews* (shape and vertex colors of the meshes, not the textures); units without a picture are drawn as a letter.
 
 ## Ground assets: the picker with big pictures
 

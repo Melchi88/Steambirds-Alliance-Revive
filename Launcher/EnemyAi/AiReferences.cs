@@ -38,6 +38,7 @@ internal static class AiReferences
         JsonStringRefs.Is(path, "members", JsonStringRefs.Item, "ai") ||                   // a formation: one of its pieces
         JsonStringRefs.Is(path, "states", JsonStringRefs.Item, "summons", JsonStringRefs.Item, "ai") ||
         JsonStringRefs.Is(path, "states", JsonStringRefs.Item, "summonAi") ||
+        JsonStringRefs.Is(path, "deathSummons", JsonStringRefs.Item, "ai") ||              // an AI: what its unit leaves where it dies
         JsonStringRefs.Is(path, "formations", "*", "leaderAi");                            // the old formations.json
 
     private static bool IsFormationField(IReadOnlyList<string> path) =>

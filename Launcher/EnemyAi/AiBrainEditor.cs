@@ -15,8 +15,13 @@ internal sealed class AiBrainEditor : Panel
     private readonly JsonForm stateForm;
     private readonly JsonForm ownForm;
     private readonly JsonForm summonsForm;
-    // On the Summons tab too, but bound to the AI itself: what happens to every summon when the unit dies.
+    // The Life and death tab, bound to the AI itself (every state): the unit's first shot, life span and room clear, the units it
+    // leaves where it dies (a list of lines and the selected line) and what happens to every summon when it dies.
+    private readonly JsonForm unitForm;
+    private readonly ListEditor deathList;
+    private readonly JsonForm deathForm;
     private readonly JsonForm aiSummonsForm;
+    private JsonObject? deathLine;
     private readonly JsonForm shieldForm;
     private readonly AiGraphView graph;
     private readonly Label behaviorInfo;
@@ -59,6 +64,19 @@ internal sealed class AiBrainEditor : Panel
             Changed();
         });
         aiSummonsForm = new JsonForm(AiFields.SummonsOfTheAi(), () => { }, _ => Changed());
+        unitForm = new JsonForm(AiFields.UnitOfTheAi(), () => { }, _ => Changed());
+        deathList = new ListEditor(AiFields.NewDeathSummon, AiFields.DescribeDeathSummon, 96);
+        deathForm = new JsonForm(AiFields.DeathSummon(() => Json.Str(deathLine, "unit")), () => { }, _ =>
+        {
+            deathList.RefreshText();
+            Changed();
+        });
+        deathList.SelectionChanged += line =>
+        {
+            deathLine = line;
+            deathForm.Bind(line);
+        };
+        deathList.Edited += Changed;
         shieldForm = new JsonForm(AiFields.Shield(), () => { }, _ =>
         {
             statesList.RefreshText();
@@ -136,6 +154,7 @@ internal sealed class AiBrainEditor : Panel
         infoPage.Controls.Add(info);
         views.TabPages.Add(listPage);
         views.TabPages.Add(graphPage);
+        views.TabPages.Add(LifePage());
         views.TabPages.Add(infoPage);
         Controls.Add(views);
     }
@@ -182,12 +201,37 @@ internal sealed class AiBrainEditor : Panel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        // The part that belongs to the whole AI stays in sight under the state's own fields, which scroll.
-        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
-        table.Controls.Add(Ui.Wrapping(L.T("What this state calls in. The unit list is the same as the one on the Enemy AI bar. Role and place include what the formation files use, and a place can be a point of a formation."), 420, true), 0, 0);
+        table.Controls.Add(Ui.Wrapping(L.T("What this state calls in. The unit list is the same as the one on the Enemy AI bar. Role and place include what the formation files use, and a place can be a point of a formation. What happens to the summons when the unit dies is on the Life and death tab."), 420, true), 0, 0);
         table.Controls.Add(summonsForm, 0, 1);
-        table.Controls.Add(aiSummonsForm, 0, 2);
         page.Controls.Add(table);
+        return page;
+    }
+
+    // What belongs to the whole AI, whatever the state: the unit's first shot, how long it lives, whether a room waits for it, the units
+    // it leaves where it dies and what happens to its summons then.
+    private TabPage LifePage()
+    {
+        var page = new TabPage(L.T("Life and death")) { Padding = new Padding(2) };
+        var table = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 1, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        void Row(Control control, int height)
+        {
+            table.RowStyles.Add(height > 0 ? new RowStyle(SizeType.Absolute, height) : new RowStyle(SizeType.AutoSize));
+            control.Dock = DockStyle.Fill;
+            table.Controls.Add(control, 0, table.RowCount++);
+        }
+        table.RowCount = 0;
+        Row(Ui.Wrapping(L.T("These belong to the whole AI, whatever the state, and work in every map: a map does not have to set them on its unit type. An empty or off field keeps the unit type's own setting."), 420, true), 0);
+        Row(unitForm, 124);
+        Row(Ui.Bold(L.T("When it dies: units left on the spot")), 24);
+        Row(Ui.Wrapping(L.T("Each line is a unit created where this one dies: shot down, blown up, out of time (Lives only) or killed with its leader; not when it only vanishes (a room reset). The Bomb Factory's ring of bullets is the invisible bombbarrelboom left here, with an AI that stands still, shoots at once and lives a moment. If the map's unit type also has When it dies > Leaves, both appear."), 420, true), 0);
+        Row(deathList, 96);
+        Row(deathForm, 186);
+        Row(aiSummonsForm, 92);
+
+        var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        scroll.Controls.Add(table);
+        page.Controls.Add(scroll);
         return page;
     }
 
@@ -237,6 +281,8 @@ internal sealed class AiBrainEditor : Panel
         doc = document;
         info.Bind(document.Root);
         aiSummonsForm.Bind(document.Root);
+        unitForm.Bind(document.Root);
+        deathList.Bind(Json.ArrOrNull(document.Root, "deathSummons"), () => Json.Arr(document.Root, "deathSummons"));
         statesList.Bind(Json.ArrOrNull(document.Root, "states"), () => Json.Arr(document.Root, "states"));
         graph.Bind(document.Root);
         graph.SelectState(stateId);

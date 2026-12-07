@@ -260,6 +260,11 @@ public static partial class Enemies
                 inst.Enemies.Remove(enemy.ShortId);
                 foreach (HashSet<int> known in inst.Known.Values) known.Remove(enemy.ShortId);
                 if (enemy.Boss) hadBoss = true;
+                // A death (not a unit that only vanished, nor the end of a wreck's death show): what its AI leaves on the spot comes
+                // on the next tick (SummonOnDeath), so no caller sees new units appear while it goes through the room.
+                if (reason == ReasonDestroyedByDamage && !enemy.Wreck && enemy.Ai != null && enemy.Ai.Brain.DeathSummons.Length > 0 &&
+                    !inst.DeathSummonsDue.Contains(enemy))
+                    inst.DeathSummonsDue.Add(enemy);
             }
         }
 
@@ -335,6 +340,45 @@ public static partial class Enemies
     }
 
     // Speech bubble over an enemy with a key of the game's texts (ClientShowUnitChat), like the dungeon barks.
+    // An icon over the unit's head (an AI state's emote): ClientProximityChat sent from the unit itself with a quick chat id and no
+    // text. The client draws that quick chat's picture over the unit (SpeechBubbleManager.AddQuickChat) for the time its config
+    // gives (5 s); the enemy quick chats are not isInChat, so nothing goes to the chat panel. "Enemy_Exclamation" is the red "!".
+    private const ushort MsgClientProximityChat = 1612;
+
+    private static void ShowEmote(Instance inst, Enemy enemy, string quickChat)
+    {
+        NetOutgoingMessage m = inst.Server.CreateMessage();
+        m.Write(MsgClientProximityChat);
+        m.Write(enemy.ShortId);       // senderShortId
+        m.Write(0UL);                 // accountId (GeneralID: two longs; empty)
+        m.Write(0UL);
+        m.Write("");                  // userName
+        m.Write("");                  // text
+        m.Write(0UL);                 // flockId
+        m.Write(0UL);
+        m.Write("");                  // flockName
+        m.Write(QuickChatNetId(quickChat));
+        m.Write(true);                // showToSelf
+        m.Write(0);                   // rank
+        m.Write(0f);                  // offset (Vector3)
+        m.Write(0f);
+        m.Write(0f);
+        Broadcast(inst, m);
+    }
+
+    // QuickChatConfig.netIdShort: the hashOverride of the four text quick chats, else the hash of the id (case sensitive).
+    private static short QuickChatNetId(string id)
+    {
+        switch (id)
+        {
+            case "A": return 1;
+            case "B": return 2;
+            case "C": return 3;
+            case "D": return 4;
+            default: return MonoHash.NetIdShort(id);
+        }
+    }
+
     private static void Speak(Instance inst, Enemy enemy, string barkKey)
     {
         float pick = (float)Random.Shared.NextDouble();

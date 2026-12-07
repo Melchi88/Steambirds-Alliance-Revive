@@ -89,6 +89,46 @@ public static class AiCatalog
     public static AiOption? SummonPlace(string? id) =>
         SummonPlaces.FirstOrDefault(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
+    // Icons a state can show over the unit's head (AiStateFile.Emote): the quick chats of the client's configBinary ("quick_chat",
+    // build 201219) that draw a picture over a unit. The two Enemy_ ones are hidden from the players' emote wheel and were made for
+    // enemies; the others are the players' emotes. Left out: A, B, C and D (lines of text) and RRR (drawn on the screen, not over the
+    // unit). The game reads the id with its case (EmoteId gives the listed spelling).
+    public static readonly AiOption[] Emotes = BuildEmotes();
+
+    // Seconds the game shows a quick chat (QuickChatConfig.duration): 5 unless the config says otherwise.
+    private static readonly Dictionary<string, float> EmoteDurations =
+        new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase) { ["Wings"] = 3f, ["RallyPremium"] = 8f };
+
+    private static AiOption[] BuildEmotes()
+    {
+        var list = new List<AiOption>
+        {
+            new AiOption("Enemy_Exclamation", "red ! over the head, for enemies",
+                "The red exclamation mark the original enemies showed over their heads when they noticed a player (the Loose Bomb of the Bomb Factory)."),
+            new AiOption("Enemy_Health", "red + over the head, for enemies",
+                "The other quick chat the game made for enemies: a red cross, the sign of health.")
+        };
+        string[] players =
+        {
+            "Warning", "Caution", "Charge", "Explode", "Blast", "Dizzy", "Sleepy", "Time", "Shield", "RIP", "DeathWreath", "OutOfSteam",
+            "ThumbsUp", "ThumbsDown", "Wave", "LOL", "MusicNotes", "Disco", "Pizza", "FirstPlace", "Wings", "LoveCommon", "LoveEpic",
+            "RainbowHearts", "LoveFireworks", "PurpleFireworks", "FireworksEpic", "LaunchConfetti", "RallyPremium"
+        };
+        foreach (string id in players)
+            list.Add(new AiOption(id, "player emote", "One of the players' emotes of the game, shown over the unit."));
+        return list.ToArray();
+    }
+
+    public static AiOption? Emote(string? id) =>
+        Emotes.FirstOrDefault(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+
+    // The id as the game spells it when it is in the list, else the text as written (trimmed). Empty = no icon.
+    public static string EmoteId(string? id) => Emote(id)?.Id ?? (id ?? "").Trim();
+
+    // How long the game shows that icon.
+    public static float EmoteSeconds(string? id) =>
+        EmoteDurations.TryGetValue((id ?? "").Trim(), out float seconds) ? seconds : 5f;
+
     public static readonly AiOption[] ConditionTypes =
     {
         new AiOption("always", "Always", "Always true. The transition happens at once."),

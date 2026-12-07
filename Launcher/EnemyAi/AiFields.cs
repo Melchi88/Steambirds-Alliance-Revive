@@ -226,6 +226,62 @@ internal static class AiFields
             data => Json.Bool(data, "killSummonsOnDeath"));
     }
 
+    // The unit as a whole (the file's top level, every state): when it starts shooting, how long it lives and whether a dungeon room
+    // waits for it. Empty or off leaves the unit type's own setting.
+    public static IEnumerable<FieldSpec> UnitOfTheAi()
+    {
+        yield return FieldSpec.Header("The unit (whole AI, every state)");
+        yield return new FieldSpec("firstShotDelay", "Delay of the first shot (s)", FieldKind.OptionalNumber)
+        {
+            Min = 0, Max = 600, Increment = 0.1,
+            Help = "Seconds the unit waits before its first shot after it wakes up. Empty = the unit type's own delay (1.5 s unless the map or enemies.json says otherwise). 0 = it shoots at once: the shooter that a bomb leaves where it died needs 0."
+        };
+        yield return Number("durationSeconds", "Lives only (s)", 0, 0, 3600, 0.5,
+            "The unit blows up by itself this many seconds after it wakes up: no XP and no loot, and it still leaves the units of When it dies. 0 = it lives until it is shot down.");
+        yield return new FieldSpec("excludeFromRoomClear", "Does not count to clear the room", FieldKind.Bool)
+        {
+            Help = "On = a dungeon room never waits for this unit: the room is cleared, and its next wave comes, while it is still alive. For the shooter that a bomb leaves where it died, or a decoy. Map scripts still count it in its group."
+        };
+    }
+
+    // One line of "deathSummons": a unit left where the unit that runs this AI dies.
+    public static IEnumerable<FieldSpec> DeathSummon(Func<string> lineUnit)
+    {
+        yield return new FieldSpec("unit", "Unit", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "The unit left where this one dies. The list is the same as the Enemy AI unit picker. The Bomb Factory's ring of bullets is the invisible bombbarrelboom. Empty = this line leaves nothing."
+        };
+        yield return new FieldSpec("ai", "AI", FieldKind.Choice)
+        {
+            Choices = () => UnitLists.Applicable(lineUnit()).Select(row => row.Id),
+            ChoiceLabel = id => UnitLists.AiText(lineUnit(), id),
+            Help = "AI the unit left behind runs. The list is the AIs made for this unit, then the generic ones. Empty = the AI of the unit type (a plain game unit chases). For a ring of bullets pick an AI that stands still, shoots at once and lives a moment. Gray when this line leaves nothing.",
+            EnabledWhen = DeathLineLive
+        };
+        yield return new FieldSpec("place", "Place", FieldKind.EditableChoice)
+        {
+            Choices = () => AiCatalog.SummonPlaces.Select(o => o.Id),
+            ChoiceLabel = PlaceLabel,
+            PlainIds = true,
+            Writer = (data, value) => WritePlaceTo(data, "place", value),
+            DropDownWidth = 520,
+            Help = "Where the units appear, around the spot where this unit died. Empty = here: on the spot, facing up the map, so a fixed gun keeps its pattern. Gray when this line leaves nothing.",
+            EnabledWhen = DeathLineLive
+        };
+        yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
+            "How far from the spot they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the spot). Gray for here, which ignores it, and when this line leaves nothing.",
+            data => DeathLineLive(data) && !AiSummonEntry.IsHere(DeathPlaceOf(data)));
+        yield return Number("angle", "Summon angle", 0, -360, 360, 5,
+            "Where a ring or around starts, in degrees. Gray for every other place, and when this line leaves nothing.",
+            data => DeathLineLive(data) && DeathPlaceOf(data) is "ring" or "around");
+        yield return new FieldSpec("count", "Amount", FieldKind.Int)
+        {
+            Min = 0, Max = 30, Default = 1,
+            Help = "How many units this line leaves. 0 leaves nothing, and the other fields of this line stay gray."
+        };
+    }
+
     // The shield of a state. The look is the same list the formation editor uses.
     public static IEnumerable<FieldSpec> Shield()
     {
@@ -270,6 +326,25 @@ internal static class AiFields
         };
         yield return new FieldSpec("message", "Chat message", FieldKind.Text) { Help = "Shown in the chat when the state starts." };
         yield return new FieldSpec("bark", "Speech (bark key)", FieldKind.Text) { Help = "Key of a speech line of the client, said by the unit when the state starts." };
+        yield return new FieldSpec("emote", "Icon over the head", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.Emotes.Select(o => o.Id),
+            ChoiceLabel = EmoteLabel,
+            PlainIds = true,
+            Writer = (data, value) => WritePlaceTo(data, "emote", value),
+            // The picture the game draws (exported from the player's own game, plugin 1.34.0), in rows tall enough to see it.
+            Picture = id => EditorAssets.Current.EmotePicture(id),
+            PictureSize = 44,
+            DropDownWidth = 480,
+            Help = "A picture over the unit's head when the state starts, for about 5 seconds. Enemy_Exclamation is the red ! the original enemies showed when they noticed a player (the Loose Bomb). The others are the game's player emotes. Empty = none. The pictures of the list come from your own game: export the game files again (SteambirdsGameFiles.exe) with plugin 1.34.0 or later to see them."
+        };
+    }
+
+    // "Enemy_Exclamation  (red ! over the head, for enemies)": the quick chat id, then what it is.
+    private static string EmoteLabel(string id)
+    {
+        AiOption? option = AiCatalog.Emote(id);
+        return option == null ? id : id + "  (" + L.T(option.Label) + ")";
     }
 
     public static IEnumerable<FieldSpec> Transition(Func<IEnumerable<string>> stateIds)
@@ -382,14 +457,31 @@ internal static class AiFields
         return what.Length == 0 ? place : place + "  (" + what + ")";
     }
 
-    // The place as it is stored: the id, never the text shown next to it (a label typed over or left in the box).
-    private static void WritePlace(JsonObject data, string value)
+    // The place (or another id picked from a labeled list) as it is stored: the id, never the text shown next to it (a label typed
+    // over or left in the box).
+    private static void WritePlace(JsonObject data, string value) => WritePlaceTo(data, "summonPlace", value);
+
+    private static void WritePlaceTo(JsonObject data, string key, string value)
     {
         string id = value.Trim();
         int label = id.IndexOf("  (", StringComparison.Ordinal);
         if (label > 0 && id.EndsWith(")", StringComparison.Ordinal)) id = id.Substring(0, label).Trim();
-        if (id.Length == 0) data.Remove("summonPlace");
-        else data["summonPlace"] = id;
+        if (id.Length == 0) data.Remove(key);
+        else data[key] = id;
+    }
+
+    // A death summon line leaves nothing without a unit, or with amount 0 (the file reader skips that line).
+    private static bool DeathLineLive(JsonObject data)
+    {
+        if (Json.Str(data, "unit").Length == 0) return false;
+        return data["count"] == null || Json.Int(data, "count", 1) > 0;
+    }
+
+    // An empty place of a death summon is "here", the spot where the unit died.
+    private static string DeathPlaceOf(JsonObject data)
+    {
+        string place = Json.Str(data, "place").Trim().ToLowerInvariant();
+        return place.Length == 0 ? "here" : place;
     }
 
     private static bool SummonAngle(JsonObject data)
@@ -411,6 +503,15 @@ internal static class AiFields
         int transitions = Json.ArrOrNull(state, "transitions")?.Count ?? 0;
         string extras = (Json.Str(state, "summon").Length > 0 ? "  +" + L.T("summons") : "") + (Json.Bool(state, "shield") ? "  +" + L.T("shield") : "");
         return id + "   [" + what + "]" + extras + "   " + transitions + " " + L.T("transition(s)");
+    }
+
+    // "1 x bombbarrelboom  [new_bombbarrelboom_ai]   here"
+    public static string DescribeDeathSummon(JsonObject line)
+    {
+        string unit = Json.Str(line, "unit");
+        if (unit.Length == 0) return L.T("(no unit: leaves nothing)");
+        string ai = Json.Str(line, "ai");
+        return Json.Int(line, "count", 1) + " x " + unit + (ai.Length > 0 ? "  [" + ai + "]" : "") + "   " + DeathPlaceOf(line);
     }
 
     public static string DescribeTransition(JsonObject transition)
@@ -471,6 +572,11 @@ internal static class AiFields
             ["to"] = to,
             ["when"] = new JsonArray(new JsonObject { ["type"] = "timeInState", ["value"] = 3 })
         };
+    }
+
+    public static JsonObject NewDeathSummon()
+    {
+        return new JsonObject { ["unit"] = "", ["place"] = "here", ["count"] = 1 };
     }
 
     public static JsonObject NewCondition()

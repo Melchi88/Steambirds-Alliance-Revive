@@ -329,6 +329,8 @@ public static partial class Enemies
         public int Shots;
         public double SpawnedAt;
         public double ActiveAt;
+        // First tick the unit was awake and active (-1 = not yet): the clock of its AI's durationSeconds (LifetimeOver).
+        public double LifeStartedAt = -1;
         public bool Aggro;
         // Pre-placed by the script: idle in place, with no target, until the script wakes the group, the player
         // reaches WakeRadius (0 = only by the script or by a hit) or someone in the group takes a hit.
@@ -376,6 +378,8 @@ public static partial class Enemies
         public long Peer;
         // Units that went off on a player (bombs, mines) and whose death the dungeon server has not read yet.
         public readonly HashSet<int> SelfDestructed = new HashSet<int>();
+        // Units that died (not vanished) with an AI that leaves units where it dies: SummonOnDeath creates them on the next tick.
+        public readonly List<Enemy> DeathSummonsDue = new List<Enemy>();
         public NetServer Server = null!;
         public NetConnection Connection = null!;
         public string Role = "";

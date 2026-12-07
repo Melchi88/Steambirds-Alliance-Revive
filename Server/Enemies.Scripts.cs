@@ -124,6 +124,19 @@ public static partial class Enemies
         }
     }
 
+    // Living units of the group a dungeon room still waits for (to call the next wave or to count as cleared): the units whose AI
+    // says excludeFromRoomClear (a shooter a bomb leaves where it died) are not waited for. Scripts count the whole group (CountAlive).
+    public static int CountNeededToClear(NetConnection connection, string group)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
+            return inst.Enemies.Values.Count(i => i.Group == group && !SkipsRoomClear(i));
+        }
+    }
+
+    private static bool SkipsRoomClear(Enemy enemy) => enemy.Ai != null && enemy.Ai.Brain.ExcludeFromRoomClear;
+
     // Living units of this template that lead themselves (not a piece of someone else's formation). "where" can limit them
     // by id and position (a biome, or units that are not already counted on a spawn site).
     public static int CountSoloTemplate(NetConnection connection, string template, Func<int, float, float, bool> where)
@@ -305,7 +318,7 @@ public static partial class Enemies
         lock (Game.Lock)
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return new List<string>();
-            return inst.Enemies.Values.Where(e => e.Group == group).Select(e => e.Type.Name).ToList();
+            return inst.Enemies.Values.Where(e => e.Group == group && !SkipsRoomClear(e)).Select(e => e.Type.Name).ToList();
         }
     }
 

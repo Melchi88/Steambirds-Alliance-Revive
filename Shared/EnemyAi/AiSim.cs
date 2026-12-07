@@ -90,6 +90,8 @@ public sealed class AiSim
 
     private readonly List<string> events = new List<string>();
     private readonly List<AiSimUnit> units = new List<AiSimUnit>();
+    // Units that died with an AI that leaves units where it dies (deathSummons): SummonOnDeath makes them on the next step.
+    private readonly List<AiSimUnit> deathSummonsDue = new List<AiSimUnit>();
     private bool leaderEnabled = true;
     internal readonly Random Rng;
 
@@ -212,6 +214,7 @@ public sealed class AiSim
         PlayerHits = 0;
         Bullets.Clear();
         events.Clear();
+        deathSummonsDue.Clear();
         units.RemoveAll(u => !ReferenceEquals(u, Main));
         PlayerAlive = true;
 
@@ -393,8 +396,33 @@ public sealed class AiSim
         units.RemoveAll(u => u.Role == AiSimUnit.RoleSummon);
     }
 
+    // A unit died: what its AI leaves on the spot (deathSummons) comes on the next step, as on the server (Enemies.SummonOnDeath).
+    internal void QueueDeathSummons(AiSimUnit dead)
+    {
+        if (dead.Brain == null || dead.Brain.DeathSummons.Length == 0 || deathSummonsDue.Contains(dead)) return;
+        deathSummonsDue.Add(dead);
+    }
+
+    private void SummonOnDeath()
+    {
+        if (deathSummonsDue.Count == 0) return;
+        List<AiSimUnit> dead = deathSummonsDue.ToList();
+        deathSummonsDue.Clear();
+        foreach (AiSimUnit unit in dead)
+        {
+            if (unit.Brain == null) continue;
+            foreach (AiSummonEntry line in unit.Brain.DeathSummons)
+            {
+                AiSummonOrder order = AiSummonOrder.From(line);
+                Log((unit.IsMain ? "" : unit.Label + ": ") + "leaves " + order.Count + " x " + order.Type + " where it died");
+                Summon(unit, order, fromDeath: true);
+            }
+        }
+    }
+
     // Creates "count" units the summoner asked for, behind it (they stay in the arena until they are destroyed).
-    internal void Summon(AiSimUnit by, AiSummonOrder order)
+    // fromDeath: the summoner has just died (deathSummons): the units have no summoner and no leader, as on the server.
+    internal void Summon(AiSimUnit by, AiSummonOrder order, bool fromDeath = false)
     {
         if (AiSummonEntry.IsMemberPlace(order.Place))
         {
@@ -417,8 +445,8 @@ public sealed class AiSim
                 Unit = setup?.Unit ?? new AiUnitStats { Name = order.Type, MaxHealth = 20f, VelMin = 0f, VelMax = 0f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
                 Brain = setup?.Brain,
-                Summoner = by,
-                Leader = by.Leader ?? by,
+                Summoner = fromDeath ? null : by,
+                Leader = fromDeath ? null : by.Leader ?? by,
                 SummonUnit = order.Type,
                 SummonRole = order.Role
             };
@@ -660,6 +688,7 @@ public sealed class AiSim
         foreach (AiSimUnit u in units.ToList()) u.Step(dt);
         PlaceFormation(dt);
         KillOrphanedSummons();
+        SummonOnDeath();
         units.RemoveAll(u => u.Role == AiSimUnit.RoleSummon && u.Dead && Time - u.DiedAt > WreckSeconds);
 
         StepBullets(dt);

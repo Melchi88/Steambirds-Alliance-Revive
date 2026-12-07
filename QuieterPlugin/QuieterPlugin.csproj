@@ -53,6 +53,11 @@
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ParticleSystemModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Export mode (GameFilesExport.Emotes.cs): the animations of the quick chat icons. -->
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.AudioModule">
       <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
       <Private>false</Private>

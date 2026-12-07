@@ -65,7 +65,7 @@ internal static class Program
         ConsoleUi.Say("=== STEAMBIRDS GAME FILES " + version + " ===", ConsoleColor.Cyan);
         ConsoleUi.Say("Takes from YOUR copy of Steambirds Alliance the files that cannot be shared on GitHub:");
         ConsoleUi.Say("  - configBinary and the data the server needs (units, skills, map info, portraits);");
-        ConsoleUi.Say("  - the pictures of the floor pieces, units and visual effects for the map editor and the Enemy AI editor.");
+        ConsoleUi.Say("  - the pictures of the floor pieces, units, visual effects and icons over the head for the map editor and the Enemy AI editor.");
         ConsoleUi.Say("Package: " + layout.Kind + " (" + layout.BaseFolder + ")");
         if (layout.DataFolder.Length > 0) ConsoleUi.Say("  data folder     -> " + layout.DataFolder);
         ConsoleUi.Say("  server data     -> " + layout.ServerDataFolder);
@@ -261,7 +261,8 @@ internal static class Program
         }
 
         ConsoleUi.Info("export: " + result.Outcome + " - " + result.Value("detail"));
-        ConsoleUi.Info("floor pictures: " + result.Value("ground") + ", unit pictures: " + result.Value("units") + ", effect pictures: " + result.Value("effects"));
+        ConsoleUi.Info("floor pictures: " + result.Value("ground") + ", unit pictures: " + result.Value("units") + ", effect pictures: " + result.Value("effects") +
+            ", icon pictures: " + result.Value("emotes"));
         List<string> problems = result.Values("problem").ToList();
         if (problems.Count > 0)
         {

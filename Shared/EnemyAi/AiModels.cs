@@ -241,6 +241,18 @@ public sealed class AiSummonEntry
     }
 }
 
+// One line of an AI's "deathSummons": units left where the unit dies. The fields mean what they mean in a summon line; a missing
+// place is "here" (the spot of the death, facing up the map), not "behind".
+public sealed class AiDeathSummon
+{
+    public string Unit { get; set; } = "";
+    public string Ai { get; set; } = "";
+    public string Place { get; set; } = "here";
+    public int Count { get; set; } = 1;
+    public float Distance { get; set; } = 5f;
+    public float Angle { get; set; }
+}
+
 public sealed class AiTransition
 {
     public string To { get; set; } = "";
@@ -262,6 +274,10 @@ public sealed class AiStateFile
     public string? Message { get; set; }
     // Speech bubble (a bark key of the client) when the state starts.
     public string? Bark { get; set; }
+    // Icon over the unit's head when the state starts, for the few seconds the game gives it: a quick chat of the client
+    // (configBinary "quick_chat", AiCatalog.Emotes), sent as ClientProximityChat from the unit. "Enemy_Exclamation" is the red
+    // "!" the original enemies showed when they noticed a player (the Loose Bomb of the Bomb Factory).
+    public string? Emote { get; set; }
 
     // Summons units of this type when the state starts. A "summons" list replaces these four fields.
     public string? Summon { get; set; }
@@ -310,6 +326,16 @@ public sealed class AiBrainFile
     // KillSummonsAfter seconds later (0 = at once). They blow up: no XP and no loot.
     public bool KillSummonsOnDeath { get; set; }
     public float KillSummonsAfter { get; set; }
+    // Units created where the unit dies (shot down, blown up, killed with its summoner, or at the end of DurationSeconds), never
+    // when it only vanishes (a room reset, a restart, a unit taken away). The Bomb Factory's ring of bullets is a death summon: an
+    // invisible shooter (bombbarrelboom) left on the spot.
+    public List<AiDeathSummon>? DeathSummons { get; set; }
+    // The unit's first shot waits this many seconds after it wakes up. Null = the unit type's own ("firstShotDelay", 1.5 by default).
+    public float? FirstShotDelay { get; set; }
+    // The unit blows up by itself this many seconds after it wakes up (no XP, no loot; it still leaves its death summons). 0 = never.
+    public float DurationSeconds { get; set; }
+    // The unit is never needed to clear a dungeon room or to call the room's next wave (a shooter left by a bomb, a decoy).
+    public bool ExcludeFromRoomClear { get; set; }
     // The units this AI was made for: names of game units (the "template" of a unit type, e.g. "swarmboss"). Used to offer the AI
     // only to those units. Ignored in airains\generic: an AI there works for any unit.
     public List<string>? Units { get; set; }

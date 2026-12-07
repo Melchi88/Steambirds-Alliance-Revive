@@ -789,6 +789,27 @@ internal sealed class AiSimView : Panel
                 g.FillRectangle(fill, bar.X, bar.Y, bar.Width * fraction, bar.Height);
             if (detailed && view.brain != null) AiSimOverlay.DrawHealthMarks(g, view.sim, bar, Font);
 
+            // Icon over the head (an AI state's emote) while the game would show it: the game's own picture when the game files were
+            // exported with plugin 1.34.0 or later; else the red ! of Enemy_Exclamation with a dark edge, any other icon as its id.
+            AssetPicture? icon = u.Emote.Length > 0 && view.sim.Time < u.EmoteUntil ? EditorAssets.Current.EmotePicture(u.Emote) : null;
+            if (icon != null)
+            {
+                int side = Dpi.Px(this, 30);
+                float top = bar.Y - side - (detailed ? 16f : u.IsMain ? 2f : 14f);
+                g.DrawImage(icon.Thumb(side), (int)(at.X - side / 2f), (int)top, side, side);
+            }
+            else if (u.Emote.Length > 0 && view.sim.Time < u.EmoteUntil)
+            {
+                bool exclamation = string.Equals(u.Emote, "Enemy_Exclamation", StringComparison.OrdinalIgnoreCase);
+                string mark = exclamation ? "!" : u.Emote;
+                using var font = new Font(Font.FontFamily, exclamation ? 16f : 8f, FontStyle.Bold);
+                Size size = TextRenderer.MeasureText(mark, font);
+                float top = bar.Y - size.Height - (detailed ? 16f : u.IsMain ? 2f : 14f);
+                var spot = new Point((int)(at.X - size.Width / 2f), (int)top);
+                TextRenderer.DrawText(g, mark, font, new Point(spot.X + 1, spot.Y + 1), Color.FromArgb(60, 10, 10));
+                TextRenderer.DrawText(g, mark, font, spot, exclamation ? Color.FromArgb(235, 40, 40) : p.Warn);
+            }
+
             // The others say who they are: the leader and the summoned units.
             if (!u.IsMain)
             {

@@ -67,7 +67,37 @@ They are fields of a **state** (`Server\ai\README.md` has the table), done by `B
   `Enemies.KillOrphanedSummons` looks at each unit whose `Summoner` runs such an AI: once the summoner is gone from the room (by
   reference, so a reused short id does not count) or is a death wreck, `Enemy.SummonerLostAt` starts, and after `killSummonsAfter`
   seconds the summon is removed like a self-destruct (`SelfDestructed`, no XP, no loot). The simulator does the same
-  (`AiSim.KillOrphanedSummons`). In the editor it is the bottom of the Summons tab, a form bound to the AI itself.
+  (`AiSim.KillOrphanedSummons`). In the editor it is on the **Life and death** tab (it was at the bottom of the Summons tab until
+  the next item moved it), a form bound to the AI itself.
+- **Life and death of the unit (07/12/2026):** top-level fields of the AI, so a map no longer has to set them on its unit type.
+  `firstShotDelay` (`AiBrain.FirstShotDelay`, null keeps the type's `FirstShotDelay`, read by `Enemies.FirstShotDelay` in `Fire`
+  and `ThreatenDrill`, and by `AiSimUnit`). `durationSeconds` (`Enemies.LifetimeOver`: the clock is `Enemy.LifeStartedAt`, the
+  first tick the unit is awake, active and not a wreck; when it runs out `UpdateInstance` removes the unit as destroyed by damage,
+  so it is a death). `excludeFromRoomClear` (`Enemies.CountNeededToClear` and `AliveNamesInGroup` skip it; the dungeon server's
+  wave and room clear checks use `CountNeededToClear`). `deathSummons` (`AiDeathSummon` in the file, compiled to
+  `AiBrain.DeathSummons`, `member:` places dropped with a warning): `Enemies.Remove` queues every unit with such lines that dies by
+  damage and is not a wreck (`Instance.DeathSummonsDue`; a vanish, such as a room reset, does not), and `Enemies.SummonOnDeath`
+  calls `SummonUnits(..., fromDeath: true)` after `KillOrphanedSummons`: the units are born where it died, in its group and room,
+  with no `Summoner` or `Leader` (the kill-all does not reach them) and aggro on. The map type's `onDeath` / `onContact` of the
+  dungeon server still happen too. The simulator does the same (`AiSim.QueueDeathSummons`, `SummonOnDeath`; `AiSimUnit.Die`, and
+  the lifetime in `AiSimUnit`). The Bomb Factory ring can now come from the bomb's AI: a death line `bombbarrelboom` with an AI that
+  has `firstShotDelay` 0, `durationSeconds` 1.5 and `excludeFromRoomClear`. Checked: headless, the bomb exploded at 4.05 s, left
+  the shooter at its place, which fired at once and blew up 1.5 s later; in the launcher window the log shows "leaves 1 x
+  bombbarrelboom where it died". Not played yet on the server.
+- **Icon over the head (07/12/2026):** a state's `emote` (`AiCompiledState.Emote`, the list in `AiCatalog.Emotes`). When the
+  state starts, `Enemies.ShowEmote` sends `ClientProximityChat` (1612) from the unit itself: its short id, an empty account, no
+  text and the quick chat's net id (`QuickChatNetId`: the hash of the id, or the `hashOverride` 1 to 4 of A to D). The client
+  draws that quick chat's prefab over the unit (`SpeechBubbleManager.AddQuickChat`) for its `duration` (5 s, Wings 3, RallyPremium
+  8); the enemy quick chats are not `isInChat`, so nothing goes to the chat panel. `Enemy_Exclamation` (prefab
+  `QuickChat_Enemy_Exclamation`, hidden from the players' wheel) is the red "!" of the original enemies; `Enemy_Health` is the
+  other enemy one, a red "+"; the rest are the players' emotes (A to D are text and RRR is drawn on the screen, so
+  they are left out of the list). The field is a fixed list (a value typed by hand in the file is kept) whose 44 px rows show the
+  picture of each icon; the simulator logs "icon over its head" and draws the same picture over the unit for the same time (without
+  pictures, a red "!" or the id). The pictures come from the player's own game, like the units' (`editor-assets\emotes\<id>.png`
+  and the `emotes` section of `thumbs.json`, read by `EditorAssets.EmotePicture`): plugin 1.34.0's export mode spawns each quick chat
+  prefab that is not in the UI layer from the "UI" pool, plays its particles and animation and keeps the moment with the most ink
+  (`QuieterPlugin\GameFilesExport.Emotes.cs`), and `SteambirdsGameFiles.exe` copies the folder. The original sent it from its own server code, which is lost: which enemies showed it, and when, is rebuilt
+  from play (the Loose Bomb, when it notices a player). Not played yet.
 - **Shield:** while `ShieldOn` the server renews `Enemy.ShieldUntil` every tick (`TakeDamage` ignores damage until then) and shows
   `shieldEffect` (or `tankShield`) in EFFECTSTATE1; when the state stops asking, `UpdateInstance` puts the normal look back.
   The paint the original client calls the enemy shield is not one of those names: it is the unit flag `shielded` (bit 0x800).
@@ -101,6 +131,13 @@ own or only loaded to be tried. Duplicate, Rename, Delete and Export act on the 
 Save / Revert do too. Renaming or deleting an AI that a type of `enemies.json` uses warns first.
 
 The name, author, description and first state of an AI (and the same for a behavior) are on their own **Info** tab, so the states and values get the whole height (24/11/2026).
+
+The **Life and death** tab (07/12/2026, between Graph and Info, `AiBrainEditor.LifePage`) holds what belongs to the whole AI and
+not to a state: *The unit* (`AiFields.UnitOfTheAi`: delay of the first shot, lives only, does not count to clear the room), *When
+it dies: units left on the spot* (a `ListEditor` bound to `deathSummons` and a form from `AiFields.DeathSummon`: unit, AI of that
+unit, place, distance, angle, amount; distance and angle gray out for places that do not read them) and *When this unit dies*
+(kill all summons, moved here from the Summons tab). `AiReferences` renames the `ai` of a death line with the rest. The help has a
+*Life and death* topic with the bomb ring example.
 
 The actions are in a menu bar like the map editor's (23/11/2026): *File* (New AI / New behavior, Save, Save all, Revert, Import, Export,
 Open folder, Reload), *Edit* (Duplicate, Rename, Delete) and *Help* (F1, `AiHelp.cs`: a topic per area; the window is `UI\HelpWindow.cs`).

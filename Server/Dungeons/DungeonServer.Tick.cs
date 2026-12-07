@@ -313,7 +313,7 @@ public static partial class DungeonServer
                 continue;
             }
             if (room.Wave + 1 >= waves.Count) continue;
-            if (Enemies.CountAlive(s.Connection, room.Group) > 0) continue;
+            if (Enemies.CountNeededToClear(s.Connection, room.Group) > 0) continue;
             room.WaveAt = now + Math.Max(0.5f, waves[room.Wave + 1].DelayBeforeSeconds);
         }
     }
@@ -339,7 +339,7 @@ public static partial class DungeonServer
         foreach (RoomState room in s.Rooms)
         {
             if (!room.Awake || room.Cleared || !room.WavesDone) continue;
-            int alive = Enemies.CountAlive(s.Connection, room.Group);
+            int alive = Enemies.CountNeededToClear(s.Connection, room.Group);
             if (alive > 0)
             {
                 // Few units left and nothing happens: say which ones (a gate that "does not open" is usually a small unit

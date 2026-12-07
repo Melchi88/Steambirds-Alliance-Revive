@@ -105,7 +105,9 @@ player outside a gun's arc, the shot leaves along the mount. A unit that is asle
 
 A **state** either names a behavior file (`"behavior": "orbit_close"`) or carries its own `move` / `fire` / `contact`
 (`berserker.json` shows both). It may also have `selfDestruct` (the unit explodes when it enters the state: a fuse),
-`message` (chat text) and `bark` (a speech key of the client).
+`message` (chat text), `bark` (a speech key of the client) and `emote` (an icon over the unit's head for about 5 seconds: a
+quick chat id of the game; `Enemy_Exclamation` is the red "!" the original enemies showed when they noticed a player, the
+others are the players' emotes, `AiCatalog.Emotes`; the id is case sensitive in the game).
 
 Two states of one AI never share an `id`, and case is ignored (`attack` and `Attack` count as the same name): the library
 reports two such states as an error (`AiCatalog.StateIdComparer`). The launcher never makes them: *Add* picks a free name
@@ -116,6 +118,19 @@ A transition's `to` and `initial` must match a state's `id` exactly.
 any state, formation pieces it summoned with `member:` too) dies `killSummonsAfter` seconds later (0 = at once). They blow up
 like a self-destruct: no XP and no loot. The clock of each summon starts the first tick its summoner is seen dead (gone, or a
 death wreck).
+
+Other top-level fields of the whole AI (every state, every map; the launcher's **Life and death** tab):
+
+| field | what it does |
+|---|---|
+| `firstShotDelay` | seconds after the unit appears before its first shot. Missing keeps the unit type's own `firstShotDelay` (default 1.5); 0 shoots at once |
+| `durationSeconds` | the unit blows up this many seconds after it is first awake (0 = lives until it is killed). It counts as a death: the `deathSummons` and the map's `onDeath` happen |
+| `excludeFromRoomClear` | the unit does not count to clear a dungeon room or a wave (an invisible shooter left by a bomb) |
+| `deathSummons` (list) | units created where this one dies: shot down, blown up (`contact.explode`, `selfDestruct`), out of time (`durationSeconds`) or killed with its leader (`killSummonsOnDeath`). Not when it only vanishes (a room reset). One line per kind: `unit`, `ai` (empty = the unit's own), `place` (`here` by default; any summon place but `member:`), `count`, `distance`, `angle`. They are not its summons: no leader, the kill-all of this AI does not reach them, and they join its group and room. A map type's `onDeath` / `onContact` still happens too |
+
+The Bomb Factory ring is the invisible `bombbarrelboom` left where a bomb dies. With `deathSummons` on the bomb's AI, and an
+AI on `bombbarrelboom` with `firstShotDelay` 0, `durationSeconds` 1.5, `excludeFromRoomClear` and one state that holds still
+and always fires, no map needs an `onDeath`.
 
 ### Summons, shield, look and phases
 

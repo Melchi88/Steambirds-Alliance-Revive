@@ -32,6 +32,7 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 | `BepInEx\ground_assets.txt` | `editor-assets\` | map editor (names of the floor pieces) |
 | `ground\*.png`, `units\*.png`, `thumbs.json` | `editor-assets\` | map editor (pictures) |
 | `effects\*.png` (plugin 1.24.0) | `editor-assets\effects\` | effect pickers of the map editor, the Enemy AI tab and the Formation tab |
+| `emotes\*.png` (plugin 1.34.0) | `editor-assets\emotes\` | the *Icon over the head* list of an AI state (Enemy AI tab): the quick chats the game draws over a unit |
 
 ## Where it writes
 

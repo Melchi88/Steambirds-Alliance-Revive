@@ -70,6 +70,7 @@ public static partial class Enemies
         // every 6 s, the Ambassador, a fence left at a corner) and a drill hit removes one. Enumerating the
         // dictionary live throws "Collection was modified" and drops the rest of the tick.
         List<Enemy>? exploded = null;
+        List<Enemy>? expired = null;
         foreach (Enemy enemy in inst.Enemies.Values.ToList())
         {
             if (!inst.Enemies.ContainsKey(enemy.ShortId)) continue;
@@ -107,6 +108,9 @@ public static partial class Enemies
             // The same, for an AI file: a state with "contact.explodeRadius" or "selfDestruct" asks for it.
             else if (enemy.Ai != null && !enemy.Asleep && now >= enemy.ActiveAt && enemy.Ai.Out.Explode)
                 (exploded ??= new List<Enemy>()).Add(enemy);
+
+            // The AI's "durationSeconds" ran out: the unit blows up by itself, like a timed unit of a dungeon map.
+            if (LifetimeOver(enemy, now) && exploded?.Contains(enemy) != true) (expired ??= new List<Enemy>()).Add(enemy);
         }
         if (exploded != null)
         {
@@ -116,9 +120,18 @@ public static partial class Enemies
             foreach (Enemy enemy in exploded)
                 log("ENEMY", inst.Role + " " + Describe(enemy) + " exploded at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");
         }
+        if (expired != null)
+        {
+            Remove(inst, expired, ReasonDestroyedByDamage, ResultDamage, now);
+            foreach (Enemy enemy in expired)
+                log("ENEMY", inst.Role + " " + Describe(enemy) + " lived its " + Num(enemy.Ai!.Brain.DurationSeconds) + " s and blew up");
+        }
 
         // Summons whose summoner died, when its AI takes them along (killSummonsOnDeath).
         KillOrphanedSummons(inst, now, log);
+
+        // What the AIs of the units that died since the last tick leave on the spot (deathSummons).
+        SummonOnDeath(inst, now, log);
 
         // Units attached to a leader: shields and places them.
         UpdateFormations(inst, now);
@@ -656,7 +669,7 @@ public static partial class Enemies
 
         if (!string.Equals(threat, "shot", StringComparison.OrdinalIgnoreCase)) return false;
         if (enemy.Guns.Count == 0) return false;
-        if (now < enemy.ActiveAt + Math.Max(0f, enemy.Type.FirstShotDelay)) return false;
+        if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return false;
         if (Distance(enemy.X, enemy.Y, drill.X, drill.Y) > DrillShotRange(enemy)) return false;
 
         // The ancient turrets' guns deal 0 in the game data (a muzzle marker). drillDamage is the points of one shot.
@@ -698,7 +711,7 @@ public static partial class Enemies
     {
         // Allies and idle objects do not shoot the player.
         if (enemy.Team != EnemyTeam || enemy.Behavior == "idle") return;
-        if (now < enemy.ActiveAt + Math.Max(0f, enemy.Type.FirstShotDelay)) return;
+        if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return;
         // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
         TickMounts(enemy, now);
         bool canAim = enemy.Aggro && inst.HasPlayer && inst.PlayerAlive;
