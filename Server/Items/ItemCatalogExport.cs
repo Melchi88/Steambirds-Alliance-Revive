@@ -145,7 +145,8 @@ public static class ItemCatalogExport
         return sb.ToString();
     }
 
-    private static Entry Describe(ItemDef def)
+    // The readable record of one item (name, lore text, who can use it, stat lines). Also used by the map editor's test loadout list.
+    public static Entry Describe(ItemDef def)
     {
         var e = new Entry
         {

@@ -374,7 +374,7 @@ public static class InventoryStore
                 return !a.IsStorage && ItemCatalog.IsEquipSlot(p.Slot);
             case InvPos.LocAlternative:
                 // EquipmentSlotHelpers.HasAlternativeSlot: only the main gun.
-                return !a.IsStorage && p.Slot == ItemCatalog.SlotMainGun;
+                return !a.IsStorage && ItemCatalog.HasAlternativeSlot(p.Slot);
             case InvPos.LocPermanent:
                 return p.Index >= 0 && p.Index < a.Inv.Permanents.Count;
         }

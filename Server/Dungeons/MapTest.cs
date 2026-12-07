@@ -98,10 +98,11 @@ public static class MapTest
         }
         Accounts.MarkDungeonFinished(Tutorial.DungeonName);
         AcceptLegalNotices(log);
+        UnlockAlternateSlots(log);
 
-        Dictionary<string, ItemDef> chosenItems = chosenClass.Length > 0
+        MapTestLoadout.WornItems chosenItems = chosenClass.Length > 0
             ? MapTestLoadout.ItemsFor(loadout, chosenClass, log)
-            : new Dictionary<string, ItemDef>(StringComparer.OrdinalIgnoreCase);
+            : new MapTestLoadout.WornItems();
         foreach (Accounts.SavedPlane plane in Accounts.Planes())
         {
             bool isTestPlane = chosenClass.Length > 0 && string.Equals(plane.Class, chosenClass, StringComparison.OrdinalIgnoreCase);
@@ -156,12 +157,25 @@ public static class MapTest
         }
     }
 
+    // The test pilot has the second (swap) place of the main gun open, so the loadout can use it and the swap key works in the test.
+    private static void UnlockAlternateSlots(Action<string, string> log)
+    {
+        bool added = Accounts.Change(d =>
+        {
+            if (d.Pilot.Unlocks.Contains(ItemCatalog.AlternativeSlotsUnlock)) return false;
+            d.Pilot.Unlocks.Add(ItemCatalog.AlternativeSlotsUnlock);
+            return true;
+        });
+        if (added) log("MAPTEST", "'" + ItemCatalog.AlternativeSlotsUnlock + "' unlocked for " + Accounts.Name + " (the alternate main gun)");
+    }
+
     // Complete tier 10 equipment: main weapon, secondary attack, engine and armor, whatever the class can use. Items already
     // equipped stay; the rest is replaced. For walker, the main weapon slot gets machinegun_apache when available.
+    // The alternate (swap) main gun is whatever the loadout says and empty otherwise: a gun left there by an earlier test goes away.
     private const int EquipmentTier = 10;
 
-    // overrides: the items of the loadout window for this plane (by slot name), or null for the default tier 10 set.
-    private static void EquipTierTen(Accounts.SavedPlane plane, Dictionary<string, ItemDef>? overrides, Action<string, string> log)
+    // overrides: the items of the loadout window for this plane, or null for the default tier 10 set (and no alternate gun).
+    private static void EquipTierTen(Accounts.SavedPlane plane, MapTestLoadout.WornItems? overrides, Action<string, string> log)
     {
         PlaneClassInfo? info = ItemCatalog.GetClass(plane.Class);
         if (info == null) return;
@@ -187,11 +201,15 @@ public static class MapTest
         // What the loadout window picked wins over the default set, slot by slot.
         if (overrides != null)
         {
-            foreach (ItemDef def in overrides.Values) chosenBySlot[def.Slot] = def.Id;
+            foreach (ItemDef def in overrides.Equipped.Values) chosenBySlot[def.Slot] = def.Id;
         }
 
         var chosen = chosenBySlot.Values.ToList();
-        if (chosen.Count == 0) return;
+        var alternates = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (overrides != null)
+        {
+            foreach (ItemDef def in overrides.Alternate.Values) alternates[def.Slot] = def.Id;
+        }
 
         int changed = InventoryStore.Change(d =>
         {
@@ -207,8 +225,25 @@ public static class MapTest
                 inv.Equipped[slotName] = item;
                 count++;
             }
+            foreach (KeyValuePair<string, string> pair in alternates)
+            {
+                if (inv.Alternative.TryGetValue(pair.Key, out StoredItem? current) && current.DefId == pair.Value) continue;
+                StoredItem item = InventoryStore.NewItem(pair.Value);
+                item.Used = true;
+                inv.Alternative[pair.Key] = item;
+                count++;
+            }
+            foreach (string slotName in inv.Alternative.Keys.Where(k => !alternates.ContainsKey(k)).ToList())
+            {
+                inv.Alternative.Remove(slotName);
+                count++;
+            }
             return count;
         });
-        if (changed > 0) log("MAPTEST", plane.Class + " " + plane.CharacterId + ": equipment (" + string.Join(", ", chosen) + ")");
+        if (changed > 0)
+        {
+            log("MAPTEST", plane.Class + " " + plane.CharacterId + ": equipment (" + string.Join(", ", chosen) + ")" +
+                (alternates.Count > 0 ? ", alternate (" + string.Join(", ", alternates.Values) + ")" : ""));
+        }
     }
 }

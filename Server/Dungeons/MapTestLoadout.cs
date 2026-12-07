@@ -6,15 +6,18 @@ using System.Text.Json.Nodes;
 //
 // Two files, both in the server folder:
 //   catalog\maptest_loadout_options.json   what the window offers, written by "SteambirdsServer.exe --test-loadout-options"
-//                                          (one run that reads the configBinary and exits; no ports, no accounts). Per plane class
-//                                          and per equipment slot a short list, not the whole catalog:
-//                                            - "strongest": the strongest item the class can use,
-//                                            - "element": the best item of each element (fire, ice, lightning, poison, water),
-//                                            - "tier": one item for each tier 0 to 10.
+//                                          (one run that reads the configBinary and exits; no ports, no accounts). Format 2:
+//                                            - "items": every item any plane can wear in the four slots, once each (name, tier, type, element,
+//                                              damage per second, stat lines, lore text),
+//                                            - "classes": per plane class and equipment slot the ids of EVERY item that class can wear
+//                                              (strongest first) and the id of the one called the strongest; "alternateSlots" lists the
+//                                              slots that have a second (swap) slot, which is the main gun for every plane.
+//                                          The window filters and searches this list; nothing is cut down here.
 //   maptest\loadout.json                   what the window saved: plane and equipment for the test server, plus client-only
 //                                          godMode and speedMultiplier settings (read by the launcher when it opens the game).
 //                                          The server reads plane and equipment at every login; a slot left out keeps the
-//                                          default (tier 10 equipment).
+//                                          default (tier 10 equipment, and no alternate gun). The key of an alternate item is the slot
+//                                          name behind "Alternate" ("AlternateMainGun").
 //
 // "Strongest" is an estimate: the highest tier first (obsolete items, cosmetic trails and the tier 999 engines never count), then the
 // damage per second of the guns, plus the size of the stat mods for items that are not weapons.
@@ -23,10 +26,16 @@ public static class MapTestLoadout
     public const string ExportArgument = "--test-loadout-options";
     public const string OptionsFileName = "maptest_loadout_options.json";
     public const string LoadoutFileName = "loadout.json";
+    public const int OptionsFormat = 2;
+
+    // The key of the item of a slot's second (swap) place in the loadout file: "AlternateMainGun".
+    public const string AlternatePrefix = "Alternate";
 
     private static readonly string[] Elements = { "fire", "ice", "lightning", "poison", "water" };
     private const int HighestNormalTier = 10;
     private const int HighestSpecialTier = 100;
+    private const int MaximumStatLines = 8;
+    private const int MaximumStatLineLength = 240;
 
     public static string OptionsPath => Path.Combine(ItemCatalogExport.FolderPath, OptionsFileName);
     public static string LoadoutPath => Path.Combine(Directory.GetCurrentDirectory(), MapTest.FolderName, LoadoutFileName);
@@ -36,6 +45,13 @@ public static class MapTestLoadout
     {
         public string Plane = "";
         public Dictionary<string, string> Items = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // The items of a loadout the plane can really wear, by slot name: the ones in the slots and the ones in the alternate (swap) places.
+    public sealed class WornItems
+    {
+        public Dictionary<string, ItemDef> Equipped = new Dictionary<string, ItemDef>(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, ItemDef> Alternate = new Dictionary<string, ItemDef>(StringComparer.OrdinalIgnoreCase);
     }
 
     // ------------------------------------------------------------------ the options file (one run of the server)
@@ -69,17 +85,34 @@ public static class MapTestLoadout
 
     private static JsonObject BuildOptions()
     {
+        var table = new JsonObject();
+        var scored = new Dictionary<string, Scored>(StringComparer.Ordinal);
         var classes = new JsonArray();
         foreach (PlaneClassInfo info in ItemCatalog.Classes.Values.Where(c => !c.PreRelease).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
         {
             var slots = new JsonObject();
+            var alternateSlots = new JsonArray();
             foreach (int slot in ItemCatalog.EquipSlotsInWireOrder)
-                slots[ItemCatalog.SlotName(slot)] = SlotOptions(info, slot);
-            classes.Add(new JsonObject { ["id"] = info.Id, ["name"] = info.Name, ["slots"] = slots });
+            {
+                List<Scored> ordered = SlotItems(info, slot, scored, out Scored? strongest);
+                var ids = new JsonArray();
+                foreach (Scored item in ordered)
+                {
+                    ids.Add(JsonValue.Create(item.Def.Id));
+                    if (!table.ContainsKey(item.Def.Id)) table[item.Def.Id] = ItemEntry(item);
+                }
+                var node = new JsonObject { ["items"] = ids };
+                if (strongest != null) node["strongest"] = strongest.Def.Id;
+                slots[ItemCatalog.SlotName(slot)] = node;
+                if (ItemCatalog.HasAlternativeSlot(slot)) alternateSlots.Add(JsonValue.Create(ItemCatalog.SlotName(slot)));
+            }
+            classes.Add(new JsonObject { ["id"] = info.Id, ["name"] = info.Name, ["alternateSlots"] = alternateSlots, ["slots"] = slots });
         }
         return new JsonObject
         {
+            ["format"] = OptionsFormat,
             ["build"] = ConfigBinary.BuildId,
+            ["items"] = table,
             ["classes"] = classes
         };
     }
@@ -93,57 +126,55 @@ public static class MapTestLoadout
         public double Score => Dps + Mods;
     }
 
-    private static JsonArray SlotOptions(PlaneClassInfo info, int slot)
+    // Every item of the slot the class can wear, strongest first, and the one that counts as the strongest. Obsolete and pre-release
+    // items are not offered (the game does not give them out either); everything else is, special tiers and cosmetic pieces included.
+    private static List<Scored> SlotItems(PlaneClassInfo info, int slot, Dictionary<string, Scored> cache, out Scored? strongest)
     {
         List<Scored> usable = ItemCatalog.All
             .Where(d => d.SlotValue == slot && !d.Obsolete && !d.PreRelease && info.AllowsTag(d.Tag))
-            .Select(Score).ToList();
-        var result = new JsonArray();
+            .Select(d => Score(d, cache)).ToList();
 
         // Strongest: the guns can come from the special tier 100 (the Apache of the walker); engines and armor only from the normal tiers,
         // where the special ones are odd pieces (an engine that only turns faster). The tier 999 pieces are cosmetic trails and speed engines.
         bool gunSlot = slot == ItemCatalog.SlotMainGun || slot == ItemCatalog.SlotSecondaryAttack;
         int highestTier = gunSlot ? HighestSpecialTier : HighestNormalTier;
-        Scored? strongest = usable.Where(s => s.Def.Tier >= 0 && s.Def.Tier <= highestTier)
-            .OrderByDescending(s => s.Def.Tier).ThenByDescending(s => s.Score).ThenByDescending(s => s.Grade)
-            .ThenBy(s => s.Def.Id, StringComparer.Ordinal).FirstOrDefault();
-        if (strongest != null) result.Add(Entry("strongest", "", strongest));
+        Func<Scored, int> rank = s => s.Def.Tier >= 0 && s.Def.Tier <= highestTier ? s.Def.Tier : -1;
 
-        // One item of each element: the elemental family of the slot ("laser_fire_10", "armor_ice_10"), its highest grade.
-        foreach (string element in Elements)
-        {
-            Scored? best = usable.Where(s => s.Def.HasTag("elemental") && HasElement(s.Def.Id, element))
-                .OrderByDescending(s => s.Grade).ThenByDescending(s => s.Score).ThenBy(s => s.Def.Id, StringComparer.Ordinal).FirstOrDefault();
-            if (best != null) result.Add(Entry("element", element, best));
-        }
-
-        // One item per tier, 10 down to 0: the strongest weapon of that tier; for the other slots the "power" piece (the one the old test pilot wore).
-        for (int tier = HighestNormalTier; tier >= 0; tier--)
-        {
-            Scored? best = usable.Where(s => s.Def.Tier == tier)
-                .OrderByDescending(s => gunSlot ? s.Dps : 0).ThenBy(s => s.Def.Id.Contains("power", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                .ThenByDescending(s => s.Mods).ThenBy(s => s.Def.Id, StringComparer.Ordinal).FirstOrDefault();
-            if (best != null) result.Add(Entry("tier", "", best));
-        }
-        return result;
+        // An item with no name in the game's texts (its name is its id: "wasp_forward_10", an unfinished piece with a clip of a million shots)
+        // is still offered, but comes after the named ones and is never the strongest.
+        List<Scored> ordered = usable.OrderByDescending(s => HasGameName(s.Def)).ThenByDescending(rank).ThenByDescending(s => s.Score)
+            .ThenByDescending(s => s.Grade).ThenBy(s => s.Def.Tier).ThenBy(s => s.Def.Id, StringComparer.Ordinal).ToList();
+        strongest = ordered.FirstOrDefault(s => rank(s) >= 0 && HasGameName(s.Def));
+        return ordered;
     }
 
-    private static JsonObject Entry(string kind, string element, Scored item)
+    private static bool HasGameName(ItemDef def) => !string.Equals(ItemCatalog.Name(def.Id), def.Id, StringComparison.Ordinal);
+
+    private static JsonObject ItemEntry(Scored item)
     {
+        ItemCatalogExport.Entry record = ItemCatalogExport.Describe(item.Def);
         var entry = new JsonObject
         {
-            ["kind"] = kind,
-            ["id"] = item.Def.Id,
             ["name"] = ItemCatalog.Name(item.Def.Id),
             ["tier"] = item.Def.Tier
         };
+        if (item.Def.Tag.Length > 0) entry["type"] = item.Def.Tag;
+        string element = ElementOf(item.Def);
         if (element.Length > 0) entry["element"] = element;
         if (item.Dps > 0) entry["dps"] = Math.Round(item.Dps, 1);
+        if (item.Mods > 0) entry["power"] = Math.Round(item.Mods, 1);
+        string description = record.Description.Replace("\r", " ").Replace("\n", " ").Trim();
+        if (description.Length > 0) entry["description"] = description;
+        var stats = new JsonArray();
+        foreach (string line in record.Stats.Take(MaximumStatLines))
+            stats.Add(JsonValue.Create(line.Length > MaximumStatLineLength ? line.Substring(0, MaximumStatLineLength - 3) + "..." : line));
+        if (stats.Count > 0) entry["stats"] = stats;
         return entry;
     }
 
-    private static Scored Score(ItemDef def)
+    private static Scored Score(ItemDef def, Dictionary<string, Scored> cache)
     {
+        if (cache.TryGetValue(def.Id, out Scored? known)) return known;
         double mods = 0;
         foreach (ItemStatMod mod in def.StatMods)
         {
@@ -151,7 +182,9 @@ public static class MapTestLoadout
             if (mod.Math == ItemStatMod.StatModMathAdd) mods += Math.Max(0, mod.Amount);
             else if (mod.Math == ItemStatMod.StatModMathMultiply) mods += Math.Max(0, mod.Amount - 1f) * 10;
         }
-        return new Scored { Def = def, Dps = ItemCatalogExport.WeaponDps(def), Mods = Math.Min(mods, 1000), Grade = GradeOf(def.Id) };
+        var scored = new Scored { Def = def, Dps = ItemCatalogExport.WeaponDps(def), Mods = Math.Min(mods, 1000), Grade = GradeOf(def.Id) };
+        cache[def.Id] = scored;
+        return scored;
     }
 
     private static int GradeOf(string id)
@@ -159,6 +192,9 @@ public static class MapTestLoadout
         int at = id.LastIndexOf('_');
         return at >= 0 && int.TryParse(id.AsSpan(at + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int grade) ? grade : 0;
     }
+
+    // The element of an item: a part of its id that names one ("laser_fire_10", "armor_ice_10"). "" when it has none.
+    private static string ElementOf(ItemDef def) => Elements.FirstOrDefault(element => HasElement(def.Id, element)) ?? "";
 
     private static bool HasElement(string id, string element) =>
         id.Split('_').Any(part => string.Equals(part, element, StringComparison.OrdinalIgnoreCase));
@@ -194,20 +230,24 @@ public static class MapTestLoadout
     public static string ChosenClass(Choice choice) =>
         choice.Plane.Length > 0 && ItemCatalog.GetClass(choice.Plane) is { PreRelease: false } info ? info.Id : "";
 
-    // The items of the loadout the class can really wear, by slot name. What does not exist or does not fit is skipped and logged.
-    public static Dictionary<string, ItemDef> ItemsFor(Choice choice, string planeClass, Action<string, string> log)
+    // The items of the loadout the class can really wear. What does not exist, does not fit the slot of its key or is not usable by the
+    // class is skipped and logged. An "Alternate<Slot>" key is the second place of that slot (only the main gun has one).
+    public static WornItems ItemsFor(Choice choice, string planeClass, Action<string, string> log)
     {
-        var result = new Dictionary<string, ItemDef>(StringComparer.OrdinalIgnoreCase);
+        var result = new WornItems();
         PlaneClassInfo? info = ItemCatalog.GetClass(planeClass);
         foreach (KeyValuePair<string, string> pair in choice.Items)
         {
+            bool alternate = pair.Key.StartsWith(AlternatePrefix, StringComparison.OrdinalIgnoreCase);
+            int slot = ItemCatalog.ParseSlot(alternate ? pair.Key.Substring(AlternatePrefix.Length) : pair.Key);
             ItemDef? def = ItemCatalog.Get(pair.Value);
-            if (def == null || !def.IsEquippable || info == null || !info.AllowsTag(def.Tag))
+            if (def == null || !def.IsEquippable || info == null || !info.AllowsTag(def.Tag) || slot < 0 || def.SlotValue != slot ||
+                (alternate && !ItemCatalog.HasAlternativeSlot(slot)))
             {
-                log("MAPTEST", "loadout: '" + pair.Value + "' is not an item " + planeClass + " can wear: skipped");
+                log("MAPTEST", "loadout: '" + pair.Value + "' is not an item " + planeClass + " can wear in " + pair.Key + ": skipped");
                 continue;
             }
-            result[def.Slot] = def;
+            (alternate ? result.Alternate : result.Equipped)[def.Slot] = def;
         }
         return result;
     }

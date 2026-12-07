@@ -58,7 +58,7 @@ public static partial class InventoryHandler
         ItemDef? def = ItemCatalog.Get(item.DefId);
         if (def == null) { why = "unknown item " + item.DefId; return false; }
         if (def.SlotValue != pos.Slot) { why = item.DefId + " e " + def.Slot + ", not " + ItemCatalog.SlotName(pos.Slot); return false; }
-        if (pos.Location == InvPos.LocAlternative && pos.Slot != ItemCatalog.SlotMainGun) { why = "only the main gun has an alternate slot"; return false; }
+        if (pos.Location == InvPos.LocAlternative && !ItemCatalog.HasAlternativeSlot(pos.Slot)) { why = "only the main gun has an alternate slot"; return false; }
         return true;
     }
 

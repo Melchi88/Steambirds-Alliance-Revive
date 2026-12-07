@@ -224,6 +224,13 @@ public static class ItemCatalog
 
     public static bool IsEquipSlot(int slot) => slot == SlotArmor || slot == SlotEngine || slot == SlotMainGun || slot == SlotSecondaryAttack;
 
+    // EquipmentSlotHelpers.HasAlternativeSlot: only the main gun has a second (swap) slot, for every plane class. The client shows
+    // it once the pilot has the "alt_equip_slots" unlock (or the global config says everybody has it).
+    public static bool HasAlternativeSlot(int slot) => slot == SlotMainGun;
+
+    // PlayerData.HasUnlockedAlternativeEquipmentSlots: the unlock that opens the alternate main gun.
+    public const string AlternativeSlotsUnlock = "alt_equip_slots";
+
     public static string SlotName(int slot) => CopperReader.Name(CopperReader.SlotNames, slot);
 
     // EquipmentSlot from its name (case does not matter: playerclasses writes "armor"). -1 when unknown.
