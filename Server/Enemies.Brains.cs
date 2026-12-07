@@ -396,6 +396,11 @@ public static partial class Enemies
             AiSummonEntry.Scatter(enemy.X, enemy.Y, Math.Max(0f, order.Distance), rng, out x, out y);
             return;
         }
+        if (AiSummonEntry.IsRandom(place))
+        {
+            AiSummonEntry.Spread(enemy.X, enemy.Y, order.Distance, rng, out x, out y);
+            return;
+        }
         if (SummonAtPoint(enemy, place, out x, out y)) return;
         float distance = order.Distance <= 0f ? 5f : order.Distance;
         float step = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * 40f;
@@ -410,6 +415,36 @@ public static partial class Enemies
         float rad = facing * Rad;
         x = enemy.X + MathF.Sin(rad) * distance;
         y = enemy.Y + MathF.Cos(rad) * distance;
+    }
+
+    // An AI with "killSummonsOnDeath": once its unit is dead (gone from the room, or a wreck playing its death), every unit it summoned
+    // blows up "killSummonsAfter" seconds later, with no XP and no loot (like a self-destruct). The clock of each summon starts the
+    // first tick its summoner is seen dead. Formation pieces it summoned (member:<id>) are its summons too.
+    private static void KillOrphanedSummons(Instance inst, double now, Action<string, string> log)
+    {
+        List<Enemy>? doomed = null;
+        foreach (Enemy enemy in inst.Enemies.Values)
+        {
+            Enemy? summoner = enemy.Summoner;
+            if (summoner?.Ai == null || !summoner.Ai.Brain.KillSummonsOnDeath || enemy.Wreck)
+            {
+                enemy.SummonerLostAt = -1;
+                continue;
+            }
+            bool summonerAlive = inst.Enemies.TryGetValue(summoner.ShortId, out Enemy? found) && ReferenceEquals(found, summoner) && !summoner.Wreck;
+            if (summonerAlive)
+            {
+                enemy.SummonerLostAt = -1;
+                continue;
+            }
+            if (enemy.SummonerLostAt < 0) enemy.SummonerLostAt = now;
+            if (now >= enemy.SummonerLostAt + summoner.Ai.Brain.KillSummonsAfter) (doomed ??= new List<Enemy>()).Add(enemy);
+        }
+        if (doomed == null) return;
+        if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
+        foreach (Enemy enemy in doomed) inst.SelfDestructed.Add(enemy.ShortId);
+        Remove(inst, doomed, ReasonDestroyedByDamage, ResultDamage, now);
+        log("ENEMY", inst.Role + " " + doomed.Count + " summon(s) of " + Describe(doomed[0].Summoner!) + " died with their summoner");
     }
 
     // A place "point:id" or "point:formation/id" sits on that formation point, in front of and beside the summoner.

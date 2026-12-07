@@ -66,6 +66,29 @@ public static class AiCatalog
 
     public static bool IsStepShape(string? id) => StepShapes.Any(o => string.Equals(o, id, StringComparison.OrdinalIgnoreCase));
 
+    // Where a summon line puts its units (AiSummonEntry.Place). The label is the short text the editor shows next to the id; the
+    // places of a formation (point:<formation>/<id>, member:<id>) are not listed here, the editor adds them from the formation files.
+    public static readonly AiOption[] SummonPlaces =
+    {
+        new AiOption("behind", "behind the summoner",
+            "Behind the summoner, Distance away. Several units fan out 40 degrees apart. The default when Place is empty."),
+        new AiOption("front", "in front of the summoner", "In front of the summoner, Distance away. Several units fan out 40 degrees apart."),
+        new AiOption("left", "on the summoner's left", "On the summoner's left, Distance away. Several units fan out 40 degrees apart."),
+        new AiOption("right", "on the summoner's right", "On the summoner's right, Distance away. Several units fan out 40 degrees apart."),
+        new AiOption("ring", "evenly on a circle",
+            "On a circle of radius Distance around the summoner, evenly apart. Angle is where the first one sits (0 = up the map)."),
+        new AiOption("around", "evenly on a circle (same as ring)", "The same as ring."),
+        new AiOption("random", "random spot inside the circle",
+            "A random point anywhere inside a circle of radius Distance around the summoner, spread evenly. Each unit gets its own point. Distance 0 means 5."),
+        new AiOption("near", "random spot, close to the middle",
+            "A random point within Distance of the summoner, most of them close to it. Distance 0 puts them on the summoner."),
+        new AiOption("here", "on the summoner, facing up",
+            "On the summoner itself, facing up the map, so a fixed gun keeps the pattern it was built with (the Laser Fence). Distance is not read.")
+    };
+
+    public static AiOption? SummonPlace(string? id) =>
+        SummonPlaces.FirstOrDefault(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+
     public static readonly AiOption[] ConditionTypes =
     {
         new AiOption("always", "Always", "Always true. The transition happens at once."),

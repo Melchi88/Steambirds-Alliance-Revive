@@ -43,7 +43,11 @@ what the original server did.
   switch of `Think` (`FlightMode`: chase, circle, charge, turret, route...), with `speedMult` on the unit's speed and the unit
   type's `aggroRadius` deciding the wake-up, exactly as without an AI.
 - `Fire`: the state's `fire` overrides enabled / guns (`GunAllowed`) / rate / range / aim lead. `aggroRadius` is ignored:
-  `Aggro = a live player exists`; the state machine decides when to fight.
+  `Aggro = a live player exists`; the state machine decides when to fight. `fire.always` (07/12/2026, `AiOutput.AlwaysFire`)
+  skips both the "a live player is there" check and the range: the unit shoots on every gun clock while it is awake. With a player
+  the gun still aims at them; with none (or the player outside the gun's arc) the shot leaves along the mount (`m.Angle`). The
+  simulator (`AiSimUnit.Fire`) follows the same rule. The editor grays Shooting range while it is on, and every weapon field while
+  Shoots is off.
 - A state with `contact.explodeRadius` or `selfDestruct` makes the enemy explode like the old `kamikaze` (no XP, no loot).
 - `Enemy.LastDamagedAt` (set in `TakeDamage`) feeds the `recentlyHit` condition.
 
@@ -53,10 +57,17 @@ They are fields of a **state** (`Server\ai\README.md` has the table), done by `B
 
 - **Summons:** `SummonUnits` creates `summonCount` units of `summon` behind the unit (spread 40 degrees, 5 units away, kept in its
   room), in its group, with `Enemy.Summoner` set. `place` `near` puts each one at a random point within `distance` of the summoner
-  (`distance` 0 stays on it). A summon of a free-roaming unit (the open world) stays free to roam, so it is not pulled into the arena
+  (`distance` 0 stays on it; the points gather near the middle). `place` `random` (07/12/2026, `AiSummonEntry.Spread`) puts each
+  one at a random point spread evenly over the whole circle of radius `distance` (0 means 5). The place list of the editor comes
+  from `AiCatalog.SummonPlaces`, which also holds the short text shown next to each id. A summon of a free-roaming unit (the open world) stays free to roam, so it is not pulled into the arena
   square around the origin. A count of 0, or an empty unit, summons nothing. `summonEvery` repeats it while the state lasts and `summonMax` limits how many
   of its own are alive; the `summonsAtMost` condition counts them (`AiSense.SummonsAlive`, only computed when a state summons or
   a condition asks: `AiBrain.NeedsSummonCount`). In a dungeon map the type is looked up as `<map>/<name>` first, then as `<name>`.
+- **Summons die with the leader (07/12/2026):** the AI's top-level `killSummonsOnDeath` + `killSummonsAfter`. Every tick
+  `Enemies.KillOrphanedSummons` looks at each unit whose `Summoner` runs such an AI: once the summoner is gone from the room (by
+  reference, so a reused short id does not count) or is a death wreck, `Enemy.SummonerLostAt` starts, and after `killSummonsAfter`
+  seconds the summon is removed like a self-destruct (`SelfDestructed`, no XP, no loot). The simulator does the same
+  (`AiSim.KillOrphanedSummons`). In the editor it is the bottom of the Summons tab, a form bound to the AI itself.
 - **Shield:** while `ShieldOn` the server renews `Enemy.ShieldUntil` every tick (`TakeDamage` ignores damage until then) and shows
   `shieldEffect` (or `tankShield`) in EFFECTSTATE1; when the state stops asking, `UpdateInstance` puts the normal look back.
   The paint the original client calls the enemy shield is not one of those names: it is the unit flag `shielded` (bit 0x800).

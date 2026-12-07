@@ -291,6 +291,8 @@ public static partial class Enemies
         public bool Homing;
         // The unit that summoned this one (an AI state with "summon"): counted by the "summonsAtMost" condition.
         public Enemy? Summoner;
+        // When the summoner was first seen dead (-1 = alive, or its AI does not take its summons with it): KillOrphanedSummons.
+        public double SummonerLostAt = -1;
         // The unit name and the role a summon or a formation piece was given, so "summonsAtMost" can count one kind.
         public string SummonUnit = "";
         public string SummonRole = "";

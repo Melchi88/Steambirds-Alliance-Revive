@@ -53,10 +53,11 @@ internal static class UnitLists
         return roles.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    // behind/front/... and one entry per point of every formation (point:<formation>/<id>).
+    // behind/front/... (AiCatalog.SummonPlaces, which also says what each one does) and one entry per point of every formation
+    // (point:<formation>/<id>).
     public static IEnumerable<string> Places(FormationFile? extra = null)
     {
-        var list = new List<string> { "here", "near", "behind", "front", "left", "right", "ring", "around" };
+        var list = AiCatalog.SummonPlaces.Select(o => o.Id).ToList();
         var seen = new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
         void AddFile(FormationFile? file)
         {

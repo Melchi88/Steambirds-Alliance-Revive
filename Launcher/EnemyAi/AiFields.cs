@@ -110,17 +110,26 @@ internal static class AiFields
         };
 
         yield return FieldSpec.Header("Weapons");
-        yield return new FieldSpec("fire.enabled", "Shoots", FieldKind.Bool) { DefaultBool = true, Help = "Off = the unit does not shoot in this state." };
+        yield return new FieldSpec("fire.enabled", "Shoots", FieldKind.Bool) { DefaultBool = true, Help = "Off = the unit does not shoot in this state. The other weapon fields stay gray." };
+        yield return new FieldSpec("fire.always", "Always shoots (no player in range needed)", FieldKind.Bool)
+        {
+            Help = "On = the unit shoots all the time, whether or not a player is in range, or anywhere at all. With a player it still aims at them; with none, or with the player outside a gun's arc, the shot leaves along the gun mount. Shooting range is not read, so it turns gray. Gray while Shoots is off.",
+            EnabledWhen = FireOn
+        };
         yield return new FieldSpec("fire.guns", "Weapons (mounts)", FieldKind.GunMounts)
         {
             Guns = () => AiUnits.CurrentGuns,
-            Help = "The gun mounts of the unit in the simulator. Checked = shoots in this state. All checked = every mount of the unit. Click a name to see its data."
+            Help = "The gun mounts of the unit in the simulator. Checked = shoots in this state. All checked = every mount of the unit. Click a name to see its data.",
+            EnabledWhen = FireOn
         };
-        yield return Number("fire.rateMult", "Fire rate multiplier", 1, 0, 20, 0.1, "2 = twice as often.");
-        yield return Number("fire.range", "Shooting range", 0, 0, 500, 1, "Distance at which the unit shoots. 0 = the range of the gun.");
+        yield return Number("fire.rateMult", "Fire rate multiplier", 1, 0, 20, 0.1, "2 = twice as often.", FireOn);
+        yield return Number("fire.range", "Shooting range", 0, 0, 500, 1,
+            "Distance at which the unit starts to shoot. 0 = the range of the gun. Gray while Always shoots is on (it shoots at any distance) and while Shoots is off.",
+            RangeUsed);
         yield return new FieldSpec("fire.aimLead", "Aim lead", FieldKind.OptionalNumber)
         {
-            Help = "How far ahead of a moving player the unit aims (0 = at the player). Empty = the value of the unit type."
+            Help = "How far ahead of a moving player the unit aims (0 = at the player). Empty = the value of the unit type.",
+            EnabledWhen = FireOn
         };
 
         yield return FieldSpec.Header("Contact");
@@ -153,9 +162,19 @@ internal static class AiFields
         yield return new FieldSpec("summonPlace", "Place", FieldKind.EditableChoice)
         {
             Choices = () => UnitLists.Places(),
-            Help = "behind, front, left, right, ring, around, or here (on the summoner, facing up the map, so a fixed gun keeps its pattern). A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
+            ChoiceLabel = PlaceLabel,
+            PlainIds = true,
+            Writer = WritePlace,
+            DropDownWidth = 520,
+            Help = "Where the units appear. Each place says what it does next to its name. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring and around put them evenly on that circle; here puts them on the summoner, facing up the map, so a fixed gun keeps its pattern. A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
             EnabledWhen = SummonLive
         };
+        yield return Number("summonDistance", "Summon distance", 5, 0, 80, 0.5,
+            "How far from the summoner they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the summoner). Gray for here and the places of a formation, which ignore it, and when this line summons nothing.",
+            SummonDistance);
+        yield return Number("summonAngle", "Summon angle", 0, -360, 360, 5,
+            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
+            SummonAngle);
         yield return new FieldSpec("summonCount", "Amount each time", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -178,12 +197,6 @@ internal static class AiFields
             Help = "No new summons of this line while this many of them are alive. 0 = no limit. Gray when this line summons nothing.",
             EnabledWhen = SummonLive
         };
-        yield return Number("summonDistance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the summoner they appear. 0 = 5. Gray for a formation point (that place ignores distance) and when this line summons nothing.",
-            SummonDistance);
-        yield return Number("summonAngle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
-            SummonAngle);
 
         yield return FieldSpec.Header("Look and weapons");
         yield return new FieldSpec("effect", "Visual effect from here on", FieldKind.Effect)
@@ -197,6 +210,20 @@ internal static class AiFields
             AllowEmpty = true,
             Help = "on / off: turns the homing bullets on or off from this state on. Empty = keeps what the unit has."
         };
+    }
+
+    // What happens to the summons when the unit dies. It belongs to the whole AI (the file's top level), not to one state, so the
+    // Summons tab shows it in a form of its own bound to the AI.
+    public static IEnumerable<FieldSpec> SummonsOfTheAi()
+    {
+        yield return FieldSpec.Header("When this unit dies (whole AI, every state)");
+        yield return new FieldSpec("killSummonsOnDeath", "Kill all summons when the leader dies", FieldKind.Bool)
+        {
+            Help = "On = when the unit that runs this AI dies, every unit it summoned (from any state, formation pieces it summoned too) dies a moment later. They blow up: no XP and no loot. Off = they stay and keep fighting."
+        };
+        yield return Number("killSummonsAfter", "Summons die after (s)", 0, 0, 600, 0.5,
+            "Seconds between the leader's death and the death of its summons. 0 = at once. Gray while Kill all summons when the leader dies is off.",
+            data => Json.Bool(data, "killSummonsOnDeath"));
     }
 
     // The shield of a state. The look is the same list the formation editor uses.
@@ -312,6 +339,12 @@ internal static class AiFields
     // for the others it is greyed out.
     private static Func<JsonObject, bool> UsedBy(params string[] modes) => data => modes.Contains(ModeOf(data), StringComparer.Ordinal);
 
+    // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
+    private static bool FireOn(JsonObject data) => Json.Bool(Json.ObjOrNull(data, "fire"), "enabled", true);
+
+    // Always shoots ignores the range: the field that sets when a shot starts goes gray.
+    private static bool RangeUsed(JsonObject data) => FireOn(data) && !Json.Bool(Json.ObjOrNull(data, "fire"), "always");
+
     // A summon line does nothing without a unit, or with amount 0 (the runtime skips that line).
     private static bool SummonLive(JsonObject data)
     {
@@ -335,7 +368,28 @@ internal static class AiFields
     {
         if (!SummonLive(data)) return false;
         string place = SummonPlaceOf(data);
-        return !place.StartsWith("point:", StringComparison.OrdinalIgnoreCase) && !AiSummonEntry.IsHere(place);
+        return !place.StartsWith("point:", StringComparison.OrdinalIgnoreCase) && !AiSummonEntry.IsHere(place) && !AiSummonEntry.IsMemberPlace(place);
+    }
+
+    // "random  (random spot inside the circle)": the id, then what it does. Formation places say what they are.
+    private static string PlaceLabel(string place)
+    {
+        AiOption? option = AiCatalog.SummonPlace(place);
+        string what = option != null ? L.T(option.Label)
+            : place.StartsWith("point:", StringComparison.OrdinalIgnoreCase) ? L.T("on a point of a formation")
+            : AiSummonEntry.IsMemberPlace(place) ? L.T("in a summoned piece of the leader's formation")
+            : "";
+        return what.Length == 0 ? place : place + "  (" + what + ")";
+    }
+
+    // The place as it is stored: the id, never the text shown next to it (a label typed over or left in the box).
+    private static void WritePlace(JsonObject data, string value)
+    {
+        string id = value.Trim();
+        int label = id.IndexOf("  (", StringComparison.Ordinal);
+        if (label > 0 && id.EndsWith(")", StringComparison.Ordinal)) id = id.Substring(0, label).Trim();
+        if (id.Length == 0) data.Remove("summonPlace");
+        else data["summonPlace"] = id;
     }
 
     private static bool SummonAngle(JsonObject data)

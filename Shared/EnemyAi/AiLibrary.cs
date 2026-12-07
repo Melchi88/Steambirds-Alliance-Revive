@@ -59,6 +59,9 @@ public sealed class AiBrain
     public int Initial;
     // Some state summons units or a condition counts them: the caller must fill AiSense.SummonsAlive.
     public bool NeedsSummonCount;
+    // When the unit dies, what it summoned dies KillSummonsAfter seconds later (AiBrainFile.KillSummonsOnDeath).
+    public bool KillSummonsOnDeath;
+    public float KillSummonsAfter;
     public AiCompiledState[] States = Array.Empty<AiCompiledState>();
 
     public int IndexOf(string stateId)
@@ -418,8 +421,11 @@ public sealed class AiLibrary
         {
             Id = id,
             Name = string.IsNullOrWhiteSpace(file.Name) ? id : file.Name,
-            Formation = (file.Formation ?? "").Trim()
+            Formation = (file.Formation ?? "").Trim(),
+            KillSummonsOnDeath = file.KillSummonsOnDeath,
+            KillSummonsAfter = Math.Max(0f, file.KillSummonsAfter)
         };
+        if (file.KillSummonsAfter < 0f) problems.Add(new AiProblem(false, where, "killSummonsAfter is negative: 0 (at once) is used"));
         brain.States = new AiCompiledState[states.Count];
         for (int i = 0; i < states.Count; i++)
         {

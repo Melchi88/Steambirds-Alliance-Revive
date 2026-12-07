@@ -78,7 +78,9 @@ unit's own speed (1.2 = a fifth faster). The launcher's simulator only approxima
 ### `fire`
 
 `enabled` (shoots or not), `guns` (gun mounts that shoot, empty = the unit type's), `rateMult` (fire rate multiplier),
-`range` (0 = the gun's own range), `aimLead` (empty = the unit type's value).
+`range` (0 = the gun's own range), `aimLead` (empty = the unit type's value), `always` (`true` = shoots all the time, with or
+without a player in range or in the room; `range` is not read. With a player it still aims at them; with none, or with the
+player outside a gun's arc, the shot leaves along the mount. A unit that is asleep still does not shoot).
 
 ### `contact`
 
@@ -110,6 +112,11 @@ reports two such states as an error (`AiCatalog.StateIdComparer`). The launcher 
 (`state`, `state_2`...), *Duplicate* names the copy `<id>_copy` (then `<id>_copy_2`...) and a rename to a name in use is refused.
 A transition's `to` and `initial` must match a state's `id` exactly.
 
+`killSummonsOnDeath` (top level of the AI, default `false`): when the unit that runs this AI dies, every unit it summoned (from
+any state, formation pieces it summoned with `member:` too) dies `killSummonsAfter` seconds later (0 = at once). They blow up
+like a self-destruct: no XP and no loot. The clock of each summon starts the first tick its summoner is seen dead (gone, or a
+death wreck).
+
 ### Summons, shield, look and phases
 
 These belong to the state (not to a behavior file). They happen when the state starts, and the shield and the periodic summons
@@ -117,7 +124,7 @@ go on while it lasts.
 
 | field | what it does |
 |---|---|
-| `summons` (list) | one line per kind of unit: `unit`, `ai`, `role`, `place`, `count`, `every`, `max`, `distance`, `angle`, `on`. `place` is `here` (on the summoner, facing up the map), `near` (a random point within `distance`; 0 stays on the summoner), `behind`, `front`, `left`, `right`, `ring`, `around`, `point:<formation>/<point>` or `member:<id>`: the units take the next free places of a **summoned piece** of the unit's formation (`"summoned": true` on a member of the formation file) and belong to the formation from then on (shields, kill-all and heal links, the formation places them). With `member:` the `unit`, `ai` and `role` may be empty: the piece names them. `on` is empty or `timer` (when the state starts, then every `every` seconds) or `corner` (once each time a `steps` move finishes a straight step) |
+| `summons` (list) | one line per kind of unit: `unit`, `ai`, `role`, `place`, `count`, `every`, `max`, `distance`, `angle`, `on`. `place` is `here` (on the summoner, facing up the map), `near` (a random point within `distance`, most of them close to the summoner; 0 stays on the summoner), `random` (a random point anywhere inside a circle of radius `distance`, spread evenly; 0 means 5), `behind`, `front`, `left`, `right`, `ring`, `around`, `point:<formation>/<point>` or `member:<id>`: the units take the next free places of a **summoned piece** of the unit's formation (`"summoned": true` on a member of the formation file) and belong to the formation from then on (shields, kill-all and heal links, the formation places them). With `member:` the `unit`, `ai` and `role` may be empty: the piece names them. `on` is empty or `timer` (when the state starts, then every `every` seconds) or `corner` (once each time a `steps` move finishes a straight step) |
 | `summon` | unit type called when the state starts: a type of `enemies.json` or of the map the unit is in (a dungeon map's own `<map>/<type>` is tried first) |
 | `summonCount` | units each time, 1 to 10 (default 1), placed behind the summoner; they join its group and room |
 | `summonEvery` | seconds until it summons again while the state lasts (0 = only when the state starts; at least 0.5) |

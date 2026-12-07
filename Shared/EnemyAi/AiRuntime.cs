@@ -51,6 +51,8 @@ public sealed class AiOutput
     public int[] Guns = Array.Empty<int>();
     public float RateMult = 1f;
     public float Range;
+    // Shoots all the time: no player needed, Range is not read (AiFire.Always).
+    public bool AlwaysFire;
     // Negative = use the aim lead of the unit type.
     public float AimLead = -1f;
 
@@ -863,6 +865,7 @@ public sealed class AiRuntime
         o.Guns = f.Guns is { Count: > 0 } ? f.Guns.ToArray() : Array.Empty<int>();
         o.RateMult = f.RateMult > 0f ? f.RateMult : 0f;
         o.Range = Math.Max(0f, f.Range);
+        o.AlwaysFire = f.Always;
         o.AimLead = f.AimLead ?? -1f;
 
         float radiusExplode = state.Contact.ExplodeRadius;

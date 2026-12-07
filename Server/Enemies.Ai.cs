@@ -117,6 +117,9 @@ public static partial class Enemies
                 log("ENEMY", inst.Role + " " + Describe(enemy) + " exploded at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");
         }
 
+        // Summons whose summoner died, when its AI takes them along (killSummonsOnDeath).
+        KillOrphanedSummons(inst, now, log);
+
         // Units attached to a leader: shields and places them.
         UpdateFormations(inst, now);
 
@@ -705,12 +708,16 @@ public static partial class Enemies
         AiOutput? brain = enemy.Ai?.Out;
         float aimLead = enemy.Type.AimLead;
         float rangeOverride = 0f;
+        // fire.always: shoots with or without a player and ignores the range. A unit that is asleep (waiting for the script or
+        // for a player to come near) still does not shoot.
+        bool always = false;
         if (brain != null)
         {
             if (!brain.FireEnabled) return;
             fireRateMult *= brain.RateMult;
             rangeOverride = brain.Range;
             if (brain.AimLead >= 0f) aimLead = brain.AimLead;
+            always = brain.AlwaysFire && !enemy.Asleep;
         }
         fireRateMult *= DungeonFireScale(inst, enemy, fireRateMult);
 
@@ -725,7 +732,7 @@ public static partial class Enemies
                 if (now < gun.ReloadUntil) continue;
                 gun.Ammo = Math.Max(1, m.Burst);
             }
-            if (!canAim || now < gun.NextShot) continue;
+            if ((!canAim && !always) || now < gun.NextShot) continue;
 
             float tx = inst.PlayerX;
             float ty = inst.PlayerY;
@@ -734,7 +741,7 @@ public static partial class Enemies
             // A bullet that does not travel (JustShootDammit, speed 0) is a marker left on the path, not a shot at the
             // player. The Worker Bee's trail is that gun: it is laid along the steps whether or not the player is in range.
             bool marker = m.Mode == 7 && m.Speed <= 0.05f;
-            if (!marker && dist > range) continue;
+            if (!marker && !always && dist > range) continue;
 
             float gunRotation;
             if (IsFixedGun(enemy) || marker)
@@ -744,15 +751,21 @@ public static partial class Enemies
             }
             else
             {
-                if (aimLead > 0f && m.Speed > 0.5f)
+                if (canAim && aimLead > 0f && m.Speed > 0.5f)
                 {
                     float t = dist / m.Speed * aimLead;
                     tx += inst.PlayerVX * t;
                     ty += inst.PlayerVY * t;
                 }
 
-                float relative = AngleDifference(enemy.Rot, Heading(enemy.X, enemy.Y, tx, ty));
-                if (!AimGun(gun, enemy.Type.FreeAim, relative, now, out gunRotation)) continue;
+                // Always fire with no player to aim at: the gun aims along its own mount. A player outside the gun's arc:
+                // the shot leaves out of its mouth anyway.
+                float relative = canAim ? AngleDifference(enemy.Rot, Heading(enemy.X, enemy.Y, tx, ty)) : m.Angle;
+                if (!AimGun(gun, enemy.Type.FreeAim, relative, now, out gunRotation))
+                {
+                    if (!always) continue;
+                    gunRotation = m.Angle;
+                }
             }
 
             SendShot(inst, enemy, m, gunRotation, now);

@@ -15,6 +15,8 @@ internal sealed class AiBrainEditor : Panel
     private readonly JsonForm stateForm;
     private readonly JsonForm ownForm;
     private readonly JsonForm summonsForm;
+    // On the Summons tab too, but bound to the AI itself: what happens to every summon when the unit dies.
+    private readonly JsonForm aiSummonsForm;
     private readonly JsonForm shieldForm;
     private readonly AiGraphView graph;
     private readonly Label behaviorInfo;
@@ -56,6 +58,7 @@ internal sealed class AiBrainEditor : Panel
             statesList.RefreshText();
             Changed();
         });
+        aiSummonsForm = new JsonForm(AiFields.SummonsOfTheAi(), () => { }, _ => Changed());
         shieldForm = new JsonForm(AiFields.Shield(), () => { }, _ =>
         {
             statesList.RefreshText();
@@ -179,8 +182,11 @@ internal sealed class AiBrainEditor : Panel
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        // The part that belongs to the whole AI stays in sight under the state's own fields, which scroll.
+        table.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
         table.Controls.Add(Ui.Wrapping(L.T("What this state calls in. The unit list is the same as the one on the Enemy AI bar. Role and place include what the formation files use, and a place can be a point of a formation."), 420, true), 0, 0);
         table.Controls.Add(summonsForm, 0, 1);
+        table.Controls.Add(aiSummonsForm, 0, 2);
         page.Controls.Add(table);
         return page;
     }
@@ -230,6 +236,7 @@ internal sealed class AiBrainEditor : Panel
     {
         doc = document;
         info.Bind(document.Root);
+        aiSummonsForm.Bind(document.Root);
         statesList.Bind(Json.ArrOrNull(document.Root, "states"), () => Json.Arr(document.Root, "states"));
         graph.Bind(document.Root);
         graph.SelectState(stateId);

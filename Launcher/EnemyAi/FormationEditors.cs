@@ -723,7 +723,7 @@ internal sealed class SummonEditor : UserControl
         Tip(ai, "AI the summoned units run. Made for this unit first, then the generic ones. Empty uses the AI of the unit. Gray when this line summons nothing.");
         Tip(openAiButton, "Opens the AI the summoned units run in the Enemy AI tab. With no AI picked it opens the AI of the unit (its type in enemies.json, else generic_chase).");
         Tip(role, "Role name, so a summonsAtMost condition or a formation link can count only this kind. Pick one from the formations or type a new one.");
-        Tip(place, "here leaves it on the summoner, facing up the map. behind, front, left, right, ring or around. A formation point is point:formation/id (x to the right, y in front). member:id puts the units in the places of a summoned piece of the formation (see the Members tab). Empty means behind.");
+        Tip(place, "here leaves it on the summoner, facing up the map. behind, front, left, right, ring or around. random spreads them anywhere inside a circle of radius Distance; near gathers them close to the summoner. A formation point is point:formation/id (x to the right, y in front). member:id puts the units in the places of a summoned piece of the formation (see the Members tab). Empty means behind.");
         Tip(count, "How many appear each time. 0 summons nothing, and the other fields of this line stay gray. 1 to 30 summon that many.");
         Tip(when, "On a timer: when the state starts, then again every Again every seconds. At each corner: once each time a Walk a shape movement finishes a straight step.");
         Tip(every, "Seconds before this line summons again. 0 means only when the state starts. Gray for At each corner, which ignores it.");
@@ -802,6 +802,8 @@ internal sealed class SummonEditor : UserControl
             return L.T("On the summoner, facing up the map. Distance and Angle are not used. A fixed gun keeps the pattern it was built with.");
         if (where == "near")
             return L.T("At a random point within Distance of the summoner. 0 puts it on the summoner. Angle is not used.");
+        if (where == "random")
+            return L.T("At a random point anywhere inside a circle of radius Distance around the summoner, spread evenly. Each unit gets its own point. 0 means 5. Angle is not used.");
         if (where.Length == 0 || where == "behind")
             return L.T("Behind the summoner, Distance away. Angle is not used. Empty means behind.");
         if (where == "front") return L.T("In front of the summoner, Distance away. Angle is not used.");
@@ -815,7 +817,7 @@ internal sealed class SummonEditor : UserControl
             return MemberOfPlace() == null
                 ? L.T("In the places of a summoned piece of the formation, but this formation has no summoned piece with that id (mark one on the Members tab).")
                 : L.T("In the next free places of that summoned piece: they belong to the formation (shield, kill all, heal links) and its place decides where they fly. Distance and Angle are not used. Empty unit, AI and role come from the piece.");
-        return L.T("A custom place. The usual names are behind, front, left, right, ring, around, or point:formation/id.");
+        return L.T("A custom place. The usual names are behind, front, left, right, ring, around, random, near, here, or point:formation/id.");
     }
 
     private void ApplyUse()

@@ -127,8 +127,11 @@ public sealed class AiFire
     // Gun mounts that shoot (0 = the first). Empty = the guns of the unit type.
     public List<int>? Guns { get; set; }
     public float RateMult { get; set; } = 1f;
-    // Shooting range in units. 0 = the range of the gun.
+    // Shooting range in units. 0 = the range of the gun. Ignored while Always is on.
     public float Range { get; set; }
+    // Shoots all the time, with or without a player in range (or anywhere). With a player it aims at them; with none, or with the
+    // player outside the gun's arc, the shot leaves along the mount. Range is not read.
+    public bool Always { get; set; }
     // How far ahead of a moving player it aims. Empty = the value of the unit type.
     public float? AimLead { get; set; }
 }
@@ -172,9 +175,10 @@ public sealed class AiSummonEntry
     public string Unit { get; set; } = "";
     public string Ai { get; set; } = "";
     public string Role { get; set; } = "";
-    // behind, front, left, right, ring, around, near (a random point within Distance), point:<formation>/<point>,
+    // behind, front, left, right, ring, around, here, near (a random point within Distance, most of them close to the summoner),
+    // random (a random point within Distance, spread evenly over the circle), point:<formation>/<point>,
     // or member:<id> (the units take the places of a summoned piece of the leader's formation, see FormationMember.Summoned;
-    // the unit may then be left empty: the piece names it).
+    // the unit may then be left empty: the piece names it). AiCatalog.SummonPlaces describes each one.
     public string Place { get; set; } = "behind";
     public int Count { get; set; } = 1;
     public float Every { get; set; }
@@ -202,6 +206,14 @@ public sealed class AiSummonEntry
     public static bool IsNear(string? place) =>
         place != null && place.Trim().Equals("near", StringComparison.OrdinalIgnoreCase);
 
+    // A random point within Distance of the summoner, spread evenly over the whole circle (near gathers them close to the center).
+    // Distance 0 means 5, as for the places on a side.
+    public static bool IsRandom(string? place) =>
+        place != null && place.Trim().Equals("random", StringComparison.OrdinalIgnoreCase);
+
+    // The radius of a random place: 0 is 5, like the places on a side.
+    public const float DefaultDistance = 5f;
+
     // A random direction and a distance from 0 up to radius.
     public static void Scatter(float x, float y, float radius, Random rng, out float ox, out float oy)
     {
@@ -213,6 +225,17 @@ public sealed class AiSummonEntry
         }
         double ang = rng.NextDouble() * Math.PI * 2.0;
         double dist = radius * rng.NextDouble();
+        ox = x + (float)(Math.Sin(ang) * dist);
+        oy = y + (float)(Math.Cos(ang) * dist);
+    }
+
+    // A random point inside the circle, every part of it as likely as any other (the square root keeps the outer ring from being
+    // emptier than the middle, which Scatter is on purpose).
+    public static void Spread(float x, float y, float radius, Random rng, out float ox, out float oy)
+    {
+        float r = radius > 0f ? radius : DefaultDistance;
+        double ang = rng.NextDouble() * Math.PI * 2.0;
+        double dist = r * Math.Sqrt(rng.NextDouble());
         ox = x + (float)(Math.Sin(ang) * dist);
         oy = y + (float)(Math.Cos(ang) * dist);
     }
@@ -283,6 +306,10 @@ public sealed class AiBrainFile
     public string Initial { get; set; } = "";
     // Id of a file in ai\formations. Spawning a unit that runs this AI also spawns that formation.
     public string? Formation { get; set; }
+    // When a unit that runs this AI dies, every unit it summoned (any state, any line, formation pieces it summoned too) dies
+    // KillSummonsAfter seconds later (0 = at once). They blow up: no XP and no loot.
+    public bool KillSummonsOnDeath { get; set; }
+    public float KillSummonsAfter { get; set; }
     // The units this AI was made for: names of game units (the "template" of a unit type, e.g. "swarmboss"). Used to offer the AI
     // only to those units. Ignored in airains\generic: an AI there works for any unit.
     public List<string>? Units { get; set; }

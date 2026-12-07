@@ -104,6 +104,10 @@ internal sealed class FieldSpec
     // Choice: text shown for an id. The file still stores the id, not this text.
     public Func<string, string>? ChoiceLabel { get; init; }
 
+    // ChoiceLabel: the stored value is an id as it is. Without this the value is read as an AI reference (a folder before "/" and a
+    // ".json" are dropped), which would cut a summon place such as "point:formation/id".
+    public bool PlainIds { get; init; }
+
     // Choice: a shorter text for the closed box when the label is a long line. The open list still shows the label.
     public Func<string, string>? ClosedLabel { get; init; }
 
@@ -503,7 +507,7 @@ internal sealed class JsonForm : Panel
     private static void LoadCombo(ComboBox combo, FieldSpec spec, string current)
     {
         // A list with labels shows "id  (made for this unit)": a value saved with that label (an older bug) still means the id.
-        if (spec.ChoiceLabel != null) current = SteambirdsAi.AiCatalog.IdOfReference(current);
+        if (spec.ChoiceLabel != null) current = spec.PlainIds ? current.Trim() : SteambirdsAi.AiCatalog.IdOfReference(current);
         // Build the wanted list first (a set avoids the quadratic Items.Contains) and touch the combo only when it
         // differs: this runs on every change the canvas makes, and rebuilding long lists made painting freeze.
         var wanted = new List<string>();

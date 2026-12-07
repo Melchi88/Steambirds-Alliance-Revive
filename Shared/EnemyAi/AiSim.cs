@@ -365,6 +365,28 @@ public sealed class AiSim
     // The edited unit loses (or, negative, gets back) a fraction of its health.
     public void Damage(float fraction) => Main.Damage(fraction);
 
+    // An AI with killSummonsOnDeath: once the summoner is dead, what it summoned blows up killSummonsAfter seconds later. Same rule as
+    // the server (Enemies.KillOrphanedSummons). The clock starts when the summoner dies, so a summoner that comes back in time keeps them.
+    private void KillOrphanedSummons()
+    {
+        foreach (AiSimUnit u in units)
+        {
+            if (u.Dead || u.Summoner == null || u.Summoner.Brain is not { KillSummonsOnDeath: true } brain)
+            {
+                u.SummonerLostAt = -1;
+                continue;
+            }
+            if (!u.Summoner.Dead)
+            {
+                u.SummonerLostAt = -1;
+                continue;
+            }
+            if (u.SummonerLostAt < 0) u.SummonerLostAt = u.Summoner.DiedAt >= 0 ? u.Summoner.DiedAt : Time;
+            if (Time < u.SummonerLostAt + brain.KillSummonsAfter) continue;
+            u.Die(true);
+        }
+    }
+
     // Called when the edited unit comes back: what it summoned before is gone.
     internal void ClearSummons()
     {
@@ -489,6 +511,11 @@ public sealed class AiSim
         if (AiSummonEntry.IsNear(place))
         {
             AiSummonEntry.Scatter(by.X, by.Y, Math.Max(0f, order.Distance), Rng, out x, out y);
+            return;
+        }
+        if (AiSummonEntry.IsRandom(place))
+        {
+            AiSummonEntry.Spread(by.X, by.Y, order.Distance, Rng, out x, out y);
             return;
         }
         float distance = order.Distance <= 0f ? 5f : order.Distance;
@@ -632,6 +659,7 @@ public sealed class AiSim
         // A copy: a unit that summons adds to the list while it is stepped.
         foreach (AiSimUnit u in units.ToList()) u.Step(dt);
         PlaceFormation(dt);
+        KillOrphanedSummons();
         units.RemoveAll(u => u.Role == AiSimUnit.RoleSummon && u.Dead && Time - u.DiedAt > WreckSeconds);
 
         StepBullets(dt);

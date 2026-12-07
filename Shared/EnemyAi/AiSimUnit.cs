@@ -90,6 +90,8 @@ public sealed class AiSimUnit
     public bool Exploded;
     public float HealthDrainPerSecond;
     public double DiedAt = -1;
+    // When the unit that summoned this one was first seen dead (-1 = it is alive): AiSim.KillOrphanedSummons.
+    public double SummonerLostAt = -1;
     public int ShotsFired;
 
     public bool Shielded { get; private set; }
@@ -436,7 +438,10 @@ public sealed class AiSimUnit
         if (now < bornAt + 0.3 + Math.Max(0f, Tuning.FirstShotDelay)) return;
         // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
         TickMounts(now);
-        if (o == null || !o.FireEnabled || !hasTarget) return;
+        if (o == null || !o.FireEnabled) return;
+        // Always fire: no player needed and the range is not read. Same rule as the server (Enemies.Fire).
+        bool always = o.AlwaysFire;
+        if (!hasTarget && !always) return;
 
         float rateMult = Tuning.FireRateMult > 0f ? Tuning.FireRateMult : 1f;
         rateMult *= o.RateMult > 0f ? o.RateMult : 0.0001f;
@@ -461,21 +466,26 @@ public sealed class AiSimUnit
             float range = o.Range > 0f ? o.Range : (Tuning.ShotRange > 0f ? Tuning.ShotRange : AiGunAim.Range(m.Speed, m.Duration, m.Range));
             // Same rule as the server: a speed-0 JustShootDammit bullet is a marker left on the path (the Worker Bee's trail).
             bool marker = m.Mode == 7 && m.Speed <= 0.05f;
-            if (!marker && dist > range) continue;
+            if (!marker && !always && dist > range) continue;
 
-            if (lead > 0f && m.Speed > 0.5f)
+            if (hasTarget && lead > 0f && m.Speed > 0.5f)
             {
                 float t = dist / m.Speed * lead;
                 tx += world.PlayerVX * t;
                 ty += world.PlayerVY * t;
             }
             bool fixedMouth = o.UseBuiltin && (o.Builtin == "fixed" || o.Builtin == "mine" || o.Builtin == "idle");
-            float relative = AiMath.AngleDifference(Rot, AiMath.Heading(X, Y, tx, ty));
+            // With no player to aim at, an always-firing gun aims along its own mount.
+            float relative = hasTarget ? AiMath.AngleDifference(Rot, AiMath.Heading(X, Y, tx, ty)) : m.Angle;
             float rotation;
             if (fixedMouth || marker) rotation = m.Angle;
             else if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
                     out rotation, AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi))
-                continue;
+            {
+                // The player is outside the gun's arc: an always-firing gun shoots out of its mouth anyway.
+                if (!always) continue;
+                rotation = m.Angle;
+            }
 
             // The bullets of one shot are centered on the mount direction and GunPattern.MultiSpread degrees apart (a 360 degree
             // mount with several bullets throws a ring). A speed of 0 stays put: the trail the Worker Bee leaves behind.
