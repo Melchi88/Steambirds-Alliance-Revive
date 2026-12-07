@@ -4,9 +4,13 @@
 
 On top of 0.13.1 (07/12/2026). Client **201219.1413** is unchanged. Plugin **Steambirds Quieter 1.33.0** (was 1.31.0): PLAY installs it in the game by itself.
 
+## Thanks
+
+**Thank you, Yebin.** The Urchin's Sea is played in Yebin's arena for the Urchin (`dungeon_orbitroid_by_yebin`), a map made from scratch: its floor, walls, boss and exit are Yebin's.
+
 ## Dungeons
 
-- **The Urchin's Sea.** The game's hidden tier 10 dungeon is back, with Yebin's arena for the Urchin. The way in is the game's own: when Golden Rei dies, a Mysterious Spiky Box appears at the end of The Three Brothers, and a Pain Idol (crafted at the Workshop) used next to it opens a carrier to The Urchin's Sea for the whole run. A carrier in the Nexus and in the Mission Transport also goes there.
+- **The Urchin's Sea.** The game's hidden tier 10 dungeon is back, in Yebin's arena for the Urchin (see the thanks above). The way in is the game's own: when Golden Rei dies, a Mysterious Spiky Box appears at the end of The Three Brothers, and a Pain Idol (crafted at the Workshop) used next to it opens a carrier to The Urchin's Sea for the whole run. A carrier in the Nexus and in the Mission Transport also goes there.
 - **New dungeons reach existing installs.** An update now adds a dungeon of the release to the host's own `dungeons.json` once, and keeps every value, comment and order the host had. A dungeon the host deletes stays deleted.
 
 ## Multiplayer

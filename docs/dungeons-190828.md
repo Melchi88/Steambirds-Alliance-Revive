@@ -38,7 +38,7 @@ Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dung
 | dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum, Mysterious Spiky Box (a Pain Idol opens a carrier to The Urchin's Sea; 0.13.2) |
 | dungeon_finalboss2 | Inner Sanctum | 10 | 73 | 2 | Meowza phase 2 standing at the center, Defense Grid, souls of the generals |
 
-Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219: The Urchin's Sea is not one of the 17, it is Yebin's community map `dungeon_orbitroid.json` (0.13.2; `docs/map-format.md`), entered from The Three Brothers by a Pain Idol at the Mysterious Spiky Box (`docs/dungeon-server.md`).
+Left out: `dungeon_tutorial` (olfaithful, its own item), `dungeon_0test`, `dungeon_gate` (no name, key or units in 190828; the "Pacifist Dungeon" folder may be its). `DungeonOrbitroid` only exists in 201219: The Urchin's Sea is not one of the 17, it is Yebin's community map `dungeon_orbitroid_by_yebin.json` (0.13.2; `docs/map-format.md`), entered from The Three Brothers by a Pain Idol at the Mysterious Spiky Box (`docs/dungeon-server.md`).
 
 ## What is original and what is recreated
 

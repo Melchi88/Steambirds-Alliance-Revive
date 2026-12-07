@@ -205,7 +205,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] The Dig drill (`docs/the-dig.md`): straight route; turrets and magnet bombs hurt it; a drone heals it only after a pilot reaches that drone, and spends its own health; its death fails the run
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`)
-- [x] The Urchin's Sea (`DungeonOrbitroid`, Yebin's arena `maps\dungeon_orbitroid.json`): Pain Idol at the Mysterious Spiky Box after The Three Brothers (rebuilt) and a carrier in the Nexus
+- [x] The Urchin's Sea (`DungeonOrbitroid`, Yebin's arena `maps\dungeon_orbitroid_by_yebin.json`): Pain Idol at the Mysterious Spiky Box after The Three Brothers (rebuilt) and a carrier in the Nexus
 - [x] Dungeon modifiers (buffs `dungeonmod_*`, one per run from the loot difficulty; off by default for the Meowza fights, Three Brothers and the Urchin)
 
 ## 9. Quests, missions and conversations
@@ -375,4 +375,4 @@ Pre-release in the game data: bigbird and angler. The client drops them at load;
 
 A boss with a file in `Server\ai\brains` already has a hand-made AI and counts as done (arenacube, avatar, berserker, bombboss, dragonsnake01, escortevilorb, iceboss, meowza, meowza2, octopus, smokeboss, sneezy, summonermaster, swarmboss, turbineking, ufo, plus the world set pieces Ambassador, Inquisitor, the train, Sergeant Pup and Five Star). Since 0.13.0 the world bosses clockboss, crawler, gargantua, hypnotist, jester, kaiju, kaiju3B, kraken, notra, pharaoh, phoenix5, raceboss, raijin, raijin3B, solarissun, spiderboss, sprinkles, tank, teslahq, thunderboss and thunderboss3B have one in `Server\ai\brains\world` too: a reconstruction from the names of their gun groups, not the original. `*DEATH` units are wrecks, not a second brain. The ids below have no brain of their own and still run a generic one:
 
-bosstrain01 (a formation), orbitroid, orbitroid_lasergrid and orbitroid_minion (the Urchin's arena, `maps\dungeon_orbitroid.json`: the Urchin runs `generic_chase`).
+bosstrain01 (a formation), orbitroid, orbitroid_lasergrid and orbitroid_minion (the Urchin's arena, `maps\dungeon_orbitroid_by_yebin.json`: the Urchin runs `generic_chase`).

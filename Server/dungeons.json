@@ -205,7 +205,7 @@
     },
     {
       "type": "DungeonOrbitroid",
-      "map": "dungeon_orbitroid",
+      "map": "dungeon_orbitroid_by_yebin",
       "name": "The Urchin's Sea",
       "enabled": true,
       "inNexus": true,

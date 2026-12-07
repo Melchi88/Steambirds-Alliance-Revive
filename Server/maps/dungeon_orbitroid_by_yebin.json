@@ -1,7 +1,7 @@
 {
   "format": "steambirds-map",
   "version": 1,
-  "id": "dungeon_orbitroid",
+  "id": "dungeon_orbitroid_by_yebin",
   "name": "The Urchin's Sea",
   "terrain": "DungeonOrbitroid",
   "note": "Arena of the Urchin (unit orbitroid), community map by Yebin. In the original game the Pain Idol (summon_orbitroid) was used on the Mysterious Spiky Box (orbitroid_entrance) at the end of The Three Brothers, and the carrier that came out of it led here. That entrance is not rebuilt yet: for now the dungeon has its own carrier in the Nexus (dungeons.json).",

@@ -435,7 +435,7 @@ public static class DungeonCatalog
             case "dungeonfinalboss": return "dungeon_finalboss";
             case "dungeonfinalboss2": return "dungeon_finalboss2";
             case "dungeon3brothers": return "dungeon_3brothers";
-            case "dungeonorbitroid": return "dungeon_orbitroid";
+            case "dungeonorbitroid": return "dungeon_orbitroid_by_yebin";
             default: return type.ToLowerInvariant();
         }
     }
