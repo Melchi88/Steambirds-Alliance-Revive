@@ -38,7 +38,8 @@ internal sealed class AiBrainEditor : Panel
 
         info = new JsonForm(AiFields.BrainInfo(StateIds), () => { }, _ => Changed());
 
-        statesList = new ListEditor(() => AiFields.NewState(StateIds()), AiFields.DescribeState, 112);
+        // Two states never share a name: a new state and a copy get a free one, and a rename to a used name is refused.
+        statesList = new ListEditor(() => AiFields.NewState(StateIds()), AiFields.DescribeState, 112, copyItem: source => AiFields.CopyState(source, StateIds()));
         statesList.SelectionChanged += OnStateSelected;
 
         stateForm = new JsonForm(AiFields.State(BehaviorIds), () => { }, OnStateField);
@@ -400,23 +401,31 @@ internal sealed class AiBrainEditor : Panel
     {
         if (state == null || doc == null) return;
         string newId = Json.Str(state, "id").Trim();
-        bool taken = Json.Objects(Json.ArrOrNull(doc.Root, "states")).Any(s => !ReferenceEquals(s, state) && Json.Str(s, "id") == newId);
-        if (newId.Length == 0 || taken)
+        List<JsonObject> others = Json.Objects(Json.ArrOrNull(doc.Root, "states")).Where(s => !ReferenceEquals(s, state)).ToList();
+        // Case is ignored: with "attack" in the list, "Attack" is taken too.
+        JsonObject? taken = others.FirstOrDefault(s => AiCatalog.StateIdComparer.Equals(Json.Str(s, "id").Trim(), newId));
+        if (newId.Length == 0 || taken != null)
         {
-            Ui.ShowError(this, newId.Length == 0 ? L.T("A state needs a name.") : L.F("There is already a state called \"{0}\".", newId));
+            Ui.ShowError(this, newId.Length == 0 ? L.T("A state needs a name.") : L.F("There is already a state called \"{0}\".", Json.Str(taken, "id")));
             state["id"] = stateId;
             stateForm.RefreshValues();
             return;
         }
         state["id"] = newId;
-        foreach (JsonObject other in Json.Objects(Json.ArrOrNull(doc.Root, "states")))
+        // A file edited by hand may have two states with this old name: the transitions and "first state" then stay with the other one,
+        // which keeps the name, so renaming one of the two is how such a file is fixed.
+        bool oldNameStays = others.Any(s => Json.Str(s, "id") == stateId);
+        if (!oldNameStays)
         {
-            foreach (JsonObject transition in Json.Objects(Json.ArrOrNull(other, "transitions")))
+            foreach (JsonObject other in Json.Objects(Json.ArrOrNull(doc.Root, "states")))
             {
-                if (Json.Str(transition, "to") == stateId) transition["to"] = newId;
+                foreach (JsonObject transition in Json.Objects(Json.ArrOrNull(other, "transitions")))
+                {
+                    if (Json.Str(transition, "to") == stateId) transition["to"] = newId;
+                }
             }
+            if (Json.Str(doc.Root, "initial") == stateId) doc.Root["initial"] = newId;
         }
-        if (Json.Str(doc.Root, "initial") == stateId) doc.Root["initial"] = newId;
         stateId = newId;
         info.RefreshValues();
         toForm.RefreshValues();

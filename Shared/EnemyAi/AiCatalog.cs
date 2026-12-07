@@ -109,6 +109,22 @@ public static class AiCatalog
         return text.Trim();
     }
 
+    // Two states of one AI never share a name. Case is ignored: "Attack" and "attack" are the same name (a transition's "to" is matched
+    // exactly, so two names that differ only in case would only confuse whoever reads the file). The editor and the check of a brain
+    // both use this.
+    public static readonly StringComparer StateIdComparer = StringComparer.OrdinalIgnoreCase;
+
+    // A state name that none of "taken" uses: the wanted one, else "<wanted>_2", "<wanted>_3"...
+    public static string UniqueStateId(string? wanted, IEnumerable<string> taken)
+    {
+        var used = new HashSet<string>(taken.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()), StateIdComparer);
+        string id = (wanted ?? "").Trim();
+        if (id.Length == 0) id = "state";
+        string candidate = id;
+        for (int n = 2; used.Contains(candidate); n++) candidate = id + "_" + n;
+        return candidate;
+    }
+
     public static string CleanId(string? text)
     {
         var chars = new List<char>();

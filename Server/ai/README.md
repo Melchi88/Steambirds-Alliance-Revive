@@ -105,6 +105,11 @@ A **state** either names a behavior file (`"behavior": "orbit_close"`) or carrie
 (`berserker.json` shows both). It may also have `selfDestruct` (the unit explodes when it enters the state: a fuse),
 `message` (chat text) and `bark` (a speech key of the client).
 
+Two states of one AI never share an `id`, and case is ignored (`attack` and `Attack` count as the same name): the library
+reports two such states as an error (`AiCatalog.StateIdComparer`). The launcher never makes them: *Add* picks a free name
+(`state`, `state_2`...), *Duplicate* names the copy `<id>_copy` (then `<id>_copy_2`...) and a rename to a name in use is refused.
+A transition's `to` and `initial` must match a state's `id` exactly.
+
 ### Summons, shield, look and phases
 
 These belong to the state (not to a behavior file). They happen when the state starts, and the shield and the periodic summons

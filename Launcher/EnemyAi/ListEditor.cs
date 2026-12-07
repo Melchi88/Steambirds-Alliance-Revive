@@ -17,14 +17,17 @@ internal sealed class ListEditor : Panel
     private readonly Button downButton;
     private readonly Func<JsonObject> newItem;
     private readonly Func<JsonObject, string> describe;
+    private readonly Func<JsonObject, JsonObject>? copyItem;
     private JsonArray? array;
     private Func<JsonArray>? create;
     private bool loading;
 
-    public ListEditor(Func<JsonObject> newItem, Func<JsonObject, string> describe, int height, bool canDuplicate = true)
+    // "copyItem" makes the copy Duplicate inserts (the states list gives the copy a new name); null = an exact copy.
+    public ListEditor(Func<JsonObject> newItem, Func<JsonObject, string> describe, int height, bool canDuplicate = true, Func<JsonObject, JsonObject>? copyItem = null)
     {
         this.newItem = newItem;
         this.describe = describe;
+        this.copyItem = copyItem;
         Height = height;
         Dock = DockStyle.Fill;
         Margin = new Padding(0, 0, 0, 4);
@@ -140,7 +143,7 @@ internal sealed class ListEditor : Panel
     {
         if (array == null || Current == null) return;
         int at = list.SelectedIndex;
-        array.Insert(at + 1, Current.DeepClone());
+        array.Insert(at + 1, copyItem != null ? copyItem(Current) : Current.DeepClone());
         Fill(at + 1);
         SelectionChanged?.Invoke(Current);
         Edited?.Invoke();

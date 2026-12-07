@@ -386,15 +386,28 @@ internal static class AiFields
 
     public static JsonObject NewState(IEnumerable<string> existing)
     {
-        var used = new HashSet<string>(existing, StringComparer.Ordinal);
-        string id = "state";
-        for (int n = 1; used.Contains(id); n++) id = "state_" + n;
         return new JsonObject
         {
-            ["id"] = id,
+            ["id"] = AiCatalog.UniqueStateId("state", existing),
             ["move"] = new JsonObject { ["mode"] = "orbit", ["distance"] = 14, ["speed"] = 0.7 },
             ["fire"] = new JsonObject { ["enabled"] = true }
         };
+    }
+
+    // A copy of a state never keeps the name of the original: "attack" becomes "attack_copy", then "attack_copy_2", "attack_copy_3"...
+    // (a copy of "attack_copy" or "attack_copy_2" is numbered too, never "attack_copy_copy"). Its transitions are kept as they are.
+    public static JsonObject CopyState(JsonObject source, IEnumerable<string> existing)
+    {
+        var copy = (JsonObject)source.DeepClone();
+        copy["id"] = AiCatalog.UniqueStateId(CopyName(Json.Str(source, "id").Trim()), existing);
+        return copy;
+    }
+
+    private static string CopyName(string id)
+    {
+        if (id.Length == 0) return "state_copy";
+        System.Text.RegularExpressions.Match numbered = System.Text.RegularExpressions.Regex.Match(id, "^(.*_copy)(_[0-9]+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return numbered.Success && numbered.Groups[1].Value.Length > "_copy".Length ? numbered.Groups[1].Value : id + "_copy";
     }
 
     public static JsonObject NewTransition(string to)

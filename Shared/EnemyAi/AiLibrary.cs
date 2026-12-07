@@ -393,11 +393,11 @@ public sealed class AiLibrary
             return null;
         }
 
-        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new HashSet<string>(AiCatalog.StateIdComparer);
         foreach (AiStateFile state in states)
         {
             if (string.IsNullOrWhiteSpace(state.Id)) problems.Add(new AiProblem(true, where, "a state has no id"));
-            else if (!ids.Add(state.Id)) problems.Add(new AiProblem(true, where, "two states are called \"" + state.Id + "\""));
+            else if (!ids.Add(state.Id.Trim())) problems.Add(new AiProblem(true, where, "two states are called \"" + state.Id + "\" (case is ignored)"));
         }
 
         // Behaviors embedded in the file: only this AI's states see them, and they win over a behavior file with the same id.
