@@ -90,10 +90,11 @@ public sealed class AiOutput
 public sealed class AiRuntime
 {
     private const int MaxChainedTransitions = 8;
+    private static readonly AiCompiledState EmptyState = new AiCompiledState();
 
     private readonly Random rng;
     private bool started;
-    private int stateIndex;
+    private int stateIndex = -1;
     private double enteredAt;
     private float[][] rolled = Array.Empty<float[]>();
 
@@ -136,12 +137,13 @@ public sealed class AiRuntime
         Brain = brain;
         this.rng = rng;
         defaultSpin = rng.Next(2) == 0 ? -1f : 1f;
-        Out.State = brain.States[brain.Initial];
+        stateIndex = brain.States.Length > 0 && brain.Initial >= 0 && brain.Initial < brain.States.Length ? brain.Initial : -1;
+        Out.State = State;
     }
 
     public AiBrain Brain { get; private set; }
     public AiOutput Out { get; } = new AiOutput();
-    public AiCompiledState State => Brain.States[stateIndex];
+    public AiCompiledState State => stateIndex >= 0 && stateIndex < Brain.States.Length ? Brain.States[stateIndex] : EmptyState;
     public double StateTime(double now) => now - enteredAt;
 
     // The number a condition of the current state is waiting for (the random time of a timeInState with a max was rolled when the
@@ -159,6 +161,23 @@ public sealed class AiRuntime
         o.PreviousState = null;
         o.EnteredStates.Clear();
         o.Summons.Clear();
+
+        if (stateIndex < 0 || stateIndex >= Brain.States.Length)
+        {
+            o.State = EmptyState;
+            o.TargetX = s.X;
+            o.TargetY = s.Y;
+            o.TargetVel = 0f;
+            o.Hold = true;
+            o.FireEnabled = false;
+            o.Guns = Array.Empty<int>();
+            o.Explode = false;
+            o.UseBuiltin = false;
+            o.Slide = false;
+            o.TopSpeed = 0f;
+            o.ShieldOn = false;
+            return o;
+        }
 
         if (!started)
         {
@@ -275,13 +294,26 @@ public sealed class AiRuntime
     // with that id; the numbers its conditions wait for are rolled again. Without that state it starts from the initial one.
     public void Rebind(AiBrain next)
     {
-        string id = started ? Brain.States[stateIndex].Id : "";
+        string id = started && stateIndex >= 0 && stateIndex < Brain.States.Length ? Brain.States[stateIndex].Id : "";
         Brain = next;
+        rolled = Array.Empty<float[]>();
+        summonAt = Array.Empty<double>();
+        if (next.States.Length == 0)
+        {
+            started = false;
+            stateIndex = -1;
+            shieldUntil = 0.0;
+            Out.State = EmptyState;
+            return;
+        }
         int index = id.Length == 0 ? -1 : Array.FindIndex(next.States, s => s.Id == id);
         if (index < 0)
         {
             started = false;
-            Out.State = next.States[next.Initial];
+            shieldUntil = 0.0;
+            stateIndex = next.Initial >= 0 && next.Initial < next.States.Length ? next.Initial : -1;
+            Out.State = State;
+            if (stateIndex >= 0) Roll(next.States[stateIndex]);
             return;
         }
         stateIndex = index;
@@ -511,6 +543,12 @@ public sealed class AiRuntime
     private void Compute(in AiSense s, float dist)
     {
         AiOutput o = Out;
+        if (stateIndex < 0 || stateIndex >= Brain.States.Length)
+        {
+            o.State = EmptyState;
+            o.Hold = true;
+            return;
+        }
         AiCompiledState state = Brain.States[stateIndex];
         AiMove m = state.Move;
         AiFire f = state.Fire;

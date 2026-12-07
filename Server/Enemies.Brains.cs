@@ -181,6 +181,7 @@ public static partial class Enemies
     {
         AiRuntime? ai = enemy.Ai;
         if (ai == null || enemy.ShieldSuppressed) return;
+        if (ai.Brain.Initial < 0 || ai.Brain.Initial >= ai.Brain.States.Length) return; // an AI with no states
         AiCompiledState first = ai.Brain.States[ai.Brain.Initial];
         if (!first.Shield) return;
         enemy.ShieldUntil = now + 0.35;
