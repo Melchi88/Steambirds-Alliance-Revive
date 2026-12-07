@@ -214,7 +214,21 @@ internal sealed class WorldEnemiesPage : UserControl
         list.RowHeight = 52;
         list.PictureSize = 48;
         list.SelectedIndexChanged += (_, _) => UpdateListButtons();
-        list.MouseDown += (_, e) => OpenCell(e.Location);
+        // The cell editor opens once the click is over. Windows handles the click after MouseDown and gives the focus back to
+        // the list, which closed the drop-down (and the number box) the moment it opened.
+        list.MouseUp += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left)
+            {
+                HideEditors();
+                return;
+            }
+            Point at = e.Location;
+            BeginInvoke(new Action(() =>
+            {
+                if (!IsDisposed && list.IsHandleCreated) OpenCell(at);
+            }));
+        };
         list.MouseWheel += (_, _) => HideEditors();
         list.ColumnWidthChanged += (_, _) => HideEditors();
         list.KeyDown += (_, e) =>
