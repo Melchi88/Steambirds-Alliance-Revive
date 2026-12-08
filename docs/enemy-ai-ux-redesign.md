@@ -74,6 +74,9 @@ Destination codes (section 5 explains each area):
 The *before* screens are the launcher of 07/12/2026; the *after* screens are the same unit and AI (the Ambassador of the Imperial
 Palace, `brains\world\ambassador.json`) and the same formation (`ambassador_body`) on 08/12/2026.
 
+The screenshots are not in the repository: they show the game's own unit pictures (game art, not ours), so they stay on the
+maintainer's PC in `docs/images/enemy-ai-ux/`, which git ignores. The links below only open there.
+
 | Screen | Before | After |
 |---|---|---|
 | Unit with no AI (dark, 1920) | ![](images/enemy-ai-ux/before/ai-noai-dark-1920.png) | ![](images/enemy-ai-ux/after/ai-noai-dark-1920.png) |

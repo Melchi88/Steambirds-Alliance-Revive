@@ -65,6 +65,10 @@ FileList.txt
 # game (game art, not ours). Each person generates their own; the editor works without them.
 /Launcher/editor-assets/
 
+# Screenshots of the Enemy AI and Formation redesign (docs/enemy-ai-ux-redesign.md): they show the game's unit pictures
+# (game art, not ours), so they stay on the maintainer's PC.
+/docs/images/enemy-ai-ux/
+
 
 # Server: files the open world writes for the launcher's World map page
 /Server/world-map.json
