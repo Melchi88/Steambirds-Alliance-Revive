@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.14.0
 
-**Status: not released.** Changes for 0.14.0 go here until the release.
+**Status: released (08/12/2026).** English notes for GitHub: `release-notes-0.14.0.md`. Later changes go to `update-notes-0.15.0.md`.
 
 Base: 0.13.2 (07/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0** (1.33.0 in 0.13.2).
 
