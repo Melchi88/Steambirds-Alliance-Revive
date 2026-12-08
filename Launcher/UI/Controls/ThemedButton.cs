@@ -59,6 +59,64 @@ internal sealed class ThemedButton : Button
         }
     }
 
+    // An icon of the Segoe MDL2 Assets font (Icons), drawn in the color of the text. Used instead of Icon by the toolbars.
+    private string glyph = "";
+
+    public string Glyph
+    {
+        get => glyph;
+        set
+        {
+            glyph = Icons.Available ? value ?? "" : "";
+            PerformLayout();
+            Invalidate();
+        }
+    }
+
+    // A toggle drawn pressed (a layer of the simulator that is on, the segment of a toolbar that is picked).
+    private bool isChecked;
+
+    public bool Checked
+    {
+        get => isChecked;
+        set
+        {
+            if (isChecked == value) return;
+            isChecked = value;
+            Invalidate();
+        }
+    }
+
+    // A smaller button for toolbars: 26 px high, less padding.
+    private bool compact;
+
+    public bool Compact
+    {
+        get => compact;
+        set
+        {
+            compact = value;
+            PerformLayout();
+            Invalidate();
+        }
+    }
+
+    // The tooltip of the button (one shared tooltip for every button: the icon buttons name their action and its key there).
+    internal static readonly ToolTip SharedTip = new ToolTip { AutoPopDelay = 12000, InitialDelay = 400 };
+    private string tip = "";
+
+    public string Tip
+    {
+        get => tip;
+        set
+        {
+            tip = value ?? "";
+            SharedTip.SetToolTip(this, tip.Length == 0 ? null : tip);
+        }
+    }
+
+    private bool HasPicture => icon != null || glyph.Length > 0;
+
     private int IconSize => Dpi.Px(this, 16);
     private int IconGap => Dpi.Px(this, 7);
 
@@ -83,9 +141,9 @@ internal sealed class ThemedButton : Button
     {
         Size text = TextRenderer.MeasureText(Text, TextFont, new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | (UseMnemonic ? 0 : TextFormatFlags.NoPrefix));
-        int height = Math.Max(Dpi.Px(this, 30), text.Height + Dpi.Px(this, 14));
-        int iconWidth = icon == null ? 0 : IconSize + (Text.Length == 0 ? 0 : IconGap);
-        int width = Math.Max(Text.Length == 0 ? height : Dpi.Px(this, 68), text.Width + iconWidth + Dpi.Px(this, 30));
+        int height = Math.Max(Dpi.Px(this, compact ? 26 : 30), text.Height + Dpi.Px(this, compact ? 10 : 14));
+        int iconWidth = !HasPicture ? 0 : IconSize + (Text.Length == 0 ? 0 : IconGap);
+        int width = Math.Max(Text.Length == 0 ? height : Dpi.Px(this, compact ? 40 : 68), text.Width + iconWidth + Dpi.Px(this, compact ? 20 : 30));
         return new Size(width + Padding.Horizontal, height + Padding.Vertical);
     }
 
@@ -192,6 +250,13 @@ internal sealed class ThemedButton : Button
                 break;
         }
 
+        if (isChecked && live && kind is ButtonKind.Normal or ButtonKind.Quiet)
+        {
+            fill = Theme.Blend(backdrop, p.Accent, pressed ? 0.36f : hover ? 0.30f : 0.22f);
+            border = Theme.Blend(backdrop, p.Accent, 0.62f);
+            fore = p.Text;
+        }
+
         var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
         int radius = Dpi.Px(this, 6);
         using (GraphicsPath path = Dpi.Rounded(bounds, radius))
@@ -206,7 +271,19 @@ internal sealed class ThemedButton : Button
         textBounds.Offset(0, pressed && live ? 1 : 0);
         TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
                                 TextFormatFlags.EndEllipsis | (UseMnemonic ? 0 : TextFormatFlags.NoPrefix);
-        if (icon != null)
+        if (icon == null && glyph.Length > 0)
+        {
+            // Glyph + text are centered together as one group, like a picture.
+            int size = IconSize;
+            int textWidth = Text.Length == 0 ? 0 : Math.Min(textBounds.Width - size - IconGap,
+                TextRenderer.MeasureText(g, Text, TextFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | (UseMnemonic ? 0 : TextFormatFlags.NoPrefix)).Width);
+            int group = size + (textWidth > 0 ? IconGap : 0) + Math.Max(0, textWidth);
+            int left = textBounds.Left + Math.Max(0, (textBounds.Width - group) / 2);
+            Icons.Draw(g, glyph, new Rectangle(left, textBounds.Top, size, textBounds.Height), fore, 10f);
+            textBounds = new Rectangle(left + size + IconGap, textBounds.Top, Math.Max(0, textBounds.Right - (left + size + IconGap)), textBounds.Height);
+            flags = (flags & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Left | TextFormatFlags.NoPadding;
+        }
+        else if (icon != null)
         {
             // Icon + text are centered together as one group.
             int size = IconSize;

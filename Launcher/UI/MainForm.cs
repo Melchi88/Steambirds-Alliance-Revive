@@ -62,6 +62,8 @@ internal sealed class MainForm : Form
 
         context = new LauncherContext(this, settings);
         context.UpdateCheckChanged += OnUpdateCheckChanged;
+        LayoutMemory.Attach(settings, context.SaveSettings);
+        EditorPrefs.Attach(settings, context.SaveSettings);
 
         // No game in the game folder: ask how to get it before the main window opens.
         if (!GameInstall.HasGame(settings.GameFolder))
@@ -319,6 +321,7 @@ internal sealed class MainForm : Form
             aiTab = new AiTab(context, aiStore) { Dock = DockStyle.Fill };
             EnemyAiEditors.Current = new AiEditorBridge(aiStore, OpenAiForType);
             context.OpenAiTab = OpenAi;
+            context.OpenAiState = OpenAiState;
             return aiTab;
         }
         catch (Exception error)
@@ -342,6 +345,14 @@ internal sealed class MainForm : Form
         if (nav == null || !nav.Has("ai")) return;
         nav.Select("ai");
         if (!string.IsNullOrWhiteSpace(id)) aiTab?.OpenBrain(id);
+    }
+
+    // Selects the Enemy AI tab on one state of an AI, with one of its sections open.
+    private void OpenAiState(string id, string state, string section)
+    {
+        if (nav == null || !nav.Has("ai")) return;
+        nav.Select("ai");
+        aiTab?.OpenState(id, state, section);
     }
 
     // Selects the Formation tab (on one formation when its id is given).

@@ -69,7 +69,8 @@ internal sealed class EditorRenderer : ToolStripProfessionalRenderer
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
-        e.TextColor = e.Item.Enabled ? Theme.P.Text : Theme.P.Muted;
+        // An item tagged with a role (Delete: Bad) is written in that color.
+        e.TextColor = !e.Item.Enabled ? Theme.P.Muted : e.Item.Tag is TextRole role ? Theme.ColorOf(role) : Theme.P.Text;
         base.OnRenderItemText(e);
     }
 

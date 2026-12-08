@@ -36,6 +36,9 @@ internal sealed class AiUnitList : UserControl
 
     public void FocusFilter() => browser?.FocusFilter();
 
+    // The folders the unit is listed under ("World", "Imperial Palace"), for the context bar.
+    public string[] PathOf(AiUnitChoice? unit) => catalog?.PathOfUnit(unit) ?? Array.Empty<string>();
+
     // Rebuilds the list from these groups. The unit with this label stays selected, and choosing it does not raise Chosen.
     // personal, when given, paints those units green: they already have an AI of their own (not a generic one).
     public void Set(List<AiUnitGroup> groups, Func<AiUnitChoice, bool> hasAi, string currentLabel, Func<AiUnitChoice, bool>? personal = null)

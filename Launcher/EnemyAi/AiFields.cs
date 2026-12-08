@@ -15,15 +15,15 @@ internal static class AiFields
         yield return new FieldSpec("description", "Description", FieldKind.MultiText) { Help = "What it does, in a few words." };
     }
 
-    // Move, fire and contact: the whole of a behavior. A state without a behavior file has these in itself.
-    public static IEnumerable<FieldSpec> Behavior()
+    // How a behavior moves (a state that acts on its own values has these in itself). The Movement section of the editor.
+    public static IEnumerable<FieldSpec> Movement()
     {
-        yield return FieldSpec.Header("Movement");
         yield return new FieldSpec("move.mode", "Mode", FieldKind.Choice)
         {
             Choices = () => AiCatalog.MoveModes.Select(o => o.Id),
             AllowEmpty = false,
-            Help = string.Join("\n", AiCatalog.MoveModes.Select(o => o.Id + ": " + L.T(o.Help)))
+            Help = string.Join("\n", AiCatalog.MoveModes.Select(o => o.Id + ": " + L.T(o.Help))),
+            HelpTranslated = true
         };
         yield return new FieldSpec("move.shape", "Shape", FieldKind.Choice)
         {
@@ -108,8 +108,11 @@ internal static class AiFields
             Reader = ReadPathPoints,
             Writer = WritePathPoints
         };
+    }
 
-        yield return FieldSpec.Header("Weapons");
+    // How a behavior shoots, and what happens on contact. The Weapons section of the editor.
+    public static IEnumerable<FieldSpec> Weapons()
+    {
         yield return new FieldSpec("fire.enabled", "Shoots", FieldKind.Bool) { DefaultBool = true, Help = "Off = the unit does not shoot in this state. The other weapon fields stay gray." };
         yield return new FieldSpec("fire.always", "Always shoots (no player in range needed)", FieldKind.Bool)
         {
@@ -137,10 +140,10 @@ internal static class AiFields
             "The unit blows up (no XP, no loot) when the player gets this close. 0 = never.");
     }
 
-    // What a state summons, and the look it turns on. The shield is AiFields.Shield, its own tab.
-    public static IEnumerable<FieldSpec> Summons(Func<string> summonUnit)
+    // What a state summons while it has one summon line: the line is kept in the state's own "summon..." fields. A state with more
+    // lines keeps them in its "summons" list (SummonLine).
+    public static IEnumerable<FieldSpec> Summons(Func<string> summonUnit, Func<FormationFile?> formation)
     {
-        yield return FieldSpec.Header("Summons");
         yield return new FieldSpec("summon", "Unit", FieldKind.UnitTree)
         {
             OnChanged = (_, _, _) => { },
@@ -161,7 +164,7 @@ internal static class AiFields
         };
         yield return new FieldSpec("summonPlace", "Place", FieldKind.EditableChoice)
         {
-            Choices = () => UnitLists.Places(),
+            Choices = () => UnitLists.Places(formation()),
             ChoiceLabel = PlaceLabel,
             PlainIds = true,
             Writer = WritePlace,
@@ -197,8 +200,88 @@ internal static class AiFields
             Help = "No new summons of this line while this many of them are alive. 0 = no limit. Gray when this line summons nothing.",
             EnabledWhen = SummonLive
         };
+    }
 
-        yield return FieldSpec.Header("Look and weapons");
+    // One line of a state's "summons" list. The keys are the ones the Formation tab wrote (unit, ai, role, place, count, every, max,
+    // distance, angle, on), and every change writes the whole line the way it did (NormalizeSummonLine), so a line looks the same
+    // whichever tab edited it last.
+    public static IEnumerable<FieldSpec> SummonLine(Func<string> lineUnit, Func<FormationFile?> formation)
+    {
+        yield return new FieldSpec("unit", "Unit", FieldKind.UnitTree)
+        {
+            Writer = (data, value) => data["unit"] = value,
+            Help = "The unit this line creates. Empty summons nothing (unless the place is a summoned piece of the formation, which names it). The list is the same as the Enemy AI unit picker."
+        };
+        yield return new FieldSpec("ai", "AI", FieldKind.Choice)
+        {
+            Choices = () => UnitLists.Applicable(lineUnit()).Select(row => row.Id),
+            ChoiceLabel = id => UnitLists.AiText(lineUnit(), id),
+            Writer = (data, value) => data["ai"] = value,
+            Help = "AI the summoned units run. The list is the AIs made for this unit, then the generic ones. Empty = the AI of the unit type. Gray when this line summons nothing.",
+            EnabledWhen = LineLive
+        };
+        yield return new FieldSpec("role", "Role", FieldKind.EditableChoice)
+        {
+            Choices = UnitLists.Roles,
+            Writer = (data, value) => data["role"] = value,
+            Help = "Role name, so a summonsAtMost condition or a formation link can count only this kind. The list is the roles used by formations; you can type a new one. Gray when this line summons nothing.",
+            EnabledWhen = LineLive
+        };
+        yield return new FieldSpec("place", "Place", FieldKind.EditableChoice)
+        {
+            Choices = () => UnitLists.Places(formation()),
+            ChoiceLabel = PlaceLabel,
+            PlainIds = true,
+            Writer = (data, value) =>
+            {
+                string id = PlaceIdOf(value);
+                data["place"] = id.Length == 0 ? "behind" : id;
+            },
+            OnChanged = (data, _, value) => FillFromMember(data, PlaceIdOf(value), formation()),
+            DropDownWidth = 520,
+            Help = "Where the units appear. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring and around put them evenly on that circle; here puts them on the summoner, facing up the map. A formation point is point:formation/id. member:id puts them in the places of a summoned piece of the AI's formation, and fills an empty unit, AI and role from that piece. Empty = behind.",
+            EnabledWhen = data => LineCount(data) > 0
+        };
+        yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
+            "How far from the summoner they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
+            data => LineLive(data) && LineSpreads(data));
+        yield return Number("angle", "Summon angle", 0, -360, 360, 5,
+            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
+            data => LineLive(data) && LinePlaceOf(data) is "ring" or "around");
+        yield return new FieldSpec("count", "Amount each time", FieldKind.Int)
+        {
+            Min = 0, Max = 30, Default = 1,
+            Help = "How many units appear each time. 0 summons nothing, and the other fields of this line stay gray. 1 to 30 summon that many."
+        };
+        yield return new FieldSpec("on", "Summon when", FieldKind.Choice)
+        {
+            Choices = () => new[] { "timer", "corner" },
+            ChoiceLabel = id => id == "corner" ? L.T("At each corner") : L.T("On a timer"),
+            PlainIds = true,
+            AllowEmpty = false,
+            Reader = data => Json.Str(data, "on").Equals("corner", StringComparison.OrdinalIgnoreCase) ? "corner" : "timer",
+            Writer = (data, value) =>
+            {
+                if (value == "corner") data["on"] = "corner";
+                else data.Remove("on");
+            },
+            Help = "On a timer: when the state starts, then again every \"Again every\" seconds. At each corner: once each time a Walk a shape movement finishes a straight step. Gray when this line summons nothing.",
+            EnabledWhen = LineLive
+        };
+        yield return Number("every", "Again every (s)", 0, 0, 600, 0.5,
+            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Gray for a corner summon, which ignores this, and when this line summons nothing.",
+            data => LineLive(data) && !Json.Str(data, "on").Equals("corner", StringComparison.OrdinalIgnoreCase));
+        yield return new FieldSpec("max", "At most alive", FieldKind.Int)
+        {
+            Min = 0, Max = 100,
+            Help = "No new summons of this line while this many of them are alive. 0 = no limit. Gray when this line summons nothing.",
+            EnabledWhen = LineLive
+        };
+    }
+
+    // The look a state turns on: an effect, homing bullets. The Look section of the editor.
+    public static IEnumerable<FieldSpec> Look()
+    {
         yield return new FieldSpec("effect", "Visual effect from here on", FieldKind.Effect)
         {
             EmptyText = "(keeps the one it has)",
@@ -216,7 +299,6 @@ internal static class AiFields
     // Summons tab shows it in a form of its own bound to the AI.
     public static IEnumerable<FieldSpec> SummonsOfTheAi()
     {
-        yield return FieldSpec.Header("When this unit dies (whole AI, every state)");
         yield return new FieldSpec("killSummonsOnDeath", "Kill all summons when the leader dies", FieldKind.Bool)
         {
             Help = "On = when the unit that runs this AI dies, every unit it summoned (from any state, formation pieces it summoned too) dies a moment later. They blow up: no XP and no loot. Off = they stay and keep fighting."
@@ -230,7 +312,6 @@ internal static class AiFields
     // waits for it. Empty or off leaves the unit type's own setting.
     public static IEnumerable<FieldSpec> UnitOfTheAi()
     {
-        yield return FieldSpec.Header("The unit (whole AI, every state)");
         yield return new FieldSpec("firstShotDelay", "Delay of the first shot (s)", FieldKind.OptionalNumber)
         {
             Min = 0, Max = 600, Increment = 0.1,
@@ -296,7 +377,7 @@ internal static class AiFields
         };
     }
 
-    public static IEnumerable<FieldSpec> BrainInfo(Func<IEnumerable<string>> stateIds)
+    public static IEnumerable<FieldSpec> BrainInfo(Func<IEnumerable<string>> stateIds, Func<IEnumerable<string>> formationIds)
     {
         foreach (FieldSpec spec in Info()) yield return spec;
         yield return new FieldSpec("units", "Made for (units)", FieldKind.StringList)
@@ -309,21 +390,19 @@ internal static class AiFields
             AllowEmpty = false,
             Help = "The state the unit is in when it is born."
         };
+        yield return new FieldSpec("formation", "Formation", FieldKind.Choice)
+        {
+            Choices = formationIds,
+            AllowEmpty = true,
+            PlainIds = true,
+            Help = "The formation this AI brings when its unit is the leader (a file of the Formation tab). A map or the open world can still pick another formation for the unit. Its summoned pieces are places a summon line can fill (member:<id>). Empty = none."
+        };
     }
 
-    public static IEnumerable<FieldSpec> State(Func<IEnumerable<string>> behaviorIds)
+    public static IEnumerable<FieldSpec> State()
     {
-        yield return new FieldSpec("id", "State name", FieldKind.Text) { Help = "Name of the state. Transitions and the \"first state\" refer to it." };
-        yield return new FieldSpec("behavior", "Behavior (file)", FieldKind.Choice)
-        {
-            Choices = behaviorIds,
-            AllowEmpty = true,
-            Help = "The behavior the state acts like: one that lives inside this AI (made with \"New behavior...\") or a file of the behaviors folder. Empty = the state has its own values (the \"Behavior values\" tab)."
-        };
-        yield return new FieldSpec("selfDestruct", "Blows up when it starts", FieldKind.Bool)
-        {
-            Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
-        };
+        yield return new FieldSpec("id", "State name", FieldKind.Text) { Help = "Name of the state. Transitions and the \"first state\" refer to it. F2 in the list of states renames it too." };
+        yield return FieldSpec.Header("When it starts");
         yield return new FieldSpec("message", "Chat message", FieldKind.Text) { Help = "Shown in the chat when the state starts." };
         yield return new FieldSpec("bark", "Speech (bark key)", FieldKind.Text) { Help = "Key of a speech line of the client, said by the unit when the state starts." };
         yield return new FieldSpec("emote", "Icon over the head", FieldKind.Choice)
@@ -337,6 +416,10 @@ internal static class AiFields
             PictureSize = 44,
             DropDownWidth = 480,
             Help = "A picture over the unit's head when the state starts, for about 5 seconds. Enemy_Exclamation is the red ! the original enemies showed when they noticed a player (the Loose Bomb). The others are the game's player emotes. Empty = none. The pictures of the list come from your own game: export the game files again (SteambirdsGameFiles.exe) with plugin 1.34.0 or later to see them."
+        };
+        yield return new FieldSpec("selfDestruct", "Blows up when it starts", FieldKind.Bool)
+        {
+            Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
         };
     }
 
@@ -363,7 +446,8 @@ internal static class AiFields
         {
             Choices = () => AiCatalog.ConditionTypes.Select(o => o.Id),
             AllowEmpty = false,
-            Help = string.Join("\n", AiCatalog.ConditionTypes.Select(o => o.Id + ": " + L.T(o.Help)))
+            Help = string.Join("\n", AiCatalog.ConditionTypes.Select(o => o.Id + ": " + L.T(o.Help))),
+            HelpTranslated = true
         };
         yield return new FieldSpec("value", "Value", FieldKind.Number) { Increment = 0.5, Help = "Seconds, distance, a fraction or degrees, depending on the condition." };
         yield return new FieldSpec("max", "Up to (random)", FieldKind.OptionalNumber)
@@ -493,16 +577,226 @@ internal static class AiFields
 
     private static bool ShieldOn(JsonObject data) => Json.Bool(data, "shield");
 
+    // ------------------------------------------------------------------ summon lines
+
+    // The keys of the single summon line a state keeps in itself ("summon", "summonCount"...).
+    public static readonly string[] SingleSummonKeys =
+        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonOn" };
+
+    // A line of a "summons" list summons something: a unit (or a summoned piece of the formation, which names one) and an amount.
+    private static bool LineLive(JsonObject data) =>
+        (Json.Str(data, "unit").Length > 0 || AiSummonEntry.IsMemberPlace(LinePlaceOf(data))) && LineCount(data) > 0;
+
+    private static int LineCount(JsonObject data) => data["count"] == null ? 1 : Json.Int(data, "count", 1);
+
+    private static string LinePlaceOf(JsonObject data)
+    {
+        string place = Json.Str(data, "place").Trim().ToLowerInvariant();
+        return place.Length == 0 ? "behind" : place;
+    }
+
+    // Places that spread the units at a distance: every place but here, a formation point and a formation piece.
+    private static bool LineSpreads(JsonObject data)
+    {
+        string place = LinePlaceOf(data);
+        return !place.StartsWith("point:", StringComparison.Ordinal) && !AiSummonEntry.IsHere(place) && !AiSummonEntry.IsMemberPlace(place);
+    }
+
+    // The id of a place picked from the labeled list ("ring  (evenly on a circle)" is "ring").
+    private static string PlaceIdOf(string value)
+    {
+        string id = value.Trim();
+        int label = id.IndexOf("  (", StringComparison.Ordinal);
+        if (label > 0 && id.EndsWith(")", StringComparison.Ordinal)) id = id.Substring(0, label).Trim();
+        return id;
+    }
+
+    // Choosing a summoned piece of the formation as the place fills what the line leaves empty from that piece: unit, AI and role.
+    private static void FillFromMember(JsonObject line, string place, FormationFile? formation)
+    {
+        if (!AiSummonEntry.IsMemberPlace(place) || formation == null) return;
+        string id = place.Substring(AiSummonEntry.MemberPrefix.Length).Trim();
+        FormationMember? member = formation.Members.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        if (member == null) return;
+        if (Json.Str(line, "unit").Length == 0 && member.Unit.Length > 0) line["unit"] = member.Unit;
+        if (Json.Str(line, "role").Trim().Length == 0) line["role"] = member.Role.Length > 0 ? member.Role : member.Id;
+        if (Json.Str(line, "ai").Length == 0 && member.Ai.Length > 0) line["ai"] = member.Ai;
+    }
+
+    // Writes every key of a summon line, in the order and with the values the Formation tab wrote: a line edited here and a line
+    // edited there are the same file.
+    public static void NormalizeSummonLine(JsonObject line)
+    {
+        line["unit"] = Json.Str(line, "unit");
+        line["ai"] = Json.Str(line, "ai");
+        line["role"] = Json.Str(line, "role").Trim();
+        string place = Json.Str(line, "place").Trim();
+        line["place"] = place.Length == 0 ? "behind" : place;
+        line["count"] = Json.Int(line, "count", 1);
+        if (Json.Str(line, "on").Equals("corner", StringComparison.OrdinalIgnoreCase)) line["on"] = "corner";
+        else line.Remove("on");
+        line["every"] = Json.Num(line, "every");
+        line["max"] = Json.Int(line, "max");
+        line["distance"] = Json.Num(line, "distance", 5);
+        line["angle"] = Json.Num(line, "angle");
+    }
+
+    // A new line of a "summons" list: the unit of the first piece of the AI's formation, else none yet.
+    public static JsonObject NewSummonLine(FormationFile? formation)
+    {
+        string unit = formation?.Members.Select(m => m.Unit).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)) ?? "";
+        return new JsonObject
+        {
+            ["unit"] = unit, ["ai"] = "", ["role"] = "", ["place"] = "behind",
+            ["count"] = 1, ["every"] = 0, ["max"] = 0, ["distance"] = 5, ["angle"] = 0
+        };
+    }
+
+    // True when the state keeps its summons as a list of lines (a state with one line keeps it in its own "summon..." fields).
+    public static bool HasSummonList(JsonObject? state) => (Json.ArrOrNull(state, "summons")?.Count ?? 0) > 0;
+
+    // Moves the state's single line into a "summons" list (the list replaces those fields; the runtime reads one or the other),
+    // as the Formation tab did. The list is returned, empty when the state summoned nothing.
+    public static JsonArray EnsureSummonList(JsonObject state)
+    {
+        JsonArray? list = Json.ArrOrNull(state, "summons");
+        if (list != null && list.Count > 0) return list;
+        list = new JsonArray();
+        if (Json.Str(state, "summon").Length > 0) list.Add(SingleLineOf(state));
+        state["summons"] = list;
+        foreach (string key in SingleSummonKeys) state.Remove(key);
+        return list;
+    }
+
+    // The state's single line (its own "summon..." fields) as a line of a list.
+    private static JsonObject SingleLineOf(JsonObject state) => new JsonObject
+    {
+        ["unit"] = Json.Str(state, "summon"),
+        ["ai"] = Json.Str(state, "summonAi"),
+        ["role"] = Json.Str(state, "summonRole"),
+        ["place"] = Json.Str(state, "summonPlace").Length == 0 ? "behind" : Json.Str(state, "summonPlace"),
+        ["count"] = Json.Int(state, "summonCount", 1),
+        ["every"] = Json.Num(state, "summonEvery"),
+        ["max"] = Json.Int(state, "summonMax"),
+        ["distance"] = Json.Num(state, "summonDistance", 5),
+        ["angle"] = Json.Num(state, "summonAngle"),
+        ["on"] = Json.Str(state, "summonOn")
+    };
+
+    // The summon lines of a state, to read them (the Formation tab's Phase summons overview): its list, or its single line as a
+    // copy. The state is not changed.
+    public static IEnumerable<JsonObject> SummonLinesOf(JsonObject state)
+    {
+        if (HasSummonList(state)) return Json.Objects(Json.ArrOrNull(state, "summons"));
+        return Json.Str(state, "summon").Length > 0 ? new[] { SingleLineOf(state) } : Array.Empty<JsonObject>();
+    }
+
+    // "3 x ambassador_cat  [ai]   around  role pod"
+    public static string DescribeSummonLine(JsonObject line)
+    {
+        string unit = Json.Str(line, "unit");
+        string place = LinePlaceOf(line);
+        if (unit.Length == 0 && !AiSummonEntry.IsMemberPlace(place)) return L.T("(no unit: summons nothing)");
+        string ai = Json.Str(line, "ai");
+        string role = Json.Str(line, "role");
+        return LineCount(line) + " x " + (unit.Length > 0 ? unit : place) + (ai.Length > 0 ? "  [" + ai + "]" : "") + "   " + place +
+               (role.Length > 0 ? "   " + L.T("role") + " " + role : "") +
+               (Json.Str(line, "on").Equals("corner", StringComparison.OrdinalIgnoreCase) ? "   " + L.T("at each corner") : "");
+    }
+
+    // ------------------------------------------------------------------ section summaries
+
+    public static string SummaryOfState(JsonObject state, bool first)
+    {
+        var parts = new List<string> { Json.Str(state, "id", "?") };
+        if (first) parts.Add(L.T("first state"));
+        if (Json.Str(state, "message").Length > 0) parts.Add(L.T("chat message"));
+        if (Json.Str(state, "bark").Length > 0) parts.Add(L.T("speech"));
+        if (Json.Str(state, "emote").Length > 0) parts.Add(L.F("icon {0}", Json.Str(state, "emote")));
+        if (Json.Bool(state, "selfDestruct")) parts.Add(L.T("blows up"));
+        return string.Join(" · ", parts);
+    }
+
+    public static string SummaryOfMovement(JsonObject? values)
+    {
+        if (values == null) return "";
+        string mode = ModeOf(values);
+        JsonObject? move = Json.ObjOrNull(values, "move");
+        string text = mode == "builtin" && Json.Str(move, "builtin").Length > 0 ? mode + " " + Json.Str(move, "builtin") : mode;
+        if (move != null && move["speed"] != null) text += " · " + L.F("speed {0}", Json.Num(move, "speed").ToString("0.##", CultureInfo.InvariantCulture));
+        return text;
+    }
+
+    public static string SummaryOfWeapons(JsonObject? values)
+    {
+        if (values == null) return "";
+        if (!FireOn(values)) return L.T("does not shoot");
+        JsonObject? fire = Json.ObjOrNull(values, "fire");
+        var parts = new List<string> { Json.Bool(fire, "always") ? L.T("always shoots") : L.T("shoots") };
+        List<int> guns = Json.Ints(fire?["guns"]).ToList();
+        parts.Add(guns.Count == 0 ? L.T("all guns") : L.F("guns {0}", string.Join(" ", guns.Select(g => "#" + g))));
+        if (fire != null && fire["rateMult"] != null && Math.Abs(Json.Num(fire, "rateMult", 1) - 1) > 1e-6)
+            parts.Add(L.F("rate x{0}", Json.Num(fire, "rateMult", 1).ToString("0.##", CultureInfo.InvariantCulture)));
+        if (Json.Num(Json.ObjOrNull(values, "contact"), "explodeRadius") > 0) parts.Add(L.T("explodes on contact"));
+        return string.Join(" · ", parts);
+    }
+
+    public static string SummaryOfSummons(JsonObject state)
+    {
+        JsonArray? list = Json.ArrOrNull(state, "summons");
+        if (list != null && list.Count > 0)
+            return list.Count == 1 && list[0] is JsonObject only ? DescribeSummonLine(only) : L.F("{0} lines", list.Count);
+        string unit = Json.Str(state, "summon");
+        if (unit.Length == 0) return L.T("none");
+        int count = state["summonCount"] == null ? 1 : Json.Int(state, "summonCount", 1);
+        if (count <= 0) return L.T("none");
+        string place = Json.Str(state, "summonPlace").Trim();
+        return count + " x " + unit + "   " + (place.Length == 0 ? "behind" : place);
+    }
+
+    public static string SummaryOfLook(JsonObject state)
+    {
+        var parts = new List<string>();
+        if (Json.Str(state, "effect").Length > 0) parts.Add(L.F("effect {0}", Json.Str(state, "effect")));
+        if (Json.Str(state, "homing").Length > 0) parts.Add(L.F("homing {0}", Json.Str(state, "homing")));
+        return parts.Count == 0 ? L.T("keeps its look") : string.Join(" · ", parts);
+    }
+
+    public static string SummaryOfShield(JsonObject state)
+    {
+        if (!Json.Bool(state, "shield")) return L.T("off");
+        double seconds = Json.Num(state, "shieldSeconds");
+        string effect = Json.Str(state, "shieldEffect");
+        return L.T("on") + " · " + (seconds > 0 ? L.F("{0} s", seconds.ToString("0.##", CultureInfo.InvariantCulture)) : L.T("whole state")) + " · " +
+               (effect.Length > 0 ? effect : L.T("no bubble"));
+    }
+
+    public static string SummaryOfTransitions(JsonObject state)
+    {
+        int count = Json.ArrOrNull(state, "transitions")?.Count ?? 0;
+        return WaysOut(count);
+    }
+
+    private static string WaysOut(int count) => count == 0 ? L.T("no way out") : count == 1 ? L.T("1 way out") : L.F("{0} ways out", count);
+
     // ------------------------------------------------------------------ list texts
 
-    public static string DescribeState(JsonObject state)
+    // One row of the list of states, in columns (tab stops): a star on the first state, the name, a mark on the state the simulator
+    // runs, what it acts like (the move mode or the behavior), what it adds (summons, shield, effect) and its ways out. A behavior of
+    // this AI is shown by its name, without the "<id of the AI>_" its id starts with (embeddedPrefix).
+    public static string DescribeState(JsonObject state, bool first, bool running, string embeddedPrefix = "")
     {
         string id = Json.Str(state, "id", "?");
         string behavior = Json.Str(state, "behavior");
-        string what = behavior.Length > 0 ? behavior : L.T("behavior values") + ": " + Json.Str(Json.ObjOrNull(state, "move"), "mode", "?");
+        if (embeddedPrefix.Length > 0 && behavior.Length > embeddedPrefix.Length && behavior.StartsWith(embeddedPrefix, StringComparison.OrdinalIgnoreCase))
+            behavior = behavior.Substring(embeddedPrefix.Length);
+        string what = behavior.Length > 0 ? behavior : ModeOf(state);
+        var extras = new List<string>();
+        if (Json.Str(state, "summon").Length > 0 || HasSummonList(state)) extras.Add(L.T("summons"));
+        if (Json.Bool(state, "shield")) extras.Add(L.T("shield"));
+        if (Json.Str(state, "effect").Length > 0) extras.Add(L.T("effect"));
         int transitions = Json.ArrOrNull(state, "transitions")?.Count ?? 0;
-        string extras = (Json.Str(state, "summon").Length > 0 ? "  +" + L.T("summons") : "") + (Json.Bool(state, "shield") ? "  +" + L.T("shield") : "");
-        return id + "   [" + what + "]" + extras + "   " + transitions + " " + L.T("transition(s)");
+        return (first ? "\u2605 " : "     ") + id + (running ? "  \u25B6" : "") + "\t" + what + "\t" + string.Join(" ", extras) + "\t" + WaysOut(transitions);
     }
 
     // "1 x bombbarrelboom  [new_bombbarrelboom_ai]   here"

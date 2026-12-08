@@ -78,6 +78,13 @@ public sealed class LauncherSettings
     // Ignored when RecompLauncher started the launcher (it brings each release itself).
     public bool CheckForUpdates { get; set; } = true;
 
+    // Sizes of the panels and splitters of the Enemy AI and Formation editors, which panels are folded and which sections are
+    // open (key: "ai.left", "ai.section.movement"...; value: pixels at 96 dpi, or 1/0 for a flag). Kept by UI.LayoutMemory.
+    public Dictionary<string, int> EditorLayout { get; set; } = new Dictionary<string, int>();
+
+    // Enemy AI and Formation editors: the fields a choice does not read are hidden (true) or shown gray (false).
+    public bool HideUnreadFields { get; set; } = true;
+
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
     {
         WriteIndented = true,
@@ -102,6 +109,7 @@ public sealed class LauncherSettings
             settings.ServerAddressName ??= "";
             settings.PlayerName ??= "";
             settings.DiscordApplicationId ??= "";
+            settings.EditorLayout ??= new Dictionary<string, int>();
             if (settings.SearchPort < 1 || settings.SearchPort > 65535) settings.SearchPort = ServerNetworkFile.DefaultSearchPort;
             return settings;
         }

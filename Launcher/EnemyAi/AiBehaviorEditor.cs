@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SteambirdsAi;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
@@ -6,60 +5,112 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.EnemyAi;
 
-// Editor of one behavior file: a way of acting (how to move, how to shoot, what happens on contact).
+// Editor of one behavior file (a way of acting: how to move, how to shoot, what happens on contact), on two pages: Behavior (the
+// Movement and Weapons sections, as in a state of an AI) and About (author, description, the AIs that use it). Opened from a
+// state that acts like the file ("Open the file"), from the AI picker, or by File > New behavior.
 internal sealed class AiBehaviorEditor : Panel
 {
     private readonly AiStore store;
+    private readonly SegmentedSwitch pageSwitch;
+    private readonly SectionStack behaviorPage;
+    private readonly SectionStack aboutPage;
+    private readonly CollapsibleSection movementSection;
+    private readonly CollapsibleSection weaponsSection;
     private readonly JsonForm info;
-    private readonly JsonForm values;
+    private readonly JsonForm movement;
+    private readonly JsonForm weapons;
     private readonly Label modeHelp;
+    private readonly Label readOnlyNote;
     private readonly Label usedBy;
     private AiDoc? doc;
-
-    // False in the window of an embedded behavior: the list of AIs that use a file does not apply to it.
-    public bool ShowUsedBy { get; set; } = true;
+    private bool readOnly;
 
     public AiBehaviorEditor(AiStore store)
     {
         this.store = store;
         Dock = DockStyle.Fill;
 
-        info = new JsonForm(AiFields.Info(), () => { }, _ => Changed());
-        values = new JsonForm(AiFields.Behavior(), () => { }, spec => Changed(spec));
-        modeHelp = Ui.Wrapping("", 420, true);
-        usedBy = Ui.Wrapping("", 420, true);
+        pageSwitch = new SegmentedSwitch(L.T("Behavior"), L.T("About"));
+        pageSwitch.SelectedIndexChanged += ShowPage;
+        var header = Ui.Flow(pageSwitch);
+        header.Dock = DockStyle.Top;
+        header.Padding = new Padding(LogicalToDeviceUnits(4), LogicalToDeviceUnits(4), 0, LogicalToDeviceUnits(2));
 
-        // The name, author and description are on their own tab, so the values get the whole height.
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(0) };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.Controls.Add(modeHelp, 0, 0);
-        table.Controls.Add(values, 0, 1);
-        table.Controls.Add(usedBy, 0, 2);
+        behaviorPage = new SectionStack();
+        readOnlyNote = Note("");
+        behaviorPage.Add(readOnlyNote);
+        movementSection = new CollapsibleSection(L.T("Movement")) { MemoryKey = "ai.section.movement" };
+        modeHelp = Note("");
+        movementSection.Add(modeHelp);
+        movement = Form(AiFields.Movement());
+        movementSection.Add(movement);
+        behaviorPage.Add(movementSection);
+        weaponsSection = new CollapsibleSection(L.T("Weapons")) { MemoryKey = "ai.section.weapons" };
+        weapons = Form(AiFields.Weapons());
+        weaponsSection.Add(weapons);
+        behaviorPage.Add(weaponsSection);
 
-        var tabs = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(8, 3) };
-        var behaviorPage = new TabPage(L.T("Behavior")) { Padding = new Padding(2) };
-        behaviorPage.Controls.Add(table);
-        var infoPage = new TabPage(L.T("Info")) { Padding = new Padding(2) };
-        infoPage.Controls.Add(info);
-        tabs.TabPages.Add(behaviorPage);
-        tabs.TabPages.Add(infoPage);
-        Controls.Add(tabs);
+        aboutPage = new SectionStack { Visible = false };
+        info = Form(AiFields.Info());
+        aboutPage.Add(info);
+        usedBy = Note("");
+        aboutPage.Add(usedBy);
+
+        Controls.Add(behaviorPage);
+        Controls.Add(aboutPage);
+        Controls.Add(header);
+        EditorPrefs.HideUnreadFieldsChanged += ApplyHideUnread;
+        ApplyHideUnread();
     }
 
     public event Action? Edited;
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) EditorPrefs.HideUnreadFieldsChanged -= ApplyHideUnread;
+        base.Dispose(disposing);
+    }
+
+    private JsonForm Form(IEnumerable<FieldSpec> fields)
+    {
+        var form = new JsonForm(fields, () => { }, _ => Changed());
+        form.FitToContent();
+        form.MinimumLabelWidth = AiBrainEditor.LabelWidth;
+        form.Locked = _ => readOnly;
+        return form;
+    }
+
+    private static Label Note(string text)
+    {
+        Label label = Ui.Wrapping(text, 420, true);
+        label.MaximumSize = Size.Empty;
+        label.Margin = new Padding(3, 4, 3, 6);
+        return label;
+    }
+
+    private void ApplyHideUnread() => movement.HideUnread = EditorPrefs.HideUnreadFields;
+
+    private void ShowPage()
+    {
+        behaviorPage.Visible = pageSwitch.SelectedIndex == 0;
+        aboutPage.Visible = pageSwitch.SelectedIndex == 1;
+    }
+
     public void Bind(AiDoc document)
     {
         doc = document;
+        // A behavior file a generic AI uses is never changed here (like the generic AI itself).
+        readOnly = store.IsProtected(document);
+        readOnlyNote.Text = readOnly ? L.T("A generic AI uses this behavior file, so it is never changed here. In a state of your AI, \"Copy into this AI\" makes a copy you can change.") : "";
+        readOnlyNote.Visible = readOnly;
+        Ui.SetRole(readOnlyNote, TextRole.Warn);
         info.Bind(document.Root);
-        values.Bind(document.Root);
+        movement.Bind(document.Root);
+        weapons.Bind(document.Root);
         ShowHelp();
     }
 
-    private void Changed(FieldSpec? spec = null)
+    private void Changed()
     {
         ShowHelp();
         Edited?.Invoke();
@@ -69,13 +120,11 @@ internal sealed class AiBehaviorEditor : Panel
     {
         if (doc == null) return;
         string mode = Json.Str(Json.ObjOrNull(doc.Root, "move"), "mode");
+        if (mode.Length == 0) mode = "orbit";
         AiOption? option = AiCatalog.MoveModes.FirstOrDefault(o => o.Id == mode);
         modeHelp.Text = option == null ? "" : L.T(option.Label) + ": " + L.T(option.Help);
-        if (!ShowUsedBy)
-        {
-            usedBy.Text = "";
-            return;
-        }
+        movementSection.Summary = AiFields.SummaryOfMovement(doc.Root);
+        weaponsSection.Summary = AiFields.SummaryOfWeapons(doc.Root);
         List<string> brains = store.UsedBy(doc).ToList();
         usedBy.Text = brains.Count == 0
             ? L.T("No AI uses this behavior yet.")

@@ -37,7 +37,7 @@ internal sealed class AiGraphView : Panel
     }
 
     private readonly GraphCanvas canvas;
-    private readonly TextBox info;
+    private string routes = "";
     private readonly List<Node> nodes = new List<Node>();
     private readonly List<Edge> edges = new List<Edge>();
     private JsonObject? root;
@@ -50,25 +50,29 @@ internal sealed class AiGraphView : Panel
     {
         Dock = DockStyle.Fill;
         canvas = new GraphCanvas(this) { Dock = DockStyle.Fill };
-        info = new ThemedTextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font(FontFamily.GenericSansSerif, 9f) };
-
-        Button fit = Ui.Button(L.T("Fit view"), (_, _) => canvas.FitView());
-        Button arrange = Ui.Button(L.T("Arrange automatically"), (_, _) => ArrangeAgain());
-        Label help = Ui.Wrapping(L.T("Click a state to see what it takes to leave it and to arrive at it. Drag a state to move it. Right drag: move the view. Wheel: zoom. Violet = the state the simulator is running."), 600, true);
-        var bar = Ui.Flow(fit, arrange);
+        ThemedButton fit = Ui.Button(L.T("Fit view"), (_, _) => canvas.FitView());
+        ThemedButton arrange = Ui.Button(L.T("Arrange automatically"), (_, _) => ArrangeAgain());
+        fit.Compact = true;
+        arrange.Compact = true;
+        HelpButton help = Ui.Help(L.T("Click a state to see what it takes to leave it and to arrive at it (Routes, in the panel at the bottom).\nDrag a state to move it.\nRight drag: move the view.\nWheel: zoom.\nViolet = the state the simulator is running."), L.T("The graph"));
+        help.Margin = new Padding(6, 7, 3, 3);
+        FlowLayoutPanel bar = Ui.Flow(fit, arrange, help);
         bar.Dock = DockStyle.Top;
 
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(0) };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 62));
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 38));
-        table.Controls.Add(bar, 0, 0);
-        table.Controls.Add(help, 0, 1);
-        table.Controls.Add(canvas, 0, 2);
-        table.Controls.Add(info, 0, 3);
-        Controls.Add(table);
+        Controls.Add(canvas);
+        Controls.Add(bar);
+    }
+
+    // What it takes to leave the selected state and to arrive at it (the Routes tab of the bottom panel shows it).
+    public string RoutesText => routes;
+
+    public event Action? RoutesChanged;
+
+    private void SetRoutes(string text)
+    {
+        if (routes == text) return;
+        routes = text;
+        RoutesChanged?.Invoke();
     }
 
     // A state was clicked (its id): the editor selects it in the list of states too.
@@ -114,7 +118,7 @@ internal sealed class AiGraphView : Panel
         edges.Clear();
         if (root == null)
         {
-            info.Text = "";
+            SetRoutes("");
             canvas.Invalidate();
             return;
         }
@@ -327,7 +331,7 @@ internal sealed class AiGraphView : Panel
         Node? node = nodes.FirstOrDefault(n => n.Id == selected);
         if (node == null)
         {
-            info.Text = nodes.Count == 0 ? "" : L.T("Click a state of the graph.");
+            SetRoutes(nodes.Count == 0 ? "" : L.T("Select a state to see what it takes to leave it and to arrive at it."));
             return;
         }
 
@@ -349,8 +353,7 @@ internal sealed class AiGraphView : Panel
             sb.AppendLine("  ← " + other.Id + ":  " + Route(other, node));
         sb.AppendLine();
         sb.Append(L.T("The transitions of a state are checked in order; the first whose conditions are all true wins."));
-        info.Text = sb.ToString().Replace("\n", "\r\n").Replace("\r\r\n", "\r\n");
-        info.SelectionStart = 0;
+        SetRoutes(sb.ToString().Replace("\n", "\r\n").Replace("\r\r\n", "\r\n"));
     }
 
     // ------------------------------------------------------------------ canvas
@@ -375,8 +378,12 @@ internal sealed class AiGraphView : Panel
             MinimumSize = new Size(160, 120);
         }
 
+        // Fit again when the canvas gets its size (it is bound while hidden), until the user moves or zooms the view.
+        private bool autoFit = true;
+
         public void FitView()
         {
+            autoFit = true;
             if (view.nodes.Count == 0 || Width < 40 || Height < 40) return;
             float minX = view.nodes.Min(n => n.At.X);
             float minY = view.nodes.Min(n => n.At.Y);
@@ -394,6 +401,12 @@ internal sealed class AiGraphView : Panel
         {
             base.OnHandleCreated(e);
             FitView();
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            if (autoFit) FitView();
         }
 
         private PointF ToGraph(Point p) => new PointF((p.X - panX) / zoom, (p.Y - panY) / zoom);
@@ -456,6 +469,7 @@ internal sealed class AiGraphView : Panel
             }
             else if (panning)
             {
+                autoFit = false;
                 panX += e.X - lastMouse.X;
                 panY += e.Y - lastMouse.Y;
                 Invalidate();
@@ -481,6 +495,7 @@ internal sealed class AiGraphView : Panel
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             float before = zoom;
+            autoFit = false;
             zoom = Math.Clamp(zoom * (e.Delta > 0 ? 1.12f : 1f / 1.12f), 0.25f, 2.5f);
             float k = zoom / before;
             panX = e.X - (e.X - panX) * k;

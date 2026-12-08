@@ -67,6 +67,10 @@ internal sealed class FieldSpec
     // Tooltip (English text).
     public string Help { get; init; } = "";
 
+    // Help is already in the language of the launcher (built from translated parts, such as the list of movement modes), so the
+    // form shows it as it is instead of looking it up again.
+    public bool HelpTranslated { get; init; }
+
     // Values of a Choice or EditableChoice, asked every time the form is bound.
     public Func<IEnumerable<string>>? Choices { get; init; }
 
@@ -155,6 +159,7 @@ internal sealed class JsonForm : Panel
         public FieldSpec Spec = null!;
         public Control Editor = null!;
         public Label? Caption;
+        public bool Hidden;
     }
 
     private readonly List<Row> rows = new List<Row>();
@@ -163,6 +168,9 @@ internal sealed class JsonForm : Panel
     private readonly ToolTip tip = new ToolTip { AutoPopDelay = 12000 };
     private readonly TableLayoutPanel table;
     private bool loading;
+    private bool fit;
+    private bool hideUnread;
+    private int minLabelWidth;
 
     public JsonForm(IEnumerable<FieldSpec> fields, Action beforeChange, Action<FieldSpec> afterChange)
     {
@@ -194,6 +202,49 @@ internal sealed class JsonForm : Panel
 
     // Fields this says are locked stay off whatever the data is (room mode: the fields that are the dungeon's or the host's). Call RefreshValues after changing it.
     public Func<FieldSpec, bool>? Locked { get; set; }
+
+    // Inside a page of sections (the Enemy AI editor): the form is as tall as its fields and has no scroll bar of its own; the
+    // page around it scrolls. The map editor keeps the scrolling form.
+    public void FitToContent()
+    {
+        fit = true;
+        AutoScroll = false;
+        Dock = DockStyle.None;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+    }
+
+    public override Size GetPreferredSize(Size proposedSize)
+    {
+        if (!fit) return base.GetPreferredSize(proposedSize);
+        Size inner = table.GetPreferredSize(new Size(Math.Max(1, proposedSize.Width), 0));
+        return new Size(proposedSize.Width > 1 ? proposedSize.Width : inner.Width, inner.Height);
+    }
+
+    // Fields a choice does not read (EnabledWhen false) are hidden instead of grayed. Fields off for good or locked stay gray.
+    public bool HideUnread
+    {
+        get => hideUnread;
+        set
+        {
+            if (hideUnread == value) return;
+            hideUnread = value;
+            ApplyDependencies();
+        }
+    }
+
+    // The label column is at least this wide (pixels at 96 dpi), so the forms of one page line up. 0 = as wide as the longest label.
+    public int MinimumLabelWidth
+    {
+        get => minLabelWidth;
+        set
+        {
+            minLabelWidth = value;
+            int width = value <= 0 ? 0 : LogicalToDeviceUnits(value);
+            foreach (Row row in rows)
+                if (row.Caption != null) row.Caption.MinimumSize = new Size(width, 0);
+        }
+    }
 
     protected override void Dispose(bool disposing)
     {
@@ -251,11 +302,20 @@ internal sealed class JsonForm : Panel
                 int h = editor.LogicalToDeviceUnits(spec.PictureSize);
                 editor.MinimumSize = new Size(120, h);
                 editor.Height = h;
-                table.RowStyles[rowIndex] = new RowStyle(SizeType.Absolute, h);
+                // A combo box with tall rows is taller than its rows, and only gets its real height with its window: the row follows
+                // it, so the next field is not covered.
+                void FitPictureRow()
+                {
+                    float need = Math.Max(h, editor.Height) + editor.Margin.Vertical;
+                    if (table.RowStyles[rowIndex].SizeType != SizeType.Absolute || Math.Abs(table.RowStyles[rowIndex].Height - need) > 0.5f)
+                        table.RowStyles[rowIndex] = new RowStyle(SizeType.Absolute, need);
+                }
+                FitPictureRow();
+                editor.SizeChanged += (_, _) => FitPictureRow();
             }
-            if (spec.Help.Length > 0) tip.SetToolTip(caption, L.T(spec.Help));
+            if (spec.Help.Length > 0) tip.SetToolTip(caption, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
         }
-        if (spec.Help.Length > 0) tip.SetToolTip(editor, L.T(spec.Help));
+        if (spec.Help.Length > 0) tip.SetToolTip(editor, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
     }
 
     private Control CreateEditor(FieldSpec spec)
@@ -446,13 +506,25 @@ internal sealed class JsonForm : Panel
     // but not disabled: a disabled caption shows no tip).
     private void ApplyDependencies()
     {
+        bool layout = false;
         foreach (Row row in rows)
         {
             FieldSpec spec = row.Spec;
-            bool off = spec.Disabled || (Locked?.Invoke(spec) ?? false) || (Data != null && spec.EnabledWhen != null && !spec.EnabledWhen(Data));
+            bool unread = Data != null && spec.EnabledWhen != null && !spec.EnabledWhen(Data);
+            bool off = spec.Disabled || (Locked?.Invoke(spec) ?? false) || unread;
             if (off) row.Editor.Enabled = false;
             if (row.Caption != null) Ui.SetRole(row.Caption, off ? TextRole.Muted : TextRole.Normal);
+            // A disabled text box keeps the theme's text color: gray it like the other fields that are off.
+            if (row.Editor is TextBoxBase) Ui.SetRole(row.Editor, row.Editor.Enabled ? TextRole.Normal : TextRole.Muted);
+            bool hide = hideUnread && unread && !spec.Disabled;
+            if (hide == row.Hidden) continue;
+            if (!layout) table.SuspendLayout();
+            layout = true;
+            row.Hidden = hide;
+            row.Editor.Visible = !hide;
+            if (row.Caption != null) row.Caption.Visible = !hide;
         }
+        if (layout) table.ResumeLayout(true);
     }
 
     private void Load(Row row)

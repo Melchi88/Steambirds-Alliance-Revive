@@ -270,7 +270,7 @@ internal static class Theme
                 path.Invalidate();
                 return;
             case ThemedButton or ThemedCheckBox or HelpButton or NavPages or MainNav or Card or ThemedTabControl or ChipList or StatusPill
-                or UpdateBanner or StartTile:
+                or UpdateBanner or StartTile or IThemeDrawn:
                 // Drawn by the launcher from the palette: a redraw is enough.
                 if (control is Card) control.BackColor = p.Surface;
                 else if (control is ThemedTabControl) control.BackColor = surface;

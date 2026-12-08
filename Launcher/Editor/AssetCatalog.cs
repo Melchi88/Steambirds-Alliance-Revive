@@ -13,6 +13,8 @@ internal sealed class AssetCatalog
 
     public string Title { get; init; } = "Pick one";
     public string FilterHint { get; init; } = "Filter...";
+    // What the filter looks in, shown when the pointer is on it (empty: the hint itself), so the hint can stay short.
+    public string FilterTip { get; init; } = "";
     public Func<IEnumerable<string>> Names { get; init; } = () => Array.Empty<string>();
     public Func<string, AssetPicture?> Picture { get; init; } = _ => null;
 
@@ -54,7 +56,15 @@ internal sealed class AssetCatalog
     public Func<string, string[]>? SectionOf { get; init; }
     public Func<string, string>? KindOf { get; init; }
     public string[] KindOrder { get; init; } = Array.Empty<string>();
+    // Entries of the kind filter that cover several kinds ("Any armed unit"), listed after "Any kind".
+    public (string Name, Func<string, bool> Match)[] KindGroups { get; init; } = Array.Empty<(string, Func<string, bool>)>();
     public string[] SectionOrder { get; init; } = Array.Empty<string>();
+    // True when SectionOf and GroupOf give names that are already in the language of the launcher (the unit folders, which come
+    // from the Enemy AI tab's groups): the picker shows them as they are instead of translating them again.
+    public bool SectionsTranslated { get; init; }
+
+    // A folder or heading name as the picker shows it.
+    public string SectionText(string name) => SectionsTranslated ? name : L.T(name);
 
     // ------------------------------------------------------------------ the visual effects
 

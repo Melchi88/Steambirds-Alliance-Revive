@@ -47,6 +47,8 @@ internal sealed class AssetGrid : UserControl
     private Func<string, bool> include = _ => true;
     private Func<string, string> groupOf;
     private IReadOnlyList<string> groupOrder;
+    // The headings are names already in the language of the launcher (the unit folders), not texts to translate.
+    private bool groupsTranslated;
     private string emptyText = "";
     private bool allowEmpty;
     private int hot = -1;
@@ -60,6 +62,7 @@ internal sealed class AssetGrid : UserControl
         this.multi = multi;
         groupOf = catalog.GroupOf;
         groupOrder = catalog.GroupOrder;
+        groupsTranslated = catalog.SectionsTranslated;
         zoom = catalog.Key.Length > 0 && Remembered.TryGetValue(catalog.Key, out int saved) ? saved : NearestZoom(catalog.DefaultWell >= 0 ? catalog.DefaultWell : catalog.Well);
         DoubleBuffered = true;
         AutoScroll = true;
@@ -125,13 +128,16 @@ internal sealed class AssetGrid : UserControl
         Invalidate();
     }
 
-    // Which names to show, how they are grouped and the text filter.
-    public void SetView(string text, Func<string, bool> include, Func<string, string> groupOf, IReadOnlyList<string> groupOrder)
+    // Which names to show, how they are grouped and the text filter. groupsTranslated: the group names are already in the language
+    // of the launcher (folders of the unit catalog), so they are shown as they are.
+    public void SetView(string text, Func<string, bool> include, Func<string, string> groupOf, IReadOnlyList<string> groupOrder,
+        bool groupsTranslated = false)
     {
         filter = (text ?? "").Trim();
         this.include = include;
         this.groupOf = groupOf;
         this.groupOrder = groupOrder;
+        this.groupsTranslated = groupsTranslated;
         hot = -1;
         Rebuild(false);
     }
@@ -174,12 +180,14 @@ internal sealed class AssetGrid : UserControl
     // A tile is as tall as the longest name of its row needs.
     private int TileHeightFor(int lines) => Dpi.Px(this, 6) + WellSize + Dpi.Px(this, 4) + LineHeight * Math.Max(1, lines) + Dpi.Px(this, 6);
 
+    private string GroupText(string group) => groupsTranslated ? group : L.T(group);
+
     private bool Matches(string name, string group)
     {
         if (!include(name)) return false;
         if (filter.Length == 0) return true;
         string text = catalog.FilterText != null ? catalog.FilterText(name) : name;
-        return text.Contains(filter, StringComparison.OrdinalIgnoreCase) || L.T(group).Contains(filter, StringComparison.OrdinalIgnoreCase);
+        return text.Contains(filter, StringComparison.OrdinalIgnoreCase) || GroupText(group).Contains(filter, StringComparison.OrdinalIgnoreCase);
     }
 
     // Lists the assets under their headings and lays the tiles out for the width of the control.
@@ -228,7 +236,7 @@ internal sealed class AssetGrid : UserControl
             {
                 headings.Add(new Heading
                 {
-                    Text = L.T(group) + "  (" + members.Count + ")",
+                    Text = GroupText(group) + "  (" + members.Count + ")",
                     Bounds = new Rectangle(Margin_, y, Math.Max(10, usable), HeadingHeight)
                 });
                 y += HeadingHeight;

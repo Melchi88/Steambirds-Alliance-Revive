@@ -14,8 +14,7 @@ internal sealed class AiSimView : Panel
     private readonly LauncherContext context;
     private readonly AiSim sim = new AiSim();
     private readonly SimCanvas canvas;
-    private readonly Button playButton;
-    private readonly ComboBox speedBox;
+    private readonly SimToolbar toolbar;
     private readonly ComboBox playerBox;
     private readonly NumberBox playerSpeed;
     private readonly NumberBox playerRadius;
@@ -24,6 +23,7 @@ internal sealed class AiSimView : Panel
     private AssetPicture? playerPicture;
     private readonly NumberBox drain;
     private readonly ComboBox leaderBox;
+    private readonly Control leaderPair;
     private readonly NumberBox clickDamage;
     private readonly CheckBox respawn;
     private readonly NumberBox speedMult;
@@ -31,8 +31,8 @@ internal sealed class AiSimView : Panel
     private readonly NumberBox fireMult;
     private readonly NumberBox aimLead;
     private readonly CheckBox freeAim;
-    private readonly CheckBox showExits;
-    private readonly CheckBox showRanges;
+    private bool showExits = true;
+    private bool showRanges;
     private readonly Label status;
     private readonly TextBox log;
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 33 };
@@ -41,15 +41,14 @@ internal sealed class AiSimView : Panel
     private string lastReportedState = "";
     private double lastTick;
     private double lastTrail;
-    private bool playing = true;
     private AiBrain? brain;
     private string title = "";
     private string unitName = "";
     private string builtinFlight = "chase";
-    private string unitCaption = "";
-    private string aiCaption = "";
-    private bool temporary;
     private AssetPicture? picture;
+
+    // Player modes, in the order of the box.
+    private static readonly AiPlayerMode[] PlayerModes = { AiPlayerMode.Circle, AiPlayerMode.Goal, AiPlayerMode.Still };
 
     public AiSimView(LauncherContext context)
     {
@@ -58,11 +57,11 @@ internal sealed class AiSimView : Panel
         sim.EventAdded += AddLog;
 
         canvas = new SimCanvas(this) { Dock = DockStyle.Fill };
+        toolbar = new SimToolbar { Dock = DockStyle.Top };
+        toolbar.PlayingChanged += () => lastTick = clock.Elapsed.TotalSeconds;
+        toolbar.RestartClicked += Restart;
 
-        playButton = Ui.Button(L.T("Pause"), (_, _) => TogglePlay());
-        Button restart = Ui.Button(L.T("Restart"), (_, _) => Restart());
-        speedBox = Combo(new[] { "0.25x", "0.5x", "1x", "2x", "4x" }, 2, 64);
-        playerBox = Combo(new[] { L.T("Follows my clicks"), L.T("Flies in a circle"), L.T("Stands still") }, 1, 150);
+        playerBox = Combo(new[] { L.T("Flies in a circle"), L.T("Goes where I click"), L.T("Stands still") }, 0, 150);
         playerBox.SelectedIndexChanged += (_, _) => PlayerModeChanged();
         playerSpeed = Number(8, 0, 60, 1, 64);
         playerSpeed.ValueChanged += (_, _) => sim.PlayerSpeed = (float)playerSpeed.Value;
@@ -71,39 +70,34 @@ internal sealed class AiSimView : Panel
         playerSpriteBox = new AssetPickerBox(SpriteCatalog) { Width = 150, EmptyText = L.T("Arrow") };
         playerSpriteBox.TextChanged += (_, _) => PlayerSpriteChanged();
         FillPlayerSprites();
-        playerVisible = new ThemedCheckBox { Text = L.T("Player in sight"), AutoSize = true, Checked = true };
-        playerVisible.CheckedChanged += (_, _) => sim.PlayerVisible = playerVisible.Checked;
+        playerVisible = new ThemedCheckBox { Text = L.T("Player in sight"), AutoSize = true, Checked = true, Margin = new Padding(3, 6, 3, 3) };
+        playerVisible.CheckedChanged += (_, _) =>
+        {
+            sim.PlayerVisible = playerVisible.Checked;
+            toolbar.RefreshCaptions();
+        };
 
         drain = Number(0, 0, 100, 1, 64);
         drain.ValueChanged += (_, _) => sim.HealthDrainPerSecond = (float)drain.Value / 100f;
-        Button hit = Ui.Button(L.T("Hit -25%"), (_, _) => sim.Damage(0.25f));
-        Button heal = Ui.Button(L.T("Heal"), (_, _) => sim.Damage(-1f));
-        Button killMinions = Ui.Button(L.T("Destroy summons"), (_, _) => sim.KillMinions());
         leaderBox = Combo(new[] { L.T("Runs its AI"), L.T("Goes where I Ctrl+click"), L.T("Stands still"), L.T("Taken away") }, 0, 170);
-        leaderBox.Enabled = false;
         leaderBox.SelectedIndexChanged += (_, _) => ApplyLeaderMode();
         clickDamage = Number(25, 1, 100, 5, 64);
-        respawn = new ThemedCheckBox { Text = L.T("Comes back after dying"), AutoSize = true, Checked = true };
+        respawn = new ThemedCheckBox { Text = L.T("Comes back after dying"), AutoSize = true, Checked = true, Margin = new Padding(3, 6, 3, 3) };
         respawn.CheckedChanged += (_, _) => sim.AutoRespawn = respawn.Checked;
 
         speedMult = Number(1, 0.1m, 5, 0.1m, 64);
         turnMult = Number(1, 0.1m, 5, 0.1m, 64);
         fireMult = Number(1, 0.1m, 10, 0.1m, 64);
         aimLead = Number(0, 0, 3, 0.1m, 64);
-        freeAim = new ThemedCheckBox { Text = L.T("Free aim"), AutoSize = true };
-        showExits = new ThemedCheckBox { Text = L.T("Show ways out of the state"), AutoSize = true, Checked = true };
-        showRanges = new ThemedCheckBox { Text = L.T("Show weapon range"), AutoSize = true };
-        showExits.CheckedChanged += (_, _) => canvas.Invalidate();
-        showRanges.CheckedChanged += (_, _) => canvas.Invalidate();
+        freeAim = new ThemedCheckBox { Text = L.T("Free aim"), AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
         foreach (NumberBox n in new[] { speedMult, turnMult, fireMult, aimLead }) n.ValueChanged += (_, _) => TuningChanged();
         freeAim.CheckedChanged += (_, _) => TuningChanged();
 
         var tip = context.ToolTip;
-        tip.SetToolTip(playerBox, L.T("How the player's plane moves in the test. With the first option, click on the map to send it somewhere."));
+        tip.SetToolTip(playerBox, L.T("How the player's plane moves in the test. A left click on the canvas sends it to that point."));
         tip.SetToolTip(playerSpriteBox, L.T("The picture of the player's plane in the test (a 2D picture of a plane of the game; it only changes how it looks)."));
         tip.SetToolTip(playerVisible, L.T("Off = there is no player to look at (to test what the AI does when the player is gone)."));
         tip.SetToolTip(drain, L.T("The unit loses this percent of its health every second (to test health conditions and phases)."));
-        tip.SetToolTip(killMinions, L.T("Destroys the units the AI summoned. They are real units here: they fly, shoot and can be hit with a right click."));
         tip.SetToolTip(leaderBox, L.T("The leader of the group the unit belongs to in the open world (a unit that has one shows it here, running its own AI). \"Goes where I Ctrl+click\" flies it to the point you Ctrl+click; \"Stands still\" parks it (still shooting); \"Taken away\" removes it."));
         tip.SetToolTip(clickDamage, L.T("How much health a right click takes from the unit under the mouse (percent of its maximum)."));
         tip.SetToolTip(speedMult, L.T("\"speedMultiplier\" of the unit type."));
@@ -111,25 +105,41 @@ internal sealed class AiSimView : Panel
         tip.SetToolTip(fireMult, L.T("\"fireRateMultiplier\" of the unit type."));
         tip.SetToolTip(aimLead, L.T("\"aimLead\" of the unit type (a behavior's own value wins)."));
         tip.SetToolTip(freeAim, L.T("\"freeAim\" of the unit type: the guns turn to the player by themselves."));
-        tip.SetToolTip(showExits, L.T("Draws what makes the AI leave the current state: a circle for a distance, a mark on the health bar, a clock for a time, a cone for facing the player. Each transition has its own color, and a list at the bottom has all of them (a condition that is true now is marked)."));
-        tip.SetToolTip(showRanges, L.T("Draws how far each gun that the current state lets fire can shoot, and the area where the player has to be for it to shoot (the gun's arc). One color per gun, the same as its shots."));
 
-        var controls = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, FlowDirection = FlowDirection.LeftToRight };
-        controls.Controls.AddRange(new Control[]
-        {
-            playButton, restart, Pair(L.T("Speed"), speedBox),
-            Pair(L.T("Player"), playerBox), Pair(L.T("Plane"), playerSpriteBox), Pair(L.T("speed"), playerSpeed), Pair(L.T("circle"), playerRadius), playerVisible,
-            Pair(L.T("Health lost %/s"), drain), hit, heal, killMinions, Pair(L.T("Right click takes %"), clickDamage), Pair(L.T("Leader"), leaderBox), respawn,
-            Pair(L.T("Speed x"), speedMult), Pair(L.T("Turn x"), turnMult), Pair(L.T("Fire x"), fireMult), Pair(L.T("Aim lead"), aimLead), freeAim, showExits, showRanges
-        });
+        toolbar.AddAction("-25%", L.T("Hit: the tested unit loses a quarter of its health."), () => sim.Damage(0.25f), L.T("Hit the tested unit (-25%)"));
+        toolbar.AddAction(L.T("Heal"), L.T("The tested unit gets all its health back."), () => sim.Damage(-1f));
+        toolbar.AddAction(L.T("Summons"), L.T("Destroys the units the AI summoned. They are real units here: they fly, shoot and can be hit with a right click."), () => sim.KillMinions(), L.T("Destroy the summons"))
+            .Glyph = "";
+        toolbar.AddLayer(L.T("Ways out"), L.T("Draws what makes the AI leave the current state: a circle for a distance, a mark on the health bar, a clock for a time, a cone for facing the player. Each transition has its own color, and a list at the bottom has all of them (a condition that is true now is marked)."),
+            true, on => { showExits = on; canvas.Invalidate(); });
+        toolbar.AddLayer(L.T("Range"), L.T("Weapon range: draws how far each gun that the current state lets fire can shoot, and the area where the player has to be for it to shoot (the gun's arc). One color per gun, the same as its shots."),
+            false, on => { showRanges = on; canvas.Invalidate(); });
+
+        toolbar.AddPanel(PlayerCaption, L.T("How the player's plane moves and looks in the test."),
+            SimToolbar.Fields(SimToolbar.Pair(L.T("Moves"), playerBox), SimToolbar.Pair(L.T("Speed"), playerSpeed), SimToolbar.Pair(L.T("Circle"), playerRadius),
+                SimToolbar.Pair(L.T("Plane"), playerSpriteBox), playerVisible));
+        leaderPair = SimToolbar.Pair(L.T("Group leader"), leaderBox);
+        leaderPair.Visible = false;
+        toolbar.AddPanel(() => L.T("Tested unit"), L.T("What happens to the tested unit in the test: health it loses, what a right click takes, whether it comes back, and its group leader."),
+            SimToolbar.Fields(SimToolbar.Pair(L.T("Health lost %/s"), drain), SimToolbar.Pair(L.T("Right click takes %"), clickDamage), respawn, leaderPair));
+        Label typeNote = Ui.Text(L.T("Values of the unit type (map or enemies.json), used only in this test; the AI file does not store them."));
+        Ui.SetRole(typeNote, TextRole.Muted);
+        typeNote.Margin = new Padding(3, 0, 3, 4);
+        FlowLayoutPanel typeFields = SimToolbar.Fields(SimToolbar.Pair(L.T("Speed x"), speedMult), SimToolbar.Pair(L.T("Turn x"), turnMult),
+            SimToolbar.Pair(L.T("Fire x"), fireMult), SimToolbar.Pair(L.T("Aim lead"), aimLead), freeAim);
+        // Anchored on both sides, the note and the fields take the width of the panel, so they wrap instead of running past its edge
+        // (a longer translation in a narrow window).
+        typeNote.Anchor = typeFields.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        toolbar.AddPanel(() => L.T("Unit type values"), L.T("The values the unit type gives the AI (speed, turn, fire rate, aim). The test starts with the ones of the selected unit."),
+            new StackPanel { Controls = { typeNote, typeFields } });
+        toolbar.MouseHelp = L.T("Left click: send the player there.\nCtrl+click: send the group leader there.\nRight click on a unit: hit it (the Tested unit panel says how much).\nRight drag: move the view.\nWheel: zoom.");
 
         status = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
-        log = new ThemedTextBox { Dock = DockStyle.Bottom, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Height = 96, Font = new Font(FontFamily.GenericMonospace, 8.5f) };
+        log = new ThemedTextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font(FontFamily.GenericMonospace, 8.5f) };
 
         Controls.Add(canvas);
         Controls.Add(status);
-        Controls.Add(log);
-        Controls.Add(controls);
+        Controls.Add(toolbar);
 
         timer.Tick += (_, _) => Tick();
         VisibleChanged += (_, _) => UpdateTimer();
@@ -137,18 +147,33 @@ internal sealed class AiSimView : Panel
         sim.PlayerSpeed = 8;
         sim.CircleRadius = 22;
         sim.SetPlayerMode(AiPlayerMode.Circle);
+        toolbar.Running = false;
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) timer.Dispose();
+        if (disposing)
+        {
+            timer.Dispose();
+            if (log.Parent == null) log.Dispose();
+        }
         base.Dispose(disposing);
     }
 
-    // A label and its control, kept together when the row wraps.
-    private static FlowLayoutPanel Pair(string label, Control control)
+    // The log of what the AI did (the tab shows it in its bottom panel).
+    public TextBox Log => log;
+
+    public SimToolbar Toolbar => toolbar;
+
+    private string PlayerCaption()
     {
-        return Ui.Flow(Ui.Text(label), control);
+        if (!playerVisible.Checked) return L.T("Player: gone");
+        return PlayerModes[Math.Max(0, playerBox.SelectedIndex)] switch
+        {
+            AiPlayerMode.Goal => L.T("Player: goes where I click"),
+            AiPlayerMode.Still => L.T("Player: stands still"),
+            _ => L.T("Player: in a circle")
+        };
     }
 
     private static ComboBox Combo(string[] items, int selected, int width)
@@ -226,12 +251,11 @@ internal sealed class AiSimView : Panel
     public void SetUnit(AiUnitChoice? choice, AiSimSetup? leader = null)
     {
         sim.LeaderSetup = leader;
-        leaderBox.Enabled = leader != null;
+        leaderPair.Visible = leader != null;
         if (leaderBox.SelectedIndex != 0) leaderBox.SelectedIndex = 0;
         sim.SetLeaderEnabled(true);
         unitName = choice?.UnitName ?? "";
         builtinFlight = string.IsNullOrWhiteSpace(choice?.BuiltInBehavior) ? "chase" : choice!.BuiltInBehavior.Trim().ToLowerInvariant();
-        unitCaption = choice == null ? "" : choice.IsType ? choice.TypeName + " (" + (unitName.Length > 0 ? unitName : L.T("test plane")) + ")" : unitName.Length > 0 ? unitName : L.T("test plane");
         speedMult.Value = Clamp(speedMult, choice?.SpeedMult ?? 1f);
         turnMult.Value = Clamp(turnMult, choice?.TurnMult ?? 1f);
         fireMult.Value = Clamp(fireMult, choice?.FireRateMult ?? 1f);
@@ -265,14 +289,6 @@ internal sealed class AiSimView : Panel
 
     // The weapons of the unit in the simulator (what the weapons checklist of the editors shows).
     public IReadOnlyList<AiGunStats> UnitGuns => sim.Unit.Guns;
-
-    // What the HUD says: which AI the unit runs, and whether it is the unit's own or one loaded only to be edited.
-    public void SetCaptions(string ai, bool loadedForEditing)
-    {
-        aiCaption = ai;
-        temporary = loadedForEditing;
-        canvas.Invalidate();
-    }
 
     // Planes of the game the player can be drawn as: the friendly ones first (the pictures come from the game files; the player's own
     // classes have none), then a few fighters. "Arrow" is the plain triangle used when there is no picture.
@@ -345,20 +361,19 @@ internal sealed class AiSimView : Panel
 
     private void PlayerModeChanged()
     {
-        AiPlayerMode mode = playerBox.SelectedIndex switch { 0 => AiPlayerMode.Goal, 1 => AiPlayerMode.Circle, _ => AiPlayerMode.Still };
+        AiPlayerMode mode = PlayerModes[Math.Max(0, playerBox.SelectedIndex)];
         sim.SetPlayerMode(mode);
         playerRadius.Enabled = mode == AiPlayerMode.Circle;
         playerSpeed.Enabled = mode != AiPlayerMode.Still;
+        toolbar.RefreshCaptions();
     }
 
     // ------------------------------------------------------------------ running
 
-    private void TogglePlay()
-    {
-        playing = !playing;
-        playButton.Text = playing ? L.T("Pause") : L.T("Play");
-        lastTick = clock.Elapsed.TotalSeconds;
-    }
+    // Play / pause (F5) and restart (Ctrl+R), for the tab's keys and menus.
+    public void TogglePlay() => toolbar.TogglePlay();
+
+    public void RestartTest() => toolbar.Restart();
 
     private void Restart()
     {
@@ -388,21 +403,15 @@ internal sealed class AiSimView : Panel
         UpdateTimer();
     }
 
-    private double SpeedFactor()
-    {
-        string text = speedBox.SelectedItem?.ToString() ?? "1x";
-        return double.TryParse(text.TrimEnd('x'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 1.0;
-    }
-
     private void Tick()
     {
         double now = clock.Elapsed.TotalSeconds;
         double real = Math.Min(0.1, now - lastTick);
         lastTick = now;
 
-        if (playing && brain != null)
+        if (toolbar.Playing && brain != null)
         {
-            double remaining = real * SpeedFactor();
+            double remaining = real * toolbar.Speed;
             while (remaining > 1e-6)
             {
                 float step = (float)Math.Min(0.05, remaining);
@@ -439,6 +448,7 @@ internal sealed class AiSimView : Panel
             lastReportedState = running;
             RunningStateChanged?.Invoke(running);
         }
+        toolbar.Running = brain != null;
         if (brain == null)
         {
             status.Text = L.T("Select an AI or a behavior to see it act.");
@@ -583,7 +593,7 @@ internal sealed class AiSimView : Panel
         private void SetGoal(Point at)
         {
             PointF world = ToWorld(at.X, at.Y);
-            if (view.sim.PlayerMode != AiPlayerMode.Goal) view.playerBox.SelectedIndex = 0;
+            if (view.sim.PlayerMode != AiPlayerMode.Goal) view.playerBox.SelectedIndex = Array.IndexOf(PlayerModes, AiPlayerMode.Goal);
             view.sim.GoalX = world.X;
             view.sim.GoalY = world.Y;
         }
@@ -619,14 +629,14 @@ internal sealed class AiSimView : Panel
                 g.DrawLine(pen, home.X, home.Y - 5, home.X, home.Y + 5);
             }
 
-            if (view.showRanges.Checked && view.brain != null) AiSimOverlay.DrawWeapons(g, sim, ToScreen(sim.X, sim.Y), zoom, Font, GunColor, Size);
+            if (view.showRanges && view.brain != null) AiSimOverlay.DrawWeapons(g, sim, ToScreen(sim.X, sim.Y), zoom, Font, GunColor, Size);
 
             DrawTrail(g);
             DrawTarget(g, p);
             DrawBullets(g);
             DrawPlayer(g);
             DrawUnits(g, p);
-            if (view.showExits.Checked && view.brain != null)
+            if (view.showExits && view.brain != null)
             {
                 float unitRadius = Math.Max(6f, sim.Unit.Radius * zoom);
                 AiSimOverlay.DrawConditions(g, sim, ToScreen(sim.X, sim.Y), unitRadius, zoom, Font, p, Size);
@@ -634,8 +644,8 @@ internal sealed class AiSimView : Panel
             DrawHud(g, p);
             if (view.brain != null)
             {
-                int bottom = Height - 24;
-                if (view.showExits.Checked) AiSimOverlay.DrawLegend(g, sim, Font, p, Size, bottom);
+                int bottom = Height - 6;
+                if (view.showExits) AiSimOverlay.DrawLegend(g, sim, Font, p, Size, bottom);
             }
         }
 
@@ -780,7 +790,7 @@ internal sealed class AiSimView : Panel
             }
 
             // Health bar.
-            bool detailed = u.IsMain && view.showExits.Checked;
+            bool detailed = u.IsMain && view.showExits;
             float width = Math.Max(detailed ? 64f : 26f, r * 2f);
             float fraction = u.MaxHealth > 0f ? Math.Clamp(u.Health / u.MaxHealth, 0f, 1f) : 0f;
             RectangleF bar = new RectangleF(at.X - width / 2f, at.Y - r - 12f, width, 4f);
@@ -825,18 +835,13 @@ internal sealed class AiSimView : Panel
             AiSim sim = view.sim;
             if (view.brain == null)
             {
-                TextRenderer.DrawText(g, L.T("This unit has no AI file. Pick one in the AI box to see it act."), Font, new Point(10, 10), p.Muted);
+                TextRenderer.DrawText(g, L.T("This unit has no AI file. Pick one in the AI picker to see it act."), Font, new Point(10, 10), p.Muted);
                 return;
             }
-            using var big = new Font(Font.FontFamily, 11f, FontStyle.Bold);
+            using var big = new Font(Font.FontFamily, 10f, FontStyle.Bold);
             int y = 8;
-            TextRenderer.DrawText(g, L.T("Unit") + ": " + view.unitCaption, big, new Point(10, y), p.Text);
+            TextRenderer.DrawText(g, L.T("State") + ": " + sim.StateId + "  (" + sim.StateTime.ToString("0.0") + "s)", big, new Point(10, y), p.Good);
             y += 22;
-            TextRenderer.DrawText(g, (view.temporary ? L.T("AI loaded to test") : L.T("AI of the unit")) + ": " + view.aiCaption, Font, new Point(10, y),
-                view.temporary ? p.Warn : p.Good);
-            y += 18;
-            TextRenderer.DrawText(g, L.T("State") + ": " + sim.StateId + "  (" + sim.StateTime.ToString("0.0") + "s)", Font, new Point(10, y), p.Good);
-            y += 18;
             if (sim.Last != null && sim.Last.State.BehaviorId.Length > 0)
             {
                 TextRenderer.DrawText(g, L.T("behavior") + ": " + sim.Last.State.BehaviorId, Font, new Point(10, y), p.Muted);
@@ -855,13 +860,11 @@ internal sealed class AiSimView : Panel
             if (leader != null)
             {
                 string how = leader.Control == AiSimControl.Goal ? L.T("goes where you Ctrl+click") : leader.Control == AiSimControl.Still ? L.T("stands still") : L.T("runs its AI");
-                TextRenderer.DrawText(g, L.T("Leader") + ": " + leader.Label + " (" + (leader.Dead ? L.T("destroyed") : leader.StateId + ", " + L.F("health {0:0}%", leader.MaxHealth > 0 ? leader.Health / leader.MaxHealth * 100f : 0f)) + ", " + how + ")",
+                TextRenderer.DrawText(g, L.T("Group leader") + ": " + leader.Label + " (" + (leader.Dead ? L.T("destroyed") : leader.StateId + ", " + L.F("health {0:0}%", leader.MaxHealth > 0 ? leader.Health / leader.MaxHealth * 100f : 0f)) + ", " + how + ")",
                     Font, new Point(10, y), p.Muted);
                 y += 18;
             }
             DrawGunList(g, p, y + 2);
-            TextRenderer.DrawText(g, L.T("Left click: send the player there    Ctrl+click: send the leader    Right click on a unit: hit it    Right drag: move the view    Wheel: zoom"), Font,
-                new Point(10, Height - 20), p.Muted);
         }
 
         // The guns of the unit: color = the color of its shots; dimmed when the state does not let it fire right now.
@@ -873,7 +876,7 @@ internal sealed class AiSimView : Panel
                 bool allowed = o != null && o.FireEnabled && (o.Guns.Length == 0 || Array.IndexOf(o.Guns, gun.Index) >= 0);
                 using (var dot = new SolidBrush(GunColor(gun.Index, allowed ? 255 : 90))) g.FillEllipse(dot, 12, y + 4, 9, 9);
                 string name = gun.Name.Length > 0 ? gun.Name : "gun" + gun.Index;
-                string reach = allowed && view.showRanges.Checked ? "   -   " + AiSimOverlay.GunSummary(view.sim, gun) : "";
+                string reach = allowed && view.showRanges ? "   -   " + AiSimOverlay.GunSummary(view.sim, gun) : "";
                 TextRenderer.DrawText(g, "#" + gun.Index + " " + name + reach + (allowed ? "" : "  (" + L.T("off in this state") + ")"), Font, new Point(26, y), allowed ? p.Text : p.Muted);
                 y += 16;
             }

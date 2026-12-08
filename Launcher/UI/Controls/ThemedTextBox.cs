@@ -55,6 +55,8 @@ internal sealed class ThemedTextBox : TextBox
         base.OnHandleCreated(e);
         // The system style paints a disabled box white with black text. Without it, BackColor is the theme color.
         NativeTheme.Strip(Handle);
+        // Stripping the style also drops the dark scroll bars the theme gave a box made before its window: give them back.
+        if (Multiline) NativeTheme.StyleScrollBars(this);
         ApplyInputColors();
     }
 

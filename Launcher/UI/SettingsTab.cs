@@ -170,11 +170,29 @@ internal sealed class SettingsTab : UserControl
         Ui.AddRow(updateTable, updateBlock);
         Ui.AddRow(updateTable, Ui.Flow(checkUpdates, installUpdate, openRelease));
 
+        // Enemy AI and Formation: the fields a choice does not read are hidden or gray (the View menu of both tabs changes it too).
+        var hideUnread = new ThemedCheckBox
+        {
+            Text = L.T("Hide the fields a choice does not read"),
+            Checked = EditorPrefs.HideUnreadFields,
+            Switch = true
+        };
+        hideUnread.CheckedChanged += (_, _) => EditorPrefs.HideUnreadFields = hideUnread.Checked;
+        Action followHideUnread = () => hideUnread.Checked = EditorPrefs.HideUnreadFields;
+        EditorPrefs.HideUnreadFieldsChanged += followHideUnread;
+        hideUnread.Disposed += (_, _) => EditorPrefs.HideUnreadFieldsChanged -= followHideUnread;
+        HelpButton hideUnreadHelp = Ui.Help(L.T("In the Enemy AI and Formation tabs, a field that the current choice does not read (for example a value of another way of moving) is hidden. Off, it stays in its place, gray."),
+            L.T("Editors"));
+        TableLayoutPanel editorsTable = Ui.Table(1);
+        editorsTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        Ui.AddRow(editorsTable, Ui.Flow(hideUnread, hideUnreadHelp));
+
         var generalPage = Page(L.T("General"),
             Stack(Columns(Ui.Group(L.T("Appearance"), appearance), Ui.Group(L.T("Language"), languageTable)),
                   Ui.Group(L.T("When the launcher starts"), startTable),
                   Ui.Group(L.T("Game controller"), controllerTable),
                   Ui.Group(L.T("Updates"), updateTable),
+                  Ui.Group(L.T("Editors"), editorsTable),
                   Ui.Group(L.T("Community"), communityTable),
                   Ui.Group(L.T("Discord Rich Presence"), presenceTable)));
 

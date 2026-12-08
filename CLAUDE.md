@@ -117,9 +117,9 @@ Maintained 100% by the community, with some additions and improvements.
   `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (map editor tab, which also edits one room of a procedural dungeon: room mode),
   `EnemyAi\` (Enemy AI tab and simulator, Formation tab), `lang\` (English is the default; `pt-BR.json`, `_template.json`).
   F1 on Enemy AI and on Formation opens the help of that tab (`AiHelp`, `FormationHelp`). The Enemy AI tab lists units on
-  the left (the same folders and filter as the unit picker; a unit with its own AI is green, one with no AI file is another color) and the AI box at the top lists the AIs of the selected unit.
-  Rename is in the Edit menu (a generic AI stays protected). Formation choices (place, motion, rule, holds while) show a plain name and
-  a line under the list that says what the current choice does; fields that choice does not read stay gray. On Server > World
+  the left (the same folders and filter as the unit picker; a unit with its own AI is green, one with no AI file is another color) and the AI picker in the context bar at the top lists the AIs of the selected unit (both tabs were redesigned on 08/12/2026: `docs/enemy-ai-ux-redesign.md`).
+  Rename is in the Edit menu and on the file's pencil; F2 renames what has the focus (a generic AI stays protected). Formation choices (place, motion, rule, holds while) show a plain name and
+  a line under the list that says what the current choice does; fields that choice does not read are hidden or gray (Settings > General > Editors). On Server > World
   map > Enemies of each biome, Formation, AI and Amount are edited on the enemy's row. Formation is the column before AI;
   choosing one turns the other cell off, and a formation overrides an AI picked for that unit. The formation list is only
   formations whose leader is that unit, and the AI list is the ones made for that unit plus the generic ones.

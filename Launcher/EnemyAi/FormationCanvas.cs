@@ -448,12 +448,6 @@ internal sealed class FormationCanvas : Control
             TextRenderer.DrawText(g, pair.Key + (summonedIds.Contains(pair.Key) ? "  (" + L.T("summoned") + ")" : ""), Font, new Point(p.X + 16, p.Y - 8),
                 summonedIds.Contains(pair.Key) ? palette.Muted : palette.Text);
         }
-        string hint = EditPoints
-            ? L.T("Click the grid to add a point. Drag a point to move it. Right click a point to remove it.")
-            : Motion == 2
-                ? L.T("Click the grid to send the leader there. Right click damages the piece under the cursor.")
-                : L.T("Right click damages the piece under the cursor.");
-        TextRenderer.DrawText(g, hint, Font, new Rectangle(8, Height - 22, Width - 16, 20), palette.Muted, TextFormatFlags.Left);
     }
 
     private void DrawShip(Graphics g, Theme.Palette palette, Point at, float rot, string unit, bool dead, bool leader)

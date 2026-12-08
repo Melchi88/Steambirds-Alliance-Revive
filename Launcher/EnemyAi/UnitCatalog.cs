@@ -38,7 +38,8 @@ internal sealed class UnitCatalog
         {
             Key = key,
             Title = "Pick a unit",
-            FilterHint = "Filter units (by name, in-game name, AI or folder)...",
+            FilterHint = "Filter units...",
+            FilterTip = "Finds a unit by its name, its name in the game, its AI or its folder.",
             Names = () => Names,
             Picture = id => PictureOf(ChoiceOf(id)),
             Label = id => LabelOf(ChoiceOf(id)),
@@ -53,8 +54,11 @@ internal sealed class UnitCatalog
             FilterText = id => FilterOf(id),
             GroupOf = id => PathOf(id).LastOrDefault() ?? "",
             SectionOf = PathOf,
+            SectionsTranslated = true,
             KindOf = id => KindOf(ChoiceOf(id)),
             KindOrder = Kinds,
+            // "Any armed unit": every unit with a gun, whatever its kind (a boss, a turret wall).
+            KindGroups = new (string, Func<string, bool>)[] { ("Any armed unit", id => IsArmed(ChoiceOf(id))) },
             Info = id => InfoOf(ChoiceOf(id)),
             HasPictures = () => EditorAssets.Current.HasPictures,
             NoPicturesHint = "The pictures of the units are not here yet: run SteambirdsGameFiles.exe (Set Up) and the game draws them. You can still pick by name.",
@@ -99,7 +103,10 @@ internal sealed class UnitCatalog
 
     // ------------------------------------------------------------------ what an entry shows
 
-    private static AssetPicture? PictureOf(AiUnitChoice? unit) => unit == null || unit.UnitName.Length == 0 ? null : EditorAssets.Current.PictureOfUnit(unit.UnitName);
+    // The folders a unit is listed under ("World", "Imperial Palace"); empty when it is not in the list.
+    public string[] PathOfUnit(AiUnitChoice? unit) => PathOf(IdOf(unit));
+
+    public static AssetPicture? PictureOf(AiUnitChoice? unit) => unit == null || unit.UnitName.Length == 0 ? null : EditorAssets.Current.PictureOfUnit(unit.UnitName);
 
     // The name the files use: the type id of an enemy type, otherwise the game unit.
     public static string LabelOf(AiUnitChoice? unit)
@@ -127,7 +134,7 @@ internal sealed class UnitCatalog
         if (unit.UnitName.Length > 0 && !unit.UnitName.Equals(label, StringComparison.OrdinalIgnoreCase))
             first = first.Length > 0 ? first + "  (" + unit.UnitName + ")" : unit.UnitName;
         string second = unit.IsType
-            ? unit.OwnAi.Length > 0 ? "AI " + unit.OwnAi : unit.BuiltInBehavior.Length > 0 ? L.T("built-in") + " " + unit.BuiltInBehavior : L.T("no AI")
+            ? unit.OwnAi.Length > 0 ? L.F("AI {0}", unit.OwnAi) : unit.BuiltInBehavior.Length > 0 ? L.T("built-in") + " " + unit.BuiltInBehavior : L.T("no AI")
             : "";
         return first + "\n" + second;
     }
@@ -137,6 +144,12 @@ internal sealed class UnitCatalog
         AiUnitChoice? unit = ChoiceOf(id);
         if (unit == null) return id;
         return string.Join(" ", LabelOf(unit), unit.Label, unit.UnitName, unit.TypeName, GameName(unit), unit.OwnAi, string.Join(" ", PathOf(id)));
+    }
+
+    private static bool IsArmed(AiUnitChoice? unit)
+    {
+        GameUnit? game = unit == null || unit.UnitName.Length == 0 ? null : EditorAssets.Current.Units.GetValueOrDefault(unit.UnitName);
+        return game != null && game.Armed;
     }
 
     private static string KindOf(AiUnitChoice? unit)

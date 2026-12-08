@@ -175,7 +175,7 @@ internal static class AiReferences
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {
-                problems.Add("AI " + doc.Id + ": " + e.Message);
+                problems.Add(L.F("AI {0}: {1}", doc.Id, e.Message));
             }
         }
 

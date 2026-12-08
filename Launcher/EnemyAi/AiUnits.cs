@@ -109,7 +109,7 @@ internal static class AiUnits
         GameUnit? unit = Resolve(Json.Str(type, "template"));
         string name = Json.Str(type, "name");
         string label = kind + ": " + key + (name.Length > 0 && !name.Equals(key, StringComparison.OrdinalIgnoreCase) ? " (" + name + ")" : "") +
-                       " - " + (ai.Length > 0 ? "AI " + ai : behavior.Length > 0 ? L.T("built-in") + " " + behavior : L.T("no AI"));
+                       " - " + (ai.Length > 0 ? L.F("AI {0}", ai) : behavior.Length > 0 ? L.T("built-in") + " " + behavior : L.T("no AI"));
         return new AiUnitChoice
         {
             Label = label,

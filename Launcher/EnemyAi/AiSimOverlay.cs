@@ -21,6 +21,10 @@ internal static class AiSimOverlay
         Color.FromArgb(240, 150, 40), Color.FromArgb(50, 190, 215), Color.FromArgb(225, 90, 175), Color.FromArgb(130, 200, 60)
     };
 
+    // A transition's color as text. The bright colors read well on the dark canvas; on the light one they are mixed with the text
+    // color so a label or a legend line stays readable (the orange of the first way out comes close to the light palette's Warn).
+    private static Color TextColor(Color color) => Theme.Dark ? color : Theme.Blend(color, Theme.P.Text, 0.4f);
+
     // One condition of one transition of the current state.
     private sealed class Exit
     {
@@ -184,7 +188,7 @@ internal static class AiSimOverlay
                     };
                     g.DrawEllipse(pen, at.X - r, at.Y - r, r * 2, r * 2);
                     string label = (e.Type == "playerWithin" ? "< " : "> ") + e.Value.ToString("0.#");
-                    DrawLabel(g, label, font, new PointF(at.X, at.Y - r - 9f), e.Color, canvas);
+                    DrawLabel(g, label, font, new PointF(at.X, at.Y - r - 9f), TextColor(e.Color), canvas);
                     break;
                 }
                 case "facingTarget":
@@ -221,7 +225,7 @@ internal static class AiSimOverlay
             g.DrawLine(pen, x, bar.Y - 4f, x, bar.Bottom + 4f);
             string text = (e.Type == "healthBelow" ? "<" : ">") + (e.Value * 100f).ToString("0") + "%";
             Size size = TextRenderer.MeasureText(text, font);
-            TextRenderer.DrawText(g, text, font, new Point((int)(x - size.Width / 2f), (int)(bar.Y - 4f - size.Height)), e.Color);
+            TextRenderer.DrawText(g, text, font, new Point((int)(x - size.Width / 2f), (int)(bar.Y - 4f - size.Height)), TextColor(e.Color));
         }
     }
 
@@ -241,11 +245,11 @@ internal static class AiSimOverlay
         else
         {
             string mark = e.Type switch { "recentlyHit" => "!", "hasTarget" => "o", "summonsAtMost" => "#", _ => "?" };
-            TextRenderer.DrawText(g, mark, font, Point.Round(new PointF(center.X - 4f, center.Y - 8f)), e.Color);
+            TextRenderer.DrawText(g, mark, font, Point.Round(new PointF(center.X - 4f, center.Y - 8f)), TextColor(e.Color));
             text = Describe(e);
         }
         using (var pen = new Pen(Color.FromArgb(230, e.Color), e.IsTrue ? 2.5f : 1.5f)) g.DrawEllipse(pen, box);
-        TextRenderer.DrawText(g, text, font, new Point((int)(center.X + r + 4f), (int)(center.Y - 8f)), e.Color);
+        TextRenderer.DrawText(g, text, font, new Point((int)(center.X + r + 4f), (int)(center.Y - 8f)), TextColor(e.Color));
     }
 
     private static void DrawLabel(Graphics g, string text, Font font, PointF center, Color color, Size canvas)
@@ -275,8 +279,8 @@ internal static class AiSimOverlay
         {
             Exit first = group.First();
             bool all = group.All(x => x.IsTrue);
-            string conditions = string.Join("  +  ", group.Select(x => (x.IsTrue && x.Condition >= 0 ? "(ok) " : "") + Describe(x)));
-            lines.Add((L.F("to {0}: {1}", first.Target, conditions), first.Color, all));
+            string conditions = string.Join("  +  ", group.Select(x => (x.IsTrue && x.Condition >= 0 ? L.T("(ok)") + " " : "") + Describe(x)));
+            lines.Add((L.F("to {0}: {1}", first.Target, conditions), TextColor(first.Color), all));
         }
         if (groups.Count > MaxLegendLines) lines.Add((L.F("and {0} more way(s) out", groups.Count - MaxLegendLines), p.Muted, false));
         if (hidden > 0) lines.Add((L.T("Only the first conditions are drawn on the map; the list above has all of them."), p.Muted, false));

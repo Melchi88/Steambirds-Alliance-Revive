@@ -21,6 +21,7 @@ internal sealed class AssetBrowser : UserControl
     private readonly bool compact;
     private readonly AssetGrid grid;
     private readonly Label status;
+    private const int StatusMinHeight = 46;
     private readonly ThemedTextBox filter;
     private readonly ThemedComboBox? kindBox;
     private readonly ThemedComboBox? sectionBox;
@@ -40,8 +41,14 @@ internal sealed class AssetBrowser : UserControl
 
         grid = new AssetGrid(catalog, multi) { Dock = DockStyle.Fill };
         filter = new ThemedTextBox { Dock = DockStyle.Fill, PlaceholderText = L.T(catalog.FilterHint) };
-        status = new Label { Dock = DockStyle.Bottom, Height = 46, AutoSize = false, Padding = new Padding(6, 4, 6, 2) };
+        // A narrow panel cuts the hint: the pointer on the box shows it whole, or what the filter looks in.
+        ThemedButton.SharedTip.SetToolTip(filter, L.T(catalog.FilterTip.Length > 0 ? catalog.FilterTip : catalog.FilterHint));
+        status = new Label { Dock = DockStyle.Bottom, Height = StatusMinHeight, AutoSize = false, Padding = new Padding(6, 4, 6, 2) };
         Ui.SetRole(status, TextRole.Muted);
+        // The line under the pictures grows to fit its text: a longer translation in a narrow panel takes a third line instead of
+        // being cut.
+        status.TextChanged += (_, _) => FitStatus();
+        SizeChanged += (_, _) => FitStatus();
 
         var top = new Panel { Dock = DockStyle.Top, Height = 30 };
         ThemedButton bigger = Ui.Button("+", (_, _) => grid.ChangeZoom(1));
@@ -59,12 +66,24 @@ internal sealed class AssetBrowser : UserControl
         {
             kindBox = new ThemedComboBox { Dock = DockStyle.Right, DropDownStyle = ComboBoxStyle.DropDownList, Width = compact ? 112 : 190 };
             kindBox.Items.Add(L.T("Any kind"));
+            foreach ((string name, _) in catalog.KindGroups) kindBox.Items.Add(L.T(name));
             foreach (string kind in catalog.KindOrder) kindBox.Items.Add(L.T(kind));
             kindBox.SelectedIndex = 0;
             kindBox.SelectedIndexChanged += (_, _) => ApplyView();
             top.Controls.Add(kindBox);
         }
         top.Controls.Add(filter);
+        // The box, the zoom buttons and the kind list line up: all as tall as the list (the box when there is none), with the
+        // rest of the row as a gap under them.
+        filter.AutoSize = false;
+        void LineUp()
+        {
+            int height = kindBox?.Height ?? filter.PreferredHeight;
+            var padding = new Padding(0, 0, 0, Math.Max(0, top.Height - height));
+            if (top.Padding != padding) top.Padding = padding;
+        }
+        top.SizeChanged += (_, _) => LineUp();
+        LineUp();
 
         grid.Chosen += name => Chosen?.Invoke(name);
         grid.Toggled += name =>
@@ -131,6 +150,16 @@ internal sealed class AssetBrowser : UserControl
 
     // The assets that were ticked, in the order they were ticked. Multiple mode.
     public List<string> Picked => new List<string>(picked);
+
+    // Gives the line under the tiles the height its text needs, from two lines up to four.
+    private void FitStatus()
+    {
+        int width = status.ClientSize.Width - status.Padding.Horizontal;
+        if (width <= 0) return;
+        Size need = TextRenderer.MeasureText(status.Text, status.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak);
+        int height = Math.Clamp(need.Height + status.Padding.Vertical + 2, StatusMinHeight, StatusMinHeight * 2);
+        if (status.Height != height) status.Height = height;
+    }
 
     // What the line under the tiles says when the pointer is on none (the catalog's hint when it is empty).
     public string Hint
@@ -263,7 +292,7 @@ internal sealed class AssetBrowser : UserControl
                 TreeNode? area = null;
                 foreach ((string[] path, int count) in paths)
                 {
-                    var node = new TreeNode(L.T(path[^1]) + "  (" + count + ")") { Tag = path };
+                    var node = new TreeNode(catalog.SectionText(path[^1]) + "  (" + count + ")") { Tag = path };
                     if (path.Length == 1)
                     {
                         tree.Nodes.Add(node);
@@ -279,7 +308,7 @@ internal sealed class AssetBrowser : UserControl
                 sectionBox.Items.Clear();
                 sectionBox.Items.Add(new Section { Path = Array.Empty<string>(), Text = L.T("All") + "  (" + names.Count + ")" });
                 foreach ((string[] path, int count) in paths)
-                    sectionBox.Items.Add(new Section { Path = path, Text = (path.Length > 1 ? "     " : "") + L.T(path[^1]) + "  (" + count + ")" });
+                    sectionBox.Items.Add(new Section { Path = path, Text = (path.Length > 1 ? "     " : "") + catalog.SectionText(path[^1]) + "  (" + count + ")" });
                 sectionBox.SelectedIndex = 0;
             }
         }
@@ -334,9 +363,12 @@ internal sealed class AssetBrowser : UserControl
     private void ApplyView()
     {
         string[] path = SelectedPath;
-        string kind = kindBox != null && kindBox.SelectedIndex > 0 ? catalog.KindOrder[kindBox.SelectedIndex - 1] : "";
-        bool searching = filter.Text.Trim().Length > 0;
         AssetCatalog c = catalog;
+        int pick = kindBox != null ? kindBox.SelectedIndex - 1 : -1;
+        Func<string, bool>? kindGroup = pick >= 0 && pick < c.KindGroups.Length ? c.KindGroups[pick].Match : null;
+        pick -= c.KindGroups.Length;
+        string kind = pick >= 0 && pick < c.KindOrder.Length ? c.KindOrder[pick] : "";
+        bool searching = filter.Text.Trim().Length > 0;
         Func<string, bool> include = name =>
         {
             if (c.SectionOf != null && path.Length > 0 && !searching)
@@ -346,17 +378,18 @@ internal sealed class AssetBrowser : UserControl
                 for (int i = 0; i < path.Length; i++)
                     if (!string.Equals(mine[i], path[i], StringComparison.OrdinalIgnoreCase)) return false;
             }
+            if (kindGroup != null) return kindGroup(name);
             return kind.Length == 0 || (c.KindOf != null && c.KindOf(name) == kind);
         };
         if (c.SectionOf != null)
         {
             bool leaf = path.Length > 1 || (path.Length == 1 && !AreaHasGrounds(path[0]));
             if (leaf && !searching && c.KindOf != null) grid.SetView(filter.Text, include, c.KindOf, c.KindOrder);
-            else grid.SetView(filter.Text, include, name => c.SectionOf(name).LastOrDefault() ?? "", Array.Empty<string>());
+            else grid.SetView(filter.Text, include, name => c.SectionOf(name).LastOrDefault() ?? "", Array.Empty<string>(), c.SectionsTranslated);
         }
         else
         {
-            grid.SetView(filter.Text, include, c.GroupOf, c.GroupOrder);
+            grid.SetView(filter.Text, include, c.GroupOf, c.GroupOrder, c.SectionsTranslated);
         }
     }
 
