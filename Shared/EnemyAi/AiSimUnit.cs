@@ -71,6 +71,8 @@ public sealed class AiSimUnit
     public string SlotId = "";
     public string SummonRole = "";
     public string SummonUnit = "";
+    // The slot of a ring summon this unit holds, -1 when it was not placed on a ring.
+    public int RingSlot = -1;
     public FormationSlot? Slot;
     public bool ShieldSuppressed;
 

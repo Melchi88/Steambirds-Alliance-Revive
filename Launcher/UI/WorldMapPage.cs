@@ -21,6 +21,11 @@ internal sealed class WorldMapPage : UserControl
     private string? mapError;
     private DateTime mapStamp = DateTime.MinValue;
     private string playersSignature = "";
+    private WorldOverlaySettings overlaySettings = new WorldOverlaySettings();
+    private DateTime overlayStamp = DateTime.MinValue;
+    private readonly Label siteNote;
+    private readonly List<(ThemedCheckBox Box, WorldMapOverlays Flag)> overlayBoxes = new List<(ThemedCheckBox, WorldMapOverlays)>();
+    private bool settingBoxes;
     private string carriersSignature = "";
 
     // The live data while somebody is in the world and the server keeps it fresh (null otherwise): a boss or a carrier can only be
@@ -44,6 +49,24 @@ internal sealed class WorldMapPage : UserControl
         actions.Dock = DockStyle.Top;
         actionStatus.Margin = new Padding(8, 7, 3, 3);
         view.MapRightClicked += OnMapRightClicked;
+
+        // What the settings of world.json do, drawn on the picture: the checkboxes pick the drawings (kept in launcher.json).
+        FlowLayoutPanel overlayRow = Ui.WrapFlow(Ui.Note(L.T("Show on the map:")));
+        overlayRow.Dock = DockStyle.Top;
+        AddOverlay(overlayRow, L.T("Safe zone"), WorldMapOverlays.SafeZone,
+            L.T("The red circle around the spawn (world.json, spawn > safeZoneRadius): no enemy spawn site is placed inside it, so a biome that fits entirely in it (the starting beach) has no enemies."));
+        AddOverlay(overlayRow, L.T("Spawn sites"), WorldMapOverlays.Sites,
+            L.T("The places where enemy groups spawn. The server saves them with the map when it builds the world; the legend counts them per biome. Needs a world built by this version of the server."));
+        AddOverlay(overlayRow, L.T("Reach at the mouse"), WorldMapOverlays.Reach,
+            L.T("Move the mouse over the map: blue = enemy groups spawn at the sites within this distance of a plane (spawnRadius), orange = they wake up (wakeRadius), green = the client is told about them (viewRadius), gray = they are removed beyond it (despawnRadius). Sites in reach turn yellow."));
+        AddOverlay(overlayRow, L.T("World edge"), WorldMapOverlays.Edge,
+            L.T("The edge of the world (edgeMode): \"wall\" holds the plane edgeMargin units inside the border (dashed ring), \"nexus\" sends it back to Rebel City past the border (red ring), \"none\" has no limit."));
+        AddOverlay(overlayRow, L.T("Carrier distance"), WorldMapOverlays.Carriers,
+            L.T("Where a dungeon carrier can appear: the ring between carriers > minDistance and maxDistance, measured from the spawn point."));
+        siteNote = Ui.Wrapping("", 600, gray: false);
+        siteNote.Dock = DockStyle.Top;
+        siteNote.Visible = false;
+        ApplyOverlayChoice(context.Settings.WorldMapOverlays);
 
         answerClock = new System.Windows.Forms.Timer { Interval = 300 };
         answerClock.Tick += (_, _) => CheckAnswer();
@@ -93,6 +116,8 @@ internal sealed class WorldMapPage : UserControl
 
         Controls.Add(view);
         Controls.Add(side);
+        Controls.Add(siteNote);
+        Controls.Add(overlayRow);
         Controls.Add(actions);
         Controls.Add(status);
 
@@ -104,6 +129,16 @@ internal sealed class WorldMapPage : UserControl
 
     private void RefreshData()
     {
+        // The circles follow world.json as soon as it is saved (the server needs not run).
+        DateTime settingsStamp = WorldOverlaySettings.Stamp();
+        bool settingsChanged = settingsStamp != overlayStamp;
+        if (settingsChanged)
+        {
+            overlayStamp = settingsStamp;
+            overlaySettings = WorldOverlaySettings.Load();
+            view.Settings = overlaySettings;
+            view.Invalidate();
+        }
         // The picture changes only when the server builds a new world.
         DateTime stamp = WorldMapData.Stamp();
         if (stamp != mapStamp)
@@ -112,7 +147,9 @@ internal sealed class WorldMapPage : UserControl
             map = WorldMapData.Load(out mapError);
             view.SetMap(map);
             BuildLegend();
+            settingsChanged = true;
         }
+        if (settingsChanged) UpdateSiteNote();
         if (map == null)
         {
             view.Message = (mapError ?? L.T("The server has not built the open world yet.")) + "\n\n" +
@@ -175,12 +212,90 @@ internal sealed class WorldMapPage : UserControl
         }
         if (map != null)
         {
-            foreach (WorldMapData.LegendEntry entry in map.Legend)
+            int[] counts = map.SiteCounts();
+            for (int i = 0; i < map.Legend.Count; i++)
             {
-                legend.Controls.Add(new LegendItem(entry.Zone.Length > 0 ? entry.Zone : entry.Name, WorldMapView.ColorOf(entry)));
+                WorldMapData.LegendEntry entry = map.Legend[i];
+                string name = entry.Zone.Length > 0 ? entry.Zone : entry.Name;
+                bool land = entry.Base != "water" && entry.Base != "canyon";
+                bool counted = map.Sites != null && land;
+                // A biome with no spawn site gets no enemies at all: the legend says so in red.
+                string text = counted ? L.F("{0} ({1})", name, counts[i]) : name;
+                legend.Controls.Add(new LegendItem(text, WorldMapView.ColorOf(entry), counted && counts[i] == 0));
             }
         }
         legend.ResumeLayout();
+    }
+
+    // One line under the checkboxes about the spawn sites: which biome has none, or that the sites are older than world.json.
+    private void UpdateSiteNote()
+    {
+        string text = "";
+        TextRole role = TextRole.Muted;
+        if (map != null && view.Overlays.HasFlag(WorldMapOverlays.Sites) || map != null && view.Overlays.HasFlag(WorldMapOverlays.SafeZone))
+        {
+            if (map!.Sites == null)
+            {
+                text = L.T("This world was built by an older server and has no spawn sites saved: update the server (Build launcher) and start it to see them.");
+                role = TextRole.Warn;
+            }
+            else
+            {
+                int[] counts = map.SiteCounts();
+                List<string> empty = new List<string>();
+                for (int i = 0; i < map.Legend.Count; i++)
+                {
+                    WorldMapData.LegendEntry entry = map.Legend[i];
+                    if (entry.Base != "water" && entry.Base != "canyon" && counts[i] == 0)
+                        empty.Add(entry.Zone.Length > 0 ? entry.Zone : entry.Name);
+                }
+                if (empty.Count > 0)
+                {
+                    text = L.F("No spawn site in: {0}. Enemies never spawn there. Lower the safe zone or make the world bigger (World settings tab).", string.Join(", ", empty));
+                    role = TextRole.Warn;
+                }
+                bool stale = map.SiteSettings != null && (Math.Abs(map.SiteSettings.SafeZoneRadius - overlaySettings.SafeZoneRadius) > 0.01f ||
+                                                          Math.Abs(map.SiteSettings.SiteSpacingTiles - overlaySettings.SiteSpacingTiles) > 0.01f);
+                if (stale)
+                {
+                    text = (text.Length > 0 ? text + "\n" : "") + L.F("The sites shown were built with safe zone {0} and spacing {1}; world.json now says {2} and {3}. The server builds the world again with the new values when it runs.",
+                        map.SiteSettings!.SafeZoneRadius.ToString("0.#"), map.SiteSettings.SiteSpacingTiles.ToString("0.#"),
+                        overlaySettings.SafeZoneRadius.ToString("0.#"), overlaySettings.SiteSpacingTiles.ToString("0.#"));
+                    role = TextRole.Warn;
+                }
+            }
+        }
+        siteNote.Visible = text.Length > 0;
+        if (siteNote.Text != text) siteNote.Text = text;
+        Ui.SetRole(siteNote, role);
+    }
+
+    private void AddOverlay(FlowLayoutPanel row, string text, WorldMapOverlays flag, string tip)
+    {
+        var box = new ThemedCheckBox { Text = text };
+        context.ToolTip.SetToolTip(box, tip);
+        box.CheckedChanged += (_, _) =>
+        {
+            if (settingBoxes) return;
+            WorldMapOverlays chosen = WorldMapOverlays.None;
+            foreach ((ThemedCheckBox b, WorldMapOverlays f) in overlayBoxes)
+                if (b.Checked) chosen |= f;
+            context.Settings.WorldMapOverlays = (int)chosen;
+            context.SaveSettings();
+            view.Overlays = chosen;
+            view.Invalidate();
+            UpdateSiteNote();
+        };
+        overlayBoxes.Add((box, flag));
+        row.Controls.Add(box);
+    }
+
+    private void ApplyOverlayChoice(int flags)
+    {
+        settingBoxes = true;
+        foreach ((ThemedCheckBox box, WorldMapOverlays flag) in overlayBoxes) box.Checked = (flags & (int)flag) != 0;
+        settingBoxes = false;
+        view.Overlays = (WorldMapOverlays)flags;
     }
 
     // One entry of the legend: a square in the color of the zone on the map, then its name, drawn as one piece so the pair never
@@ -190,10 +305,12 @@ internal sealed class WorldMapPage : UserControl
         private const int Swatch = 14;
         private const int Gap = 6;
         private readonly Color color;
+        private readonly bool warn;
 
-        public LegendItem(string text, Color color)
+        public LegendItem(string text, Color color, bool warn = false)
         {
             this.color = color;
+            this.warn = warn;
             Text = text;
             DoubleBuffered = true;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
@@ -209,7 +326,7 @@ internal sealed class WorldMapPage : UserControl
             int top = (Height - Swatch) / 2;
             using (var fill = new SolidBrush(color)) e.Graphics.FillRectangle(fill, 0, top, Swatch, Swatch);
             using (var border = new Pen(palette.Border)) e.Graphics.DrawRectangle(border, 0, top, Swatch - 1, Swatch - 1);
-            TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle(Swatch + Gap, 0, Width - Swatch - Gap, Height), palette.Text,
+            TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle(Swatch + Gap, 0, Width - Swatch - Gap, Height), warn ? palette.Bad : palette.Text,
                 TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
         }
     }

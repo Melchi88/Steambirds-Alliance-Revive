@@ -64,7 +64,9 @@ internal sealed class RedeemCodesPage : UserControl
         saveButton = Ui.Button(L.T("Save"), (_, _) => Save());
         undoButton = Ui.Button(L.T("Undo changes"), (_, _) => Reload());
         statusLabel = Ui.Note("");
-        var toolbar = Ui.WrapFlow(saveButton, undoButton,
+        ThemedButton resetButton = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetToDefaults());
+        tip.SetToolTip(resetButton, ServerDefaultsPrompt.ButtonTip(L.T("the redeem codes")));
+        var toolbar = Ui.WrapFlow(saveButton, undoButton, resetButton,
             Ui.Button(L.T("Open redeem-codes.json"), (_, _) => OpenFile(RedeemCodeFile.FilePath, L.T("redeem-codes.json does not exist yet: start the server once, or create it here."))),
             Ui.Button(L.T("Open redeemed-codes.json"), (_, _) => OpenFile(RedeemedCodesFile.FilePath, L.T("redeemed-codes.json does not exist yet: the server creates it when the first code is used."))),
             statusLabel);
@@ -83,6 +85,16 @@ internal sealed class RedeemCodesPage : UserControl
         };
         watchTimer.Start();
         Reload();
+    }
+
+
+    // Puts the default redeem-codes.json back (the old one is kept in server\_backup) and loads it.
+    private void ResetToDefaults()
+    {
+        string? status = ServerDefaultsPrompt.RunFile(FindForm(), "redeem-codes.json", L.T("Every code you made is removed and the rules go back to the ones that ship with the server. The list of codes already used (redeemed-codes.json) is not touched."), dirty);
+        if (status == null) return;
+        Reload();
+        Ui.SetStatus(statusLabel, status, TextRole.Good);
     }
 
     private void OpenFile(string path, string missing)

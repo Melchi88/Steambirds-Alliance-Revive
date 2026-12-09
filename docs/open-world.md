@@ -64,6 +64,9 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   group (a leader and followers, or one solo) of the region's pool, asleep: it wakes when a player is within `wakeRadius`, or on a hit.
   Farther than `despawnRadius` from every player the group is taken away. After the group dies the site rests
   `secondsPerStandardEnemyIn10x10 x enemies x respawnScale`.
+- No site is placed within `spawn.safeZoneRadius` of the spawn point (30 units; it was 70 until 0.15.0, which covered the whole starting beach,
+  about 68 units wide in the `rings` layout, and left City Ruins with no enemy). A biome that ends up with no site has no enemies and cannot
+  keep its `minimum`; the Map tab's *Spawn sites* layer counts the sites per biome and warns about a biome with none.
 - The type is `world/<template>` (the game's unit, free to roam, no area limit). A unit with no AI picked for its biome runs `generic_chase`. Biome lists, exact group counts, `generic_orbit_leader` and the boss formations are in *Lists, bosses and requests* (`world-enemies.json`, `formations.json`, `Server/ai/brains/world`).
 - The server limit is 140 enemies per instance; `maxAlive` (100) stays under it.
 
@@ -313,6 +316,13 @@ countdown; hovering the map shows the coordinates and the zone. Clicking a playe
 at the right show the players and the carriers. It reads the server folder of the launcher (`server\`), so it follows the server the
 launcher starts.
 
+**What the settings do, on the map (0.15.0).** The row *Show on the map* draws the safe zone, the spawn sites, the reach of an enemy group
+around the mouse (`spawnRadius`, `wakeRadius`, `viewRadius`, `despawnRadius`; the tooltip under the pointer lists each circle with its radius and what it does), the world edge (`edgeMode`) and the carrier distance ring
+(`carriers.minDistance` to `maxDistance`). The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and move when it is
+saved. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
+`siteSettings` (`safeZoneRadius`, `siteSpacingTiles`): when `world.json` no longer matches those, the tab says the sites are from before the
+change. The legend counts the sites per biome.
+
 ## Built in advance, settings and reroll (22/11)
 
 - **Standby world** (`WorldServer.Standby.cs`, `pregenerate` in `world.json`, on by default): the server builds the world when it starts,
@@ -332,7 +342,8 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
 
 - **Numbers.** The tab edits `world.json` > `enemies` in place (`JsoncFile.ApplyChangesIn`: the comments stay, a key the object lacks is added):
   `spawnRadius`, `despawnRadius`, `wakeRadius`, `viewRadius`, `maxAlive`, `siteSpacingTiles`, `groupSizeMax`, `respawnScale`,
-  `healthMultiplier` and `enabled`. The server rereads them every second (`siteSpacingTiles` only matters when the world is built).
+  `healthMultiplier` and `enabled`, plus `spawn.safeZoneRadius` (0.15.0; it is in the `spawn` object). The server rereads them every second
+  (`siteSpacingTiles` and `safeZoneRadius` only matter when the world is built). *Reset to defaults* puts the project's values back (0.15.0).
   `tierOffset` is in the file but nothing reads it yet, so the tab does not show it.
 - **Lists per biome.** `world-enemies.json` (written by the launcher, gitignored, reread when it changes) holds what the host changed:
   `regions.<tile name>` (`beach`, `lowlands`, `lowlands2`...) with `groups`, `boss`, `ai`, `formations` and `minimum`. `ai` is `{ "<unit>": "<AI id>" }`: the AI file (`Server\ai\brains`) each unit runs in that biome (`WorldEnemyLists.AiFor`); a unit that is not in it runs `generic_chase`. `formations` is `{ "<unit>": "<formation id>" }`: when that unit leads a group or spawns alone, the whole formation is born with it and the random escorts are not (`WorldEnemyLists.HostFormation`). On the Enemies list, Formation is the column before AI, and the two are not both set: choosing a formation turns the AI cell off and overrides an AI picked for that unit (the leader runs the formation's leader AI); choosing an AI turns the formation cell off. Empty keeps the formation the AI names, or the one bound to the unit when the AI is generic. The launcher offers, for each enemy, the AIs made for it (their `units` list) first and then the generic ones. A unit with its own AI is a type of its own (`world/<unit>~<AI id>`). A group is `{ "name", "solo", "leaders", "members", "counts" }` (`counts` is `{ "<unit>": n }`, see below):

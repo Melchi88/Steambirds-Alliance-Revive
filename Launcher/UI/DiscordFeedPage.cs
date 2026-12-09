@@ -76,7 +76,9 @@ internal sealed class DiscordFeedPage : UserControl
         saveButton = Ui.Primary(L.T("Save"), (_, _) => Save());
         undoButton = Ui.Button(L.T("Undo changes"), (_, _) => Reload());
         savedLabel = Ui.Note("");
-        var toolbar = Ui.WrapFlow(saveButton, undoButton, savedLabel);
+        ThemedButton resetButton = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetToDefaults());
+        tip.SetToolTip(resetButton, L.T("Puts the default message, items line, bot name and limits in the form. The channel address and the on/off switch stay, and nothing is saved until you click Save."));
+        var toolbar = Ui.WrapFlow(saveButton, undoButton, resetButton, savedLabel);
         toolbar.Dock = DockStyle.Top;
 
         body = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
@@ -345,6 +347,16 @@ internal sealed class DiscordFeedPage : UserControl
         UpdateAddressHint();
         UpdatePreview();
         UpdateGifRows();
+    }
+
+    // The look and the limits go back to the defaults. The channel address (a password) and the switch are the host's own and stay;
+    // the form is only filled, so nothing is written (and no copy of discord.json is made) until Save.
+    private void ResetToDefaults()
+    {
+        if (!Ui.Confirm(FindForm(), L.T("Put the default message, items line, bot name and limits in the form? The channel address and the on/off switch stay. Nothing is saved until you click Save."))) return;
+        FillForm(new DiscordSettings { Enabled = enabledBox.Checked, WebhookUrl = urlBox.Text.Trim() });
+        dirty = true;
+        UpdateButtons();
     }
 
     private DiscordSettings Collect() => new DiscordSettings

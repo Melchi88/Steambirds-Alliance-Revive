@@ -324,6 +324,8 @@ public sealed class AiLibrary
                 Max = state.SummonMax,
                 Distance = state.SummonDistance > 0f ? state.SummonDistance : 5f,
                 Angle = state.SummonAngle,
+                Facing = state.SummonFacing ?? "",
+                Turn = state.SummonTurn,
                 On = state.SummonOn ?? ""
             }, problems, where));
         }
@@ -352,7 +354,9 @@ public sealed class AiLibrary
                 Place = string.IsNullOrWhiteSpace(line.Place) ? "here" : line.Place,
                 Count = line.Count,
                 Distance = line.Distance,
-                Angle = line.Angle
+                Angle = line.Angle,
+                Facing = line.Facing ?? "",
+                Turn = line.Turn
             }, problems, at);
             if (clean.Count > 0) lines.Add(clean);
         }
@@ -382,8 +386,20 @@ public sealed class AiLibrary
             Max = Math.Max(0, line.Max),
             Distance = line.Distance <= 0f ? 5f : line.Distance,
             Angle = line.Angle,
+            Facing = CleanFacing(line.Facing, problems, where),
+            Turn = line.Turn,
             On = CleanSummonOn(line.On, problems, where)
         };
+    }
+
+    // Empty is the unit's own default; same, away, toward and map are the headings of AiSummonEntry.FacingRot.
+    private static string CleanFacing(string? facing, List<AiProblem> problems, string where)
+    {
+        string text = (facing ?? "").Trim().ToLowerInvariant();
+        if (text.Length == 0 || text == "default") return "";
+        if (AiSummonEntry.IsFacing(text)) return text;
+        problems.Add(new AiProblem(false, where, "unknown summon facing \"" + text + "\": the units keep their own heading"));
+        return "";
     }
 
     // Empty and "timer" are the state's clock. "corner" waits for a steps move to finish a straight step.

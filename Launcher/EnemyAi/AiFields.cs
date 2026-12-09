@@ -169,15 +169,15 @@ internal static class AiFields
             PlainIds = true,
             Writer = WritePlace,
             DropDownWidth = 520,
-            Help = "Where the units appear. Each place says what it does next to its name. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring and around put them evenly on that circle; here puts them on the summoner, facing up the map, so a fixed gun keeps its pattern. A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
+            Help = "Where the units appear. Each place says what it does next to its name. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring puts them on fixed slots of that circle, one for each At most alive (the ring fills up and a freed slot is filled again); here puts them on the summoner, facing up the map, so a fixed gun keeps its pattern. A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
             EnabledWhen = SummonLive
         };
         yield return Number("summonDistance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the summoner they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the summoner). Gray for here and the places of a formation, which ignore it, and when this line summons nothing.",
+            "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here and the places of a formation, which ignore it, and when this line summons nothing.",
             SummonDistance);
-        yield return Number("summonAngle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
-            SummonAngle);
+        yield return Number("summonAngle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => SummonLive(data) && AiSummonEntry.IsRing(SummonPlaceOf(data)));
+        yield return FacingField("summonFacing", SummonLive);
+        yield return Number("summonTurn", "Turn", 0, -360, 360, 5, TurnHelp, data => SummonLive(data) && FacingUsesTurn(Json.Str(data, "summonFacing")));
         yield return new FieldSpec("summonCount", "Amount each time", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -239,15 +239,15 @@ internal static class AiFields
             },
             OnChanged = (data, _, value) => FillFromMember(data, PlaceIdOf(value), formation()),
             DropDownWidth = 520,
-            Help = "Where the units appear. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring and around put them evenly on that circle; here puts them on the summoner, facing up the map. A formation point is point:formation/id. member:id puts them in the places of a summoned piece of the AI's formation, and fills an empty unit, AI and role from that piece. Empty = behind.",
+            Help = "Where the units appear. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring puts them on fixed slots of that circle, one for each At most alive (the ring fills up and a freed slot is filled again); here puts them on the summoner, facing up the map. A formation point is point:formation/id. member:id puts them in the places of a summoned piece of the AI's formation, and fills an empty unit, AI and role from that piece. Empty = behind.",
             EnabledWhen = data => LineCount(data) > 0
         };
         yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the summoner they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
+            "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
             data => LineLive(data) && LineSpreads(data));
-        yield return Number("angle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
-            data => LineLive(data) && LinePlaceOf(data) is "ring" or "around");
+        yield return Number("angle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => LineLive(data) && AiSummonEntry.IsRing(LinePlaceOf(data)));
+        yield return FacingField("facing", LineLive);
+        yield return Number("turn", "Turn", 0, -360, 360, 5, TurnHelp, data => LineLive(data) && FacingUsesTurn(Json.Str(data, "facing")));
         yield return new FieldSpec("count", "Amount each time", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -351,11 +351,11 @@ internal static class AiFields
             EnabledWhen = DeathLineLive
         };
         yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the spot they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the spot). Gray for here, which ignores it, and when this line leaves nothing.",
+            "How far from the spot they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the spot). Gray for here, which ignores it, and when this line leaves nothing.",
             data => DeathLineLive(data) && !AiSummonEntry.IsHere(DeathPlaceOf(data)));
-        yield return Number("angle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line leaves nothing.",
-            data => DeathLineLive(data) && DeathPlaceOf(data) is "ring" or "around");
+        yield return Number("angle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => DeathLineLive(data) && AiSummonEntry.IsRing(DeathPlaceOf(data)));
+        yield return FacingField("facing", DeathLineLive);
+        yield return Number("turn", "Turn", 0, -360, 360, 5, TurnHelp, data => DeathLineLive(data) && FacingUsesTurn(Json.Str(data, "facing")));
         yield return new FieldSpec("count", "Amount", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -568,12 +568,37 @@ internal static class AiFields
         return place.Length == 0 ? "here" : place;
     }
 
-    private static bool SummonAngle(JsonObject data)
+    private const string AngleHelp =
+        "Where slot 0 of a ring sits, in degrees on the map (0 = up, 90 = right, clockwise). The other slots follow, evenly apart. Gray for every other place, and when this line summons nothing.";
+
+    private const string TurnHelp =
+        "Degrees added to Facing, clockwise (90 turns the units to the right of that heading). With a fixed heading on the map it is the heading itself: 0 = up the map, 90 = right, 180 = down. Gray while Facing is the unit's own way, and when this line summons nothing.";
+
+    // "Facing": which way the summoned units point. The stored value is empty for the unit's own way, shown as "default".
+    private static FieldSpec FacingField(string key, Func<JsonObject, bool> live) => new FieldSpec(key, "Facing", FieldKind.Choice)
     {
-        if (!SummonLive(data)) return false;
-        string place = SummonPlaceOf(data);
-        return place.Equals("ring", StringComparison.OrdinalIgnoreCase) || place.Equals("around", StringComparison.OrdinalIgnoreCase);
+        Choices = () => new[] { "default" }.Concat(AiCatalog.SummonFacings.Where(o => o.Id.Length > 0).Select(o => o.Id)),
+        ChoiceLabel = FacingLabel,
+        PlainIds = true,
+        AllowEmpty = false,
+        Reader = data => AiSummonEntry.IsFacing(Json.Str(data, key)) ? Json.Str(data, key).Trim().ToLowerInvariant() : "default",
+        Writer = (data, value) =>
+        {
+            string id = PlaceIdOf(value).ToLowerInvariant();
+            if (AiSummonEntry.IsFacing(id)) data[key] = id;
+            else data.Remove(key);
+        },
+        Help = "Which way the summoned units point. default: each unit is born the way its type is (facing the player, or up the map for a fixed pattern). same: the way the summoner points, so a summon flies off in the summoner's direction. away: straight out from the summoner. toward: at the summoner. map: a fixed heading, set by Turn. Gray when this line summons nothing.",
+        EnabledWhen = live
+    };
+
+    private static string FacingLabel(string id)
+    {
+        AiOption? option = AiCatalog.SummonFacing(id == "default" ? "" : id);
+        return option == null ? id : id + "  (" + L.T(option.Label) + ")";
     }
+
+    private static bool FacingUsesTurn(string facing) => AiSummonEntry.IsFacing(facing);
 
     private static bool ShieldOn(JsonObject data) => Json.Bool(data, "shield");
 
@@ -581,7 +606,7 @@ internal static class AiFields
 
     // The keys of the single summon line a state keeps in itself ("summon", "summonCount"...).
     public static readonly string[] SingleSummonKeys =
-        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonOn" };
+        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonFacing", "summonTurn", "summonOn" };
 
     // A line of a "summons" list summons something: a unit (or a summoned piece of the formation, which names one) and an amount.
     private static bool LineLive(JsonObject data) =>
@@ -638,7 +663,10 @@ internal static class AiFields
         line["every"] = Json.Num(line, "every");
         line["max"] = Json.Int(line, "max");
         line["distance"] = Json.Num(line, "distance", 5);
+        string facing = Json.Str(line, "facing").Trim().ToLowerInvariant();
         line["angle"] = Json.Num(line, "angle");
+        line["facing"] = AiSummonEntry.IsFacing(facing) ? facing : "";
+        line["turn"] = Json.Num(line, "turn");
     }
 
     // A new line of a "summons" list: the unit of the first piece of the AI's formation, else none yet.
@@ -648,7 +676,7 @@ internal static class AiFields
         return new JsonObject
         {
             ["unit"] = unit, ["ai"] = "", ["role"] = "", ["place"] = "behind",
-            ["count"] = 1, ["every"] = 0, ["max"] = 0, ["distance"] = 5, ["angle"] = 0
+            ["count"] = 1, ["every"] = 0, ["max"] = 0, ["distance"] = 5, ["angle"] = 0, ["facing"] = "", ["turn"] = 0
         };
     }
 
@@ -680,6 +708,8 @@ internal static class AiFields
         ["max"] = Json.Int(state, "summonMax"),
         ["distance"] = Json.Num(state, "summonDistance", 5),
         ["angle"] = Json.Num(state, "summonAngle"),
+        ["facing"] = Json.Str(state, "summonFacing"),
+        ["turn"] = Json.Num(state, "summonTurn"),
         ["on"] = Json.Str(state, "summonOn")
     };
 

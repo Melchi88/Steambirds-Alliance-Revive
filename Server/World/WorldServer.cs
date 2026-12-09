@@ -395,8 +395,9 @@ public static partial class WorldServer
             WorldEnemyPools.Build(settings.Enemies.Skip, log);
             s.Map = WorldGenerator.Build(s.Seed, settings.SizeScale, settings.BiomeScale, settings.Layout, settings.LandFraction, settings.Spawn.X, settings.Spawn.Y, settings.Spawn.Rotation,
                 settings.Spawn.SafeZoneRadius, WorldArenas.Requests(settings), settings.BossArenaMinDistance, log);
-            WorldLive.WriteMap(s.Map, settings.Spawn.X, settings.Spawn.Y, log);
             BuildSites(s, settings);
+            WorldLive.WriteMap(s.Map, settings.Spawn.X, settings.Spawn.Y, s.Sites.Select(site => (site.X, site.Y, site.Region.Name, site.Arena.Length > 0)).ToList(),
+                settings.Spawn.SafeZoneRadius, settings.Enemies.SiteSpacingTiles, log);
             BuildGuards(s, settings, log);
             s.NextCarrierAt = now + 20.0;
             log("WORLD", "[world] new world: " + s.Map.Summary + "; " + s.Sites.Count + " spawn site(s)");

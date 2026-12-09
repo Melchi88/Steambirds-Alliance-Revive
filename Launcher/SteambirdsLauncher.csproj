@@ -37,6 +37,21 @@
          An update-notes file with no release-notes twin (the version in progress) is in the exe and is not shown. -->
     <EmbeddedResource Include="..\docs\release-notes-*.md" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\docs\update-notes-*.md" LogicalName="%(Filename)%(Extension)" />
+    <!-- The project's own copy of each host settings file (the ones the release zip carries in server\defaults\): what "Reset to defaults"
+         puts back on the Server tab pages (Core\ServerDefaults.cs). -->
+    <EmbeddedResource Include="..\Server\combatsim.json" LogicalName="server-defaults/combatsim.json" />
+    <EmbeddedResource Include="..\Server\crafting.json" LogicalName="server-defaults/crafting.json" />
+    <EmbeddedResource Include="..\Server\death-clips.json" LogicalName="server-defaults/death-clips.json" />
+    <EmbeddedResource Include="..\Server\dungeons.json" LogicalName="server-defaults/dungeons.json" />
+    <EmbeddedResource Include="..\Server\enemies.json" LogicalName="server-defaults/enemies.json" />
+    <EmbeddedResource Include="..\Server\items.json" LogicalName="server-defaults/items.json" />
+    <EmbeddedResource Include="..\Server\network.json" LogicalName="server-defaults/network.json" />
+    <EmbeddedResource Include="..\Server\progression.json" LogicalName="server-defaults/progression.json" />
+    <EmbeddedResource Include="..\Server\quests.json" LogicalName="server-defaults/quests.json" />
+    <EmbeddedResource Include="..\Server\redeem-codes.json" LogicalName="server-defaults/redeem-codes.json" />
+    <EmbeddedResource Include="..\Server\social.json" LogicalName="server-defaults/social.json" />
+    <EmbeddedResource Include="..\Server\stores.json" LogicalName="server-defaults/stores.json" />
+    <EmbeddedResource Include="..\Server\world.json" LogicalName="server-defaults/world.json" />
   </ItemGroup>
 
   <!-- Enemy AI core, shared with the server: the AI tab simulator runs the same code the server runs. -->

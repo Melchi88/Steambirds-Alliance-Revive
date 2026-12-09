@@ -296,6 +296,8 @@ public static partial class Enemies
         // The unit name and the role a summon or a formation piece was given, so "summonsAtMost" can count one kind.
         public string SummonUnit = "";
         public string SummonRole = "";
+        // The slot of a ring summon (AiSummonEntry.IsRing) this unit holds, -1 when it was not placed on a ring.
+        public int RingSlot = -1;
         // The formation this unit belongs to (Enemies.Formations.cs). PartIndex >= 0 means it is glued to the leader.
         private FormationState? formation;
         public FormationState? Formation { get => formation; set => formation = value; }

@@ -69,7 +69,11 @@ public static class WorldLive
 
     // The picture of the world: one character per cell, a row per b index, a column per a index (base 36 index into "legend";
     // "_" = outside the world). The launcher turns world coordinates into cells with the same formulas as Ground.cs.
-    public static void WriteMap(WorldMap map, float spawnX, float spawnY, Action<string, string> log)
+    //
+    // sites: the places enemy groups spawn (WorldServer.BuildSites) with the settings that decided them, so the launcher can draw them and
+    // say which biome has none (the starting beach has none when the safe zone around the spawn covers it).
+    public static void WriteMap(WorldMap map, float spawnX, float spawnY, IReadOnlyList<(float X, float Y, string Region, bool Arena)> sites,
+        float safeZoneRadius, float siteSpacingTiles, Action<string, string> log)
     {
         try
         {
@@ -79,9 +83,11 @@ public static class WorldLive
                 new { name = "canyonFloor", zone = "Canyon", @base = "canyon", tier = 0, variant = 1 }
             };
             var index = new Dictionary<WorldData.Region, int>();
+            var codeByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             foreach (WorldData.Region region in WorldData.Regions.Where(r => r.SortOrder >= 0))
             {
                 index[region] = legend.Count;
+                codeByName[region.Name] = legend.Count;
                 legend.Add(new { name = region.Name, zone = region.ZoneName, @base = region.Base, tier = region.Tier, variant = region.Variant });
             }
 
@@ -100,6 +106,14 @@ public static class WorldLive
                 rows.Add(new string(row));
             }
 
+            // One site: [x, y, index into "legend", 1 when it is a boss arena center]. Whole units: the picture needs no more.
+            var siteList = sites.Select(site => new[]
+            {
+                (int)MathF.Round(site.X), (int)MathF.Round(site.Y),
+                codeByName.TryGetValue(site.Region, out int code) ? code : 0,
+                site.Arena ? 1 : 0
+            }).ToList();
+
             var file = new
             {
                 seed = map.Seed,
@@ -111,7 +125,9 @@ public static class WorldLive
                 legend,
                 rows,
                 // The boss arenas (WorldArenas): the boss unit, the game's region of the arena, its center and the side of the square (its sides run along the floor grid, 45 degrees to x and y).
-                arenas = map.Arenas.Select(a => new { boss = a.Unit, tile = a.Tile.Name, zone = a.Region.Name, x = a.X, y = a.Y, size = a.Size, cells = a.Cells }).ToList()
+                arenas = map.Arenas.Select(a => new { boss = a.Unit, tile = a.Tile.Name, zone = a.Region.Name, x = a.X, y = a.Y, size = a.Size, cells = a.Cells }).ToList(),
+                siteSettings = new { safeZoneRadius, siteSpacingTiles },
+                sites = siteList
             };
             Write(MapPath, JsonSerializer.Serialize(file, Options));
         }

@@ -4,6 +4,18 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
+// What the picture draws on top of the map to show the effect of the settings of world.json (Server > Open world > Map).
+[Flags]
+internal enum WorldMapOverlays
+{
+    None = 0,
+    SafeZone = 1,   // the circle around the spawn where no spawn site is placed (spawn.safeZoneRadius)
+    Sites = 2,      // the places enemy groups spawn (the server's own list, saved with the map)
+    Reach = 4,      // around the mouse: how far a plane there creates, wakes, shows and removes enemies (enemies.*Radius)
+    Edge = 8,       // the edge of the world (edgeMode, edgeMargin)
+    Carriers = 16   // where a dungeon carrier can appear (carriers.minDistance and maxDistance from the spawn)
+}
+
 // The picture of the open world with the players and carriers on it. Hovering a player (or a carrier) shows its data; hovering the
 // map shows the coordinates and the region under the mouse. Clicking a player selects it (the list of the page follows).
 internal sealed class WorldMapView : Control
@@ -19,6 +31,10 @@ internal sealed class WorldMapView : Control
     private Point mouse = new Point(-1, -1);
 
     public string Message { get; set; } = "";
+
+    // The drawings of the settings on top of the map, and the settings they draw (read from world.json by the page).
+    public WorldMapOverlays Overlays { get; set; }
+    public WorldOverlaySettings Settings { get; set; } = new WorldOverlaySettings();
     public string? SelectedPlayer { get; set; }
     public event Action<string?>? PlayerClicked;
 
@@ -254,6 +270,8 @@ internal sealed class WorldMapView : Control
         g.DrawImage(picture, rect);
         using (var rim = new Pen(Color.FromArgb(150, palette.Border), 1.5f)) g.DrawEllipse(rim, rect);
 
+        DrawOverlays(g, rect);
+
         // The spawn point.
         PointF spawn = ToScreen(map.Spawn.X, map.Spawn.Y, rect);
         using (var spawnPen = new Pen(Color.White, 2f))
@@ -283,6 +301,163 @@ internal sealed class WorldMapView : Control
         }
 
         if (mouse.X >= 0) DrawHover(g, rect, palette);
+    }
+
+    // ------------------------------------------------------------------ the settings drawn on the map
+
+    // Radius in units to pixels of the picture.
+    private float Pixels(float units, RectangleF rect) => units / (2f * (map?.Radius ?? 650f)) * rect.Width;
+
+    private void Circle(Graphics g, RectangleF rect, float x, float y, float radius, Brush? fill, Pen? pen)
+    {
+        if (radius <= 0f) return;
+        PointF c = ToScreen(x, y, rect);
+        float r = Pixels(radius, rect);
+        if (fill != null) g.FillEllipse(fill, c.X - r, c.Y - r, 2f * r, 2f * r);
+        if (pen != null) g.DrawEllipse(pen, c.X - r, c.Y - r, 2f * r, 2f * r);
+    }
+
+    private bool MouseInWorld(RectangleF rect, out PointF world)
+    {
+        world = PointF.Empty;
+        if (mouse.X < 0 || map == null) return false;
+        world = ToWorld(mouse, rect);
+        return world.X * world.X + world.Y * world.Y <= map.Radius * map.Radius;
+    }
+
+    // The ordinary spawn sites (not a boss arena) within a distance of a point.
+    private int SitesWithin(PointF center, float radius)
+    {
+        if (map?.Sites == null) return 0;
+        int count = 0;
+        foreach (int[] site in map.Sites)
+        {
+            if (site.Length < 4 || site[3] != 0) continue;
+            float dx = site[0] - center.X, dy = site[1] - center.Y;
+            if (dx * dx + dy * dy <= radius * radius) count++;
+        }
+        return count;
+    }
+
+    private void DrawOverlays(Graphics g, RectangleF rect)
+    {
+        if (map == null || Overlays == WorldMapOverlays.None) return;
+        WorldOverlaySettings settings = Settings;
+        // Everything stays inside the round world.
+        using var clip = new GraphicsPath();
+        clip.AddEllipse(rect);
+        g.SetClip(clip);
+        try
+        {
+            if (Overlays.HasFlag(WorldMapOverlays.Carriers) && settings.CarriersEnabled)
+            {
+                // A carrier is placed at a distance from the spawn between the two rings (never closer than 60 units to the border).
+                float outer = Math.Min(settings.CarrierMaxDistance, map.Radius - 60f);
+                using var ring = new GraphicsPath(FillMode.Alternate);
+                PointF spawnAt = ToScreen(map.Spawn.X, map.Spawn.Y, rect);
+                float rOuter = Pixels(outer, rect), rInner = Pixels(settings.CarrierMinDistance, rect);
+                ring.AddEllipse(spawnAt.X - rOuter, spawnAt.Y - rOuter, 2f * rOuter, 2f * rOuter);
+                ring.AddEllipse(spawnAt.X - rInner, spawnAt.Y - rInner, 2f * rInner, 2f * rInner);
+                using var amber = new SolidBrush(Color.FromArgb(46, 255, 170, 30));
+                using var amberPen = new Pen(Color.FromArgb(210, 255, 170, 30), 1.5f) { DashStyle = DashStyle.Dash };
+                g.FillPath(amber, ring);
+                Circle(g, rect, map.Spawn.X, map.Spawn.Y, outer, null, amberPen);
+                Circle(g, rect, map.Spawn.X, map.Spawn.Y, settings.CarrierMinDistance, null, amberPen);
+            }
+
+            if (Overlays.HasFlag(WorldMapOverlays.Edge))
+            {
+                if (settings.EdgeMode == "wall")
+                {
+                    using var wall = new Pen(Color.FromArgb(235, 255, 120, 40), 2f) { DashStyle = DashStyle.Dash };
+                    Circle(g, rect, 0f, 0f, map.Radius - settings.EdgeMargin, null, wall);
+                }
+                else if (settings.EdgeMode == "nexus")
+                {
+                    using var edge = new Pen(Color.FromArgb(235, 255, 80, 60), 3f);
+                    Circle(g, rect, 0f, 0f, map.Radius - 1.5f, null, edge);
+                }
+            }
+
+            if (Overlays.HasFlag(WorldMapOverlays.SafeZone) && settings.SafeZoneRadius > 0f)
+            {
+                using var fill = new SolidBrush(Color.FromArgb(78, 230, 50, 50));
+                using var pen = new Pen(Color.FromArgb(240, 255, 90, 90), 2f) { DashStyle = DashStyle.Dash };
+                Circle(g, rect, settings.SpawnX, settings.SpawnY, settings.SafeZoneRadius, fill, pen);
+            }
+
+            if (Overlays.HasFlag(WorldMapOverlays.Sites) && map.Sites != null)
+            {
+                bool reach = Overlays.HasFlag(WorldMapOverlays.Reach) && MouseInWorld(rect, out _);
+                PointF hover = reach ? ToWorld(mouse, rect) : PointF.Empty;
+                float reachSquared = settings.SpawnRadius * settings.SpawnRadius;
+                using var normal = new SolidBrush(Color.FromArgb(235, 255, 255, 255));
+                using var near = new SolidBrush(SiteInReach);
+                using var outline = new Pen(Color.FromArgb(200, 0, 0, 0), 1f);
+                foreach (int[] site in map.Sites)
+                {
+                    if (site.Length < 4 || site[3] != 0) continue;
+                    PointF at = ToScreen(site[0], site[1], rect);
+                    float dx = site[0] - hover.X, dy = site[1] - hover.Y;
+                    bool inReach = reach && dx * dx + dy * dy <= reachSquared;
+                    float r = inReach ? 4.2f : 3f;
+                    g.FillEllipse(inReach ? near : normal, at.X - r, at.Y - r, 2f * r, 2f * r);
+                    g.DrawEllipse(outline, at.X - r, at.Y - r, 2f * r, 2f * r);
+                }
+            }
+
+            if (Overlays.HasFlag(WorldMapOverlays.Reach) && MouseInWorld(rect, out PointF where))
+            {
+                using var spawnFill = new SolidBrush(SpawnReachFill);
+                using var spawnPen = ReachPen(SpawnReachLine, 2f, DashStyle.Solid);
+                using var wakePen = ReachPen(WakeReachLine, 2f, DashStyle.Dash);
+                using var viewPen = ReachPen(ViewReachLine, 1.5f, DashStyle.Dot);
+                using var despawnPen = ReachPen(DespawnReachLine, 1.5f, DashStyle.Dot);
+                Circle(g, rect, where.X, where.Y, settings.DespawnRadius, null, despawnPen);
+                Circle(g, rect, where.X, where.Y, settings.SpawnRadius, spawnFill, spawnPen);
+                Circle(g, rect, where.X, where.Y, settings.WakeRadius, null, wakePen);
+                Circle(g, rect, where.X, where.Y, settings.ViewRadius, null, viewPen);
+            }
+        }
+        finally
+        {
+            g.ResetClip();
+        }
+    }
+
+    // The circles of "Reach at the mouse": the map draws them and the tooltip's legend repeats them, so the colors live here once.
+    private static readonly Color SpawnReachFill = Color.FromArgb(34, 70, 150, 255);
+    private static readonly Color SpawnReachLine = Color.FromArgb(235, 90, 170, 255);
+    private static readonly Color WakeReachLine = Color.FromArgb(235, 255, 150, 40);
+    private static readonly Color ViewReachLine = Color.FromArgb(235, 70, 220, 120);
+    private static readonly Color DespawnReachLine = Color.FromArgb(200, 210, 210, 210);
+    private static readonly Color SiteInReach = Color.FromArgb(255, 255, 214, 40);
+
+    private static Pen ReachPen(Color color, float width, DashStyle dash) => new Pen(color, width) { DashStyle = dash };
+
+    // One row of the legend in the tooltip: a sample of the circle (or of a site dot) and what it means.
+    private sealed record ReachLegendRow(string Text, Color Line, float Width, DashStyle Dash, bool Filled, bool Dot);
+
+    // What each circle around the mouse means, in the same order as the checkbox's tip. The view circle is left out when
+    // viewRadius is 0 (the game shows every enemy, so there is no circle).
+    private List<ReachLegendRow> ReachLegend()
+    {
+        WorldOverlaySettings settings = Settings;
+        var rows = new List<ReachLegendRow>
+        {
+            new ReachLegendRow(L.F("Spawn ({0}): the spawn sites inside it create their enemies", settings.SpawnRadius.ToString("0")),
+                SpawnReachLine, 2f, DashStyle.Solid, true, false),
+            new ReachLegendRow(L.F("Wake ({0}): a sleeping enemy attacks a plane inside it", settings.WakeRadius.ToString("0")),
+                WakeReachLine, 2f, DashStyle.Dash, false, false)
+        };
+        if (settings.ViewRadius > 0f)
+            rows.Add(new ReachLegendRow(L.F("View ({0}): the game shows the enemies inside it", settings.ViewRadius.ToString("0")),
+                ViewReachLine, 1.5f, DashStyle.Dot, false, false));
+        rows.Add(new ReachLegendRow(L.F("Despawn ({0}): enemies are removed when every plane is farther", settings.DespawnRadius.ToString("0")),
+            DespawnReachLine, 1.5f, DashStyle.Dot, false, false));
+        if (Overlays.HasFlag(WorldMapOverlays.Sites) && map?.Sites != null)
+            rows.Add(new ReachLegendRow(L.T("Spawn site inside the blue circle"), SiteInReach, 1f, DashStyle.Solid, false, true));
+        return rows;
     }
 
     // A boss arena: its square (the sides run along the floor grid, so it shows as a diamond here) and the boss's unit name.
@@ -351,6 +526,7 @@ internal sealed class WorldMapView : Control
     private void DrawHover(Graphics g, RectangleF rect, Theme.Palette palette)
     {
         var lines = new List<(string Text, bool Bold)>();
+        List<ReachLegendRow> legend = new List<ReachLegendRow>();
         WorldLiveData.PlayerInfo? player = live != null && live.Active ? PlayerAt(mouse, rect) : null;
         WorldLiveData.CarrierInfo? carrier = player == null && live != null && live.Active ? CarrierAt(mouse, rect) : null;
 
@@ -390,14 +566,27 @@ internal sealed class WorldMapView : Control
             lines.Add((L.F("{0}, {1}", world.X.ToString("0"), world.Y.ToString("0")), true));
             if (region.Length > 0) lines.Add((region, false));
             lines.Add((L.F("{0} units from the center", distance.ToString("0")), false));
+            AddSettingLines(lines, world);
+            if (Overlays.HasFlag(WorldMapOverlays.Reach))
+            {
+                lines.Add((L.T("Enemy reach around the mouse (units)"), true));
+                legend = ReachLegend();
+            }
         }
 
         using var bold = new Font(Font, FontStyle.Bold);
+        const float SwatchWidth = 28f, SwatchGap = 6f;
         float width = 0f, height = 0f;
         foreach ((string text, bool isBold) in lines)
         {
             SizeF size = g.MeasureString(text, isBold ? bold : Font);
             width = Math.Max(width, size.Width);
+            height += size.Height;
+        }
+        foreach (ReachLegendRow row in legend)
+        {
+            SizeF size = g.MeasureString(row.Text, Font);
+            width = Math.Max(width, SwatchWidth + SwatchGap + size.Width);
             height += size.Height;
         }
         width += 14f;
@@ -418,6 +607,62 @@ internal sealed class WorldMapView : Control
             Font font = isBold ? bold : Font;
             g.DrawString(text, font, text2, left + 7f, y);
             y += g.MeasureString(text, font).Height;
+        }
+
+        // The legend: each sample sits on a dark chip like the map, so a light line (the gray one) shows in the light theme too.
+        var smoothing = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var chip = new SolidBrush(Color.FromArgb(70, 76, 90));
+        foreach (ReachLegendRow row in legend)
+        {
+            float rowHeight = g.MeasureString(row.Text, Font).Height;
+            float centerY = y + rowHeight / 2f;
+            var swatch = new RectangleF(left + 7f, centerY - 8f, SwatchWidth, 16f);
+            g.FillRectangle(chip, swatch);
+            if (row.Dot)
+            {
+                using var dotFill = new SolidBrush(row.Line);
+                using var dotEdge = new Pen(Color.FromArgb(200, 0, 0, 0), 1f);
+                g.FillEllipse(dotFill, swatch.X + SwatchWidth / 2f - 4.2f, centerY - 4.2f, 8.4f, 8.4f);
+                g.DrawEllipse(dotEdge, swatch.X + SwatchWidth / 2f - 4.2f, centerY - 4.2f, 8.4f, 8.4f);
+            }
+            else
+            {
+                if (row.Filled)
+                {
+                    using var inside = new SolidBrush(Color.FromArgb(90, SpawnReachFill.R, SpawnReachFill.G, SpawnReachFill.B));
+                    g.FillRectangle(inside, swatch.X + 1f, swatch.Y + 1f, swatch.Width - 2f, swatch.Height - 2f);
+                }
+                using var line = ReachPen(row.Line, row.Width, row.Dash);
+                g.DrawLine(line, swatch.X + 3f, centerY, swatch.Right - 3f, centerY);
+            }
+            g.DrawString(row.Text, Font, text2, left + 7f + SwatchWidth + SwatchGap, y);
+            y += rowHeight;
+        }
+        g.SmoothingMode = smoothing;
+    }
+
+    // What the settings do at the point under the mouse (the lines under the coordinates).
+    private void AddSettingLines(List<(string Text, bool Bold)> lines, PointF world)
+    {
+        WorldOverlaySettings settings = Settings;
+        float fromSpawn = MathF.Sqrt((world.X - settings.SpawnX) * (world.X - settings.SpawnX) + (world.Y - settings.SpawnY) * (world.Y - settings.SpawnY));
+        if (Overlays.HasFlag(WorldMapOverlays.SafeZone) && settings.SafeZoneRadius > 0f)
+        {
+            lines.Add((fromSpawn <= settings.SafeZoneRadius
+                ? L.F("Safe zone: no spawn site here ({0} of {1} units from the spawn)", fromSpawn.ToString("0"), settings.SafeZoneRadius.ToString("0"))
+                : L.F("{0} units from the spawn (safe zone {1})", fromSpawn.ToString("0"), settings.SafeZoneRadius.ToString("0")), false));
+        }
+        if (Overlays.HasFlag(WorldMapOverlays.Reach))
+        {
+            if (!settings.EnemiesEnabled)
+            {
+                lines.Add((L.T("Enemies are off in world.json"), false));
+            }
+            else if (map?.Sites != null)
+            {
+                lines.Add((L.F("Spawn sites within {0} units of a plane here: {1}", settings.SpawnRadius.ToString("0"), SitesWithin(world, settings.SpawnRadius)), false));
+            }
         }
     }
 

@@ -75,9 +75,8 @@ public static class AiCatalog
         new AiOption("front", "in front of the summoner", "In front of the summoner, Distance away. Several units fan out 40 degrees apart."),
         new AiOption("left", "on the summoner's left", "On the summoner's left, Distance away. Several units fan out 40 degrees apart."),
         new AiOption("right", "on the summoner's right", "On the summoner's right, Distance away. Several units fan out 40 degrees apart."),
-        new AiOption("ring", "evenly on a circle",
-            "On a circle of radius Distance around the summoner, evenly apart. Angle is where the first one sits (0 = up the map)."),
-        new AiOption("around", "evenly on a circle (same as ring)", "The same as ring."),
+        new AiOption("ring", "on a circle, in fixed slots",
+            "On a circle of radius Distance around the summoner. The circle is cut into At most alive equal slots (Amount each time when At most alive is 0) and each new unit takes the first slot no live unit of this line holds, so the ring fills up and a freed slot is refilled. Angle is where slot 0 sits on the map (0 = up, clockwise)."),
         new AiOption("random", "random spot inside the circle",
             "A random point anywhere inside a circle of radius Distance around the summoner, spread evenly. Each unit gets its own point. Distance 0 means 5."),
         new AiOption("near", "random spot, close to the middle",
@@ -85,6 +84,24 @@ public static class AiCatalog
         new AiOption("here", "on the summoner, facing up",
             "On the summoner itself, facing up the map, so a fixed gun keeps the pattern it was built with (the Laser Fence). Distance is not read.")
     };
+
+    // Which way a summon line points the units it creates (AiSummonEntry.Facing); Turn is added to it. Empty is the unit's own default.
+    public static readonly AiOption[] SummonFacings =
+    {
+        new AiOption("", "the unit's own way",
+            "Each unit is born the way its type is: facing the player, or up the map for a fixed pattern (and for here)."),
+        new AiOption("same", "the same way as the summoner",
+            "The summoner's heading when the units appear, so they fly off the way their summoner points. Turn is added."),
+        new AiOption("away", "away from the summoner",
+            "Pointing straight out from the summoner, so units placed on a circle fly outward. On the summoner itself it is the summoner's heading. Turn is added."),
+        new AiOption("toward", "toward the summoner",
+            "Pointing at the summoner. On the summoner itself it is the summoner's heading. Turn is added."),
+        new AiOption("map", "a fixed heading on the map",
+            "Turn is the heading itself, in degrees: 0 = up the map, 90 = right, 180 = down, -90 = left.")
+    };
+
+    public static AiOption? SummonFacing(string? id) =>
+        SummonFacings.FirstOrDefault(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
     public static AiOption? SummonPlace(string? id) =>
         SummonPlaces.FirstOrDefault(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));

@@ -58,6 +58,10 @@ public sealed class LauncherSettings
     // errors and the events of the server (connections, dungeons...). The log file always has every line.
     public bool ShowServerInfoLines { get; set; }
 
+    // Server > Open world > Map: which drawings of the settings are on the picture (WorldMapOverlays flags). Default: the safe zone,
+    // the spawn sites and the reach of a plane at the mouse.
+    public int WorldMapOverlays { get; set; } = 7;
+
     // Writes logs\server-report.txt every time the server stops.
     public bool ReportOnServerStop { get; set; } = true;
 

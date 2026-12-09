@@ -38,6 +38,10 @@ public sealed class AiSummonOrder
     public string Place = "behind";
     public float Distance = 5f;
     public float Angle;
+    // At most alive of the line: the slots of a ring (0 = none).
+    public int Max;
+    public string Facing = "";
+    public float Turn;
 
     // The order a summon line gives (a state's line, or a line the unit leaves where it dies).
     public static AiSummonOrder From(AiSummonEntry line)
@@ -50,7 +54,10 @@ public sealed class AiSummonOrder
             Role = line.Role,
             Place = line.Place.Length == 0 ? "behind" : line.Place,
             Distance = line.Distance <= 0f ? 5f : line.Distance,
-            Angle = line.Angle
+            Angle = line.Angle,
+            Max = line.Max,
+            Facing = line.Facing ?? "",
+            Turn = line.Turn
         };
     }
 }

@@ -32,6 +32,31 @@ public sealed class WorldMapData
     public string[] Rows { get; set; } = Array.Empty<string>();
     public List<ArenaEntry> Arenas { get; set; } = new List<ArenaEntry>();
 
+    // The places where enemy groups spawn (Server\World\WorldServer.Sites.cs), one per entry: [x, y, index into Legend, 1 for a boss
+    // arena center]. Null in a file written by a server from before the sites were saved.
+    public List<int[]>? Sites { get; set; }
+
+    // The settings those sites were built with (a change in world.json builds them again when the server runs).
+    public SiteSettingsEntry? SiteSettings { get; set; }
+
+    public sealed class SiteSettingsEntry
+    {
+        public float SafeZoneRadius { get; set; }
+        public float SiteSpacingTiles { get; set; }
+    }
+
+    // Ordinary spawn sites (not the boss arenas) of each legend entry, by legend index. Empty when the file has no sites.
+    public int[] SiteCounts()
+    {
+        var counts = new int[Legend.Count];
+        if (Sites == null) return counts;
+        foreach (int[] site in Sites)
+        {
+            if (site.Length >= 4 && site[3] == 0 && site[2] >= 0 && site[2] < counts.Length) counts[site[2]]++;
+        }
+        return counts;
+    }
+
     // A boss arena of the world (Server\World\WorldArenas.cs): the boss unit, the game's region of the arena, its center and the
     // side of the square. The sides run along the floor grid, which is turned 45 degrees from x and y.
     public sealed class ArenaEntry

@@ -40,7 +40,9 @@ internal sealed class StorePage : UserControl
         saveButton = Ui.Button(L.T("Save"), (_, _) => Save());
         undoButton = Ui.Button(L.T("Undo changes"), (_, _) => Reload());
         statusLabel = Ui.Note("");
-        var toolbar = Ui.WrapFlow(saveButton, undoButton,
+        ThemedButton resetButton = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetToDefaults());
+        tip.SetToolTip(resetButton, ServerDefaultsPrompt.ButtonTip(L.T("the whole store (shelves, products and prices)")));
+        var toolbar = Ui.WrapFlow(saveButton, undoButton, resetButton,
             Ui.Button(L.T("Open stores.json"), (_, _) => Ui.OpenFile(FindForm(), StoreRules.FilePath)),
             statusLabel);
         toolbar.Dock = DockStyle.Top;
@@ -54,6 +56,16 @@ internal sealed class StorePage : UserControl
         watchTimer.Tick += (_, _) => CheckFile();
         watchTimer.Start();
         Reload();
+    }
+
+
+    // Puts the default stores.json back (the old one is kept in server\_backup) and loads it.
+    private void ResetToDefaults()
+    {
+        string? status = ServerDefaultsPrompt.RunFile(FindForm(), "stores.json", L.T("The shelves, the products, the prices and the rules you changed go back to the ones that ship with the server."), dirty);
+        if (status == null) return;
+        Reload();
+        Ui.SetStatus(statusLabel, status, TextRole.Good);
     }
 
     // ------------------------------------------------------------------ loading

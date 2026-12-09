@@ -150,7 +150,7 @@ public sealed class WorldSettings
         public float X { get; set; }
         public float Y { get; set; } = 8.5f;
         public float Rotation { get; set; }
-        public float SafeZoneRadius { get; set; } = 70f;
+        public float SafeZoneRadius { get; set; } = 30f;
     }
 
     public sealed class NexusPortalSettings
@@ -454,8 +454,10 @@ public static class WorldSettingsFile
     { ""boss"": ""thunderboss"", ""minRegionTier"": 6 }
   ],
 
-  // Where players are born (the center of the starting beach) and the radius around it with no enemies (units).
-  ""spawn"": { ""x"": 0, ""y"": 8.5, ""rotation"": 0, ""safeZoneRadius"": 70 },
+  // Where players are born (the center of the starting beach) and the radius around it with no enemy spawn site (units). Keep it smaller
+  // than the beach (about 68 units at the default size): a safe zone that covers the whole beach leaves City Ruins without enemies.
+  // The Map tab of Server > Open world draws it.
+  ""spawn"": { ""x"": 0, ""y"": 8.5, ""rotation"": 0, ""safeZoneRadius"": 30 },
 
   // The portal to the world in the Nexus (u, v of the Nexus map, like the dungeon carriers of dungeons.json).
   ""nexusPortal"": { ""enabled"": true, ""u"": 58, ""v"": 9, ""rot"": 0 },

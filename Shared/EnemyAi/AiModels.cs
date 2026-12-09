@@ -175,8 +175,9 @@ public sealed class AiSummonEntry
     public string Unit { get; set; } = "";
     public string Ai { get; set; } = "";
     public string Role { get; set; } = "";
-    // behind, front, left, right, ring, around, here, near (a random point within Distance, most of them close to the summoner),
-    // random (a random point within Distance, spread evenly over the circle), point:<formation>/<point>,
+    // behind, front, left, right, ring (RingSlots), here, near (a random point within Distance, most of them close to the summoner),
+    // random (a random point within Distance, spread evenly over the circle),
+    // point:<formation>/<point>,
     // or member:<id> (the units take the places of a summoned piece of the leader's formation, see FormationMember.Summoned;
     // the unit may then be left empty: the piece names it). AiCatalog.SummonPlaces describes each one.
     public string Place { get; set; } = "behind";
@@ -184,7 +185,12 @@ public sealed class AiSummonEntry
     public float Every { get; set; }
     public int Max { get; set; }
     public float Distance { get; set; } = 5f;
+    // ring: where slot 0 sits, in degrees on the map (0 = up the map, clockwise).
     public float Angle { get; set; }
+    // Which way the summoned units point (see FacingRot): empty (the unit's own default), same, away, toward or map.
+    public string Facing { get; set; } = "";
+    // Degrees added to Facing (turned clockwise); with map it is the heading itself, 0 = up the map.
+    public float Turn { get; set; }
     // Empty or "timer": when the state starts, then every "every" seconds. "corner": once each time a steps move
     // finishes a straight step (the Zookeeper's mine, left at the turn).
     public string On { get; set; } = "";
@@ -210,6 +216,56 @@ public sealed class AiSummonEntry
     // Distance 0 means 5, as for the places on a side.
     public static bool IsRandom(string? place) =>
         place != null && place.Trim().Equals("random", StringComparison.OrdinalIgnoreCase);
+
+    // On a circle of radius Distance around the summoner, on fixed slots: the circle is cut into "At most alive" equal slots (or into
+    // Amount slots when that is 0) and each new unit takes the first slot no live unit of the line holds. "around" is the old name.
+    public static bool IsRing(string? place)
+    {
+        string? p = place?.Trim();
+        return p != null && (p.Equals("ring", StringComparison.OrdinalIgnoreCase) || p.Equals("around", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // How many slots the ring has: At most alive, but never fewer than the units one summon makes.
+    public static int RingSlots(int max, int count) => Math.Max(1, Math.Max(max, count));
+
+    // The first slot that is not taken (the slot of a live unit of the line, or one of this summon's own units). When every slot is
+    // taken (the cap was met another way) the units stack on slot (index mod slots).
+    public static int PickRingSlot(int slots, Func<int, bool> taken, int index)
+    {
+        for (int slot = 0; slot < slots; slot++)
+            if (!taken(slot)) return slot;
+        return ((index % slots) + slots) % slots;
+    }
+
+    // The angle of a slot on the map (0 = up, clockwise): Angle is where slot 0 sits.
+    public static float RingAngle(float start, int slot, int slots) => start + slot * 360f / Math.Max(1, slots);
+
+    public const string FacingSame = "same", FacingAway = "away", FacingToward = "toward", FacingMap = "map";
+
+    public static bool IsFacing(string? facing) =>
+        facing != null && (facing.Trim().Equals(FacingSame, StringComparison.OrdinalIgnoreCase) ||
+                           facing.Trim().Equals(FacingAway, StringComparison.OrdinalIgnoreCase) ||
+                           facing.Trim().Equals(FacingToward, StringComparison.OrdinalIgnoreCase) ||
+                           facing.Trim().Equals(FacingMap, StringComparison.OrdinalIgnoreCase));
+
+    // The heading a summoned unit is born with, or null when the line leaves it to the unit's own default (it faces the player, or up
+    // the map for a fixed pattern). same: the summoner's heading. away / toward: from / to the summoner (a unit on the summoner has no
+    // direction, so it takes the summoner's heading). map: Turn itself, 0 = up. Turn is added to the first three.
+    public static float? FacingRot(string? facing, float turn, float summonerRot, float summonerX, float summonerY, float x, float y)
+    {
+        string f = (facing ?? "").Trim().ToLowerInvariant();
+        float basis;
+        bool apart = Math.Abs(x - summonerX) + Math.Abs(y - summonerY) > 0.01f;
+        switch (f)
+        {
+            case FacingSame: basis = summonerRot; break;
+            case FacingAway: basis = apart ? AiMath.Heading(summonerX, summonerY, x, y) : summonerRot; break;
+            case FacingToward: basis = apart ? AiMath.Heading(x, y, summonerX, summonerY) : summonerRot; break;
+            case FacingMap: basis = 0f; break;
+            default: return null;
+        }
+        return AiMath.NormalizeAngle(basis + turn);
+    }
 
     // The radius of a random place: 0 is 5, like the places on a side.
     public const float DefaultDistance = 5f;
@@ -251,6 +307,8 @@ public sealed class AiDeathSummon
     public int Count { get; set; } = 1;
     public float Distance { get; set; } = 5f;
     public float Angle { get; set; }
+    public string Facing { get; set; } = "";
+    public float Turn { get; set; }
 }
 
 public sealed class AiTransition
@@ -288,6 +346,8 @@ public sealed class AiStateFile
     public string? SummonRole { get; set; }
     public string? SummonPlace { get; set; }
     public float SummonDistance { get; set; }
+    public string? SummonFacing { get; set; }
+    public float SummonTurn { get; set; }
     public float SummonAngle { get; set; }
     // Empty or "timer": the line above. "corner": when a steps move finishes a straight step.
     public string? SummonOn { get; set; }

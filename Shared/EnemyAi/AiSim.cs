@@ -432,6 +432,19 @@ public sealed class AiSim
         if (order.Count <= 0 || string.IsNullOrWhiteSpace(order.Type)) return;
         AiSimSetup? setup = SummonResolver?.Invoke(order.Type);
         int count = Math.Min(30, order.Count);
+        bool ring = AiSummonEntry.IsRing(order.Place);
+        int ringSlots = AiSummonEntry.RingSlots(order.Max, count);
+        var heldSlots = new HashSet<int>();
+        if (ring && !fromDeath)
+        {
+            foreach (AiSimUnit u in units)
+            {
+                if (u.Dead || u.RingSlot < 0 || !ReferenceEquals(u.Summoner, by)) continue;
+                if (!u.SummonUnit.Equals(order.Type, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!u.SummonRole.Equals(order.Role ?? "", StringComparison.OrdinalIgnoreCase)) continue;
+                heldSlots.Add(u.RingSlot);
+            }
+        }
         for (int i = 0; i < count; i++)
         {
             if (units.Count(u => u.Role == AiSimUnit.RoleSummon && !u.Dead) >= MaxSummons)
@@ -439,7 +452,9 @@ public sealed class AiSim
                 Log("too many summoned units: " + MaxSummons + " is the limit of the simulator");
                 return;
             }
-            SummonPoint(by, order, i, count, out float x, out float y);
+            int slot = ring ? AiSummonEntry.PickRingSlot(ringSlots, heldSlots.Contains, i) : -1;
+            if (ring) heldSlots.Add(slot);
+            SummonPoint(by, order, i, count, slot, ringSlots, out float x, out float y);
             var unit = new AiSimUnit(this, AiSimUnit.RoleSummon, order.Type)
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = order.Type, MaxHealth = 20f, VelMin = 0f, VelMax = 0f, Radius = 1.2f },
@@ -448,12 +463,15 @@ public sealed class AiSim
                 Summoner = fromDeath ? null : by,
                 Leader = fromDeath ? null : by.Leader ?? by,
                 SummonUnit = order.Type,
-                SummonRole = order.Role
+                SummonRole = order.Role,
+                RingSlot = slot
             };
             if (setup == null && i == 0) Log("the summoned type '" + order.Type + "' is not known here: a dummy that stands still takes its place");
             units.Add(unit);
             unit.Spawn(x, y);
             if (AiSummonEntry.IsHere(order.Place)) unit.Rot = 0f;
+            float? facing = AiSummonEntry.FacingRot(order.Facing, order.Turn, by.Rot, by.X, by.Y, x, y);
+            if (facing.HasValue) unit.Rot = facing.Value;
         }
     }
 
@@ -513,9 +531,17 @@ public sealed class AiSim
         if (made > 0) Log(made + " summoned into the formation piece '" + memberId + "'");
     }
 
-    private void SummonPoint(AiSimUnit by, AiSummonOrder order, int index, int count, out float x, out float y)
+    private void SummonPoint(AiSimUnit by, AiSummonOrder order, int index, int count, int ringSlot, int ringSlots, out float x, out float y)
     {
         string place = (order.Place ?? "behind").ToLowerInvariant();
+        if (AiSummonEntry.IsRing(place))
+        {
+            float ringRad = AiSummonEntry.RingAngle(order.Angle, ringSlot, ringSlots) * AiMath.Rad;
+            float radius = order.Distance <= 0f ? 5f : order.Distance;
+            x = by.X + MathF.Sin(ringRad) * radius;
+            y = by.Y + MathF.Cos(ringRad) * radius;
+            return;
+        }
         if (place.StartsWith("point:", StringComparison.OrdinalIgnoreCase))
         {
             string rest = place.Substring(6);
@@ -547,13 +573,12 @@ public sealed class AiSim
             return;
         }
         float distance = order.Distance <= 0f ? 5f : order.Distance;
-        float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * (place == "ring" ? 360f / count : 40f);
+        float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * 40f;
         float facing = place switch
         {
             "front" => by.Rot,
             "left" => by.Rot - 90f,
             "right" => by.Rot + 90f,
-            "ring" or "around" => order.Angle + (count <= 1 ? 0f : index * 360f / count),
             _ => by.Rot + 180f + spread
         };
         float rad = facing * AiMath.Rad;

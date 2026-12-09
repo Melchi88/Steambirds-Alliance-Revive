@@ -86,6 +86,7 @@ internal sealed class SettingsPage : UserControl
     private readonly Panel scroller;
     private readonly ThemedButton saveButton;
     private readonly ThemedButton undoButton;
+    private readonly ThemedButton resetButton;
     private readonly Label statusLabel;
     private readonly FlowLayoutPanel toolbarLeft;
     private readonly ThemedTextBox filterBox;
@@ -109,9 +110,11 @@ internal sealed class SettingsPage : UserControl
         saveButton.Enabled = false;
         undoButton = Ui.Button(L.T("Undo changes"), (_, _) => Reload());
         undoButton.Enabled = false;
+        resetButton = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetToDefaults());
+        toolTip.SetToolTip(resetButton, ServerDefaultsPrompt.ButtonTip(L.T("every setting of this page")));
         statusLabel = Ui.Note("");
 
-        toolbarLeft = Ui.Flow(saveButton, undoButton, statusLabel);
+        toolbarLeft = Ui.Flow(saveButton, undoButton, resetButton, statusLabel);
         toolbarLeft.Anchor = AnchorStyles.Left;
 
         filterBox = new ThemedTextBox { Width = 200, PlaceholderText = L.T("Filter settings..."), Margin = new Padding(3, 5, 3, 3) };
@@ -158,6 +161,17 @@ internal sealed class SettingsPage : UserControl
         ThemedButton button = Ui.Button(text, onClick);
         toolbarLeft.Controls.Add(button);
         toolbarLeft.Controls.SetChildIndex(button, toolbarLeft.Controls.GetChildIndex(statusLabel));
+    }
+
+    // Puts the default value back on every key this page shows (the other keys of the file and its comments stay).
+    private void ResetToDefaults()
+    {
+        var targets = sections.GroupBy(s => s.FileName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new ServerDefaultsPrompt.Target(g.Key, key => g.Any(section => section.IncludeKey(key))));
+        string? status = ServerDefaultsPrompt.RunKeys(FindForm(), targets, HasUnsavedChanges);
+        if (status == null) return;
+        Reload();
+        Ui.SetStatus(statusLabel, status, TextRole.Good);
     }
 
     // Reads the files again (drops unsaved edits).

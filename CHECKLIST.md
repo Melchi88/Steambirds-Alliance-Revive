@@ -20,7 +20,7 @@
 | 4 | Combat and enemies | 15 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
-| 7 | Open world (islands) | 13 | 1 | 1 |
+| 7 | Open world (islands) | 14 | 1 | 1 |
 | 8 | Dungeons and tutorials | 23 | 2 | 2 |
 | 9 | Quests, missions and conversations | 9 | 2 | 1 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
@@ -29,10 +29,10 @@
 | 13 | Audio, interface and extras | 5 | 2 | 0 |
 | 14 | Code and repository | 8 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
-| 16 | Launcher — Server tab | 14 | 0 | 0 |
+| 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 24 | 0 | 0 |
-| | **Total** | **218** | **9** | **7** |
+| | **Total** | **220** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -165,6 +165,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Enemy spawns per region: groups (leader and followers) or solitary, only near the players, asleep until someone gets close, respawn
 - [x] Dungeon carriers in the world (`dungeons.json`: `maxAtOnce`, `everySeconds`, `lifetimeSeconds`)
 - [x] Server > Open world page of the launcher: map per zone with players and carriers; tested on 22/11
+- [x] The Open world map draws what the settings do (safe zone, spawn sites per biome, reach at the mouse, world edge, carrier distance; 0.15.0, checked in the launcher window)
 - [x] Enemies of each biome editable (Server > Open world > Enemies of each biome: exact groups, AI, formation and minimum alive per enemy; `world-enemies.json`)
 - [x] Biome boss and carrier requested from the launcher's map (right click)
 - [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt
@@ -307,6 +308,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)
 - [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
 - [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; posted to a real channel 07/12; the host's own deaths were text only until plugin 1.31.1, not tried yet)
+- [x] Reset to defaults on every Server page that keeps settings (the project's `Server\*.json` embedded; the old file kept in `server\_backup`; 0.15.0, checked in the launcher window)
 
 ## 17. Standalone launcher (final goal)
 

@@ -23,8 +23,9 @@ internal sealed class WorldEnemiesPage : UserControl
     // One number of world.json > enemies.
     private sealed class Field
     {
-        public Field(string key, string label, string tip, decimal min, decimal max, int decimals, decimal increment, decimal fallback)
+        public Field(string key, string label, string tip, decimal min, decimal max, int decimals, decimal increment, decimal fallback, string parent = "enemies")
         {
+            Parent = parent;
             Key = key;
             Label = label;
             Tip = tip;
@@ -35,6 +36,8 @@ internal sealed class WorldEnemiesPage : UserControl
             Fallback = fallback;
         }
 
+        // The object of world.json the key is in: "enemies" for most, "spawn" for the safe zone.
+        public string Parent { get; }
         public string Key { get; }
         public string Label { get; }
         public string Tip { get; }
@@ -66,6 +69,8 @@ internal sealed class WorldEnemiesPage : UserControl
     private readonly ThemedButton removeGroupButton;
     private readonly ThemedButton renameGroupButton;
     private readonly ThemedButton resetButton;
+    private readonly ThemedButton resetAllButton;
+    private readonly ThemedButton resetSettings;
     private readonly ThemedButton aiEditButton;
     private readonly ThemedButton formationEditButton;
     private readonly ThemedButton randomGroupButton;
@@ -115,6 +120,8 @@ internal sealed class WorldEnemiesPage : UserControl
                 L.T("Limit of enemies from spawn sites in the whole world (the server's own limit is 140 per instance)."), 1, 130, 0, 5, 100),
             new Field("siteSpacingTiles", L.T("Distance between spawn sites (tiles)"),
                 L.T("A tile is 12 units. Smaller = more spawn sites, so more enemies. Applies the next time the world is built."), 1.5m, 30, 1, 0.5m, 4),
+            new Field("safeZoneRadius", L.T("No spawn site closer to the spawn point than (units)"),
+                L.T("The safe zone around where players are born: no enemy spawn site is placed inside it. Keep it smaller than the starting beach (about 68 units at the default size): a zone that covers the whole beach leaves City Ruins without enemies. The Map tab draws it. Applies the next time the world is built."), 0, 300, 0, 5, 30, "spawn"),
             new Field("groupSizeMax", L.T("Most enemies in a group"),
                 L.T("A group is a leader and its followers; a spawn site creates between 2 and this many."), 1, 8, 0, 1, 4),
             new Field("respawnScale", L.T("Respawn time multiplier"),
@@ -163,8 +170,10 @@ internal sealed class WorldEnemiesPage : UserControl
 
         saveSettings = Ui.Primary(L.T("Save"), (_, _) => SaveSettings());
         undoSettings = Ui.Button(L.T("Undo changes"), (_, _) => LoadSettings());
+        resetSettings = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetSettingsToDefaults());
+        tip.SetToolTip(resetSettings, ServerDefaultsPrompt.ButtonTip(L.T("every number and the switch of this tab")));
         settingsStatus = Ui.Wrapping("", 420, gray: true);
-        FlowLayoutPanel settingsButtons = Ui.WrapFlow(saveSettings, undoSettings);
+        FlowLayoutPanel settingsButtons = Ui.WrapFlow(saveSettings, undoSettings, resetSettings);
         settingsButtons.Dock = DockStyle.Top;
         settingsStatus.Dock = DockStyle.Top;
 
@@ -273,7 +282,9 @@ internal sealed class WorldEnemiesPage : UserControl
         tip.SetToolTip(addButton, L.T("Adds units of the game to a group of this biome, or to a new group."));
         tip.SetToolTip(removeButton, L.T("Takes the selected enemies out of the list of this biome (Delete)."));
         tip.SetToolTip(resetButton, L.T("Drops what you changed in this biome (the groups, the boss and the AIs): it goes back to the game's own list."));
-        FlowLayoutPanel editButtons = Ui.WrapFlow(addButton, removeButton, removeGroupButton, renameGroupButton, randomGroupButton, aiEditButton, formationEditButton, resetButton);
+        resetAllButton = Ui.Button(L.T("All biomes back to the game's lists"), (_, _) => ResetAllRegions());
+        tip.SetToolTip(resetAllButton, L.T("Drops what you changed in every biome (groups, bosses, AIs, formations, minimums and waits): all of them go back to the game's own lists. Save lists keeps it."));
+        FlowLayoutPanel editButtons = Ui.WrapFlow(addButton, removeButton, removeGroupButton, renameGroupButton, randomGroupButton, aiEditButton, formationEditButton, resetButton, resetAllButton);
         editButtons.Dock = DockStyle.Bottom;
 
         saveLists = Ui.Primary(L.T("Save lists"), (_, _) => SaveLists());
@@ -345,11 +356,12 @@ internal sealed class WorldEnemiesPage : UserControl
         loadingSettings = true;
         try
         {
-            Dictionary<string, JsoncProperty> values = ReadEnemiesObject(out string? problem);
+            Dictionary<string, JsoncProperty> values = ReadEnemiesObject("enemies", out string? problem);
+            Dictionary<string, JsoncProperty> spawnValues = ReadEnemiesObject("spawn", out _);
             foreach (Field field in fields)
             {
                 decimal value = field.Fallback;
-                if (values.TryGetValue(field.Key, out JsoncProperty? property) &&
+                if ((field.Parent == "spawn" ? spawnValues : values).TryGetValue(field.Key, out JsoncProperty? property) &&
                     decimal.TryParse(property.RawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal parsed))
                     value = parsed;
                 value = Math.Min(field.Max, Math.Max(field.Min, value));
@@ -368,7 +380,9 @@ internal sealed class WorldEnemiesPage : UserControl
         UpdateSettingsButtons();
     }
 
-    private Dictionary<string, JsoncProperty> ReadEnemiesObject(out string? problem)
+    // The properties of one object of world.json ("enemies" or "spawn"). Only the "enemies" one reports a problem: the page works on the
+    // defaults without the other.
+    private Dictionary<string, JsoncProperty> ReadEnemiesObject(string parentKey, out string? problem)
     {
         problem = null;
         var result = new Dictionary<string, JsoncProperty>(StringComparer.OrdinalIgnoreCase);
@@ -381,9 +395,10 @@ internal sealed class WorldEnemiesPage : UserControl
             }
             string text = TextFiles.ReadKeepingBom(WorldFile, out _);
             JsoncProperty? parent = JsoncFile.ReadTopLevel(text)
-                .FirstOrDefault(p => p.Kind == JsoncKind.Object && p.Key.Equals("enemies", StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(p => p.Kind == JsoncKind.Object && p.Key.Equals(parentKey, StringComparison.OrdinalIgnoreCase));
             if (parent == null)
             {
+                if (parentKey != "enemies") return result;
                 problem = L.T("world.json has no \"enemies\" section: these are the defaults. Saving cannot change the file.");
                 return result;
             }
@@ -394,6 +409,21 @@ internal sealed class WorldEnemiesPage : UserControl
             problem = L.F("Could not read world.json: {0}", e.Message);
         }
         return result;
+    }
+
+    // Puts the default value back on the numbers and the switch of the Enemies tab (the "enemies" object of world.json).
+    private void ResetSettingsToDefaults()
+    {
+        var keys = new HashSet<string>(fields.Where(f => f.Parent == "enemies").Select(f => f.Key), StringComparer.OrdinalIgnoreCase) { "enabled" };
+        var spawnKeys = new HashSet<string>(fields.Where(f => f.Parent == "spawn").Select(f => f.Key), StringComparer.OrdinalIgnoreCase);
+        string? status = ServerDefaultsPrompt.RunKeys(FindForm(), new[]
+        {
+            new ServerDefaultsPrompt.Target("world.json", keys.Contains, "enemies"),
+            new ServerDefaultsPrompt.Target("world.json", spawnKeys.Contains, "spawn")
+        }, SettingsChanged);
+        if (status == null) return;
+        LoadSettings();
+        Ui.SetStatus(settingsStatus, status, TextRole.Good);
     }
 
     private bool SettingsChanged => enabledBox.Checked != enabledLoaded || fields.Any(f => f.Box.Value != f.Loaded);
@@ -415,15 +445,21 @@ internal sealed class WorldEnemiesPage : UserControl
                 return;
             }
             var changes = new Dictionary<string, string>();
+            var spawnChanges = new Dictionary<string, string>();
             foreach (Field field in fields)
             {
                 if (field.Box.Value == field.Loaded) continue;
-                changes[field.Key] = JsoncFile.FormatNumber(field.Box.Value, field.Decimals > 0);
+                (field.Parent == "spawn" ? spawnChanges : changes)[field.Key] = JsoncFile.FormatNumber(field.Box.Value, field.Decimals > 0);
             }
             if (enabledBox.Checked != enabledLoaded) changes["enabled"] = JsoncFile.FormatBool(enabledBox.Checked);
 
             string text = TextFiles.ReadKeepingBom(WorldFile, out bool hasBom);
             string result = JsoncFile.ApplyChangesIn(text, "enemies", changes, out List<string> missing);
+            if (spawnChanges.Count > 0)
+            {
+                result = JsoncFile.ApplyChangesIn(result, "spawn", spawnChanges, out List<string> spawnMissing);
+                missing.AddRange(spawnMissing);
+            }
             if (missing.Count > 0)
             {
                 Ui.ShowError(FindForm(), L.T("world.json has no \"enemies\" section."));
@@ -669,6 +705,7 @@ internal sealed class WorldEnemiesPage : UserControl
         removeGroupButton.Enabled = has && anyGroupRow;
         renameGroupButton.Enabled = has && anyGroupRow && SelectedRows().Select(r => r.Group).Distinct().Count() == 1;
         resetButton.Enabled = has && EditOf(Current!) != null;
+        resetAllButton.Enabled = edits.Count > 0;
         saveLists.Enabled = listsDirty;
         undoLists.Enabled = listsDirty;
     }
@@ -767,6 +804,16 @@ internal sealed class WorldEnemiesPage : UserControl
         if (name == null) return;
         Customize(region)[index].Name = name.Trim();
         MarkDirty();
+    }
+
+    // Every biome back to the game's lists (the same as the button of one biome, for all of them). Save lists writes it.
+    private void ResetAllRegions()
+    {
+        if (edits.Count == 0) return;
+        if (!Ui.Confirm(FindForm(), L.F("Drop your changes to {0} biome(s) and go back to the game's lists in all of them? Save lists keeps it; Undo changes brings them back.", edits.Count))) return;
+        edits.Clear();
+        listsDirty = true;
+        ShowRegion();
     }
 
     private void ResetRegion()

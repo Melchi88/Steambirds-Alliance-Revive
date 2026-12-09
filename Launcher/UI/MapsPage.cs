@@ -103,7 +103,9 @@ internal sealed partial class MapsPage : UserControl
         HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. In the Nexus: the dungeon has a carrier outside the city. Health ×: multiplies the health of the dungeon's enemies. Procedural: instead of a map file, every dungeon that starts gets a new layout built from the rooms of a folder (server\\procedural_dungeons). Map file / Rooms folder: the map file (any .json of the server\\maps folder; the community can make other versions of each dungeon) of a fixed dungeon, or the folder of rooms of a procedural one. Seed and Reroll (procedural only): 0 = a different layout each time, another number = always that layout. The preview at the right draws a layout of the selected procedural dungeon (Reroll, in the row, picks another one and writes its seed; Use this seed keeps the one shown); Procedural settings... opens the Procedural tab on it (the shape of the dungeon, the gates, the AI of the units and a full preview). Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
             L.T("Dungeons (dungeons.json)"));
         tableActions.Add(tableHelp);
-        var toolbar = Ui.WrapFlow(saveButton, undoButton, openButton, statusLabel, tableHelp);
+        ThemedButton resetButton = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetToDefaults());
+        context.ToolTip.SetToolTip(resetButton, ServerDefaultsPrompt.ButtonTip(L.T("the dungeons, the Nexus and tutorial maps and the entry rules")));
+        var toolbar = Ui.WrapFlow(saveButton, undoButton, resetButton, openButton, statusLabel, tableHelp);
         AddProceduralButtons(toolbar);
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(0, 0, 0, 8);
@@ -306,6 +308,16 @@ internal sealed partial class MapsPage : UserControl
         }
         block.Controls.Add(field);
         return block;
+    }
+
+
+    // Puts the default dungeons.json back (the old one is kept in server\_backup) and loads it.
+    private void ResetToDefaults()
+    {
+        string? status = ServerDefaultsPrompt.RunFile(FindForm(), "dungeons.json", L.T("The list of dungeons (which are on, their map files, when they open, their health), the Nexus and tutorial maps and the entry rules go back to the ones that ship with the server. A dungeon you added to the list is removed from it; its map file stays in the server's maps folder."), dirty);
+        if (status == null) return;
+        Reload();
+        Ui.SetStatus(statusLabel, status, TextRole.Good);
     }
 
     public void Reload()
