@@ -239,6 +239,17 @@ internal sealed class EditorAssets
         return "";
     }
 
+    // The name a new enemy type or formation takes from its game unit: the unit id, plus the name the game shows when that is another word
+    // (spotter + Klaxon = spotter_klaxon). Lowercase letters, digits and _. Empty when the unit is empty or only an auto: choice.
+    public static string UnitKeyName(string template)
+    {
+        string unit = template.Split('|').Select(o => o.Trim()).FirstOrDefault(o => o.Length > 0 && !o.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) ?? "";
+        string id = SteambirdsAi.AiCatalog.CleanId(unit);
+        if (id.Length == 0) return "";
+        string shown = SteambirdsAi.AiCatalog.CleanId(UnitDisplayName(unit));
+        return shown.Length == 0 || id == shown || id.EndsWith("_" + shown, StringComparison.Ordinal) ? id : id + "_" + shown;
+    }
+
     public string Folder { get; }
     public bool HasPictures { get; private set; }
 

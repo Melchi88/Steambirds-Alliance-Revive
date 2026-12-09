@@ -237,6 +237,31 @@ internal sealed partial class FormationTab
         if (problems.Count > 0) Ui.ShowError(FindForm(), L.F("Some places could not be updated:\n{0}", string.Join("\n", problems)));
     }
 
+    // A formation still called "formation" (or "formation_2"...) takes the name of its leader unit when one is picked, plus the name the
+    // game shows when that is another word (spotter + Klaxon = spotter_klaxon). A name the user chose, or one something points to, stays.
+    private void NameAfterLeader()
+    {
+        if (current == null) return;
+        if (!System.Text.RegularExpressions.Regex.IsMatch(current.Id, @"^formation(_\d+)?$")) return;
+        string wanted = EditorAssets.UnitKeyName(current.Leader?.Unit ?? "");
+        if (wanted.Length == 0) return;
+        string oldId = current.Id;
+        if (AiReferences.Find(RefKind.Formation, oldId, aiStore).Count > 0) return;
+        string next = store.Unique(wanted);
+        try
+        {
+            Pull();
+            dirtyIds.Remove(oldId);
+            store.Rename(current, next);
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(FindForm(), e.Message);
+            return;
+        }
+        RefreshList(current.Id);
+    }
+
     private void Delete()
     {
         if (current == null) return;

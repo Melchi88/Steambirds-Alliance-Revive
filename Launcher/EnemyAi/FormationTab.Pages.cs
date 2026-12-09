@@ -134,6 +134,7 @@ internal sealed partial class FormationTab
             filling = false;
             current.Leader.Ai = AiFill.Id(leaderAi);
             OnLeaderChanged();
+            NameAfterLeader();
         };
         leaderAi.SelectedIndexChanged += (_, _) =>
         {

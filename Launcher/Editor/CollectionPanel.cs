@@ -317,6 +317,18 @@ internal sealed class CollectionPanel : Panel
         ListChanged?.Invoke();
     }
 
+    // Renames the entry that holds this object (the program renaming it, not the Rename button). False when it is not in the list or the name is taken.
+    public bool RenameData(JsonObject data, string wanted)
+    {
+        ListItem? target = list.Items.Cast<ListItem>().FirstOrDefault(i => ReferenceEquals(i.Data, data));
+        if (target == null || wanted.Length == 0 || wanted == target.Key) return false;
+        if (!source.Rename(target, wanted)) return false;
+        session.Touch();
+        Reload(null, wanted);
+        ListChanged?.Invoke();
+        return true;
+    }
+
     // ------------------------------------------------------------------ form
 
     private void FormChanged(FieldSpec spec)

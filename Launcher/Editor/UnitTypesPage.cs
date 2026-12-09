@@ -373,6 +373,23 @@ internal sealed class UnitTypesPage : EditorPage
         string key = Json.ObjectProperties(Json.ObjOrNull(Document.Root, "types")).FirstOrDefault(p => ReferenceEquals(p.Value, type)).Key ?? "";
         bool ownName = current.Length > 0 && current != key && current != oldTemplate && current != EditorAssets.UnitDisplayName(oldTemplate);
         if (!ownName) type["name"] = shown;
+        NameKeyAfterUnit(type, newTemplate);
+    }
+
+    // A type still called "unit" (or "unit 2"...) takes the name of its game unit, plus the name the game shows when that is another word:
+    // spotter + Klaxon = spotter_klaxon. A key the user changed is never touched.
+    private void NameKeyAfterUnit(JsonObject type, string template)
+    {
+        string key = Json.ObjectProperties(Json.ObjOrNull(Document.Root, "types")).FirstOrDefault(p => ReferenceEquals(p.Value, type)).Key ?? "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(key, @"^unit( \d+)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return;
+        string wanted = EditorAssets.UnitKeyName(template);
+        if (wanted.Length == 0) return;
+        // After the form finished: renaming reloads the list and binds the forms again.
+        BeginInvoke(new Action(() =>
+        {
+            IEnumerable<string> others = Json.ObjectProperties(Json.ObjOrNull(Document.Root, "types")).Select(p => p.Key).Where(k => k != key);
+            types.RenameData(type, Json.UniqueName(others, wanted));
+        }));
     }
 
     private IEnumerable<FieldSpec> GeneralFields()
