@@ -153,6 +153,21 @@ public static class LootDrops
         return shortId;
     }
 
+    // An item the player drops from the cargo: the bag goes to the first free spot of the half circle below the plane
+    // (LootDropSpots), clear of every bag this player can see, so nothing stacks and the plane can leave upward.
+    public static int DropBelowPlane(NetServer server, NetConnection connection, StoredItem item, float planeX, float planeY, double now,
+        string source, bool shareWithRoom)
+    {
+        lock (gate)
+        {
+            List<(float X, float Y)> occupied = bags.Values
+                .Where(b => b.Server == server && !b.Collected && b.Viewers.Contains(connection))
+                .Select(b => (b.X, b.Y)).ToList();
+            (float x, float y) = LootDropSpots.Pick(planeX, planeY, occupied);
+            return SpawnBag(server, connection, item, x, y, now, source, shareWithRoom);
+        }
+    }
+
     // ServerRequestAddInventoryItem: the bag must be visible to this player and hold this item. The bag is marked
     // as collected (the ServerRequestKill that follows removes it).
     public static bool TryTakeForPickup(NetConnection connection, int bagShortId, string itemId, out StoredItem item, out float x,

@@ -133,7 +133,7 @@ public static partial class InventoryHandler
         if (toWorld)
         {
             // Inventory drops are visible and collectible by the other players in this gameplay room.
-            int bag = LootDrops.SpawnBag(server, connection, removed, planeX, planeY, now, "dropped by the player", shareWithRoom: true);
+            int bag = LootDrops.DropBelowPlane(server, connection, removed, planeX, planeY, now, "dropped by the player", shareWithRoom: true);
             log("INVENTORY", tag + " " + removed + " dropped into the world (bag " + bag + ") of " + pos);
         }
         else
