@@ -11,6 +11,7 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   the EULA and the privacy policy for the pilot at login, before the welcome (new `Server\LegalNotices.cs`, the same record the client's own
   acceptance makes; map test mode uses it too). Until now the pictures were not drawn until someone clicked through both screens. A server
   that was already answering (the launcher's) is used as it is and does not sign.
+- **BepInEx's own log window no longer opens with the game.** BepInEx shows a console when `BepInEx\config\BepInEx.cfg` has `[Logging.Console] Enabled = true` (an old install had it), and it opens before any plugin runs, so the plugin could not hide it. New `Shared\Game\BepInExConsole.cs` (compiled into the launcher and `SteambirdsGameFiles.exe`) sets that key to `false` and touches nothing else: the launcher does it every time it opens the game (`GameProcess.Launch`, so existing installs are fixed on the next PLAY), and the tool does it after it installs BepInEx and on the `--prepare` shortcut. The log is still written to `BepInEx\LogOutput.log`.
 
 ## Launcher: map editor and Formation tab
 

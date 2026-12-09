@@ -26,4 +26,9 @@
     <Compile Include="..\Shared\Defaults\*.cs" LinkBase="Shared\Defaults" />
   </ItemGroup>
 
+  <!-- Keeps BepInEx's log window off, shared with the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Game\*.cs" LinkBase="Shared\Game" />
+  </ItemGroup>
+
 </Project>

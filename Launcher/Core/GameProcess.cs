@@ -109,6 +109,8 @@ public sealed class GameProcess
     {
         // steam_appid.txt lets the game start the Steam API outside the Steam library (depot downloaded by hand).
         GameInstall.EnsureSteamAppId(gameFolder);
+        // BepInEx opens its log window before any plugin runs: switch it off in its config first (the log still goes to LogOutput.log).
+        SteambirdsShared.Game.BepInExConsole.EnsureHidden(GameInstall.BepInExFolder(gameFolder));
         var startInfo = new ProcessStartInfo(GameInstall.ExePath(gameFolder))
         {
             WorkingDirectory = gameFolder,

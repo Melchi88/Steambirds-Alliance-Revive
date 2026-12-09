@@ -116,6 +116,7 @@ internal static class Program
                     return 1;
                 }
                 GameInstallation.EnsureSteamAppId(game);
+                SteambirdsShared.Game.BepInExConsole.EnsureHidden(GameInstallation.BepInExFolder(game));
                 ConsoleUi.Done("already built from this game build and this plugin" + (updated ? " (the plugin in the game folder was updated)" : "") + ".");
                 ConsoleUi.Progress(1, "Already built");
                 return 0;
@@ -178,6 +179,9 @@ internal static class Program
         }
         if (pluginChanged) ConsoleUi.Done("plugin installed: " + BepInExSetup.PluginPath(game));
         else ConsoleUi.Info("the plugin is up to date.");
+
+        string? consoleError = SteambirdsShared.Game.BepInExConsole.EnsureHidden(GameInstallation.BepInExFolder(game));
+        if (consoleError != null) ConsoleUi.Warn("could not switch off the BepInEx log window: " + consoleError);
 
         string? appIdError = GameInstallation.EnsureSteamAppId(game);
         if (appIdError != null) ConsoleUi.Warn("could not create steam_appid.txt: " + appIdError);

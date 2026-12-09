@@ -79,4 +79,9 @@
     <Compile Include="..\Shared\Network\*.cs" LinkBase="Shared\Network" />
   </ItemGroup>
 
+  <!-- Keeps BepInEx's log window off before the game opens, shared with SteambirdsGameFiles. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Game\*.cs" LinkBase="Shared\Game" />
+  </ItemGroup>
+
 </Project>

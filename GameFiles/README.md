@@ -16,7 +16,8 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 3. Installs **BepInEx 5** in the game folder when it is missing (official zip from
    `github.com/BepInEx/BepInEx/releases`, 64- or 32-bit by the header of `Steambirds.exe`; a `BepInEx_win_x64_*.zip`
    next to the tool is used instead, for PCs without internet) and copies `plugin\QuieterPlugin.dll` to
-   `BepInEx\plugins`. Creates `steam_appid.txt`.
+   `BepInEx\plugins`. Creates `steam_appid.txt`. Switches BepInEx's log window off (`[Logging.Console] Enabled = false` in
+   `BepInEx\config\BepInEx.cfg`, `Shared\Game\BepInExConsole.cs`; the launcher does the same before it opens the game).
 4. Starts the server of the package (or uses one already answering on the HTTP port of `network.json`) and opens the
    game once, like the launcher's *This PC* (`OZY_URL=http://localhost:<port>/ozy`, `-connecttolocal`), with
    `STEAMBIRDS_EXPORT=<temporary folder>`. The game gets `-locale en-US -skipInitMenu` (no language picker) and the server the tool
