@@ -97,7 +97,7 @@ public static class MapTest
             log("MAPTEST", "new plane for " + PlayerSessions.NameOf(connection) + ": " + planeClass + " " + characterId);
         }
         Accounts.MarkDungeonFinished(Tutorial.DungeonName);
-        AcceptLegalNotices(log);
+        LegalNotices.AcceptAll(log, "MAPTEST");
         UnlockAlternateSlots(log);
 
         MapTestLoadout.WornItems chosenItems = chosenClass.Length > 0
@@ -121,40 +121,6 @@ public static class MapTest
             if (chosen != null) return chosen.CharacterId;
         }
         return planes.FirstOrDefault()?.CharacterId;
-    }
-
-    // What the game shows as texts to accept (the EULA and the privacy policy, "legal" of the configBinary): the test pilot has
-    // already signed them, so nothing covers the screen the first time. Same record the client's own acceptance makes.
-    private static readonly Dictionary<string, int> KnownTextHashes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["eula"] = -751434507,
-        ["privacy_policy"] = 1877113321
-    };
-
-    private static void AcceptLegalNotices(Action<string, string> log)
-    {
-        var ids = new List<string>();
-        foreach (ConfigNode notice in ConfigBinary.Get("legal").Items)
-        {
-            string id = notice["id"].AsString("");
-            if (id.Length > 0) ids.Add(id);
-        }
-        if (ids.Count == 0) ids.AddRange(KnownTextHashes.Keys);
-
-        Dictionary<string, LegalAcceptance> done = Accounts.Acceptances();
-        foreach (string id in ids)
-        {
-            if (done.ContainsKey(id)) continue;
-            Accounts.RecordAcceptance(id, new LegalAcceptance
-            {
-                Ticks = DateTime.UtcNow.Ticks,
-                TextHash = KnownTextHashes.TryGetValue(id, out int hash) ? hash : 0,
-                Locale = "en-US",
-                BuildVersion = DungeonCatalog.GameVersion,
-                BuildCommit = "9ffa6596f98f018b069d06ed359c5f8202a7a61d"
-            });
-            log("MAPTEST", "'" + id + "' accepted for " + Accounts.Name + " (the test account never asks for it)");
-        }
     }
 
     // The test pilot has the second (swap) place of the main gun open, so the loadout can use it and the swap key works in the test.

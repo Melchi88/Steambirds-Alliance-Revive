@@ -73,6 +73,8 @@ internal sealed class LocalServer : IDisposable
             // The server reads the configBinary of the game and, before the export, the BepInEx folder of the game.
             info.Environment["STEAMBIRDS_GAME"] = game;
             info.Environment["STEAMBIRDS_BEPINEX"] = GameInstallation.BepInExFolder(game);
+            // The game opens only to give its files: the server signs the EULA and the privacy policy for the pilot (Server\LegalNotices.cs).
+            info.Environment["STEAMBIRDS_ACCEPT_LEGAL"] = "1";
 
             process = new Process { StartInfo = info };
             process.OutputDataReceived += (_, e) => WriteOutput(e.Data);

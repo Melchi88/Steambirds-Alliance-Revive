@@ -49,6 +49,8 @@ internal static class ExportRun
 
         // Same arguments as the launcher's "This PC" (Launcher\Core\GameProcess.cs).
         var arguments = new List<string>();
+        // No language picker: the game takes English from the command line (what the launcher does for a chosen language).
+        arguments.Add("-locale en-US -skipInitMenu");
         if (connectToLocalServer)
         {
             arguments.Add("-connecttolocal");

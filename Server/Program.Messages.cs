@@ -123,6 +123,8 @@ public static partial class Program
             string name = player.Name;
             // Map test mode: a plane and the tutorial done, before the welcome tells the client what the account has.
             if (MapTest.Active && role == RoleNexus) MapTest.PrepareAccount(server, connection, Log);
+            // Server of SteambirdsGameFiles.exe: the EULA and the privacy policy are signed before the welcome (LegalNotices.cs).
+            if (LegalNotices.AutoAccept) LegalNotices.AcceptAll(Log, "LEGAL");
             Log("HELLO", $"[{RoleName(role)}] {name} (account {player.Account.Key}, {howFound}{(player.FromThisPc ? ", this PC" : ", from " + connection.RemoteEndPoint)}), " +
                 $"version={version}, client user={user}");
 
