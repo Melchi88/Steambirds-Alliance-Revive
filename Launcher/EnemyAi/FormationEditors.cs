@@ -196,6 +196,7 @@ internal sealed class LinkEditor : UserControl
     private readonly ThemedComboBox kind = FormationFields.Choices(
         new FormationFields.NamedChoice("shield", "Shield these pieces", "The pieces named below take no damage while the condition holds. This does not shield players."),
         new FormationFields.NamedChoice("killAll", "Kill everyone in the formation", "When the piece named in Piece that dies dies, every other piece of this formation dies too. Players are not killed."),
+        new FormationFields.NamedChoice("killBehind", "Kill the pieces behind the one that died", "When the piece named in Piece that dies dies, only the pieces of its chain that come after it die (a chain is a row of pieces that follow the leader's path, such as the Catipede's body). The pieces in front of it live. The leader dying takes the whole chain. Write any in Piece that dies and it fires for whichever piece of the chain dies. Players are not killed."),
         new FormationFields.NamedChoice("unshield", "Drop the next shield", "When the first living piece of Role falls under Health %, the next piece of that same role loses its shield."),
         new FormationFields.NamedChoice("heal", "Heal a piece of the formation", "When the piece named in Piece that dies dies, Target (a member id, or leader) gains Heal % of its health. Players are not healed."));
     private readonly ThemedTextBox who = new ThemedTextBox();
@@ -225,7 +226,7 @@ internal sealed class LinkEditor : UserControl
         Tip(who, "Who is protected. leader, a member id, or role:name. Several names are separated by commas. Only a shield rule reads this. Players are not in this list.");
         Tip(holdValue, "The member id, the role, or the list of ids that Holds while is waiting on. Gray when the shield lasts the whole fight.");
         Tip(effect, "The bubble drawn while the shield is up. (none) draws nothing and the pieces still take no damage. tankShield is the player tank's bubble. Only a shield link reads this.");
-        Tip(died, "A member id of this formation, or leader. When that piece dies, kill-everyone or heal fires. Players are not pieces of the formation.");
+        Tip(died, "A member id of this formation, leader, or any (kill-behind only: whichever piece of the chain dies). When that piece dies, the kill or heal fires. A chain piece has the id of its member and a number, such as 2#4. Players are not pieces of the formation.");
         Tip(role, "Role whose first living piece is watched. When its health falls under Health %, the next piece of that role loses its shield. Only unshield reads this.");
         Tip(health, "Percent of health. The unshield link fires when the watched piece falls under this. 33 means a third.");
         Tip(target, "Who is affected. For unshield, next is the following piece of the role. For heal, leader is the usual target. You can type a member id.");
@@ -273,7 +274,7 @@ internal sealed class LinkEditor : UserControl
         Enabled = next != null;
         ids.Text = L.T("Member ids here: ") + string.Join(", ", memberIds);
         bool shield = next?.Shield != null && next.Shield.Count > 0;
-        FormationFields.SelectId(kind, shield ? "shield" : next?.Do?.Kind == "heal" ? "heal" : next?.Do?.Kind == "unshield" ? "unshield" : "killAll");
+        FormationFields.SelectId(kind, shield ? "shield" : next?.Do?.Kind == "heal" ? "heal" : next?.Do?.Kind == "unshield" ? "unshield" : next?.Do?.Kind == "killBehind" ? "killBehind" : "killAll");
         who.Text = shield ? string.Join(", ", next!.Shield!) : "leader";
         if (!string.IsNullOrWhiteSpace(next?.WhileRole)) { FormationFields.SelectId(hold, "whileRole"); holdValue.Text = next!.WhileRole!; }
         else if (next?.WhileAnyAlive != null && next.WhileAnyAlive.Count > 0) { FormationFields.SelectId(hold, "whileAny"); holdValue.Text = string.Join(", ", next.WhileAnyAlive); }
@@ -304,7 +305,7 @@ internal sealed class LinkEditor : UserControl
         FormationFields.SetLive(hold, on && shield);
         FormationFields.SetLive(holdValue, on && shield && mode != "always");
         FormationFields.SetLive(effect, on && shield);
-        FormationFields.SetLive(died, on && (chosen == "killAll" || chosen == "heal"));
+        FormationFields.SetLive(died, on && (chosen == "killAll" || chosen == "killBehind" || chosen == "heal"));
         FormationFields.SetLive(role, on && chosen == "unshield");
         FormationFields.SetLive(health, on && chosen == "unshield");
         FormationFields.SetLive(target, on && (chosen == "unshield" || chosen == "heal"));
@@ -338,7 +339,7 @@ internal sealed class LinkEditor : UserControl
         }
         link.When = new FormationWhen();
         link.Do = new FormationDo { Kind = chosen };
-        if (chosen == "killAll") link.When.Died = died.Text.Trim();
+        if (chosen == "killAll" || chosen == "killBehind") link.When.Died = died.Text.Trim();
         else if (chosen == "unshield")
         {
             link.When.Role = role.Text.Trim();

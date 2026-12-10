@@ -74,6 +74,7 @@ internal sealed partial class AiTab : Panel
         simView = new AiSimView(context);
         simView.RunningStateChanged += id => brainEditor.SetRunningState(id);
         simView.SummonResolver = ResolveSummon;
+        simView.BrainResolver = BrainOf;
 
         inner = new SplitContainer { Dock = DockStyle.Fill, SplitterWidth = 5, FixedPanel = FixedPanel.Panel2 };
         inner.Panel1.Controls.Add(middle);

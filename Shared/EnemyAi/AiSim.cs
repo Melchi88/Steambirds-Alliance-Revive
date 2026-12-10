@@ -111,6 +111,17 @@ public sealed class AiSim
     // How a summoned unit is made (by the name the AI gives): null = the type is not known, a dummy comes instead.
     public Func<string, AiSimSetup?>? SummonResolver { get; set; }
 
+    // The compiled AI with this id (null = no such file): for a summon line or a state that names the AI the new unit runs.
+    public Func<string, AiBrain?>? BrainResolver { get; set; }
+
+    // The AI a new unit runs: the one a line or a state names when it is known here, else the unit's own.
+    internal AiBrain? BrainFor(AiSimSetup? setup, string? aiId)
+    {
+        string id = AiCatalog.IdOfReference(aiId);
+        AiBrain? named = id.Length > 0 ? BrainResolver?.Invoke(id) : null;
+        return named ?? setup?.Brain;
+    }
+
     // Pieces glued to the edited unit. Set before SetBrain / Reset. Null = the unit is alone.
     public FormationFile? Formation { get; set; }
 
@@ -269,7 +280,7 @@ public sealed class AiSim
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = setup?.Brain,
+                Brain = BrainFor(setup, slot.Ai),
                 Summoner = Main,
                 Leader = Main,
                 Glued = slot.Glued,
@@ -459,7 +470,7 @@ public sealed class AiSim
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = order.Type, MaxHealth = 20f, VelMin = 0f, VelMax = 0f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = setup?.Brain,
+                Brain = BrainFor(setup, order.Ai),
                 Summoner = fromDeath ? null : by,
                 Leader = fromDeath ? null : by.Leader ?? by,
                 SummonUnit = order.Type,
@@ -512,7 +523,7 @@ public sealed class AiSim
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = setup?.Brain,
+                Brain = BrainFor(setup, slot.Ai),
                 Summoner = by,
                 Leader = by,
                 Glued = slot.Glued,
@@ -616,7 +627,8 @@ public sealed class AiSim
             {
                 Id = part.SlotId, Role = role, RoleOrder = n, IsLeader = false, Alive = !part.Dead,
                 HealthFraction = part.MaxHealth > 0f ? part.Health / part.MaxHealth : 0f,
-                ShieldSuppressed = part.ShieldSuppressed
+                ShieldSuppressed = part.ShieldSuppressed,
+                ChainIndex = part.Slot?.ChainIndex ?? -1
             });
         }
         var orders = new List<FormationOrder>();

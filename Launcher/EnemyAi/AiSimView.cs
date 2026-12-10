@@ -269,6 +269,12 @@ internal sealed class AiSimView : Panel
     }
 
     // How the AI's summons are made (by the name it gives).
+    public Func<string, AiBrain?>? BrainResolver
+    {
+        get => sim.BrainResolver;
+        set => sim.BrainResolver = value;
+    }
+
     public Func<string, AiSimSetup?>? SummonResolver
     {
         get => sim.SummonResolver;

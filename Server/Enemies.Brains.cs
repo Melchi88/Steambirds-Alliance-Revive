@@ -43,7 +43,7 @@ public static partial class Enemies
     }
 
     // The AI of a new unit, or null when the type does not use one (or the file does not exist: the built-in behavior runs).
-    private static AiRuntime? AttachBrain(string typeKey, string? aiId, Action<string, string> log)
+    private static AiRuntime? AttachBrain(string typeKey, string? aiId, Action<string, string> log, string startState = "")
     {
         if (string.IsNullOrWhiteSpace(aiId)) return null;
         AiBrain? brain = aiLibrary.Get(aiId);
@@ -53,7 +53,7 @@ public static partial class Enemies
                 log("ENEMY", "type '" + typeKey + "' (and every type that names it) uses the AI '" + aiId + "', which does not exist in the ai folder (see /brains): the built-in behavior is used");
             return null;
         }
-        return new AiRuntime(brain, rng);
+        return new AiRuntime(brain, rng, startState);
     }
 
     // A formation named on the type overrides an AI picked here or anywhere else: the leader runs the AI saved on
@@ -126,7 +126,8 @@ public static partial class Enemies
             CountMatching = ai.Brain.NeedsSummonCount ? (unit, role) => CountSummons(inst, enemy, unit, role) : null,
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
-            CountSiblings = name => CountSiblings(inst, enemy, name)
+            CountSiblings = name => CountSiblings(inst, enemy, name),
+            SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : ""
         };
         AiOutput o = ai.Step(sense);
 
@@ -171,6 +172,22 @@ public static partial class Enemies
             }
         }
 
+        // A state that turns the unit into another unit: the body, the look and the AI change (Enemies.Become.cs). The old AI's
+        // output is what is left of this tick, so it is made harmless: the unit stands still and does nothing until it is back.
+        if (o.BecomeState != null && BecomeUnit(inst, enemy, o.BecomeState, now, log))
+        {
+            o.Hold = true;
+            o.TargetX = enemy.X;
+            o.TargetY = enemy.Y;
+            o.TargetVel = 0f;
+            o.FireEnabled = false;
+            o.AlwaysFire = false;
+            o.Explode = false;
+            o.UseBuiltin = false;
+            o.Summons.Clear();
+            return o;
+        }
+
         foreach (AiSummonOrder order in o.Summons) SummonUnits(inst, enemy, order, now, log);
         return o;
     }
@@ -183,7 +200,8 @@ public static partial class Enemies
         AiRuntime? ai = enemy.Ai;
         if (ai == null || enemy.ShieldSuppressed) return;
         if (ai.Brain.Initial < 0 || ai.Brain.Initial >= ai.Brain.States.Length) return; // an AI with no states
-        AiCompiledState first = ai.Brain.States[ai.Brain.Initial];
+        // The state the AI starts in: the first one, or the one a unit that became another unit was told to start in.
+        AiCompiledState first = ai.State;
         if (!first.Shield) return;
         enemy.ShieldUntil = now + 0.35;
         if (first.ShieldEffect.Length == 0) return;
@@ -243,12 +261,15 @@ public static partial class Enemies
     }
 
     // The type a summon names. A dungeon map keeps its types under "<map>/<name>": the summoner's own map is tried first.
-    private static EnemyType? FindSummonType(Enemy enemy, string name, out string key)
+    private static EnemyType? FindSummonType(Enemy enemy, string name, out string key) => FindSummonType(enemy.TypeKey, name, out key);
+
+    // ownerKey: the type key of the unit that names the other one (a summon, or a unit that becomes another unit).
+    private static EnemyType? FindSummonType(string ownerKey, string name, out string key)
     {
-        int slash = enemy.TypeKey.LastIndexOf('/');
+        int slash = ownerKey.LastIndexOf('/');
         if (slash >= 0)
         {
-            key = enemy.TypeKey.Substring(0, slash + 1) + name;
+            key = ownerKey.Substring(0, slash + 1) + name;
             EnemyType? local = GetEnemyType(key);
             if (local != null) return local;
         }

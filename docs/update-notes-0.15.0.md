@@ -34,6 +34,41 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   (Amount each time slots when At most alive is 0): a new unit takes the first slot no live unit of that line holds, so the ring fills up and a
   slot freed by a death is filled again. Summon angle is where slot 0 sits on the map (0 = up, clockwise). `around` still reads as `ring`.
 
+## Enemy AI: new generic options (Rhino, Bomb Kitten, Catipede, Pufferfish)
+
+- **A unit can fly an arc.** New movement **Fly an arc** (`arc`): the heading keeps turning *Curve* degrees a second, to the side *Spin* picks
+  (1 right, -1 left, 0 tosses a coin each time the state starts). With a summon line on a timer in the same state it drops a trail of units
+  along the arc. Stay still (`hold`) has a new **Turns to** (`facing`): the player, away from the player, or a heading picked at random each
+  time the state starts, and the new condition **Pointing where it wanted** (`turned`) waits until the unit points there.
+- **Any move that flies toward a point can sway.** **Sway** (degrees) and **Sway period** (s) swing the heading to each side of the straight
+  line, so the unit flies a snake instead of a line. A formation chain follows the head's path, so a swaying head draws a swaying body.
+- **A state can turn the unit into another unit.** The State section has **Becomes another unit** (unit, AI and the state it starts in).
+  The same short id is kept (so world sites, rooms, scripts and quests still find it): the old unit vanishes, the new one appears a
+  quarter of a second later with the same health fraction, place and heading, and its summons and formation stay. As the first state it is
+  a swap at birth. The simulator swaps too. Files: `becomes`, `becomesAi`, `becomesState` on the state (`Server\Enemies.Become.cs`).
+- **A summoned unit can wait for its summoner.** New condition **Summoner is in state** (`summonerInState`, with `state`). A summon line's
+  *Again every* goes down to 0.1 s.
+- **A formation link can cut a chain.** New rule **Kill the pieces behind the one that died** (`killBehind`): only the pieces of the chain after
+  the one that died die; the leader dying takes the whole chain. **Piece that dies** accepts `any` for the pieces of a chain.
+- **Four world units use them.** `centipede_ai` (the Catipede slithers and breaking a segment only destroys the segments behind it:
+  `formations\world\centipede.json` now has the head AI and `any -> killBehind`), `ninjaa_ai` and `ninjaagrenade_ai` (the Bomb Kitten
+  roams, points to a random heading, flies an arc leaving 10 slow bombs, turns to the player, shoots once and repeats; the bombs of the
+  round before fire a slow projectile the way they drift and pop when it starts its next round), `pufferfish_ai` and `puffer_small` (born
+  small, it rushes the player and swells at 3 units into the big one: shielded, it fires all around while it turns 60 degrees a second,
+  drops the shield, walks to the player and does it again without the shield) and `unicorn_ai` (the Rhino roams, turns to the player and
+  dashes for half a second from about 9 units, leaving little balls and its fire trail, then a fan of 5 shots). They are reconstructions
+  from a description of the fights. Files: the generic options in `Shared\EnemyAi\`, `Server\ai\README.md`, F1 of the Enemy AI and
+  Formation tabs.
+
+## Enemy AI: simulator
+
+- **The *facing the player* condition is shown in the simulator, negated too.** *Ways out* drew the cone of a plain *Facing the player
+  (degrees)* condition, but drew nothing for *not facing* (the legend line was the only sign), and the cone had no label. Now the cone is
+  labelled with its angle (`facing <= 30°`), and while a player is in sight the label also says how far off the unit's nose the player is
+  right now (`now 74°`) with a dotted line pointing at the player. *Not facing* is drawn as the rest of the circle (the area behind the
+  cone), dashed like the *beyond* distance, with `facing > 30°`. The cone is a little stronger while the condition is true. Files:
+  `Launcher\EnemyAi\AiSimOverlay.cs` (`DrawFacing`), F1 of the Enemy AI tab.
+
 ## Open world
 
 - **The starting beach has enemies again: the safe zone around the spawn is 30 units, not 70.** `world.json` > `spawn.safeZoneRadius` (the
@@ -65,6 +100,11 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
 
 ## Launcher: map editor and Formation tab
 
+- **The Formation simulator zooms and moves.** The wheel zooms the grid around the cursor (20% to 1000%), a right drag or a middle drag
+  moves the view, and **Reset view** (toolbar, next to Heal) puts the zoom and the position back; the corner of the grid says the zoom while
+  it is not the first one. The pieces, points, shields and labels follow the view, and clicks (send the leader, add / move a point) land on the
+  right place at any zoom. A right click that does not move still hits a piece (or removes a point with *Edit points* on); only a drag moves
+  the view, the same rule as the Enemy AI simulator. `Launcher\EnemyAi\FormationCanvas.cs` (`ResetCamera`), F1 of the Formation tab.
 - **A new enemy type or formation is named after its unit.** In the map editor, a type still called `unit` (or `unit 2`...) is renamed when
   its game unit is picked: the unit id, plus the name the game shows when that is another word (`spotter` + Klaxon = `spotter_klaxon`).
   Before, only the display name followed the unit. In the Formation tab, a formation still called `formation` (or `formation_2`...) is renamed

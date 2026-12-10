@@ -315,6 +315,11 @@ public static partial class Enemies
         // Next point of the route (behavior "route").
         public int RouteIndex = -1;
 
+        // A unit that became another unit (Enemies.Become.cs) is taken away from every client and shown again as the new one when this
+        // time comes: until then no player is told about it and no update is sent. RespawnPending: the spawn is still to be sent.
+        public double HiddenUntil;
+        public bool RespawnPending;
+
         public int Team = EnemyTeam;
         public string Group = "";
         public Ground.Rect? Area;

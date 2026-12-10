@@ -77,6 +77,8 @@ public static partial class Enemies
         var items = new List<UnitUpdate>(inst.Enemies.Count);
         foreach (Enemy enemy in inst.Enemies.Values)
         {
+            // Turning into another unit: the clients do not know it right now (Enemies.Become.cs).
+            if (enemy.HiddenUntil > now) continue;
             bool withHealth = enemy.HealthChanged || now - enemy.LastHealthSent > 2.0;
             bool withEffect = enemy.EffectChanged;
             // Non-zero flags go out on every update, so a client that missed the change still paints them.

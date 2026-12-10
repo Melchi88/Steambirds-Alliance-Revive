@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "centipede_ai",
+  "name": "centipede_ai",
+  "author": "Steambirds Revive",
+  "description": "The head of the Catipede (centipede01). It slithers: its heading swings up to 35 degrees to each side of the line it follows, once every 3.4 seconds, so the body (a chain that follows the head's path, formations\\centipede.json) draws a snake instead of a straight line. Far from a player it wanders near where it was born; near one it circles the player, shooting, with the same sway. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": ["centipede01"],
+  "formation": "centipede",
+  "initial": "patrol",
+  "states": [
+    {
+      "id": "patrol",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 45, "interval": 7, "speed": 0.75, "waveAngle": 35, "wavePeriod": 3.4 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "hunt", "when": [ { "type": "playerWithin", "value": 45 } ] }
+      ]
+    },
+    {
+      "id": "hunt",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "orbit", "distance": 14, "deviation": 70, "speed": 0.9, "farSpeed": 1, "farFactor": 1.6, "waveAngle": 30, "wavePeriod": 3.4 },
+      "fire": { "enabled": true },
+      "transitions": [
+        { "to": "patrol", "when": [ { "type": "playerBeyond", "value": 70 } ] }
+      ]
+    }
+  ]
+}

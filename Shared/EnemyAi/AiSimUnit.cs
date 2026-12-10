@@ -59,9 +59,21 @@ public sealed class AiSimUnit
     public string Label { get; set; }
     public bool IsMain => Role == RoleUnit;
 
-    public AiUnitStats Unit { get; set; } = new AiUnitStats();
-    public AiSimTuning Tuning { get; set; } = new AiSimTuning();
-    public AiBrain? Brain { get; set; }
+    // What the unit is made of. A unit that became another unit (a "becomes" state) reads the other one's stats, settings and AI
+    // from the became* fields; the base ones are what the editor set and come back at the next Spawn.
+    private AiUnitStats unitBase = new AiUnitStats();
+    private AiSimTuning tuningBase = new AiSimTuning();
+    private AiBrain? brainBase;
+    private AiUnitStats? becameUnit;
+    private AiSimTuning? becameTuning;
+    private AiBrain? becameBrain;
+    // The state the AI of a unit that became another unit starts in ("" = the first one).
+    private string startState = "";
+    public AiUnitStats Unit { get => becameUnit ?? unitBase; set => unitBase = value; }
+    public AiSimTuning Tuning { get => becameTuning ?? tuningBase; set => tuningBase = value; }
+    public AiBrain? Brain { get => becameBrain ?? brainBase; set => brainBase = value; }
+    // The unit it is now when it is not the one it was set up as (what the game unit's name says it became), else "".
+    public string BecameName => becameUnit == null ? "" : becameUnit.Name;
 
     // The leader of the group this unit escorts (an AI with the "orbitLeader" move circles it) and the unit that summoned this one.
     public AiSimUnit? Leader { get; set; }
@@ -175,6 +187,17 @@ public sealed class AiSimUnit
     // Puts the unit (alive, full health, a new AI run) at a point.
     public void Spawn(float x, float y)
     {
+        // Born as what it was set up as; an AI whose first state turns it into another unit makes it that one at once.
+        becameUnit = null;
+        becameTuning = null;
+        becameBrain = null;
+        startState = "";
+        for (int depth = 0; depth < 4 && Brain != null; depth++)
+        {
+            AiCompiledState? first = StartStateOf(Brain, startState);
+            if (first == null || first.Becomes.Length == 0 || !ApplyBecome(first, true)) break;
+        }
+
         X = x;
         Y = y;
         SpawnX = x;
@@ -199,6 +222,13 @@ public sealed class AiSimUnit
         Homing = false;
         Vel = (Unit.VelMin + Unit.VelMax) * 0.5f * Math.Max(0.01f, Tuning.SpeedMult);
 
+        ResetGuns();
+        runtime = Brain == null ? null : new AiRuntime(Brain, world.Rng, startState);
+        if (runtime != null) Log("start in state \"" + runtime.State.Id + "\"");
+    }
+
+    private void ResetGuns()
+    {
         guns.Clear();
         foreach (AiGunStats g in Unit.Guns) guns.Add(new SimGun { Model = g, Ammo = Math.Max(1, g.Burst) });
         // The mounts that follow another one (the game's syncTo): their clocks start when the unit wakes (TickMounts).
@@ -209,15 +239,63 @@ public sealed class AiSimUnit
             MountSyncPlan plan = MountSyncPlan.Build(Unit.Guns.Select(g => g.Name).ToList(), Unit.Guns.Select(g => g.Pattern).ToList());
             if (plan.Any) syncPlan = plan;
         }
-        runtime = Brain == null ? null : new AiRuntime(Brain, world.Rng);
-        if (runtime != null) Log("start in state \"" + runtime.State.Id + "\"");
+    }
+
+    // The state an AI starts in: the one asked for, else its first.
+    private static AiCompiledState? StartStateOf(AiBrain brain, string wanted)
+    {
+        int index = wanted.Length > 0 ? brain.IndexOf(wanted) : -1;
+        if (index < 0) index = brain.Initial;
+        return index >= 0 && index < brain.States.Length ? brain.States[index] : null;
+    }
+
+    // The state turns the unit into another game unit (AiCompiledState.Becomes): its stats, its settings and its AI (becomesAi, else
+    // the AI its type names) from the state becomesState. At birth nothing else changes; later the unit keeps its place, heading and
+    // the fraction of health it has left. False when the other unit is not known to the simulator (the unit goes on as it is).
+    private bool ApplyBecome(AiCompiledState state, bool birth)
+    {
+        AiSimSetup? setup = world.SummonResolver?.Invoke(state.Becomes);
+        if (setup == null)
+        {
+            Log("it should become '" + state.Becomes + "', which is not known here: it stays as it is");
+            return false;
+        }
+        AiBrain? brain = setup.Brain;
+        if (state.BecomesAi.Length > 0)
+        {
+            AiBrain? picked = world.BrainResolver?.Invoke(AiCatalog.IdOfReference(state.BecomesAi));
+            if (picked != null) brain = picked;
+            else Log("the AI '" + state.BecomesAi + "' for '" + state.Becomes + "' is not known here: the unit's own AI runs");
+        }
+        float fraction = MaxHealth > 0f ? Math.Clamp(Health / MaxHealth, 0.001f, 1f) : 1f;
+        string from = Unit.Name;
+        becameUnit = setup.Unit;
+        becameTuning = setup.Tuning;
+        becameBrain = brain;
+        startState = state.BecomesState;
+        if (birth) return true;
+
+        MaxHealth = Math.Max(1f, Unit.MaxHealth * Math.Max(0.01f, Tuning.HealthMult));
+        Health = Math.Max(1f, MaxHealth * fraction);
+        Vel = Math.Min(Vel, Unit.VelMax * Math.Max(0.01f, Tuning.SpeedMult));
+        aiWantsShield = false;
+        PublishShield();
+        VisualEffect = "";
+        Homing = false;
+        bornAt = world.Time;
+        ResetGuns();
+        runtime = brain == null ? null : new AiRuntime(brain, world.Rng, startState);
+        Log("became " + Unit.Name + (from.Length > 0 ? " (was " + from + ")" : "") +
+            (runtime != null ? ", AI " + brain!.Id + " in state \"" + runtime.State.Id + "\"" : ", no AI"));
+        return true;
     }
 
     // The AI was edited: the new version takes over and the unit goes on from where it is.
     public void ReplaceBrain(AiBrain brain)
     {
-        if (Brain == null || runtime == null)
+        if (Brain == null || runtime == null || becameBrain != null)
         {
+            // A unit that became another unit runs that unit's AI: the edited one starts again from the beginning.
             Brain = brain;
             Spawn(SpawnX, SpawnY);
             return;
@@ -299,7 +377,8 @@ public sealed class AiSimUnit
                 HasSummoner = Summoner != null && !Summoner.Dead,
                 SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
                 SummonerRot = Summoner != null ? Summoner.Rot : 0f,
-                CountSiblings = name => world.CountSiblings(this, name)
+                CountSiblings = name => world.CountSiblings(this, name),
+                SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : ""
             };
             o = runtime.Step(sense);
             if (o.Entered)
@@ -320,6 +399,8 @@ public sealed class AiSimUnit
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
                 }
             }
+            // A state that turns the unit into another unit: the new body and AI start next tick.
+            if (o.BecomeState != null && ApplyBecome(o.BecomeState, false)) return;
             foreach (AiSummonOrder order in o.Summons)
             {
                 Log("summons " + order.Count + " x " + order.Type);

@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "puffer_small",
+  "name": "puffer_small",
+  "author": "Steambirds Revive",
+  "description": "The small Pufferfish (pufferfishpre, the look the Pufferfish has before it swells). It idles near where it was born; a player within 40 units makes it rush fast at them. At 3 units it stops and swells: it becomes the big Pufferfish (pufferfish) and goes on with pufferfish_ai, from its state \"blast\". Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["pufferfishpre"],
+  "initial": "idle",
+  "states": [
+    {
+      "id": "idle",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 40, "interval": 6, "speed": 0.35 },
+      "transitions": [
+        { "to": "rush", "when": [ { "type": "playerWithin", "value": 40 } ] }
+      ]
+    },
+    {
+      "id": "rush",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "approach", "speed": 1 },
+      "transitions": [
+        { "to": "inflate", "when": [ { "type": "playerWithin", "value": 3 } ] },
+        { "to": "idle", "when": [ { "type": "playerBeyond", "value": 55 } ] }
+      ]
+    },
+    {
+      // The new body is shown a moment later (a quarter of a second), with the health fraction it has now.
+      "id": "inflate",
+      "graphX": 480,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false },
+      "becomes": "pufferfish",
+      "becomesAi": "pufferfish_ai",
+      "becomesState": "blast"
+    }
+  ]
+}

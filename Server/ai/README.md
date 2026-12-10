@@ -60,7 +60,8 @@ Files accept `//` comments and trailing commas. Unknown fields are ignored (and 
 | `approach` | flies at the player, aiming a little ahead of where the plane is going | `speed`, `lead` |
 | `straight` | keeps flying where it points (a pass through the player) | `speed` |
 | `wander` | random points around where it was born | `distance` (radius), `interval`, `speed` |
-| `hold` | does not move; with `face` it turns to look at the player (a turret) | `face` |
+| `hold` | does not move; with `face` it turns to look at the player (a turret). `facing` says where it turns: `player`, `away` (its back to the player) or `random` (a new heading each time the state starts; the `turned` condition waits until the unit points there). With `spinRate` it turns around by itself | `face`, `facing`, `spinRate` |
+| `arc` | flies forward on a heading that keeps turning, `curve` degrees a second (0 to 360) to the side `spin` picks (1 right, -1 left, 0 tosses a coin each time the state starts), from the heading it has when the state starts. A summon line on a timer (`every`) in the same state leaves a trail of units along the arc (the Bomb Kitten's bombs) | `curve`, `spin`, `speed` |
 | `flee` | flies away from the player | `speed` |
 | `home` | goes back to where it was born and circles there | `speed` |
 | `path` | flies through `points` (each one relative to where the unit was born) and starts again | `points`, `speed`, `loop` |
@@ -104,7 +105,7 @@ player outside a gun's arc, the shot leaves along the mount. A unit that is asle
 ```
 
 A **state** either names a behavior file (`"behavior": "orbit_close"`) or carries its own `move` / `fire` / `contact`
-(`berserker.json` shows both). It may also have `selfDestruct` (the unit explodes when it enters the state: a fuse),
+(`berserker.json` shows both). It may also have `becomes` (with `becomesAi` and `becomesState`: when the state starts the unit is swapped, in place, for another unit that runs that AI from that state; as the **first** state it is a swap at birth, so a unit is born as another one: the open-world `pufferfish` is born as `pufferfishpre` running `puffer_small`, which swells back into `pufferfish` at 3 units; the health fraction, place, heading, id, summons and formation are kept, the client sees the old unit vanish and the new one appear a quarter of a second later), `selfDestruct` (the unit explodes when it enters the state: a fuse),
 `message` (chat text), `bark` (a speech key of the client) and `emote` (an icon over the unit's head for about 5 seconds: a
 quick chat id of the game; `Enemy_Exclamation` is the red "!" the original enemies showed when they noticed a player, the
 others are the players' emotes, `AiCatalog.Emotes`; the id is case sensitive in the game).
@@ -168,10 +169,14 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 | `healthBelow` / `healthAbove` | health fraction is at or under / over `value` (0–1) |
 | `recentlyHit` | the unit took damage in the last `value` seconds |
 | `facingTarget` | the player is inside `value` degrees in front of the unit |
+| `turned` | the unit points within `value` degrees of the heading a `hold` state turns to (`facing`: `random`, `away` or `player`). In a state with no heading of its own it is the same as `facingTarget` |
+| `summonerInState` | for a summoned unit: its summoner's AI is in the state named in `state` right now (the Bomb Kitten's bombs go off when the kitten starts its next round). False when it has no live summoner |
 | `summonsAtMost` | the units this unit summoned that are still alive number at most `value` (0 = all dead). Optional `unit` and `role` count only that kind |
 | `siblingsAtMost` | for a summoned unit, the other live units its summoner summoned number at most `value`. Optional `unit` counts one summon type. True when this unit was not summoned |
 | `legsDone` | this many zigzag dashes have finished in the state, a path has reached this many points, or a `steps` move has finished this many straight steps. It resets when the state starts |
 | `chance` | random: `value` is the probability per second |
+
+`move.waveAngle` (0 to 80 degrees, 0 = off) and `move.wavePeriod` (seconds for one swing, default 4) make the heading of the moves that fly toward a point (`orbit`, `orbitLeader`, `approach`, `straight`, `wander`, `flee`, `home`, `path`) swing to each side of the straight line, so the unit flies a snake; a formation chain follows the head's path, so a swaying head draws a swaying body (the Catipede, `centipede_ai`). `move.curve` is the turn rate of `arc`. `move.facing` is the heading of `hold`.
 
 `move.points` is one `{x,y}` (or `[x,y]`) per vertex, relative to where the unit was born. The launcher edits them as one `x y` per line. `move.topSpeed`, when set, replaces the unit's own top speed for that state (a unit whose game data says 0 can still move). `move.spinRate` turns the body by itself: on `hold` the unit stays put and spins; on `path` and on a locked orbit the unit slides straight to the point while the body turns (`AiMotion.Slide`). `move.faceForward` on a locked orbit faces along the circle, the way the center turns. `move.loop` false stops a path at the last point. Path `points` are `[x, y]` or `{"x","y"}`, relative to where the unit was born. Zigzag `pause` and `jitter` apply between dashes only. Summon `place` `around` is the same ring as `ring`.
 

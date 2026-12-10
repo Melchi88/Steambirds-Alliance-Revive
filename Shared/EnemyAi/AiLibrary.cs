@@ -40,6 +40,10 @@ public sealed class AiCompiledState
     public bool Shield;
     public float ShieldSeconds;
     public string ShieldEffect = "";
+    // The unit turns into this game unit when the state starts (AiStateFile.Becomes); empty = it does not.
+    public string Becomes = "";
+    public string BecomesAi = "";
+    public string BecomesState = "";
     public string Effect = "";
     public bool? Homing;
     public AiCompiledTransition[] Transitions = Array.Empty<AiCompiledTransition>();
@@ -373,7 +377,7 @@ public sealed class AiLibrary
             count = 30;
         }
         float every = Math.Max(0f, line.Every);
-        if (every > 0f && every < 0.5f) every = 0.5f;
+        if (every > 0f && every < 0.1f) every = 0.1f;
         return new AiSummonEntry
         {
             Id = line.Id ?? "",
@@ -431,6 +435,15 @@ public sealed class AiLibrary
                 problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
         }
         if (move.SpeedMult <= 0f) problems.Add(new AiProblem(false, where, "speedMult 0 or less"));
+        if (move.WaveAngle < 0f || move.WaveAngle > 80f)
+            problems.Add(new AiProblem(false, where, "waveAngle goes from 0 to 80 degrees: " + (move.WaveAngle < 0f ? "0 (no sway)" : "80") + " is used"));
+        if (move.WaveAngle > 0.5f && move.WavePeriod < 0.5f)
+            problems.Add(new AiProblem(false, where, "wavePeriod is shorter than 0.5 seconds: 0.5 is used"));
+        if (string.Equals(move.Mode, "arc", StringComparison.Ordinal) && move.Curve <= 0f)
+            problems.Add(new AiProblem(false, where, "arc with curve 0 or less flies straight"));
+        string facing = (move.Facing ?? "").Trim();
+        if (facing.Length > 0 && !AiCatalog.IsHoldFacing(facing))
+            problems.Add(new AiProblem(true, where, "unknown hold facing \"" + facing + "\""));
     }
 
     private static void CheckFire(List<AiProblem> problems, string where, AiFire? fire)
@@ -508,6 +521,9 @@ public sealed class AiLibrary
                 Shield = s.Shield,
                 ShieldSeconds = Math.Max(0f, s.ShieldSeconds),
                 ShieldEffect = (s.ShieldEffect ?? "").Trim(),
+                Becomes = (s.Becomes ?? "").Trim(),
+                BecomesAi = (s.BecomesAi ?? "").Trim(),
+                BecomesState = (s.BecomesState ?? "").Trim(),
                 Effect = (s.Effect ?? "").Trim(),
                 Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
                     : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null

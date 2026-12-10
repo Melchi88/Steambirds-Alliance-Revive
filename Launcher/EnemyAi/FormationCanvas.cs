@@ -26,6 +26,17 @@ internal sealed class FormationCanvas : Control
     private float goalX, goalY;
     private readonly Dictionary<string, float> deadFor = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
 
+    // The view: the wheel zooms (1 = the size the canvas starts with), a right or middle drag moves it. Pixels, not world units.
+    private const float MinZoom = 0.2f;
+    private const float MaxZoom = 10f;
+    private const float PanLimit = 20000f;
+    private float zoom = 1f;
+    private float panX, panY;
+    private bool panning;
+    private bool rightPending;
+    private Point rightDownAt;
+    private Point lastMouse;
+
     public FormationCanvas()
     {
         DoubleBuffered = true;
@@ -49,7 +60,7 @@ internal sealed class FormationCanvas : Control
         };
         MouseDown += OnMouseDown;
         MouseMove += OnMouseMove;
-        MouseUp += (_, _) => dragPoint = -1;
+        MouseUp += OnMouseUp;
     }
 
     public bool Playing { get; set; } = true;
@@ -129,44 +140,96 @@ internal sealed class FormationCanvas : Control
         base.Dispose(disposing);
     }
 
-    private float PixelsPerUnit => Math.Max(8f, Math.Min(Width, Height) / 48f);
+    // Back to the first view: the origin in the middle, the starting zoom.
+    public void ResetCamera()
+    {
+        zoom = 1f;
+        panX = 0f;
+        panY = 0f;
+        Invalidate();
+    }
+
+    public bool CameraMoved => zoom != 1f || panX != 0f || panY != 0f;
+
+    private float PixelsPerUnit => Math.Max(8f, Math.Min(Width, Height) / 48f) * zoom;
 
     private Point ToScreen(float x, float y) =>
-        new Point((int)(Width / 2f + x * PixelsPerUnit), (int)(Height / 2f - y * PixelsPerUnit));
+        new Point((int)(Width / 2f + panX + x * PixelsPerUnit), (int)(Height / 2f + panY - y * PixelsPerUnit));
 
     private void ToWorld(int sx, int sy, out float x, out float y)
     {
-        x = (sx - Width / 2f) / PixelsPerUnit;
-        y = (Height / 2f - sy) / PixelsPerUnit;
+        x = (sx - Width / 2f - panX) / PixelsPerUnit;
+        y = (Height / 2f + panY - sy) / PixelsPerUnit;
+    }
+
+    // The wheel zooms around the cursor: the point under it stays under it.
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        float before = zoom;
+        zoom = Math.Clamp(zoom * MathF.Pow(1.15f, e.Delta / 120f), MinZoom, MaxZoom);
+        float k = zoom / before;
+        panX = Math.Clamp((e.X - Width / 2f) - (e.X - Width / 2f - panX) * k, -PanLimit, PanLimit);
+        panY = Math.Clamp((e.Y - Height / 2f) - (e.Y - Height / 2f - panY) * k, -PanLimit, PanLimit);
+        Invalidate();
+        base.OnMouseWheel(e);
+    }
+
+    private void OnMouseUp(object? sender, MouseEventArgs e)
+    {
+        dragPoint = -1;
+        // A right click that hardly moved is the old right click (remove a point, hit a piece); a drag was the view moving.
+        if (e.Button == MouseButtons.Right && rightPending && !panning) RightClick(e.X, e.Y);
+        if (e.Button == MouseButtons.Left) return;
+        rightPending = false;
+        panning = false;
     }
 
     private void OnMouseDown(object? sender, MouseEventArgs e)
     {
-        if (file == null) return;
-        (float lx, float ly, float rot, float speed) = Leader();
-        if (!EditPoints && Motion == 2 && e.Button == MouseButtons.Left)
+        Focus(); // a click takes the focus, like the Enemy AI simulator canvas
+        lastMouse = e.Location;
+        if (e.Button == MouseButtons.Middle)
+        {
+            panning = true;
+            return;
+        }
+        if (e.Button == MouseButtons.Right)
+        {
+            // Not known yet whether this is a click or the start of a drag that moves the view.
+            rightPending = true;
+            panning = false;
+            rightDownAt = e.Location;
+            return;
+        }
+        if (file == null || e.Button != MouseButtons.Left) return;
+        (float lx, float ly, float rot, _) = Leader();
+        if (!EditPoints && Motion == 2)
         {
             ToWorld(e.X, e.Y, out goalX, out goalY);
             return;
         }
-        if (EditPoints && e.Button == MouseButtons.Left)
+        if (!EditPoints) return;
+        int hit = HitPoint(e.X, e.Y, lx, ly, rot);
+        if (hit >= 0) { dragPoint = hit; return; }
+        ToWorld(e.X, e.Y, out float wx, out float wy);
+        FormationMotion.ToLocal(lx, ly, rot, wx, wy, out float localX, out float localY);
+        file.Points.Add(new FormationPoint
         {
-            int hit = HitPoint(e.X, e.Y, lx, ly, rot);
-            if (hit >= 0) { dragPoint = hit; return; }
-            ToWorld(e.X, e.Y, out float wx, out float wy);
-            FormationMotion.ToLocal(lx, ly, rot, wx, wy, out float localX, out float localY);
-            file.Points.Add(new FormationPoint
-            {
-                Id = "p" + (file.Points.Count + 1),
-                X = MathF.Round(localX, 2),
-                Y = MathF.Round(localY, 2)
-            });
-            Changed?.Invoke();
-            return;
-        }
-        if (EditPoints && e.Button == MouseButtons.Right)
+            Id = "p" + (file.Points.Count + 1),
+            X = MathF.Round(localX, 2),
+            Y = MathF.Round(localY, 2)
+        });
+        Changed?.Invoke();
+    }
+
+    // A right click that did not move: with Edit points on it removes the point under the mouse, otherwise (or on empty ground) it hits the piece.
+    private void RightClick(int x, int y)
+    {
+        if (file == null) return;
+        (float lx, float ly, float rot, float speed) = Leader();
+        if (EditPoints)
         {
-            int hit = HitPoint(e.X, e.Y, lx, ly, rot);
+            int hit = HitPoint(x, y, lx, ly, rot);
             if (hit >= 0)
             {
                 file.Points.RemoveAt(hit);
@@ -174,8 +237,7 @@ internal sealed class FormationCanvas : Control
                 return;
             }
         }
-        if (e.Button != MouseButtons.Right) return;
-        string? piece = HitPiece(e.X, e.Y, lx, ly, rot, speed);
+        string? piece = HitPiece(x, y, lx, ly, rot, speed);
         if (piece == null) return;
         if (!health.ContainsKey(piece)) health[piece] = 1f;
         float damage = Math.Clamp(ClickDamage, 0.01f, 1f);
@@ -239,6 +301,16 @@ internal sealed class FormationCanvas : Control
 
     private void OnMouseMove(object? sender, MouseEventArgs e)
     {
+        if (rightPending && !panning && Math.Abs(e.X - rightDownAt.X) + Math.Abs(e.Y - rightDownAt.Y) > 4) panning = true;
+        if (panning)
+        {
+            panX = Math.Clamp(panX + e.X - lastMouse.X, -PanLimit, PanLimit);
+            panY = Math.Clamp(panY + e.Y - lastMouse.Y, -PanLimit, PanLimit);
+            lastMouse = e.Location;
+            Invalidate();
+            return;
+        }
+        lastMouse = e.Location;
         if (dragPoint < 0 || file == null || dragPoint >= file.Points.Count) return;
         (float lx, float ly, float rot, _) = Leader();
         ToWorld(e.X, e.Y, out float wx, out float wy);
@@ -357,8 +429,22 @@ internal sealed class FormationCanvas : Control
 
     protected override void OnPaint(PaintEventArgs e)
     {
+        PaintScene(e.Graphics);
+        DrawCameraNote(e.Graphics, Theme.P);
+    }
+
+    // The zoom and a reminder of how to get back, while the view is not the first one.
+    private void DrawCameraNote(Graphics g, Theme.Palette palette)
+    {
+        if (!CameraMoved) return;
+        string text = L.F("Zoom {0}%  (Reset view puts it back)", ((int)MathF.Round(zoom * 100f)).ToString());
+        Size size = TextRenderer.MeasureText(text, Font);
+        TextRenderer.DrawText(g, text, Font, new Point(Math.Max(4, Width - size.Width - 8), Math.Max(4, Height - size.Height - 6)), palette.Muted);
+    }
+
+    private void PaintScene(Graphics g)
+    {
         Theme.Palette palette = Theme.P;
-        Graphics g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(palette.Input);
         DrawGrid(g, palette);
@@ -393,13 +479,13 @@ internal sealed class FormationCanvas : Control
 
         var actors = new List<FormationActor>();
         var poses = new Dictionary<string, (float X, float Y, float Rot)>(StringComparer.OrdinalIgnoreCase);
-        void Actor(string id, string role, int order, bool leader)
+        void Actor(string id, string role, int order, bool leader, int chain = -1)
         {
             if (!health.ContainsKey(id)) health[id] = 1f;
             actors.Add(new FormationActor
             {
                 Id = id, Role = role, RoleOrder = order, IsLeader = leader, Alive = health[id] > 0f,
-                HealthFraction = health[id], ShieldSuppressed = suppressed.Contains(id)
+                HealthFraction = health[id], ShieldSuppressed = suppressed.Contains(id), ChainIndex = chain
             });
         }
         Actor("leader", "", 0, true);
@@ -409,7 +495,7 @@ internal sealed class FormationCanvas : Control
         {
             roleCount.TryGetValue(slot.Role, out int n);
             roleCount[slot.Role] = n + 1;
-            Actor(slot.Id, slot.Role, n, false);
+            Actor(slot.Id, slot.Role, n, false, slot.ChainIndex);
             if (body.TryGetValue(slot.Id, out (float X, float Y, float Rot, float Vel) at))
                 poses[slot.Id] = (at.X, at.Y, at.Rot);
             else
@@ -484,14 +570,13 @@ internal sealed class FormationCanvas : Control
     private void DrawGrid(Graphics g, Theme.Palette palette)
     {
         float step = 4f * PixelsPerUnit;
-        if (step < 14f) step *= 2f;
+        while (step < 14f) step *= 2f;
         using var pen = new Pen(Color.FromArgb(48, palette.Muted), 1f);
-        float ox = Width / 2f;
-        float oy = Height / 2f;
-        for (float x = ox; x < Width; x += step) g.DrawLine(pen, x, 0, x, Height);
-        for (float x = ox; x > 0; x -= step) g.DrawLine(pen, x, 0, x, Height);
-        for (float y = oy; y < Height; y += step) g.DrawLine(pen, 0, y, Width, y);
-        for (float y = oy; y > 0; y -= step) g.DrawLine(pen, 0, y, Width, y);
+        float ox = Width / 2f + panX;
+        float oy = Height / 2f + panY;
+        // The first line at or left of / above the edge, then one every step: the grid follows the view wherever the origin is.
+        for (float x = ox - MathF.Ceiling(ox / step) * step; x < Width; x += step) g.DrawLine(pen, x, 0, x, Height);
+        for (float y = oy - MathF.Ceiling(oy / step) * step; y < Height; y += step) g.DrawLine(pen, 0, y, Width, y);
         using var axis = new Pen(Color.FromArgb(110, palette.Muted), 1f);
         g.DrawLine(axis, ox, 0, ox, Height);
         g.DrawLine(axis, 0, oy, Width, oy);

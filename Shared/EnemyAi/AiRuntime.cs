@@ -26,6 +26,8 @@ public struct AiSense
     public float SummonerX, SummonerY, SummonerRot;
     // siblingsAtMost: other live units this unit's summoner summoned (argument: only that summon type; "" = any).
     public Func<string, int>? CountSiblings;
+    // The id of the state the summoner's AI is in now ("" = it has none): the summonerInState condition.
+    public string SummonerState;
 }
 
 // A summon the AI asks for: the caller creates "Count" units of the type near the summoner.
@@ -88,6 +90,9 @@ public sealed class AiOutput
     // Every state entered this tick, in order (more than one when transitions chain: a big hit that crosses two health limits).
     // The caller applies the "on enter" parts of each (message, bark, look, homing bullets).
     public readonly List<AiCompiledState> EnteredStates = new List<AiCompiledState>();
+    // The last state entered this tick that turns the unit into another unit (AiCompiledState.Becomes). The caller swaps the body
+    // and starts the other AI; null most of the time. A state entered at birth with it makes the unit be born as the other one.
+    public AiCompiledState? BecomeState;
 
     // The state asks for the unit's built-in flight (mode "builtin"): Builtin is its name ("" = the unit type's own).
     public bool UseBuiltin;
@@ -152,17 +157,35 @@ public sealed class AiRuntime
     private float lockAngle = float.NaN;
     private float lastSummonerRot = float.NaN;
     private float summonerTurn = 1f;
+    // arc: the heading the unit is flying on, and the side it turns to. hold: the heading it turns to (NaN = none yet).
+    private float arcHeading = float.NaN;
+    private float arcSide = 1f;
+    private float wantedHeading = float.NaN;
 
     // 1 clockwise, -1 counter-clockwise (when the move does not say).
     private readonly float defaultSpin;
+    // The state the AI starts in when it is not the brain's first one (a unit that became another unit). Empty = the first.
+    private readonly string startState;
 
-    public AiRuntime(AiBrain brain, Random rng)
+    public AiRuntime(AiBrain brain, Random rng, string startState = "")
     {
         Brain = brain;
         this.rng = rng;
+        this.startState = startState ?? "";
         defaultSpin = rng.Next(2) == 0 ? -1f : 1f;
-        stateIndex = brain.States.Length > 0 && brain.Initial >= 0 && brain.Initial < brain.States.Length ? brain.Initial : -1;
+        stateIndex = StartIndex();
         Out.State = State;
+    }
+
+    // The index of the state the AI starts in: the one asked for when the brain has it, else the brain's first.
+    private int StartIndex()
+    {
+        if (startState.Length > 0)
+        {
+            int named = Array.FindIndex(Brain.States, st => st.Id == startState);
+            if (named >= 0) return named;
+        }
+        return Brain.States.Length > 0 && Brain.Initial >= 0 && Brain.Initial < Brain.States.Length ? Brain.Initial : -1;
     }
 
     public AiBrain Brain { get; private set; }
@@ -185,6 +208,7 @@ public sealed class AiRuntime
         o.PreviousState = null;
         o.EnteredStates.Clear();
         o.Summons.Clear();
+        o.BecomeState = null;
 
         if (stateIndex < 0 || stateIndex >= Brain.States.Length)
         {
@@ -206,7 +230,7 @@ public sealed class AiRuntime
         if (!started)
         {
             started = true;
-            Enter(Brain.Initial, s);
+            Enter(stateIndex, s);
             o.Entered = true;
         }
 
@@ -251,9 +275,19 @@ public sealed class AiRuntime
         lockAngle = float.NaN;
         lastSummonerRot = float.NaN;
         summonerTurn = 1f;
+        arcHeading = float.NaN;
+        wantedHeading = float.NaN;
 
         AiCompiledState state = Brain.States[index];
         Out.EnteredStates.Add(state);
+        if (!string.IsNullOrEmpty(state.Becomes)) Out.BecomeState = state;
+
+        AiMove entering = state.Move;
+        // arc: the side it turns to (the move's spin, or a coin toss each time the state starts).
+        arcSide = entering.Spin > 0 ? 1f : entering.Spin < 0 ? -1f : rng.Next(2) == 0 ? -1f : 1f;
+        // hold facing "random": a new heading each time the state starts.
+        if (entering.Mode == "hold" && string.Equals(entering.Facing, "random", StringComparison.OrdinalIgnoreCase))
+            wantedHeading = AiMath.NormalizeAngle((float)(rng.NextDouble() * 360.0 - 180.0));
 
         // Shield: for a number of seconds, or for as long as the state lasts.
         shieldUntil = !state.Shield ? 0.0 : state.ShieldSeconds > 0f ? now + state.ShieldSeconds : double.MaxValue;
@@ -348,7 +382,7 @@ public sealed class AiRuntime
                 result = true;
                 break;
             case "timeInState":
-                result = s.Now - enteredAt >= value;
+                result = s.Now - enteredAt >= value - 0.001;
                 break;
             case "playerWithin":
                 result = s.HasTarget && dist <= value;
@@ -371,6 +405,15 @@ public sealed class AiRuntime
             case "facingTarget":
                 result = s.HasTarget &&
                     Math.Abs(AiMath.AngleDifference(s.Rot, AiMath.Heading(s.X, s.Y, s.TargetX, s.TargetY))) <= value;
+                break;
+            case "turned":
+                // Pointing where the state wants it to point (a hold with a facing): the heading it picked, away from the player, or
+                // the player. Without a heading of its own it is the same as facingTarget.
+                if (!float.IsNaN(wantedHeading)) result = Math.Abs(AiMath.AngleDifference(s.Rot, wantedHeading)) <= value;
+                else result = s.HasTarget && Math.Abs(AiMath.AngleDifference(s.Rot, AiMath.Heading(s.X, s.Y, s.TargetX, s.TargetY))) <= value;
+                break;
+            case "summonerInState":
+                result = s.HasSummoner && c.State.Length > 0 && string.Equals(s.SummonerState ?? "", c.State, StringComparison.Ordinal);
                 break;
             case "summonsAtMost":
             {
@@ -555,6 +598,25 @@ public sealed class AiRuntime
             if (AiSummonEntry.IsCorner(line.On)) QueueSummon(line, s);
     }
 
+    // The moves that fly toward a point and can sway on the way (waveAngle).
+    private static bool SwaysAlong(string mode)
+    {
+        switch (mode)
+        {
+            case "orbit":
+            case "orbitLeader":
+            case "approach":
+            case "straight":
+            case "wander":
+            case "flee":
+            case "home":
+            case "path":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void Compute(in AiSense s, float dist)
     {
         AiOutput o = Out;
@@ -578,7 +640,9 @@ public sealed class AiRuntime
         for (int i = 0; i < state.Summons.Length && i < summonAt.Length; i++)
         {
             if (AiSummonEntry.IsCorner(state.Summons[i].On)) continue;
-            if (state.Summons[i].Every <= 0f || s.Now < summonAt[i]) continue;
+            // A millisecond of slack: with a fixed step (the simulator's 0.05 s) 3 steps of 0.05 s may add up to just under a
+            // line's "every" of 0.15 s and make every summon wait one more step.
+            if (state.Summons[i].Every <= 0f || s.Now + 0.001 < summonAt[i]) continue;
             summonAt[i] = s.Now + state.Summons[i].Every;
             QueueSummon(state.Summons[i], s);
         }
@@ -792,9 +856,23 @@ public sealed class AiRuntime
                 break;
 
             case "hold":
+            {
                 o.Hold = true;
-                if (m.Face && s.HasTarget)
+                string facing = (m.Facing ?? "").Trim().ToLowerInvariant();
+                if (facing == "random" && !float.IsNaN(wantedHeading))
                 {
+                    o.TargetX = s.X + MathF.Sin(wantedHeading * AiMath.Rad) * ahead;
+                    o.TargetY = s.Y + MathF.Cos(wantedHeading * AiMath.Rad) * ahead;
+                }
+                else if (facing == "away" && s.HasTarget)
+                {
+                    wantedHeading = AiMath.Heading(s.TargetX, s.TargetY, s.X, s.Y);
+                    o.TargetX = s.X + MathF.Sin(wantedHeading * AiMath.Rad) * ahead;
+                    o.TargetY = s.Y + MathF.Cos(wantedHeading * AiMath.Rad) * ahead;
+                }
+                else if ((facing == "player" || facing.Length == 0 && m.Face) && s.HasTarget)
+                {
+                    wantedHeading = float.NaN;
                     o.TargetX = s.TargetX;
                     o.TargetY = s.TargetY;
                 }
@@ -805,6 +883,21 @@ public sealed class AiRuntime
                 }
                 o.TargetVel = 0f;
                 break;
+            }
+
+            case "arc":
+            {
+                // Flies on a heading that keeps turning (a curve of "curve" degrees per second to the side the state picked), from the
+                // heading it has when the state starts. The body follows the heading.
+                if (float.IsNaN(arcHeading)) arcHeading = s.Rot;
+                arcHeading = AiMath.NormalizeAngle(arcHeading + arcSide * Math.Clamp(m.Curve, 0f, 360f) * s.Dt);
+                o.TargetX = s.X + MathF.Sin(arcHeading * AiMath.Rad) * 20f;
+                o.TargetY = s.Y + MathF.Cos(arcHeading * AiMath.Rad) * 20f;
+                o.TargetVel = top * speed;
+                o.Slide = true;
+                o.FaceRot = arcHeading;
+                break;
+            }
 
             case "flee":
                 if (s.HasTarget)
@@ -859,6 +952,30 @@ public sealed class AiRuntime
                 o.TargetY = forwardY;
                 o.TargetVel = 0f;
                 break;
+        }
+
+        if (m.WaveAngle > 0.5f && !o.Hold && !o.UseBuiltin && SwaysAlong(m.Mode))
+        {
+            // Sway: the line to the destination is swung to one side and the other, so the unit flies a snake.
+            float period = Math.Max(0.5f, m.WavePeriod);
+            float swing = Math.Min(80f, m.WaveAngle) * MathF.Sin((float)((s.Now - enteredAt) * (Math.PI * 2.0) / period)) * AiMath.Rad;
+            float dx = o.TargetX - s.X;
+            float dy = o.TargetY - s.Y;
+            float length = MathF.Sqrt(dx * dx + dy * dy);
+            if (length < 0.001f)
+            {
+                dx = MathF.Sin(s.Rot * AiMath.Rad);
+                dy = MathF.Cos(s.Rot * AiMath.Rad);
+                length = 1f;
+            }
+            // Close to the destination the swing would make the unit circle it: keep the line at least this long.
+            float scale = Math.Max(length, 6f) / length;
+            dx *= scale;
+            dy *= scale;
+            float cos = MathF.Cos(swing);
+            float sin = MathF.Sin(swing);
+            o.TargetX = s.X + dx * cos + dy * sin;
+            o.TargetY = s.Y + dy * cos - dx * sin;
         }
 
         if (m.Mode != "zigzag" && m.Mode != "steps")

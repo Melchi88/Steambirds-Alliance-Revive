@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "id": "ninjaa_ai",
+  "name": "ninjaa_ai",
+  "author": "Steambirds Revive",
+  "description": "The Bomb Kitten (ninjaA). It roams near where it was born. A player within 30 units starts its round: it points to a random heading (aim), flies an arc from there for 1.5 seconds leaving 10 slow bombs along it (arc), turns to the player (turn), shoots once (shoot) and starts the next round by pointing to another random heading. The bombs of the round before explode at that moment (ninjaagrenade_ai watches this AI's state \"aim\"). Out to 45-50 units it goes back to roaming. Its bombs die with it. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["ninjaA"],
+  "killSummonsOnDeath": true,
+  "killSummonsAfter": 0.3,
+  "initial": "roam",
+  "states": [
+    {
+      "id": "roam",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 40, "interval": 6, "speed": 0.45 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "aim", "when": [ { "type": "playerWithin", "value": 30 } ] }
+      ]
+    },
+    {
+      // Points to a heading picked at random each time the state starts. The bombs of the round before explode as it starts.
+      "id": "aim",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "hold", "facing": "random" },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "roam", "when": [ { "type": "playerBeyond", "value": 45 } ] },
+        { "to": "arc", "when": [ { "type": "turned", "value": 6 } ] },
+        { "to": "arc", "when": [ { "type": "timeInState", "value": 1.6 } ] }
+      ]
+    },
+    {
+      // 70 degrees a second at 6 units a second is a curve about 5 units wide. 10 bombs, one every 0.15 s, each one pointing the way
+      // the kitten points when it appears, so they drift off along the arc.
+      "id": "arc",
+      "graphX": 480,
+      "graphY": 40,
+      "move": { "mode": "arc", "curve": 70, "speed": 0.6 },
+      "fire": { "enabled": false },
+      "summons": [
+        { "unit": "ninjaAgrenade", "ai": "ninjaagrenade_ai", "role": "bomb", "place": "here", "facing": "same", "count": 1, "every": 0.15, "max": 10 }
+      ],
+      "transitions": [
+        { "to": "turn", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    {
+      "id": "turn",
+      "graphX": 700,
+      "graphY": 40,
+      "move": { "mode": "hold", "facing": "player" },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "roam", "when": [ { "type": "playerBeyond", "value": 50 } ] },
+        { "to": "shoot", "when": [ { "type": "facingTarget", "value": 8 } ] },
+        { "to": "shoot", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    {
+      // Gun 0 (the aimed spray: 3 bullets 5 degrees apart). The state is shorter than the gun's burst, so it is one shot.
+      "id": "shoot",
+      "graphX": 920,
+      "graphY": 40,
+      "move": { "mode": "hold", "facing": "player" },
+      "fire": { "enabled": true, "guns": [0] },
+      "transitions": [
+        { "to": "aim", "when": [ { "type": "timeInState", "value": 0.3 } ] }
+      ]
+    }
+  ]
+}

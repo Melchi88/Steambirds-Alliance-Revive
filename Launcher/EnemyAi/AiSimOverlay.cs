@@ -91,7 +91,8 @@ internal static class AiSimOverlay
                     }
                 }
                 exit.IsTrue = Evaluate(sim, exit);
-                bool drawable = IsDrawable(exit.Type) && (!exit.Not || IsIcon(exit.Type));
+                // "not facing" is drawn too: the area outside the cone (a negated distance or health has its opposite type, a negated icon is still an icon).
+                bool drawable = IsDrawable(exit.Type) && (!exit.Not || IsIcon(exit.Type) || exit.Type == "facingTarget");
                 if (drawable && drawn < MaxDrawn)
                 {
                     exit.Drawn = true;
@@ -192,16 +193,8 @@ internal static class AiSimOverlay
                     break;
                 }
                 case "facingTarget":
-                {
-                    float r = Math.Max(40f, 14f * zoom);
-                    float half = Math.Clamp(e.Value, 1f, 179f);
-                    using var fill = new SolidBrush(Color.FromArgb(e.IsTrue ? 70 : 34, e.Color));
-                    using var pen = new Pen(Color.FromArgb(e.IsTrue ? 230 : 150, e.Color), 1.5f);
-                    var box = new RectangleF(at.X - r, at.Y - r, r * 2, r * 2);
-                    g.FillPie(fill, box.X, box.Y, box.Width, box.Height, sim.Rot - 90f - half, half * 2f);
-                    g.DrawPie(pen, box.X, box.Y, box.Width, box.Height, sim.Rot - 90f - half, half * 2f);
+                    DrawFacing(g, sim, e, at, Math.Max(40f, 14f * zoom), font, canvas);
                     break;
-                }
                 case "timeInState":
                 case "recentlyHit":
                 case "hasTarget":
@@ -212,6 +205,39 @@ internal static class AiSimOverlay
                     break;
             }
         }
+    }
+
+    // "Facing the player (within N degrees)": the cone in front of the unit, N degrees to each side of its nose. "Not facing" is the rest of
+    // the circle (the area behind the cone), dashed like the "beyond" distance. The label says the angle and, while a player is there, how far
+    // off the nose the player is now; a thin line points at the player so the angle can be checked by eye.
+    private static void DrawFacing(Graphics g, AiSim sim, Exit e, PointF at, float r, Font font, Size canvas)
+    {
+        float half = Math.Clamp(e.Value, 1f, 179f);
+        float nose = sim.Rot - 90f; // GDI+ measures clockwise from the +X axis; the unit's heading 0 is up the screen
+        float start = e.Not ? nose + half : nose - half;
+        float sweep = e.Not ? 360f - half * 2f : half * 2f;
+        using (var fill = new SolidBrush(Color.FromArgb(e.IsTrue ? 90 : 48, e.Color)))
+        using (var pen = new Pen(Color.FromArgb(e.IsTrue ? 235 : 160, e.Color), e.IsTrue ? 2f : 1.5f) { DashStyle = e.Not ? DashStyle.Dash : DashStyle.Solid })
+        {
+            var box = new RectangleF(at.X - r, at.Y - r, r * 2, r * 2);
+            g.FillPie(fill, box.X, box.Y, box.Width, box.Height, start, sweep);
+            g.DrawPie(pen, box.X, box.Y, box.Width, box.Height, start, sweep);
+        }
+
+        string label = L.T("facing") + (e.Not ? " > " : " ≤ ") + e.Value.ToString("0.#") + "°";
+        bool has = sim.PlayerVisible && sim.PlayerAlive;
+        if (has)
+        {
+            float bearing = AiMath.Heading(sim.X, sim.Y, sim.PlayerX, sim.PlayerY);
+            float off = MathF.Abs(AiMath.AngleDifference(sim.Rot, bearing));
+            label += "  " + L.F("now {0}°", off.ToString("0"));
+            float b = bearing * AiMath.Rad;
+            using var line = new Pen(Color.FromArgb(170, e.Color), 1f) { DashStyle = DashStyle.Dot };
+            g.DrawLine(line, at.X, at.Y, at.X + MathF.Sin(b) * r, at.Y - MathF.Cos(b) * r);
+        }
+        // Above the cone (the middle of the wedge for "not facing": behind the unit).
+        float mid = (e.Not ? sim.Rot + 180f : sim.Rot) * AiMath.Rad;
+        DrawLabel(g, label, font, new PointF(at.X + MathF.Sin(mid) * (r + 12f), at.Y - MathF.Cos(mid) * (r + 12f)), TextColor(e.Color), canvas);
     }
 
     // The marks of "health at or under / over" on the health bar of the unit.

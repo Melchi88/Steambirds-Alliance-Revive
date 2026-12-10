@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 24 | 0 | 0 |
-| | **Total** | **220** | **9** | **7** |
+| 18 | Editors: maps, AI and formations | 25 | 0 | 0 |
+| | **Total** | **221** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -347,6 +347,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: Whole AI page (0.14.0, first the Life and death tab): first shot delay, lifetime, room clear and units left where the unit dies, in the AI file; checked in the launcher window, not played
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members
 - [x] Enemy AI and Formation tabs redesigned (0.14.0): context bar, folding panels, sections, one simulator toolbar, problems panel, layout remembered, several summon lines per state; checked in the launcher window
+- [x] Enemy AI and Formation: new generic options (0.15.0): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
 - [x] Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room). The script of a room is edited in the Script tab (room mode), same as the map's

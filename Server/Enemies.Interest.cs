@@ -113,7 +113,9 @@ public static partial class Enemies
             {
                 bool isKnown = known.Contains(enemy.ShortId);
                 bool wanted;
-                if (enemy.AllyKind != 0 && enemy.OwnerPeer == peer) wanted = true;
+                // Turning into another unit: nobody knows it until the new body is shown (Enemies.Become.cs).
+                if (enemy.HiddenUntil > now) wanted = false;
+                else if (enemy.AllyKind != 0 && enemy.OwnerPeer == peer) wanted = true;
                 // The quest pointer's unit stays known at any distance (the original "distantly viewed" entity).
                 else if (IsGuidanceTargetOf(inst, peer, enemy.ShortId)) wanted = true;
                 else if (byGroup && hidden != null && enemy.Group.Length > 0 && hidden.Contains(enemy.Group)) wanted = false;

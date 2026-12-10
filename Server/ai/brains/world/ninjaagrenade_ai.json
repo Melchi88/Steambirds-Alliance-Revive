@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "ninjaagrenade_ai",
+  "name": "ninjaagrenade_ai",
+  "author": "Steambirds Revive",
+  "description": "A bomb of the Bomb Kitten (ninjaAgrenade). It drifts very slowly the way it was pointing when the kitten left it. When its summoner starts its next round (state \"aim\" of ninjaa_ai), or after 14 seconds, it fires one slow red projectile the way it drifts and blows up. Touching a player blows it up at once. It never holds a dungeon room open. Reconstruction from a description of the fight.",
+  "units": ["ninjaAgrenade"],
+  "excludeFromRoomClear": true,
+  "initial": "drift",
+  "states": [
+    {
+      "id": "drift",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "straight", "speed": 1 },
+      "fire": { "enabled": false },
+      "contact": { "explodeRadius": 1.2 },
+      "transitions": [
+        { "to": "blast", "when": [ { "type": "summonerInState", "state": "aim" } ] },
+        { "to": "blast", "when": [ { "type": "timeInState", "value": 14 } ] }
+      ]
+    },
+    {
+      // The gun (JustShootDammit, mount angle 0) fires along the body, which keeps the heading it drifted on.
+      "id": "blast",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "transitions": [
+        { "to": "pop", "when": [ { "type": "timeInState", "value": 0.12 } ] }
+      ]
+    },
+    {
+      "id": "pop",
+      "graphX": 480,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "selfDestruct": true
+    }
+  ]
+}

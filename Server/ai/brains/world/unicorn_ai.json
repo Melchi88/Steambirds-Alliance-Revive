@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "id": "unicorn_ai",
+  "name": "unicorn_ai",
+  "author": "Steambirds Revive",
+  "description": "The Rhino (unicorn). It roams near where it was born. A player within 40 units: it turns to point at them and closes in (aim). Pointing at the player from 9 units or less, it dashes straight ahead for half a second reaching about 25 units a second, leaving little balls and its fire trail behind (guns 0, 2 and 3), then stops and fires a fan of 5 shots forward (gun 1) and starts again. The unit's speed is 0 in the game data, so every speed here is a topSpeed. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["unicorn"],
+  "initial": "roam",
+  "states": [
+    {
+      "id": "roam",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 45, "interval": 7, "speed": 0.4, "topSpeed": 5 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "aim", "when": [ { "type": "playerWithin", "value": 40 } ] }
+      ]
+    },
+    {
+      // Turns slowly (turnMult) so the dash is seen coming, and walks up to the player. Aimed and within 9 units: dash.
+      "id": "aim",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "approach", "speed": 1, "topSpeed": 12, "turnMult": 0.6 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "roam", "when": [ { "type": "playerBeyond", "value": 55 } ] },
+        { "to": "dash", "when": [ { "type": "facingTarget", "value": 8 }, { "type": "playerWithin", "value": 9 } ] }
+      ]
+    },
+    {
+      // Straight ahead, on the heading it had (no turning). The body speeds up for half a second (about 9 units, braking at once afterwards).
+      // Gun 0: little balls (slower than the Rhino, so they stay where they were fired). Guns 2 and 3: the fire trail.
+      "id": "dash",
+      "graphX": 480,
+      "graphY": 40,
+      "move": { "mode": "straight", "speed": 1, "topSpeed": 34, "turnMult": 0.05 },
+      "fire": { "enabled": true, "always": true, "guns": [0, 2, 3], "rateMult": 2 },
+      "transitions": [
+        { "to": "fan", "when": [ { "type": "timeInState", "value": 0.5 } ] }
+      ]
+    },
+    {
+      // Gun 1: 5 shots 15 degrees apart, straight ahead.
+      "id": "fan",
+      "graphX": 700,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false, "topSpeed": 100 },
+      "fire": { "enabled": true, "always": true, "guns": [1] },
+      "transitions": [
+        { "to": "recover", "when": [ { "type": "timeInState", "value": 0.4 } ] }
+      ]
+    },
+    {
+      "id": "recover",
+      "graphX": 920,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false, "topSpeed": 100 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "aim", "when": [ { "type": "timeInState", "value": 0.8 } ] }
+      ]
+    }
+  ]
+}

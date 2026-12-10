@@ -397,6 +397,9 @@ public sealed class FormationActor
     public float HealthFraction = 1f;
     // Set by a previous "unshield": a shield link no longer covers this piece.
     public bool ShieldSuppressed;
+    // Place in the chain behind the leader (0 = the piece right behind it, 1 = the next...). -1 = not a chain piece (the leader too:
+    // it is the head of the chain). The killBehind action reads it.
+    public int ChainIndex = -1;
 }
 
 // What to do to one piece this tick.
@@ -436,11 +439,12 @@ public static class FormationRules
         {
             int index = linkIndex++;
             if (link.When == null || link.Do == null || link.Do.Kind.Length == 0) continue;
-            FormationActor? cause = Cause(link.When, actors, seenAlive);
-            if (cause == null) continue;
-            string key = index + "|" + cause.Id;
-            if (!fired.Add(key)) continue;
-            Apply(link.Do, cause, actors, into);
+            foreach (FormationActor cause in Causes(link.When, actors, seenAlive))
+            {
+                string key = index + "|" + cause.Id;
+                if (!fired.Add(key)) continue;
+                Apply(link.Do, cause, actors, into);
+            }
         }
     }
 
@@ -458,13 +462,20 @@ public static class FormationRules
         return true;
     }
 
-    private static FormationActor? Cause(FormationWhen when, IReadOnlyList<FormationActor> actors, HashSet<string> seenAlive)
+    // The pieces that make a link fire this tick (one for a named piece or a health line, any number for "any").
+    private static IEnumerable<FormationActor> Causes(FormationWhen when, IReadOnlyList<FormationActor> actors, HashSet<string> seenAlive)
     {
         if (!string.IsNullOrWhiteSpace(when.Died))
         {
+            if (when.Died!.Trim().Equals(FormationWhen.AnyPiece, StringComparison.OrdinalIgnoreCase))
+            {
+                // Every piece that died (each one fires the link once).
+                foreach (FormationActor dead in actors.Where(a => !a.Alive && seenAlive.Contains(a.Id)).ToList()) yield return dead;
+                yield break;
+            }
             FormationActor? who = Find(actors, when.Died!);
-            if (who != null && !who.Alive && seenAlive.Contains(who.Id)) return who;
-            return null;
+            if (who != null && !who.Alive && seenAlive.Contains(who.Id)) yield return who;
+            yield break;
         }
         if (when.HealthBelow.HasValue)
         {
@@ -473,9 +484,8 @@ public static class FormationRules
             if (!string.IsNullOrWhiteSpace(when.Member)) pool = pool.Where(a => a.Id.Equals(when.Member, StringComparison.OrdinalIgnoreCase));
             else if (!string.IsNullOrWhiteSpace(when.Role)) pool = pool.Where(a => a.Role.Equals(when.Role, StringComparison.OrdinalIgnoreCase));
             FormationActor? first = pool.OrderBy(a => a.RoleOrder).FirstOrDefault();
-            if (first != null && first.HealthFraction <= line) return first;
+            if (first != null && first.HealthFraction <= line) yield return first;
         }
-        return null;
     }
 
     private static void Apply(FormationDo action, FormationActor cause, IReadOnlyList<FormationActor> actors, List<FormationOrder> into)
@@ -486,6 +496,18 @@ public static class FormationRules
             foreach (FormationActor actor in actors)
             {
                 if (!actor.Alive || actor.Id.Equals(cause.Id, StringComparison.OrdinalIgnoreCase)) continue;
+                into.Add(new FormationOrder { ActorId = actor.Id, Kill = true, ClearShield = true });
+            }
+            return;
+        }
+        if (kind == "killbehind")
+        {
+            // The chain breaks where the piece fell: only the pieces behind it die (the Catipede's segments). The leader is the head of
+            // the chain, so its death takes every chain piece. A piece that is not in a chain breaks nothing.
+            if (cause.ChainIndex < 0 && !cause.IsLeader) return;
+            foreach (FormationActor actor in actors)
+            {
+                if (!actor.Alive || actor.ChainIndex <= cause.ChainIndex) continue;
                 into.Add(new FormationOrder { ActorId = actor.Id, Kill = true, ClearShield = true });
             }
             return;

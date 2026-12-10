@@ -52,7 +52,7 @@ internal static class AiFields
         yield return new FieldSpec("move.spin", "Spin (1 right, -1 left, 0 random)", FieldKind.Int)
         {
             Min = -1, Max = 1,
-            Help = "orbit: 1 goes around clockwise, -1 counter-clockwise, 0 picks at random for each unit. steps: 1 turns right at each corner, -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, 0 alternates left and right. Grid ignores this.",
+            Help = "orbit: 1 goes around clockwise, -1 counter-clockwise, 0 picks at random for each unit. arc: 1 curves right, -1 curves left, 0 tosses a coin each time the state starts. steps: 1 turns right at each corner, -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, 0 alternates left and right. Grid ignores this.",
             EnabledWhen = StepsOrOrbitSpin
         };
         yield return new FieldSpec("move.face", "Face the player (hold)", FieldKind.Bool)
@@ -89,6 +89,24 @@ internal static class AiFields
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit"));
+        yield return new FieldSpec("move.facing", "Turns to (hold)", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.HoldFacings.Select(o => o.Id),
+            ChoiceLabel = id => L.T(AiCatalog.HoldFacings.FirstOrDefault(o => o.Id == id)?.Label ?? id),
+            AllowEmpty = true,
+            PlainIds = true,
+            Help = "hold: where the unit turns to. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with the \"Pointing where it wanted\" condition waits until the unit points there.",
+            EnabledWhen = UsedBy("hold")
+        };
+        yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
+            "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide.",
+            UsedBy("arc"));
+        yield return Number("move.waveAngle", "Sway (degrees)", 0, 0, 80, 1,
+            "How far, to each side, the heading swings from the straight line to where it is going, so the unit flies a snake instead of a line. 0 = straight. A formation chain follows the head's path, so a swaying head makes a swaying body (the Catipede). Gray for hold, spin and arc.",
+            Sways);
+        yield return Number("move.wavePeriod", "Sway period (s)", 4, 0.5, 60, 0.5,
+            "Seconds the sway takes to go left, right and back. Gray while Sway is 0.",
+            data => Sways(data) && Json.Num(Json.ObjOrNull(data, "move"), "waveAngle") > 0.5);
         yield return Number("move.topSpeed", "Top speed (units/s)", 0, 0, 40, 0.5,
             "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.");
         yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.");
@@ -399,7 +417,7 @@ internal static class AiFields
         };
     }
 
-    public static IEnumerable<FieldSpec> State()
+    public static IEnumerable<FieldSpec> State(Func<string> becomesUnit, Func<string> becomesAiId)
     {
         yield return new FieldSpec("id", "State name", FieldKind.Text) { Help = "Name of the state. Transitions and the \"first state\" refer to it. F2 in the list of states renames it too." };
         yield return FieldSpec.Header("When it starts");
@@ -420,6 +438,26 @@ internal static class AiFields
         yield return new FieldSpec("selfDestruct", "Blows up when it starts", FieldKind.Bool)
         {
             Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
+        };
+        yield return FieldSpec.Header("Becomes another unit");
+        yield return new FieldSpec("becomes", "Becomes", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "When the state starts, this unit is swapped for another one in place (the Pufferfish swells: pufferfishpre becomes pufferfish). The body, the art, the guns and the stats change; the health fraction, the place, the heading and the unit's id are kept, and its summons and formation stay with it. The new unit runs the AI below. As the first state it is a swap at birth: the unit is born as that other one. Empty = nothing changes."
+        };
+        yield return new FieldSpec("becomesAi", "AI of the new unit", FieldKind.Choice)
+        {
+            Choices = () => UnitLists.Applicable(becomesUnit()).Select(row => row.Id),
+            ChoiceLabel = id => UnitLists.AiText(becomesUnit(), id),
+            Help = "The AI the new unit runs. The list is the AIs made for it, then the generic ones. Empty = the AI of the unit type. Gray while Becomes is empty.",
+            EnabledWhen = data => Json.Str(data, "becomes").Length > 0
+        };
+        yield return new FieldSpec("becomesState", "Starts in state", FieldKind.EditableChoice)
+        {
+            Choices = () => UnitLists.StatesOf(becomesAiId()),
+            PlainIds = true,
+            Help = "The state of that AI the new unit starts in. Empty = the first state of that AI. Gray while Becomes is empty.",
+            EnabledWhen = data => Json.Str(data, "becomes").Length > 0
         };
     }
 
@@ -455,6 +493,11 @@ internal static class AiFields
             Help = "timeInState only: the time is picked at random between value and this number, each time the state starts."
         };
         yield return new FieldSpec("not", "Not (the opposite)", FieldKind.Bool) { Help = "The condition is true when it is NOT met." };
+        yield return new FieldSpec("state", "Summoner's state", FieldKind.Text)
+        {
+            Help = "summonerInState only: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\").",
+            EnabledWhen = data => Json.Str(data, "type") == "summonerInState"
+        };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
             Help = "summonsAtMost only: count summons of this unit name. Empty = every unit."
@@ -490,12 +533,16 @@ internal static class AiFields
     private static bool StepsOrOrbitSpin(JsonObject data)
     {
         string mode = ModeOf(data);
-        if (mode is "orbit" or "orbitLeader") return true;
+        if (mode is "orbit" or "orbitLeader" or "arc") return true;
         return mode == "steps" && !ShapeOf(data).Equals("grid", StringComparison.OrdinalIgnoreCase);
     }
 
     // A movement field is active only for the modes that read it (the list is the "Uses:" of each mode in AiCatalog.MoveModes);
     // for the others it is greyed out.
+    // The moves that can sway while they fly (AiRuntime.SwaysAlong).
+    private static bool Sways(JsonObject data) =>
+        ModeOf(data) is "orbit" or "orbitLeader" or "approach" or "straight" or "wander" or "flee" or "home" or "path";
+
     private static Func<JsonObject, bool> UsedBy(params string[] modes) => data => modes.Contains(ModeOf(data), StringComparer.Ordinal);
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
@@ -852,7 +899,12 @@ internal static class AiFields
         AiOption? option = AiCatalog.ConditionTypes.FirstOrDefault(o => o.Id == type);
         string label = option == null ? type : L.T(option.Label);
         string text = label;
-        if (type != "always" && type != "hasTarget")
+        if (type == "summonerInState")
+        {
+            string wanted = Json.Str(condition, "state").Trim();
+            text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");
+        }
+        else if (type != "always" && type != "hasTarget")
         {
             text += " " + Json.Num(condition, "value").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             if (type == "timeInState" && Json.Has(condition, "max"))

@@ -35,11 +35,12 @@ internal sealed partial class FormationTab
         tip.SetToolTip(respawn, L.T("A dead piece comes back after a moment, so the same link can fire again."));
 
         simBar.AddAction(L.T("Heal"), L.T("Puts every piece back to full health and lets the links run again."), () => canvas.Heal());
+        simBar.AddAction(L.T("Reset view"), L.T("Puts the zoom and the position of the grid back to the first view. The wheel zooms and a right or middle drag moves the view."), () => canvas.ResetCamera());
         simBar.AddEditToggle(L.T("Edit points"), L.T("Click the grid to add a point. Drag a point to move it. Right click a point to remove it."),
             false, on => canvas.EditPoints = on);
         simBar.AddPanel(() => L.T("Tested unit"), L.T("How the leader moves in the test, the health the pieces lose and what a right click takes."),
             SimToolbar.Fields(SimToolbar.Pair(L.T("Leader moves"), motion), SimToolbar.Pair(L.T("Right click takes %"), damage), SimToolbar.Pair(L.T("Health lost %/s"), drain), respawn));
-        simBar.MouseHelp = L.T("Leader moves = Goes where I click: a left click on the grid sends the leader there.\nEdit points on: a click on the grid adds a point, a drag moves it, a right click removes it.\nRight click on a piece: hit it (the Tested unit panel says how much).");
+        simBar.MouseHelp = L.T("Leader moves = Goes where I click: a left click on the grid sends the leader there.\nEdit points on: a click on the grid adds a point, a drag moves it, a right click removes it.\nRight click on a piece: hit it (the Tested unit panel says how much).\nRight drag or middle drag: move the view.\nWheel: zoom. Reset view puts it back.");
 
         preview.Controls.Add(canvas);
         preview.Controls.Add(simBar);

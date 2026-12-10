@@ -351,7 +351,7 @@ in an area of another scope; "Bug" marks a defect found while auditing (listed a
 | P7 | Heal | | Sim | preview bar | M | | BAR unit actions |
 | P8 | Comes back after dying | | Sim | preview bar | L | | POP:Unit |
 | P9 | Edit points on the canvas | turns the canvas into a point editor | Pt | preview bar | M | the help calls it *on the preview* | BAR *Edit* group (toggle), Formation only |
-| P10 | Canvas mouse: right click damages a piece; left click sends the leader (click mode); with *Edit points*: left click adds, drag moves, right click removes a point | | Sim / Pt | canvas | H | | CANVAS (kept); legend in the BAR **?** |
+| P10 | Canvas mouse: right click damages a piece; left click sends the leader (click mode); with *Edit points*: left click adds, drag moves, right click removes a point. 0.15.0: wheel zooms, right or middle drag moves the view, *Reset view* on the bar puts it back | | Sim / Pt | canvas | H | | CANVAS (kept); legend in the BAR **?** |
 | P11 | Hint line at the bottom of the canvas | | View | canvas | | | BAR **?**; a one-line cue only while *Edit points* is on |
 
 ---
@@ -510,7 +510,7 @@ Two tabs:
 
 | Section | Contents | Closed summary example |
 |---|---|---|
-| **State** | name (header of the section), *When it starts*: Chat message, Speech, Icon over the head, Blows up when it starts | `wait · first state · icon Enemy_Exclamation` |
+| **State** | name (header of the section), *When it starts*: Chat message, Speech, Icon over the head, Blows up when it starts; *Becomes another unit* (0.15.0): Becomes, AI of the new unit, Starts in state | `wait · first state · icon Enemy_Exclamation` |
 | **Behavior** | *Acts like*: (•) its own values / ( ) a behavior of this AI [v] / ( ) a behavior file [v]; *New behavior...*; *Move to the behaviors folder* (embedded only); *Open the file* (file only, decision 2); the behavior's description and *Used by* | `own values` or `behavior of this AI: dash` |
 | **Movement** | the move fields of the values that run (own, embedded or the file) | `hold · speed 0.70` |
 | **Weapons** | Shoots, Always shoots, Weapons (mounts), Fire rate multiplier, Shooting range, Aim lead; *Contact*: Explodes within | `shoots · guns #2 · rate x0.88` |
@@ -892,6 +892,8 @@ F5 is also *Play test* in the map editor (a menu shortcut of that tab). Each edi
 ---
 
 ## 10. Controls and files, as built
+
+**Added on 09/12/2026 (0.15.0), the options of the Rhino, the Bomb Kitten, the Catipede and the Pufferfish.** Movement: *Turns to* (`move.facing`, hold), *Curve* (`move.curve`, arc), *Sway* and *Sway period* (`move.waveAngle`, `move.wavePeriod`, the moves that fly toward a point); *Spin* also reads for arc. State section: *Becomes another unit* (`becomes`, `becomesAi`, `becomesState`). Transitions: the conditions *Pointing where it wanted* and *Summoner is in state* (with the field *Summoner's state*). Formation Links: the rule *Kill the pieces behind the one that died*, and `any` in *Piece that dies*. Each follows the rule of the tabs: a field the chosen mode does not read is hidden or gray.
 
 New reusable controls in `Launcher\UI\Controls\` (themed, light and dark):
 

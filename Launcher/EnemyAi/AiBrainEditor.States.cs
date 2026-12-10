@@ -49,7 +49,7 @@ internal sealed partial class AiBrainEditor
         sections.Add(noState);
 
         stateSection = Section(sections, L.T("State"), "ai.section.state");
-        stateForm = SectionForm(AiFields.State(), OnStateField);
+        stateForm = SectionForm(AiFields.State(() => Json.Str(state, "becomes"), () => Json.Str(state, "becomesAi")), OnStateField);
         stateSection.Add(stateForm);
 
         BuildBehaviorSections();

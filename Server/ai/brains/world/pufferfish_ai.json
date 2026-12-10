@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "pufferfish_ai",
+  "name": "pufferfish_ai",
+  "author": "Steambirds Revive",
+  "description": "The Pufferfish (pufferfish). It is born small: its first state turns it into pufferfishpre running puffer_small, which rushes the player and swells back into this unit at 3 units, in state \"blast\". Blast: shielded, it fires its ring of slow bullets in every direction while it makes one slow turn (60 degrees a second, 6 seconds); the shield drops when the turn ends. Then it walks to the player (walk) and, at 3 units, blasts again, this time with no shield (open), and so on until it dies. It stays swollen. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["pufferfish"],
+  "initial": "born",
+  "states": [
+    {
+      // Never seen: the unit is made as pufferfishpre. If that unit does not exist the unit goes on as the swollen one.
+      "id": "born",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "becomes": "pufferfishpre",
+      "becomesAi": "puffer_small",
+      "transitions": [
+        { "to": "blast", "when": [ { "type": "always" } ] }
+      ]
+    },
+    {
+      "id": "blast",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false, "spinRate": 60 },
+      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "shield": true,
+      "transitions": [
+        { "to": "walk", "when": [ { "type": "timeInState", "value": 6 } ] }
+      ]
+    },
+    {
+      "id": "walk",
+      "graphX": 480,
+      "graphY": 40,
+      "move": { "mode": "approach", "speed": 0.55 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "open", "when": [ { "type": "playerWithin", "value": 3 } ] }
+      ]
+    },
+    {
+      "id": "open",
+      "graphX": 700,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false, "spinRate": 60 },
+      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "transitions": [
+        { "to": "walk", "when": [ { "type": "timeInState", "value": 6 } ] }
+      ]
+    }
+  ]
+}

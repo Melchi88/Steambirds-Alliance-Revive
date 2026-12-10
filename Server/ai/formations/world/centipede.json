@@ -3,11 +3,11 @@
   "id": "centipede",
   "name": "centipede",
   "author": "",
-  "description": "",
+  "description": "The Catipede: a head and a chain of 9 body pieces and a tail that follow the path the head flew. When any piece dies, only the pieces behind it die (the head dying takes them all).",
   "bindToUnit": true,
   "leader": {
     "unit": "centipede01",
-    "ai": "generic_circle"
+    "ai": "centipede_ai"
   },
   "spacing": 1.7,
   "points": [],
@@ -52,10 +52,10 @@
   "links": [
     {
       "when": {
-        "died": "leader"
+        "died": "any"
       },
-      "do": "killAll"
+      "do": "killBehind"
     }
   ],
-  "leaderAi": "generic_circle"
+  "leaderAi": "centipede_ai"
 }

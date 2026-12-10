@@ -183,6 +183,8 @@ public sealed class FormationLink
 
 public sealed class FormationWhen
 {
+    // The id of a piece ("leader" too), or AnyPiece: every piece that dies fires the link once, with that piece as the cause.
+    public const string AnyPiece = "any";
     public string? Died { get; set; }
     public string? Role { get; set; }
     public string? Which { get; set; }
@@ -193,7 +195,7 @@ public sealed class FormationWhen
 
 public sealed class FormationDo
 {
-    // killAll, unshield, heal.
+    // killAll, killBehind (the pieces behind the one that died in the chain), unshield, heal.
     public string Kind { get; set; } = "";
     // A member id, "leader", "next" (the next living piece of the same role), or "role:<name>".
     public string Target { get; set; } = "";
@@ -225,6 +227,9 @@ public sealed class FormationDoConverter : JsonConverter<FormationDo>
                 case "killall":
                     result.Kind = "killAll";
                     if (reader.TokenType == JsonTokenType.String) result.Target = reader.GetString() ?? "";
+                    break;
+                case "killbehind":
+                    result.Kind = "killBehind";
                     break;
                 case "amount":
                     result.Amount = reader.TokenType == JsonTokenType.Number ? (float)reader.GetDouble() : 0f;

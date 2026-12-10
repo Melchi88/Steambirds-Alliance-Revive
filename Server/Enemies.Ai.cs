@@ -142,6 +142,9 @@ public static partial class Enemies
         // Shield paint and the other status flags, from the type and from a shield that is up right now.
         SyncStatusFlags(inst, now);
 
+        // Units that became another unit show their new body when their time comes.
+        ShowBecomeUnits(inst, now);
+
         // Open world: each player is told about the units near them (and only those) before the updates go out.
         UpdateInterest(inst, now);
         SendDueEffects(inst, now);

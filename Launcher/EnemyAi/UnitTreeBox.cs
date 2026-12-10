@@ -113,6 +113,20 @@ internal static class UnitLists
         }
     }
 
+    // The state names of an AI file (for the "starts in state" of a unit that becomes another one). Empty when the AI is unknown.
+    public static List<string> StatesOf(string aiId)
+    {
+        try
+        {
+            AiBrain? brain = aiId.Length == 0 ? null : Brains().Get(aiId);
+            return brain == null ? new List<string>() : brain.States.Select(state => state.Id).ToList();
+        }
+        catch (IOException)
+        {
+            return new List<string>();
+        }
+    }
+
     public static string AiText(string unitOrType, string id)
     {
         if (id.Length == 0) return "";

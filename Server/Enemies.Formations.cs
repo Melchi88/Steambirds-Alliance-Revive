@@ -254,7 +254,8 @@ public static partial class Enemies
             {
                 Id = part.FormationMemberId, Role = role, RoleOrder = n, Alive = alive,
                 HealthFraction = alive && part.MaxHp > 0f ? part.Health / part.MaxHp : 0f,
-                ShieldSuppressed = part.ShieldSuppressed
+                ShieldSuppressed = part.ShieldSuppressed,
+                ChainIndex = part.FormationSlot?.ChainIndex ?? -1
             });
         }
 

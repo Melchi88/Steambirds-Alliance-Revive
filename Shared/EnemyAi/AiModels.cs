@@ -51,6 +51,17 @@ public sealed class AiMove
     public bool FaceForward { get; set; }
     // path: false stops at the last point. True (the default) starts again at the first.
     public bool Loop { get; set; } = true;
+    // Sway: the heading swings up to WaveAngle degrees to each side of the straight line to where the unit is going, once every
+    // WavePeriod seconds, so it flies a snake (the Catipede) instead of a straight line. 0 = no sway. Read by the moves that fly toward
+    // a point (orbit, orbitLeader, approach, straight, wander, flee, home).
+    public float WaveAngle { get; set; }
+    public float WavePeriod { get; set; } = 4f;
+    // arc: degrees per second the heading turns while the unit flies (Spin gives the side: 1 clockwise, -1 counter-clockwise, 0 picks
+    // one at random each time the state starts). The unit starts on the heading it has when the state starts.
+    public float Curve { get; set; } = 40f;
+    // hold: where the unit turns to. Empty = Face decides (the player, or nowhere). player, away (its back to the player) or random
+    // (a new heading each time the state starts: the Bomb Kitten points somewhere before its arc).
+    public string Facing { get; set; } = "";
     // When set, this replaces the unit's own top speed (a unit whose game data says 0 can still move). 0 = the unit's speed.
     public float TopSpeed { get; set; }
     // Multiplies how fast the unit may turn in this state (1 = as the unit says).
@@ -164,6 +175,8 @@ public sealed class AiCondition
     public string Unit { get; set; } = "";
     // summonsAtMost: count only the summons with this role (a formation piece or a summon line). Empty = every role.
     public string Role { get; set; } = "";
+    // summonerInState: the id of the state the summoner has to be in. Empty never matches.
+    public string State { get; set; } = "";
     // The condition is true when it is NOT met.
     public bool Not { get; set; }
 }
@@ -353,6 +366,14 @@ public sealed class AiStateFile
     public string? SummonOn { get; set; }
     // Several lines: a phase can call different units, each with its own cap, AI and place.
     public List<AiSummonEntry>? Summons { get; set; }
+
+    // The unit turns into another game unit when the state starts: a new body and a new look (the small Pufferfish swells into the
+    // big one). It keeps its place, heading, health fraction, group and summoner; the new unit runs BecomesAi (empty = the AI its type
+    // names) from state BecomesState (empty = that AI's first state). In the FIRST state of an AI it is a birth instead: the unit is
+    // born as the other one and nobody ever sees this one (the open world's Pufferfish is born small this way).
+    public string? Becomes { get; set; }
+    public string? BecomesAi { get; set; }
+    public string? BecomesState { get; set; }
 
     // The unit ignores damage in this state: for ShieldSeconds, or the whole state when it is 0.
     public bool Shield { get; set; }

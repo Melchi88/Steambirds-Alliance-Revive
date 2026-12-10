@@ -43,7 +43,9 @@ public static class AiCatalog
         new AiOption("wander", "Wander near home",
             "Picks a random point around the place where the unit was born, flies there, and picks another. Uses: distance (radius), interval, speed."),
         new AiOption("hold", "Stay still",
-            "Does not move. With face on, it turns to look at the player (a turret). Uses: face."),
+            "Does not move, only turns. Facing says where to: the player (a turret), away from the player, or a heading picked at random each time the state starts. Uses: facing (or face)."),
+        new AiOption("arc", "Fly an arc",
+            "Flies on a heading that keeps turning: curve degrees per second, to the side spin picks (spin 0 tosses a coin each time the state starts). It starts on the heading the unit has, so a state before it (a hold that points somewhere) aims the arc. Uses: curve, spin, speed."),
         new AiOption("flee", "Run away",
             "Flies away from the player. Uses: speed."),
         new AiOption("home", "Go back home",
@@ -65,6 +67,19 @@ public static class AiCatalog
     public static readonly string[] StepShapes = { "square", "hexagon", "triangle", "octagon", "grid", "custom" };
 
     public static bool IsStepShape(string? id) => StepShapes.Any(o => string.Equals(o, id, StringComparison.OrdinalIgnoreCase));
+
+    // hold: where the unit turns to (AiMove.Facing). Empty is decided by face (the player, or nowhere).
+    public static readonly AiOption[] HoldFacings =
+    {
+        new AiOption("", "by the face switch",
+            "The player when face is on, otherwise the way it already points."),
+        new AiOption("player", "toward the player", "Turns to the player, whatever the face switch says."),
+        new AiOption("away", "away from the player", "Turns its back to the player."),
+        new AiOption("random", "a random heading",
+            "A new heading each time the state starts. A transition with the turned condition waits until the unit points there.")
+    };
+
+    public static bool IsHoldFacing(string? id) => HoldFacings.Any(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
     // Where a summon line puts its units (AiSummonEntry.Place). The label is the short text the editor shows next to the id; the
     // places of a formation (point:<formation>/<id>, member:<id>) are not listed here, the editor adds them from the formation files.
@@ -161,6 +176,10 @@ public static class AiCatalog
         new AiOption("healthAbove", "Health above (0-1)", "True when the health fraction is at or over the value."),
         new AiOption("recentlyHit", "Was hit in the last (s)", "True when the unit took damage in the last value seconds."),
         new AiOption("facingTarget", "Facing the player (degrees)", "True when the player is inside this angle in front of the unit."),
+        new AiOption("turned", "Pointing where it wanted (degrees)",
+            "True when the unit points within this angle of the heading a stay-still state turns to (the random heading, away from the player or the player). In a state with no heading of its own it is the same as facing the player."),
+        new AiOption("summonerInState", "Summoner is in state",
+            "For a summoned unit: true while its summoner's AI is in the state named in \"state\" (the bombs of the Bomb Kitten explode when it starts its next round). False when the unit has no live summoner."),
         new AiOption("summonsAtMost", "Own summons alive at most",
             "True when the units this unit summoned that are still alive number at most this value (0 = all of them are dead). Unit and role, when set, count only that kind."),
         new AiOption("siblingsAtMost", "Summoner's other summons alive at most",

@@ -160,13 +160,25 @@ public static partial class Enemies
     // ================================================================== enemy creation
 
     // Creates the enemy in the server state. The SpawnUnitsBatch goes out later, in SendSpawns.
+    // aiOverride / startState: the AI the unit runs and the state it starts in, when they are not the type's own and its first state
+    // (a unit that is born as another unit, below).
     private static Enemy? CreateEnemy(Instance inst, string key, EnemyType type, float x, float y, bool fromWave, double now,
-        Action<string, string> log)
+        Action<string, string> log, string? aiOverride = null, string startState = "", int birthDepth = 0)
     {
         if (inst.Enemies.Count >= inst.MaxEnemies)
         {
             log("ENEMY", inst.Role + " limit of " + inst.MaxEnemies + " living enemies: '" + key + "' not created");
             return null;
+        }
+
+        // An AI whose first state turns the unit into another one: the unit is born as that one, and the other unit's AI starts at once
+        // (the open world's Pufferfish is born small). Nobody ever sees the unit this was asked for.
+        if (birthDepth < MaxBirthBecomes)
+        {
+            EnemyType? other = BirthBecomes(key, type, aiOverride ?? EffectiveAi(type), startState, log, out string otherKey, out SteambirdsAi.AiCompiledState? turn);
+            if (other != null && turn != null)
+                return CreateEnemy(inst, otherKey, other, x, y, fromWave, now, log, turn.BecomesAi.Length > 0 ? turn.BecomesAi : null,
+                    turn.BecomesState, birthDepth + 1);
         }
 
         GameUnit? model = Resolver(type, out string reason);
@@ -203,7 +215,7 @@ public static partial class Enemies
             Homing = type.HomingBullets
         };
 
-        enemy.Ai = AttachBrain(key, EffectiveAi(type), log);
+        enemy.Ai = AttachBrain(key, aiOverride ?? EffectiveAi(type), log, startState);
 
         // Most units spawn facing the player. A steps path and a fixed pattern do not: they are born facing up the map,
         // and a placement that passes its own rotation (CreateFromScript) still overwrites this. An aimed gun tracks
