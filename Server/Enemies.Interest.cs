@@ -16,7 +16,8 @@ using Lidgren.Network;
 // A unit enters a player's view when it comes within the radius and leaves it beyond the radius plus a margin (so one that
 // hovers at the edge does not flicker). It is told to the client with the normal spawn message and taken away with a kill message
 // of the "vanished" kind, so the client forgets it (and its arrow) without an explosion. The units of a player (turrets, mines)
-// always stay known to their owner, and a player's quest pointer target (Enemies.Guidance.cs) to that player.
+// always stay known to their owner, a player's quest pointer target (Enemies.Guidance.cs) to that player, and a unit marked
+// AlwaysKnown (an open-world event boss, world.json "eventBossAlwaysVisible") to every player.
 public static partial class Enemies
 {
     // Radius (units) by role, as the instance names it ("[world]"). A role that is not here sends everything to everybody.
@@ -33,6 +34,17 @@ public static partial class Enemies
     }
 
     private static float ViewRadiusOf(Instance inst) => viewRadius.TryGetValue(inst.Role, out float r) ? r : 0f;
+
+    // Marks a unit as known to every player at any distance (on), or back under the view radius (off). The next tick of
+    // UpdateInterest tells the players or takes it away. `handle` is any connection of the instance.
+    public static void SetAlwaysKnown(NetConnection handle, int shortId, bool on)
+    {
+        lock (Game.Lock)
+        {
+            Instance? inst = InstanceOf(handle);
+            if (inst != null && inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) enemy.AlwaysKnown = on;
+        }
+    }
 
     // Roles whose players only know the units of some groups (the dungeons): the dungeon server turns it on and off with the host
     // setting, and names the groups each player must not know with SetHiddenGroups.
@@ -118,6 +130,8 @@ public static partial class Enemies
                 else if (enemy.AllyKind != 0 && enemy.OwnerPeer == peer) wanted = true;
                 // The quest pointer's unit stays known at any distance (the original "distantly viewed" entity).
                 else if (IsGuidanceTargetOf(inst, peer, enemy.ShortId)) wanted = true;
+                // A unit marked for everybody (an event boss): known at any distance, so the radar has its arrow.
+                else if (enemy.AlwaysKnown) wanted = true;
                 else if (byGroup && hidden != null && enemy.Group.Length > 0 && hidden.Contains(enemy.Group)) wanted = false;
                 else if (radius <= 0f) wanted = true;
                 else

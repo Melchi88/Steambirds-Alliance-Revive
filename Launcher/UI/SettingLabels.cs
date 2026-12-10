@@ -163,6 +163,10 @@ internal static class SettingLabels
         ["eventBossCheckSeconds"] = new SettingInfo("Seconds between event boss checks", "How often the chance is rolled while a player is in the open world."),
         ["eventBossMaxAlive"] = new SettingInfo("Event bosses alive at once", "No new one appears while this many are alive."),
         ["eventBossLifetimeSeconds"] = new SettingInfo("Event boss stays for (seconds)", "An event boss nobody kills leaves after this long, when no player is near it. 0 = it stays until it is killed."),
+        ["eventBossAlwaysVisible"] = new SettingInfo("Event bosses seen from anywhere",
+            "Every player in the open world knows an event boss at any distance, so its arrow shows on the radar right away. Off: it only shows within the enemy view radius, like any other enemy."),
+        ["eventBossGuidance"] = new SettingInfo("Point at the nearest event boss",
+            "While an event boss is alive, the pointer at the edge of the screen shows the nearest one, with its picture and distance, before the active quest. When it dies or leaves, the pointer goes back to the quest."),
 
         // ---------------------------------------------------------------- social.json (friends, flocks, trading, stalls, teleport)
         ["friendsEnabled"] = new SettingInfo("Friend list", "Off: the friend list stays empty."),

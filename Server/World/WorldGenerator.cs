@@ -281,6 +281,34 @@ public static class WorldGenerator
         }
     }
 
+    // Builds the floor pieces again for the cells of a square (a0, b0, n cells a side) and the ring of cells around it, whose cliff
+    // pieces follow their neighbors, after Kind or Walls changed there while the world runs (an event boss arena:
+    // WorldServer.EventBosses.cs). Replaces them in map.Tiles and returns them, to be sent to the players (WorldFloor.SendTiles).
+    // Same seed and same rolls as the first build, so a square put back as it was is drawn as it was.
+    internal static List<WorldMap.Tile> RebuildTiles(WorldMap map, int a0, int b0, int n)
+    {
+        var wanted = new HashSet<(int, int)>();
+        for (int a = a0 - 1; a <= a0 + n; a++)
+        {
+            for (int b = b0 - 1; b <= b0 + n; b++)
+            {
+                if (map.InGrid(a, b) && map.InWorld[a + map.Half, b + map.Half]) wanted.Add((a, b));
+            }
+        }
+        var rebuilt = new List<WorldMap.Tile>();
+        int missing = 0;
+        var missingTags = new HashSet<string>();
+        for (int t = 0; t < map.Tiles.Count && wanted.Count > 0; t++)
+        {
+            WorldMap.Tile old = map.Tiles[t];
+            if (!wanted.Remove((old.A, old.B))) continue;
+            WorldMap.Tile tile = MakeTile(map, old.A, old.B, map.Seed, map.SpawnX, map.SpawnY, ref missing, missingTags);
+            map.Tiles[t] = tile;
+            rebuilt.Add(tile);
+        }
+        return rebuilt;
+    }
+
     private static bool WallAllowed(WorldMap map, WorldData.Region region, int si, int sj, float spawnX, float spawnY, float clearRadius)
     {
         Ground.FloorPlan.Split(si, out int a, out _);

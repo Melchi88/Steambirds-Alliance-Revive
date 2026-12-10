@@ -320,6 +320,10 @@ public static partial class Enemies
         public double HiddenUntil;
         public bool RespawnPending;
 
+        // Known to every player of the instance at any distance, past the view radius (an event boss of the open world:
+        // Enemies.Interest.cs, SetAlwaysKnown).
+        public bool AlwaysKnown;
+
         public int Team = EnemyTeam;
         public string Group = "";
         public Ground.Rect? Area;

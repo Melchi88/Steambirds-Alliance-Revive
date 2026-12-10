@@ -1,6 +1,7 @@
 using Lidgren.Network;
 
-// Chat commands of the open world: /world (go there), /worldinfo and, inside it, /carrier [dungeon] (a carrier next to you, to test).
+// Chat commands of the open world: /world (go there), /worldinfo and, inside it, /carrier [dungeon] (a carrier next to you, to test)
+// and /eventboss [unit].
 public static partial class WorldServer
 {
     public static bool Command(NetServer server, NetConnection? connection, string role, List<string> pieces, double now,

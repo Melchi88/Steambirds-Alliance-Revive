@@ -84,6 +84,22 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   circles follow `world.json` as soon as it is saved. The spawn sites come from the server: `world-map.json` has two new parts, `sites`
   (`[x, y, legend index, 1 for a boss arena]`) and `siteSettings` (the safe zone and the site spacing the sites were built with), written by
   `WorldLive.WriteMap`. A map built by an older server has no sites: the tab says so and draws the rest. New `Launcher\Core\WorldOverlaySettings.cs`.
+- **Event bosses can be found.** An event boss spawns 140 to 420 units from a player, but a client only knew the enemies within
+  `enemies.viewRadius` (90), so the boss was not on the screen or the radar and only the chat line said where it was. Now every player knows
+  an event boss at any distance (its arrow on the radar: `world.json` > `eventBossAlwaysVisible`, true), and while one is alive the quest
+  pointer at the edge of the screen shows the nearest one, with its picture and distance, before the active quest (`eventBossGuidance`,
+  true); when it dies or leaves, the pointer goes back to the quest. Both are on Server > Open world > World settings when the file has them;
+  a `world.json` without them takes the defaults. The game's pointer says "Mission complete" when its unit dies near the player, so killing
+  an event boss shows it too. `Enemies.SetAlwaysKnown` (`Enemies.Interest.cs`), `WorldServer.EventBosses.cs`, `WorldServer.Guidance.cs`.
+- **Kai, Jinn and Rei fight in an arena.** When an event boss with an arena appears, its own ground is painted under it: a square about
+  1.25 times the size of a world boss arena (`bossArenaSize` 36 x 1.25 = 45, to the nearest whole cell: 48 units, 4 x 4 cells), with no walls inside, sent to every player in the world. It stays after the boss dies
+  or leaves, until the world is built again. Only the zone's own ground is painted (not water, canyons or boss arenas), and the zone stays
+  the same. Videos of the original Kai bounty show Kai on ground of its own (teal fog, paved floor, palace cliffs); which tile is not in the game
+  data, so the three use `egyptianboss`, the one that matched when every tile of the game was painted in the world and compared with the
+  videos. Reconstruction. New per-boss keys of `world.json` > `eventBossList`:
+  `arenaTile` (a `territoryTiles` name, "" = no arena) and `arenaSize` (units, 0 = 1.25 times `bossArenaSize`); a `world.json` that has its own
+  `eventBossList` needs `"arenaTile": "egyptianboss"` added to the kaiju, raijin and thunderboss entries. New
+  `Server\World\WorldServer.EventArenas.cs`, `WorldGenerator.RebuildTiles`, `WorldFloor.SendTiles`.
 
 ## Launcher: Server tabs
 
@@ -109,3 +125,10 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   its game unit is picked: the unit id, plus the name the game shows when that is another word (`spotter` + Klaxon = `spotter_klaxon`).
   Before, only the display name followed the unit. In the Formation tab, a formation still called `formation` (or `formation_2`...) is renamed
   the same way when its leader unit is picked (unless something already points to it). A name the user chose is never touched.
+
+## Plugin
+
+- **The plugin tells BepInEx its real version.** Steambirds Quieter 1.34.0 still told BepInEx it was 1.33.0, so the
+  `LogOutput.log` line "Loading [Steambirds Quieter ...]" and the header of a new `local.steambirds.quieter.cfg` showed the
+  old number. The version given to BepInEx is now `QuieterPlugin.Version`, the one number the plugin keeps
+  (`QuieterPlugin.cs`).

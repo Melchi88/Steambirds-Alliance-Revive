@@ -88,6 +88,8 @@ public static partial class WorldServer
         // Event bosses alive (WorldServer.EventBosses.cs) and when the chance of the next one is rolled (0 = set on the first look).
         public readonly List<EventBossRun> EventBosses = new List<EventBossRun>();
         public double NextEventBossRollAt;
+        // The arenas of event bosses (WorldServer.EventArenas.cs): they stay after the boss goes, until the world is built again.
+        public readonly List<EventArena> EventArenas = new List<EventArena>();
     }
 
     private static Session? session;

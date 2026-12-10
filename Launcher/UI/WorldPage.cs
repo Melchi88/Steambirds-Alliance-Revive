@@ -32,7 +32,7 @@ internal sealed class WorldPage : UserControl
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
                 new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
             SettingsSection.Part(L.T("Event bosses"), "world.json",
-                new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds" }));
+                new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds", "eventBossAlwaysVisible", "eventBossGuidance" }));
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         TabPage mapTab = TabOf(L.T("Map"), new WorldMapPage(context));

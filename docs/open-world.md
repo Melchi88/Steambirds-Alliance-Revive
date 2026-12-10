@@ -153,7 +153,7 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   belong to the world bosses: `ufoboss` (Ambassador, `ufo`), `solarisboss` (Ra Generator, `solarissun`), `sprinklesboss`
   (Noble Politician), `notraboss`, `hypnotistboss` (Lobbyist), `pharaohboss`, `teslahqboss`, `gargantuaboss`, `crawlerboss`,
   `clockboss` and `tankboss`. These are also the 800-unit entries of `islandQuestEnemies`. The others (`nobleboss`,
-  `industrialboss`, `militaryboss`, `egyptianboss`, `fireboss`, `iceboss`, `thiefboss`, `highlandsboss`) look like dungeon boss rooms.
+  `industrialboss`, `militaryboss`, `egyptianboss`, `fireboss`, `iceboss`, `thiefboss`, `highlandsboss`) look like dungeon boss rooms; `egyptianboss` is the arena of the event bosses Kai, Jinn and Rei (Event bosses, below).
 - Each has its own `territoryTiles` entry (IDs 46 to 56): its own `continuityGroup`, so the client draws cliffs all around it,
   and `closeCanyonGroup` `_any_`, so it has no canyon ring. It also has its own floor set in `ground_assets.txt`
   (`<boss>_center`, `_cliff_inside`, `_cliff_outside`, `_cliff_side`), walls, scatter pieces (`solarisboss_decor_01`,
@@ -424,8 +424,21 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   (`announceOnDeath`, default "{boss} has been defeated!") and when it leaves: a boss nobody kills goes away after `eventBossLifetimeSeconds`
   (1800, 0 = stays) once no player is within 160 units of it. At most `eventBossMaxAlive` (1) are alive at once. A boss that needs an
   event (`requiredEvents`) is a popup set piece of that event.
+- Finding it: the boss spawns past the view radius (`enemies.viewRadius`, 90), so with `eventBossAlwaysVisible` (true) every player
+  knows it at any distance (its arrow on the radar), and with `eventBossGuidance` (true) the quest pointer shows the nearest event boss
+  before the active quest, back to the quest when it dies or leaves (`Enemies.SetAlwaysKnown`, `WorldServer.Guidance.cs`). The game's
+  pointer says "Mission complete" when its unit dies near the player, so killing an event boss shows it too.
+- **Arena.** A boss whose entry has an `arenaTile` (a `territoryTiles` name) gets that ground painted under it where it appears, a square of
+  whole cells, `arenaSize` units a side (0 = 1.25 times `bossArenaSize`, to the nearest whole cell: 36 x 1.25 = 45, so 48 units, 4 x 4 cells, centered on the boss). It stays after the boss dies or leaves, until the world
+  is built again. Only the zone's own ground is painted (not water, canyons or boss arenas); its walls go, and the zone stays. The tiles of the
+  square and the ring around it are built again (`WorldGenerator.RebuildTiles`) and sent to every player in the world
+  (`WorldFloor.SendTiles`; the client puts a tile over the one it has). Videos of the original Kai bounty show Kai on ground of its own
+  (teal fog, paved floor, palace cliffs); which tile it was is not in the game data, so Kai, Jinn and Rei use `egyptianboss`, the one
+  that matched when every tile of the game was painted in the world and compared with the videos (09/12/2026). Reconstruction.
+  `WorldServer.EventArenas.cs`.
 - `/eventboss [unit]` (the host's PC only, inside the world) calls one now, ignoring the chance and the events; `/worldinfo` lists the ones alive.
-- `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds` (also on Server >
+- `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds`,
+  `eventBossAlwaysVisible`, `eventBossGuidance` (also on Server >
   Open world > World settings) and `eventBossList` (in the file).
 - Not rebuilt: the quest set pieces (`QuestSetpieceConfig`, the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances), the original
   boss-specific brains (the ones in `ai\brains\world` are rebuilt, not the original's), and `limitHistoric` / `limitRate` of the popup set pieces. Not played in the game yet.

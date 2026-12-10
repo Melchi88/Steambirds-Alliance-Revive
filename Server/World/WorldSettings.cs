@@ -85,6 +85,10 @@ public sealed class WorldSettings
     public float EventBossCheckSeconds { get; set; } = 300f;
     public int EventBossMaxAlive { get; set; } = 1;
     public float EventBossLifetimeSeconds { get; set; } = 1800f;
+    // An event boss is known to every player at any distance (its arrow on the radar), past enemies.viewRadius.
+    public bool EventBossAlwaysVisible { get; set; } = true;
+    // While an event boss is alive, the quest pointer of every player in the world shows the nearest one, before the active quest.
+    public bool EventBossGuidance { get; set; } = true;
     public List<EventBossEntry> EventBossList { get; set; } = EventBossEntry.Defaults();
 
     // Where players are born and the radius around it where no enemy spawns (units).
@@ -120,6 +124,15 @@ public sealed class WorldSettings
         // Chat lines, with {boss} and {zone}. Empty = the default line.
         public string AnnounceOnSpawn { get; set; } = "";
         public string AnnounceOnDeath { get; set; } = "";
+        // The arena painted under the boss where it appears, kept after it dies or leaves: a name of the game's territoryTiles
+        // ("egyptianboss", "dungeoneye"...). "" = no arena. ArenaSize: side in units, 0 = 1.25 times bossArenaSize (to the nearest whole cell).
+        public string ArenaTile { get; set; } = "";
+        public float ArenaSize { get; set; }
+
+        // Kai, Jinn and Rei (kaiju, raijin, thunderboss) fought on their own ground in the original game (videos of the Kai bounty:
+        // teal fog, paved floor, palace cliffs and towers). The tile is not in the game data; egyptianboss is the one that matches
+        // (every tile of the game painted in the world and compared with the videos, 09/12/2026). Reconstruction.
+        public const string ThreeBrothersArena = "egyptianboss";
 
         public static List<EventBossEntry> Defaults()
         {
@@ -129,9 +142,9 @@ public sealed class WorldSettings
                 new EventBossEntry { Boss = "treasureship", MinRegionTier = 3 },
                 new EventBossEntry { Boss = "kraken", MinRegionTier = 4 },
                 new EventBossEntry { Boss = "spiderboss", MinRegionTier = 6 },
-                new EventBossEntry { Boss = "kaiju", MinRegionTier = 6 },
-                new EventBossEntry { Boss = "raijin", MinRegionTier = 6 },
-                new EventBossEntry { Boss = "thunderboss", MinRegionTier = 6 }
+                new EventBossEntry { Boss = "kaiju", MinRegionTier = 6, ArenaTile = ThreeBrothersArena },
+                new EventBossEntry { Boss = "raijin", MinRegionTier = 6, ArenaTile = ThreeBrothersArena },
+                new EventBossEntry { Boss = "thunderboss", MinRegionTier = 6, ArenaTile = ThreeBrothersArena }
             };
         }
     }
@@ -334,6 +347,8 @@ public static class WorldSettingsFile
             entry.RequiredEvents ??= new List<string>();
             entry.AnnounceOnSpawn ??= "";
             entry.AnnounceOnDeath ??= "";
+            entry.ArenaTile = (entry.ArenaTile ?? "").Trim();
+            entry.ArenaSize = entry.ArenaSize <= 0f ? 0f : Math.Clamp(entry.ArenaSize, 24f, 240f);
         }
         s.BossArenaBosses = new Dictionary<string, WorldSettings.ArenaSettings>(
             (s.BossArenaBosses ?? new Dictionary<string, WorldSettings.ArenaSettings>()).Where(p => p.Value != null),
@@ -438,20 +453,28 @@ public static class WorldSettingsFile
   // nobody kills leaves after eventBossLifetimeSeconds (0 = stays). An entry: boss (unit name), weight, zones (names; empty = every
   // zone of at least minRegionTier), requiredEvents (ids of the game's calendar, for example ""event_daily_sunday"": the boss only
   // appears while one runs, like a popup set piece), announceOnSpawn and announceOnDeath ({boss} and {zone} in the text).
+  // arenaTile: the ground painted under the boss where it appears (a name of the game's territoryTiles, """" = none), kept
+  // after it dies or leaves; arenaSize: its side in units (0 = 1.25 times bossArenaSize, to the nearest whole 12-unit cell: 48). Kai, Jinn and Rei had their own ground in the
+  // original game: egyptianboss (picked by comparing every tile of the game in the world with videos of the fights).
   // The game's own island config that said which boss appears where is empty in every build, so this list is rebuilt.
   ""eventBosses"": true,
   ""eventBossChance"": 0.1,
   ""eventBossCheckSeconds"": 300,
   ""eventBossMaxAlive"": 1,
   ""eventBossLifetimeSeconds"": 1800,
+  // eventBossAlwaysVisible: every player knows an event boss at any distance (its arrow on the radar), past enemies.viewRadius.
+  ""eventBossAlwaysVisible"": true,
+  // eventBossGuidance: while an event boss is alive, the quest pointer (edge of the screen, with its picture and distance) shows
+  // the nearest one, before the active quest. When it dies or leaves, the pointer goes back to the quest.
+  ""eventBossGuidance"": true,
   ""eventBossList"": [
     { ""boss"": ""raceboss"", ""minRegionTier"": 3 },
     { ""boss"": ""treasureship"", ""minRegionTier"": 3 },
     { ""boss"": ""kraken"", ""minRegionTier"": 4 },
     { ""boss"": ""spiderboss"", ""minRegionTier"": 6 },
-    { ""boss"": ""kaiju"", ""minRegionTier"": 6 },
-    { ""boss"": ""raijin"", ""minRegionTier"": 6 },
-    { ""boss"": ""thunderboss"", ""minRegionTier"": 6 }
+    { ""boss"": ""kaiju"", ""minRegionTier"": 6, ""arenaTile"": ""egyptianboss"" },
+    { ""boss"": ""raijin"", ""minRegionTier"": 6, ""arenaTile"": ""egyptianboss"" },
+    { ""boss"": ""thunderboss"", ""minRegionTier"": 6, ""arenaTile"": ""egyptianboss"" }
   ],
 
   // Where players are born (the center of the starting beach) and the radius around it with no enemy spawn site (units). Keep it smaller

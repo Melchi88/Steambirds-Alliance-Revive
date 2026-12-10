@@ -18,6 +18,10 @@ using Lidgren.Network;
 // (its zones, or its minRegionTier), and a free spot 140 to 420 units from a player, out of the safe zone and the boss arenas. The chat
 // announces it with the direction. The server watches the boss: when it dies the chat says so; one that nobody kills leaves after
 // eventBossLifetimeSeconds when no player is near it.
+//
+// Finding it (rebuilt): the boss spawns 140 to 420 units away, past the view radius of the open world (enemies.viewRadius, 90), so
+// with eventBossAlwaysVisible every player knows it at any distance (its arrow on the radar), and with eventBossGuidance the quest
+// pointer shows the nearest event boss before the active quest (WorldServer.Guidance.cs).
 public static partial class WorldServer
 {
     private const float EventBossMinDistance = 140f;
@@ -32,6 +36,8 @@ public static partial class WorldServer
         public string Group = "";
         public string Zone = "";
         public double SpawnedAt;
+        // The ground painted under it (WorldServer.EventArenas.cs); it stays after the boss goes. Null = no arena.
+        public EventArena? Arena;
     }
 
     private static void UpdateEventBosses(Session s, List<(NetConnection Connection, float X, float Y)> players, double now, Action<string, string> log)
@@ -50,6 +56,8 @@ public static partial class WorldServer
                 Chat(s, EventBossText(run.Entry.AnnounceOnDeath, "{boss} has been defeated!", run.Boss, run.Zone));
                 continue;
             }
+            // Seen at any distance while eventBossAlwaysVisible is on (a change in world.json applies at once).
+            Enemies.SetAlwaysKnown(handle, run.LeaderId, settings.EventBossAlwaysVisible);
             // A boss nobody kills leaves, but never in the middle of a fight.
             if (settings.EventBossLifetimeSeconds > 0f && now - run.SpawnedAt > settings.EventBossLifetimeSeconds && Enemies.GetPosition(handle, run.LeaderId, out float bx, out float by))
             {
@@ -137,7 +145,12 @@ public static partial class WorldServer
             message = "the server could not create " + bossName + " (enemy limit)";
             return false;
         }
-        s.EventBosses.Add(new EventBossRun { Boss = chosen.Boss, Entry = chosen, LeaderId = id, Group = group, Zone = region.ZoneName, SpawnedAt = now });
+        var run = new EventBossRun { Boss = chosen.Boss, Entry = chosen, LeaderId = id, Group = group, Zone = region.ZoneName, SpawnedAt = now };
+        s.EventBosses.Add(run);
+        run.Arena = PaintEventArena(s, chosen, x, y, settings, log);
+        Enemies.SetAlwaysKnown(handle, id, settings.EventBossAlwaysVisible);
+        // Every quest pointer looks again on the next tick, so it turns to the new boss at once.
+        s.GuidanceNext.Clear();
         message = bossName + " appeared in " + region.ZoneName + " at " + x.ToString("0") + ", " + y.ToString("0");
         log("WORLD", "[world] event boss " + message + (created > 0 ? " with " + created + " part(s)/minion(s)" : ""));
         Chat(s, EventBossText(chosen.AnnounceOnSpawn, "An event boss appeared in {zone}: {boss}.", bossName, region.ZoneName) + " " + Direction(x, y, players));
@@ -184,6 +197,22 @@ public static partial class WorldServer
                                         z.Equals(region.Base, StringComparison.OrdinalIgnoreCase));
         }
         return region.Tier >= entry.MinRegionTier;
+    }
+
+    // The event boss nearest to a point, for the quest pointer (Id 0 = none alive).
+    private static (int Id, float Distance) NearestEventBoss(Session s, NetConnection handle, float px, float py)
+    {
+        int best = 0;
+        float bestDistance = float.MaxValue;
+        foreach (EventBossRun run in s.EventBosses)
+        {
+            if (!Enemies.GetPosition(handle, run.LeaderId, out float x, out float y)) continue;
+            float d = Distance(x, y, px, py);
+            if (d >= bestDistance) continue;
+            bestDistance = d;
+            best = run.LeaderId;
+        }
+        return (best, bestDistance);
     }
 
     private static string EventBossText(string template, string fallback, string boss, string zone)

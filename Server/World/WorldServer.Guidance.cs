@@ -19,6 +19,8 @@ using Lidgren.Network;
 //     is only shown when one is alive somewhere in the world. While a unit is someone's target it is not taken away when every
 //     player is far from it.
 //   - The island pointer goes away for everyone when no guard is left.
+//   - While an event boss is alive (WorldServer.EventBosses.cs, world.json "eventBossGuidance") the pointer shows the nearest event
+//     boss, whatever the active quest; when it dies or leaves, the pointer goes back to the quest on the next tick.
 public static partial class WorldServer
 {
     private static float GuidanceInterval =>
@@ -105,6 +107,24 @@ public static partial class WorldServer
             bool lost = current != 0 && !Enemies.IsAlive(handle, current);
             if (!lost && s.GuidanceNext.TryGetValue(peer, out double next) && now < next) continue;
             s.GuidanceNext[peer] = now + GuidanceInterval;
+
+            // An event boss alive: the pointer shows the nearest one, whatever the active quest (eventBossGuidance).
+            if (settings.EventBossGuidance && s.EventBosses.Count > 0)
+            {
+                (int bossId, float bossDistance) = NearestEventBoss(s, handle, px, py);
+                if (bossId != 0)
+                {
+                    bool keep = current != 0 && current != bossId && s.EventBosses.Any(r => r.LeaderId == current) &&
+                                Enemies.GetPosition(handle, current, out float hx, out float hy) &&
+                                bossDistance + hysteresis >= Distance(hx, hy, px, py);
+                    if (!keep && bossId != current)
+                    {
+                        s.Guidance[peer] = bossId;
+                        Enemies.SetGuidanceTarget(handle, connection, bossId, now);
+                    }
+                    continue;
+                }
+            }
 
             string quest = ActiveQuestOf(s, peer);
             List<GuidanceSpot> live;

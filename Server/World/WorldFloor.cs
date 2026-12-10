@@ -12,19 +12,23 @@ public static class WorldFloor
     private const int TilesPerMessage = 200;
 
     // Sends every tile of the map. Returns the bytes and messages sent.
-    public static (int Bytes, int Messages) Send(NetServer server, NetConnection connection, WorldMap map)
+    public static (int Bytes, int Messages) Send(NetServer server, NetConnection connection, WorldMap map) =>
+        SendTiles(server, connection, map, map.Tiles);
+
+    // Sends some tiles only: the client puts them over the ones it has (a floor changed while the world runs).
+    public static (int Bytes, int Messages) SendTiles(NetServer server, NetConnection connection, WorldMap map, IReadOnlyList<WorldMap.Tile> tiles)
     {
         int bytes = 0, messages = 0;
-        for (int start = 0; start < map.Tiles.Count; start += TilesPerMessage)
+        for (int start = 0; start < tiles.Count; start += TilesPerMessage)
         {
-            int count = Math.Min(TilesPerMessage, map.Tiles.Count - start);
+            int count = Math.Min(TilesPerMessage, tiles.Count - start);
             NetOutgoingMessage m = server.CreateMessage();
             m.Write(Ground.MsgClientReceiveTerrainTiles);
             m.Write(Ground.CellSize);
             m.Write(map.Radius);
             m.Write(Ground.WallsPerCell);
             m.WriteVariableUInt32((uint)(count + 1));   // List<TerritoryTile>: count + 1 (0 = null list)
-            for (int i = 0; i < count; i++) WriteTile(m, map.Tiles[start + i], map.Half);
+            for (int i = 0; i < count; i++) WriteTile(m, tiles[start + i], map.Half);
             bytes += m.LengthBytes;
             messages++;
             server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
