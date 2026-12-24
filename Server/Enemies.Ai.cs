@@ -119,8 +119,10 @@ public static partial class Enemies
                 if (vanished) (leaving ??= new List<Enemy>()).Add(enemy);
                 continue;
             }
-            if (!enemy.Arriving) Fire(inst, enemy, now, log);
-            if (enemy.Type.DrawsHarmlessGuns) DrawHarmlessGuns(inst, enemy, now);
+            // A unit that flees from a boss fight does not shoot or blow up.
+            bool peaceful = enemy.Fleeing || enemy.Resting;
+            if (!enemy.Arriving && !peaceful) Fire(inst, enemy, now, log);
+            if (enemy.Type.DrawsHarmlessGuns && !peaceful) DrawHarmlessGuns(inst, enemy, now);
 
             // Bombs ("kamikaze") and mines ("mine"): a player inside the contact radius blows them up (no XP, no loot: the
             // bomb used itself). A mine does nothing until it is armed: that happens once no player is inside its radius.
@@ -134,7 +136,7 @@ public static partial class Enemies
                 if (inside && (enemy.Behavior == "kamikaze" || enemy.Armed)) blows = true;
             }
             // The same, for an AI file: a state with "contact.explodeRadius" or "selfDestruct" asks for it.
-            else if (enemy.Ai != null && !enemy.Asleep && now >= enemy.ActiveAt && enemy.Ai.Out.Explode)
+            else if (enemy.Ai != null && !enemy.Asleep && !peaceful && now >= enemy.ActiveAt && enemy.Ai.Out.Explode)
                 blows = true;
 
             if (target != null)
@@ -415,7 +417,7 @@ public static partial class Enemies
         // Waiting in place (pre-placed by the script): does not move, turn or aim.
         if (enemy.Asleep)
         {
-            if (!(validTarget && enemy.WakeRadius > 0f && dist <= enemy.WakeRadius))
+            if (!(validTarget && enemy.WakeRadius > 0f && dist <= enemy.WakeRadius) || PilotIsInBossFight(inst, enemy))
             {
                 enemy.Vel = 0f;
                 // Not stepping the AI: drop a plume the state it fell asleep in had asked for.
@@ -424,6 +426,9 @@ public static partial class Enemies
             }
             WakeGroupInternal(inst, enemy, now);
         }
+
+        // Open world: an ordinary enemy that comes near a boss fight leaves it (Enemies.KeepOut.cs).
+        if (FleeBossFight(inst, enemy, dt)) return;
 
         // Set again below while the state flies a course: nothing holds the unit then.
         bool onCourse = enemy.OnCourse;
@@ -702,6 +707,9 @@ public static partial class Enemies
             targetX = Math.Clamp(targetX, arena.CenterX - limit, arena.CenterX + limit);
             targetY = Math.Clamp(targetY, arena.CenterY - limit, arena.CenterY + limit);
         }
+        // The AI's own square around home (homeLimit: an event boss on its painted arena), whatever the flight above chose.
+        float homeLimit = enemy.Ai?.Brain.HomeLimit ?? 0f;
+        AiMath.HoldNearHome(ref targetX, ref targetY, enemy.HomeX, enemy.HomeY, homeLimit);
 
         float prevX = enemy.X;
         float prevY = enemy.Y;
@@ -717,6 +725,7 @@ public static partial class Enemies
             AiMotion.Steer(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, targetX, targetY, targetVel,
                 velMin, velMax, turnRate, mode == "turret" || brainHold, dt, enemy.Ai?.Out.Accel ?? 0f);
 
+        AiMath.HoldNearHome(ref enemy.X, ref enemy.Y, enemy.HomeX, enemy.HomeY, homeLimit);
         if (enemy.FreeRoam) return;
         if (!standing && !onRails)
         {

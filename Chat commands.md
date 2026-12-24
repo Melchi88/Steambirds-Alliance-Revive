@@ -82,7 +82,7 @@ of new installs), `everyone` or `none`. The player commands always work: `/leave
 
 ### From the server console (launcher)
 
-The host can also run every command above for a player without typing in the game: Server tab, Console page. The page lists every server command (a filter; a click puts the command in the box) and, beside the list, what the command does and each of its arguments, with the words it accepts. *Run for* picks the game of this PC, all players online or one player; Enter sends the command. The command runs as that player (it ignores `chatCommands`, the console is the host's), its answer goes to that player's chat and the server logs a `[CONSOLE]` line. The launcher writes to the standard input of the server (`Server\Admin\ConsoleCommands.cs`); in a terminal the lines are `NAME<TAB>/command`, `*<TAB>/command` (everybody) or `/command` (the game of this PC).
+The host can also run the commands of this page (except `/maxstats`) for a player without typing in the game: Server tab, Console page. The page lists every server command (a filter; a click puts the command in the box) and, beside the list, what the command does and each of its arguments, with the words it accepts. *Run for* picks the game of this PC, all players online or one player; Enter sends the command. The command runs as that player (it ignores `chatCommands`, the console is the host's), its answer goes to that player's chat and the server logs a `[CONSOLE]` line. The launcher writes to the standard input of the server (`Server\Admin\ConsoleCommands.cs`); in a terminal the lines are `NAME<TAB>/command`, `*<TAB>/command` (everybody) or `/command` (the game of this PC).
 
 ### Admin and debug tools
 
@@ -115,6 +115,7 @@ Work on any server. Item ids and loot tables: `catalog\item_catalog.md` and `loo
 | `/clear_cargo` | Empties the cargo |
 | `/currency [ID N]` (or `/currencies`) | Shows the currencies, or adds N to one |
 | `/ingredient ID N` | Adds N of an ingredient |
+| `/maxstats` | Puts every stat upgrade of the plane you are flying (maximum health, steam, damage, elemental damage and resistances...) at the cap of its class and refills its health and steam. Saved with the plane; the level and the items stay. Only from the game's chat: the server console refuses it |
 | `/bags` | Counts your loot bags in the world and lists the loot tables |
 | `/clear_bags` | Removes your loot bags |
 | `/export_items` | Writes the item catalog again (`catalog\`) |
@@ -160,7 +161,7 @@ Open world server (port 1114, terrain `Basic`, settings in `world.json`). The Ne
 | Command | Where | What it does |
 | --- | --- | --- |
 | `/world` | anywhere | Goes to the open world (builds the map if nobody is in it) |
-| `/worldinfo` | anywhere | Seed, players, spawn sites with enemies, enemy density and enemies per player, your position, region and elevation, the carriers and the event bosses alive |
+| `/worldinfo` | anywhere | Seed, players, spawn sites with enemies, enemy density and enemies per player, your position, region and elevation, the carriers, the event bosses alive and the ground of killed ones that is still kept clear |
 | `/carrier [NAME]` | in the world | Puts a dungeon carrier of an open dungeon next to you (to test; with no name, the first open dungeon without one). A dungeon never has two carriers |
 | `/eventboss [UNIT]` | in the world, host's PC | Calls an event boss of `eventBossList` now (to test; with no unit, a random one), ignoring the chance and the events it needs. When no fitting zone is near the players it appears in any fitting zone of the world. Your quest pointer turns to it at once, whatever your active quest, so the squad leader can teleport to it (the client's teleport to the quest target) |
 | `/events` | anywhere | The scheduled events running now and the next four (UTC) |
@@ -189,8 +190,8 @@ Work on any server.
 | `/wave N` | Jumps to wave N of the `enemies.json` encounter |
 | `/next` | Calls the next wave |
 | `/boss` | Calls the boss wave (inside a dungeon, `/boss` is the dungeon command) |
-| `/enemy TYPE [count]` | Creates enemies near you (up to 20). TYPE is a type of `enemies.json`, an AI id, or a game unit with an AI made for it: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter; `/enemy clockboss` and `/enemy time_ghost_ai` are the Time Ghost. A unit name runs the leader AI of the formation bound to it, else the one AI in `ai\brains\world` that lists it (a unit with no AI made for it: use `/spawn`). A summon named like an AI file (the cats, the diplomat) uses that file too. A unit with a formation bound to it comes with it: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers |
-| `/spawn TEMPLATE [count]` | Creates any unit of the game by its template name (up to 20) |
+| `/enemy TYPE [count]` | Creates enemies in a ring 20 units around you (up to 20), inside the current room in a dungeon; in the open world they roam freely. TYPE is a type of `enemies.json`, an AI id, or a game unit with an AI made for it: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter; `/enemy clockboss` and `/enemy time_ghost_ai` are the Time Ghost. A unit name runs the leader AI of the formation bound to it, else the one AI in `ai\brains\world` that lists it (a unit with no AI made for it: use `/spawn`). A summon named like an AI file (the cats, the diplomat) uses that file too. A unit with a formation bound to it comes with it: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers |
+| `/spawn TEMPLATE [count]` | Creates any unit of the game by its template name (up to 20), placed like `/enemy` |
 | `/conversation ID` | Starts one of the game's 62 conversations (the dialogue box with a portrait and replies) for you. With no id, lists them |
 | `/clear` | Removes every enemy and stops the waves |
 | `/reset` | Restarts the encounter |
@@ -198,7 +199,7 @@ Work on any server.
 | `/types` | Lists the types of `enemies.json` and the template of each |
 | `/catalog [filter]` | Searches the game's armed units (up to 15 at a time) |
 | `/brains` | Lists the AI files the server loaded (`server\ai`) and the state of the enemies that use one. `/enemy` accepts those ids (see `/enemy`). Types in `enemies.json`: `ai_chaser`, `ai_bomber`, `ai_charger`, `ai_skirmisher`, `ai_sentry`, `ai_berserker` |
-| `/wreck UNIT [seconds] [effect\|none] [state]` | Spawns a still wreck of that unit in front of you (20 seconds and the default death effects when the extras are left out). A type with `deathUnit` leaves a wreck when it dies |
+| `/wreck UNIT [seconds] [effect\|none] [state]` | Spawns a still wreck of that unit in front of you (6 seconds, as long as a real death wreck, and the default death effects when the extras are left out). A type with `deathUnit` leaves a wreck when it dies |
 | `/guntest UNIT [MOUNT] [seconds]` | With only UNIT, lists its gun mounts (index, name, fire mode, bullets per shot, burst, cooldown, speed, lifetime, damage). With MOUNT (index or name), puts that unit still in front of you, facing you and unhurtable, firing only that mount, again at most `seconds` (default 3) after each burst; mounts with no damage fire too. `/guntest off` (or `/clear`) removes it |
 
 ### Stores

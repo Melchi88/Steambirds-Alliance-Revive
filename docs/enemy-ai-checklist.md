@@ -50,7 +50,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Leftover: Player turrets and mines | 41 | 28 | 0 | 0 |
-| Leftover: Event bosses | 68 | 49 | 16 | 0 |
+| Leftover: Event bosses | 68 | 49 | 20 | 0 |
 | Leftover: Daily quests | 86 | 59 | 2 | 0 |
 | Leftover: Special missions | 36 | 4 | 0 | 0 |
 | Leftover: Sky bosses | 44 | 12 | 0 | 0 |
@@ -69,7 +69,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Tests | 12 | 1 | 0 | 0 |
 | Leftover: Other enemies | 112 | 112 | 4 | 0 |
 | Leftover: Other units | 72 | 0 | 0 | 0 |
-| **Whole game (each unit once)** | **1637** | **860** | **191** | **46** |
+| **Whole game (each unit once)** | **1637** | **860** | **195** | **46** |
 
 ## Open world: City Ruins
 
@@ -1337,7 +1337,7 @@ units in no dungeon and no biome; Settings > Units - 41 units, 0 of 28 armed uni
 
 ## Leftover: Event bosses
 
-units in no dungeon and no biome; Settings > Units - 68 units, 16 of 49 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 68 units, 20 of 49 armed units and bosses have an AI.
 
 <details><summary><b>Armed units</b> (49)</summary>
 
@@ -1362,10 +1362,10 @@ units in no dungeon and no biome; Settings > Units - 68 units, 16 of 49 armed un
 - [ ] `krakentempsquid` - Kraken Squidling
 - [ ] `racebossminion01` - Racer
 - [ ] `racebossminion02` - Racer
-- [ ] `raijinminion` - Holy Serpent
-- [ ] `raijinring` - Flame Disc
-- [ ] `raijinringminion` - Flame Disc
-- [ ] `raijinthunderball` - Jinn Inferno
+- [x] `raijinminion` - Holy Serpent - AI `raijinminion_ai`
+- [x] `raijinring` - Flame Disc - AI `raijinring_ai`
+- [x] `raijinringminion` - Flame Disc - AI `raijinringminion_ai`
+- [x] `raijinthunderball` - Jinn Inferno - AI `raijinthunderball_ai`
 - [ ] `raijinthunderball2` - Jinn Inferno
 - [ ] `spiderbossblink`
 - [ ] `spiderbossfence` - White Spider

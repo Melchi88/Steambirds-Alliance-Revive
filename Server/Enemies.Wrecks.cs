@@ -8,11 +8,27 @@ public static partial class Enemies
     private const float DefaultWreckSeconds = 6f;
     private const ushort MsgClientInstantEffect = 58535;
 
+    // The last explosion is not in the list: it is the explosionPrefab of the wreck's unit (ExplosionB_Final for almost every
+    // *DEATH), which the client plays when the wreck is destroyed. explosionPrelude is added by DeathLines.
     private static readonly string[] DefaultDeathSequence =
     {
         "0 explosionBossInitial", "0 explosionBossDebris", "0 deathAnimation",
         "0.3 epicDeath1", "2.1 epicDeath2", "3.9 epicDeath4", "5.1 epicDeath3"
     };
+
+    // explosionPrelude is light beams and a glow with no sound. Its animation (clip "ExplosionPrelude" of the client) grows it to
+    // about 6 times its size by 2 s, shrinks it back by 3 s, then a last small pulse ends at 4 s. It starts this long before the
+    // wreck is destroyed, so it has shrunk back as the final explosion goes off and its last pulse plays under the blast.
+    // No config of the game names the effect, so its place is a reconstruction.
+    private const float PreludeLeadSeconds = 3f;
+
+    // A type's own deathSequence is played as written; the default one gets explosionPrelude, timed to the wreck's seconds.
+    private static string[] DeathLines(EnemyType type, float seconds)
+    {
+        if (type.DeathSequence != null && type.DeathSequence.Length > 0) return type.DeathSequence;
+        string prelude = Math.Max(0f, seconds - PreludeLeadSeconds).ToString("0.###", CultureInfo.InvariantCulture) + " explosionPrelude";
+        return DefaultDeathSequence.Append(prelude).ToArray();
+    }
 
     private static void LeaveWreck(Instance inst, Enemy dead, double now, Action<string, string> log)
     {
@@ -40,9 +56,7 @@ public static partial class Enemies
         float seconds = dead.Type.DeathSeconds > 0f ? dead.Type.DeathSeconds : DefaultWreckSeconds;
         wreck.ExpiresAt = now + seconds;
         if (dead.Type.DeathState != 0) wreck.State = dead.Type.DeathState;
-        string[] lines = dead.Type.DeathSequence != null && dead.Type.DeathSequence.Length > 0
-            ? dead.Type.DeathSequence : DefaultDeathSequence;
-        QueueEffects(wreck, lines, now);
+        QueueEffects(wreck, DeathLines(dead.Type, seconds), now);
         if (!string.IsNullOrWhiteSpace(dead.Type.DeathEffect)) QueueEffects(wreck, new[] { "0 " + dead.Type.DeathEffect.Trim() }, now);
         SendSpawns(inst, new List<Enemy> { wreck }, now);
     }
@@ -59,9 +73,7 @@ public static partial class Enemies
             enemy.Invulnerable = true;
             float seconds = enemy.Type.DeathSeconds > 0f ? enemy.Type.DeathSeconds : DefaultWreckSeconds;
             if (enemy.ExpiresAt <= 0) enemy.ExpiresAt = now + seconds;
-            string[] lines = enemy.Type.DeathSequence != null && enemy.Type.DeathSequence.Length > 0
-                ? enemy.Type.DeathSequence : DefaultDeathSequence;
-            QueueEffects(enemy, lines, now);
+            QueueEffects(enemy, DeathLines(enemy.Type, (float)(enemy.ExpiresAt - now)), now);
         }
     }
 
@@ -142,9 +154,10 @@ public static partial class Enemies
             return;
         }
         string unit = pieces[1].Trim();
-        float seconds = 20f;
+        // Left out: as long as a real death wreck lasts, so the sequence ends with the final explosion.
+        float seconds = 0f;
         if (pieces.Count > 2) float.TryParse(pieces[2], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
-        seconds = Math.Clamp(seconds <= 0f ? 20f : seconds, 0.5f, 120f);
+        seconds = Math.Clamp(seconds <= 0f ? DefaultWreckSeconds : seconds, 0.5f, 120f);
         string effect = pieces.Count > 3 ? pieces[3].Trim() : "";
         byte state = 0;
         if (pieces.Count > 4) state = ParseUnitState(pieces[4]);
@@ -163,13 +176,14 @@ public static partial class Enemies
         }
         wreck.Wreck = true;
         wreck.Invulnerable = true;
+        wreck.FreeRoam |= InOpenWorld(inst);
         wreck.Vel = 0f;
         wreck.Aggro = true;
         wreck.ExpiresAt = now + seconds;
         wreck.State = state;
         if (effect.Length > 0 && !effect.Equals("none", StringComparison.OrdinalIgnoreCase))
             QueueEffects(wreck, new[] { "0 " + effect }, now);
-        else QueueEffects(wreck, DefaultDeathSequence, now);
+        else QueueEffects(wreck, DeathLines(new EnemyType(), seconds), now);
         SendSpawns(inst, new List<Enemy> { wreck }, now);
         Reply(inst, "Wreck " + unit + " for " + seconds.ToString("0.#", CultureInfo.InvariantCulture) + "s.");
     }

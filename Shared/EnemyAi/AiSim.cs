@@ -263,6 +263,19 @@ public sealed partial class AiSim
         return count;
     }
 
+    // summonInState: a live summon of "by" (of that unit) has its AI in that state. Same as the server.
+    internal bool SummonInState(AiSimUnit by, string unit, string state)
+    {
+        foreach (AiSimUnit u in units)
+        {
+            if (u.Dead || !ReferenceEquals(u.Summoner, by)) continue;
+            if (u.Role != AiSimUnit.RoleSummon && u.Role != AiSimUnit.RolePart) continue;
+            if (unit.Length > 0 && !u.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.Equals(u.StateId, state, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
     // siblingWithin: the nearest other live summon of the same summoner (of that type), not one gone down. Same as the server.
     internal float SiblingDistance(AiSimUnit who, string unit)
     {
@@ -275,6 +288,21 @@ public sealed partial class AiSim
             best = Math.Min(best, AiMath.Distance(who.X, who.Y, u.X, u.Y));
         }
         return best;
+    }
+
+    // orbit arc: where the other live units of the same summon unit as this one, made by its summoner, are (not the ones gone down).
+    internal List<(float X, float Y, int Order)> SiblingPlaces(AiSimUnit who)
+    {
+        var places = new List<(float X, float Y, int Order)>();
+        int mine = units.IndexOf(who);
+        if (who.Summoner == null) return places;
+        foreach (AiSimUnit u in units)
+        {
+            if (u.Dead || u.Downed || ReferenceEquals(u, who) || !ReferenceEquals(u.Summoner, who.Summoner)) continue;
+            if (!u.SummonUnit.Equals(who.SummonUnit, StringComparison.OrdinalIgnoreCase)) continue;
+            places.Add((u.X, u.Y, units.IndexOf(u) - mine));
+        }
+        return places;
     }
 
     internal int CountSiblings(AiSimUnit who, string unit)
@@ -514,9 +542,10 @@ public sealed partial class AiSim
     // A state with despawnSummons: what the unit summoned and is still alive vanishes, with no death and nothing left behind; a unit
     // whose AI has explodeOnDespawn blows up instead, with no death guns. Same rule as the server (Enemies.DoomSummons, KillDoomed).
     // Returns how many went.
-    internal int DespawnSummons(AiSimUnit by)
+    // With despawnSummonsUnit only the summons of that unit go (AiCompiledState.DespawnsSummon).
+    internal int DespawnSummons(AiSimUnit by, AiCompiledState state)
     {
-        List<AiSimUnit> gone = units.Where(u => !u.Dead && !u.IsMain && ReferenceEquals(u.Summoner, by)).ToList();
+        List<AiSimUnit> gone = units.Where(u => !u.Dead && !u.IsMain && ReferenceEquals(u.Summoner, by) && state.DespawnsSummon(u.SummonUnit)).ToList();
         foreach (AiSimUnit u in gone)
         {
             u.RingSlot = -1;   // its place on a ring is free for the units the state summons

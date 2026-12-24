@@ -92,6 +92,15 @@ public static class WorldObjects
             DungeonPortal | PortalOn, dungeonType, (float)now - 20f, (float)endsAt, now, maxPlayers);
     }
 
+    // Dungeon entrance on its way (Portal flags 1, power off): the client plays the carrier's "appear" animation from startsAt to
+    // opensAt, without a countdown, and nobody can enter. SendTimedDungeonPortal takes its place afterwards (Dungeons/KeyCarriers.cs).
+    public static void SendRisingDungeonPortal(NetServer server, NetConnection connection, int shortId, float x, float y, float rotation,
+        IPEndPoint destination, long hostId, string hostName, string version, string dungeonType, int maxPlayers, double now, double startsAt, double opensAt)
+    {
+        SendPortal(server, connection, shortId, x, y, rotation, destination, hostId, hostName, version, null,
+            DungeonPortal, dungeonType, (float)startsAt, (float)opensAt, now, maxPlayers);
+    }
+
     // Portal to another world server that is not a dungeon (Portal flags 2): the client shows the host's name and (players/max).
     // "terrain" goes in the dungeon type field (the client builds the tag portal_<terrain> from it: "portal_basic" guides the player).
     public static void SendWorldPortal(NetServer server, NetConnection connection, int shortId, float x, float y, float rotation,

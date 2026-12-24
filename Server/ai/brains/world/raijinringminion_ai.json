@@ -1,0 +1,196 @@
+// Jinn's small Flame Discs (raijinringminion), phases 1 and 2 of raijin_ai. The Flame Disc summons them (raijinring_ai) and they follow its state
+// by name (summonerInState). They circle the disc clockwise on a locked orbit (tight: a lap every 1.2 s on a 1.5-unit
+// circle; wide: a lap every 4.8 s on 6 units; the C: 7 units, a lap every 4.8 s). A fast lap cuts inside its circle (a unit aims a quarter of a second ahead
+// of its place), so tight asks for 2.3 to fly 1.5, wide for 6.3 to fly 6 and the C for 7.3 to fly 7: "revolve" keeps the gaps they have, and a
+// new state starts its circle from where the small disc is, so a wider or a closer circle is reached in "closeSeconds" (the way back in from
+// wide is three states, open_in, open_in2 and open, 1.2 s each, so it eases in). Wide has "arc" 288: five places 72 degrees apart with a 72-degree gap, so they spread out
+// evenly whatever gaps they had.
+// Their tracer is mount 4 (range 1.5 in the game data), so it fires with "always".
+// orbit_c is the "C" of stage 1B step 4: "arc" 150 on 7 units puts the five 37.5 degrees apart (4.5 units center to center), wide
+// enough for a few pilots inside it to shoot the disc, and the C keeps turning round the disc.
+// Phase 2 (stage 2B): p2_tight while the disc travels, p2_burst and p2_burst2 straight out from it, p2_orbit round it, p2_inward back to it, p2_docked there. The numbers to tune
+// are listed in raijin_ai. "firstShotDelay" 0 is for it: they fire from the launch on (in phase 1 they are born long before they fire).
+{
+  "format": 1,
+  "id": "raijinringminion_ai",
+  "name": "raijinringminion_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "description": "One of the five small Flame Discs that circle Jinn's Flame Disc clockwise. Around the first disc they circle it fast, tight and shielded (a lap every 1.2 s), swing out wide firing tracers when Jinn calls them, then close in again without their shield for a while. Around the second disc they fire tracers while it circles Jinn, swing out wide on its second lap and, from its third, round it in a C, 7 units out, with room inside for pilots. In phase 2 they circle the disc tight, firing tracers all the time, while it flies ahead, fly out from it in five straight lines 72 degrees apart for half a second while it starts to circle Jinn, circle it 7 units out for 8 seconds, then spiral back to it, faster and faster, in 3 seconds, and circle it tight while it goes back to Jinn, until it is launched again. They are shielded all along there. They vanish when their disc is gone. Reconstruction: the original AI is not in the game files.",
+  "firstShotDelay": 0,
+  "units": [
+    "raijinringminion"
+  ],
+  "initial": "tight",
+  "states": [
+    // Tight, shielded, no tracer (1A steps 1 and 2, and 1B until the disc starts circling Jinn).
+    {
+      "id": "tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "expanded", "when": [ { "type": "summonerInState", "state": "expanded" } ] },
+        { "to": "orbit_tight", "when": [ { "type": "summonerInState", "state": "orbit1" } ] },
+        { "to": "p2_tight", "when": [ { "type": "summonerInState", "state": "p2_travel" } ] }
+      ]
+    },
+    // 1A step 3: wide and firing tracers, shielded.
+    {
+      "id": "expanded",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 6.3, "arc": 288, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "open_in", "when": [ { "type": "summonerInState", "state": "open" } ] }
+      ]
+    },
+    // 1A step 4: the way back in from wide, no tracer and no shield (the moment to destroy them). It eases in over three steps
+    // that turn faster as the circle gets smaller, so their speed along it stays about 8 units a second: 6 to 4 units here...
+    {
+      "id": "open_in",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 110, "spin": 1, "distance": 4, "closeSeconds": 1.2, "speed": 1 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "tight", "when": [ { "type": "summonerInState", "state": "tight" } ] },
+        { "to": "open_in2", "when": [ { "type": "timeInState", "value": 1.2 } ] }
+      ]
+    },
+    // ...4 to 2.5 units here...
+    {
+      "id": "open_in2",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 180, "spin": 1, "distance": 2.8, "closeSeconds": 1.2, "speed": 1 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "tight", "when": [ { "type": "summonerInState", "state": "tight" } ] },
+        { "to": "open", "when": [ { "type": "timeInState", "value": 1.2 } ] }
+      ]
+    },
+    // 1A step 4, the end of the way in: tight, no tracer, no shield until the disc is tight again.
+    {
+      "id": "open",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "tight", "when": [ { "type": "summonerInState", "state": "tight" } ] }
+      ]
+    },
+
+    // 1B step 2: tight around the disc as it circles Jinn, firing tracers.
+    {
+      "id": "orbit_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "orbit_wide", "when": [ { "type": "summonerInState", "state": "orbit2" } ] }
+      ]
+    },
+    // 1B step 3: wide around the disc on its second lap.
+    {
+      "id": "orbit_wide",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 6.3, "arc": 288, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "orbit_c", "when": [ { "type": "summonerInState", "state": "orbit3" } ] }
+      ]
+    },
+    // 1B step 4: a "C" round the disc, 7 units out with room for pilots inside, while the disc, unshielded, circles Jinn tight and slower.
+    {
+      "id": "orbit_c",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 7.3, "arc": 150, "closeSeconds": 1.5, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] }
+      ]
+    },
+
+    // 2B, TRAVEL: tight around the disc as it flies ahead, firing tracers. As orbit_tight, but the disc is already moving when they take their
+    // places, which would leave uneven gaps, so "arc" 288 sets them 72 degrees apart.
+    {
+      "id": "p2_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "arc": 288, "closeSeconds": 1, "accel": 400, "speed": 1, "topSpeed": 40 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p2_burst", "when": [ { "type": "summonerInState", "state": "p2_burst" } ] }
+      ]
+    },
+    // 2B, BURST, the first 0.2 s: already on the way out, they even out their gaps to 72 degrees ("arc") while they are still close to the disc,
+    // so the rest of the way is straight. "revolve" 0.1 is no turn to speak of: it makes "arc" center on where they are, not on the disc's back.
+    {
+      "id": "p2_burst",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 0.1, "arc": 288, "distance": 3, "closeSeconds": 0.2, "steady": true, "accel": 400, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p2_burst2", "when": [ { "type": "timeInState", "value": 0.2 } ] }
+      ]
+    },
+    // 2B, BURST, the other 0.3 s: straight out from the disc, wherever it is by then, at one speed ("steady"), to 7 units from it. With "revolve"
+    // 0.1 they keep their bearing: with none they would turn with the disc's body, which turns as it circles Jinn.
+    {
+      "id": "p2_burst2",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 0.1, "distance": 7, "closeSeconds": 0.3, "steady": true, "accel": 400, "speed": 1, "topSpeed": 40 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p2_orbit", "when": [ { "type": "summonerInState", "state": "p2_open" } ] }
+      ]
+    },
+    // 2B, SPOT ORBIT: clockwise round the disc, wherever it is, 7 units out, a lap every 4.8 s for the 8 s it lasts (the disc's clock: p2_open to p2_open2_rest).
+    {
+      "id": "p2_orbit",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 7, "accel": 400, "speed": 1, "topSpeed": 40 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p2_inward", "when": [ { "type": "summonerInState", "state": "p2_warn" } ] }
+      ]
+    },
+    // 2B, INWARD SPIRAL: still clockwise, 1.65 units nearer each second, so they are in it in 3 s (during p2_warn and p2_warn_rest), from 75
+    // degrees a second at first to 270 at the end.
+    {
+      "id": "p2_inward",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "revolveTo": 270, "spin": 1, "distance": 1, "closeRate": 1.65, "accel": 400, "speed": 1, "topSpeed": 40 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p2_docked", "when": [ { "type": "summonerWithin", "value": 1.5 } ] }
+      ]
+    },
+
+    // 2B, back at the disc: tight round it again, still shielded and firing, while it goes back to Jinn, until it is launched again (p2_tight).
+    {
+      "id": "p2_docked",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 0.5, "accel": 400, "speed": 1, "topSpeed": 40 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p2_tight", "when": [ { "type": "summonerInState", "state": "p2_travel" } ] }
+      ]
+    },
+
+    // The disc is gone (it vanished in 1A, or was destroyed): the small disc vanishes too, with no explosion and no loot.
+    {
+      "id": "vanish",
+      "despawn": true
+    }
+  ]
+}

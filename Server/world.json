@@ -61,6 +61,9 @@
   // Safe zone around the boss arenas (and a live event boss's): no ordinary enemy group spawns closer than this to the sides
   // of the square, in units (12 to 300).
   "bossArenaSafeZone": 60,
+  // Ordinary enemies that come closer than this to the arena of a living world boss or event boss (its sides, in units) stop
+  // chasing, turn around and fly straight away from it (0 to 300; 0 = off, they follow you in).
+  "bossArenaFleeDistance": 10,
   // One boss by its unit name: "size", "tile" (a region of the game's territoryTiles, "none" = no arena) and "layout" (rows
   // of a wall drawing, one character per 3 units: W = wall, o = the center, space = keep, anything else = no wall). Example:
   // "ufo": { "size": 48, "layout": [ "W...W", "..o..", "W...W" ] }
@@ -92,6 +95,9 @@
   "eventBossCheckSeconds": 300,
   "eventBossMaxAlive": 1,
   "eventBossLifetimeSeconds": 1800,
+  // eventBossQuietSeconds: after an event boss is killed its ground stays clear this long: no enemy or boss spawns within
+  // bossArenaSafeZone of it and ordinary enemies still keep out (0 to 3600; 0 = they come back at once).
+  "eventBossQuietSeconds": 300,
   // eventBossAlwaysVisible: every player knows an event boss at any distance (its arrow on the radar), past enemies.viewRadius.
   "eventBossAlwaysVisible": true,
   // eventBossGuidance: while an event boss is alive, the quest pointer (edge of the screen, with its picture and distance) shows

@@ -1,216 +1,512 @@
+// Jinn (raijin), the event boss. Phases 1 and 2 (100% to 50%) are written; phases 3 and 4 are still the skeleton (fire off, a TODO each).
+//
+// How the request's names map onto this file (an AI is states, not code):
+//   currentPhase / combatState  -> the state id: idle, p1_* / p1a_* / p1b_* / p1c_*, p2a_* / p2b_* / p2c_*, p<N>_invulnerable, p<N>_vulnerable. DEFEATED is
+//                                  the unit's death at 0 health (the unit type's wreck, raijinDEATH), so it has no state.
+//   isInvulnerable              -> "shield": true on the invulnerable states and on idle.
+//   phaseTimer / attackTimer    -> the state clock: it starts over on every entry (timeInState). A timed cycle is a ring of states.
+//   lockedTarget                -> "lockTarget": true (the nearest player when the first such state starts; the next ones keep him).
+//   activeKaijuMinions          -> the AI's own summons of unit raijinminion; "despawnSummons" with "despawnSummonsUnit"
+//                                  raijinminion on entry is cleanupKaijuMinions(): only the minions go, his shots stay.
+//   activeRaijinRing            -> the summon of unit raijinring; its end is "summonsAtMost" 0 with unit raijinring.
+//   clampToArenaBounds()        -> "homeLimit" 20: never more than 20 units from where he appeared along x or y, inside the
+//                                  48-unit event arena painted there (its cells are snapped to the floor grid, so 4 units of margin).
+//
+// Phase 1 is three files. Jinn (this one) keeps the clock; the Flame Disc (raijinring_ai) follows his state (summonerInState) and
+// summons the five small Flame Discs (raijinringminion), whose AI (raijinringminion_ai) follows the disc's state. So one Jinn state change
+// reaches the small discs a tick or two later.
+//   1A: the small discs' shield loop. The disc despawns itself when its last small disc dies, which tells Jinn (summonsAtMost 0 raijinring).
+//   1B: the 360 degree turn, a new disc and small discs, three Holy Serpents, the disc orbits Jinn and drops its shield on the third orbit.
+//   1C: the disc is destroyed: the shield drops, the serpents vanish (the small discs vanish when their disc is gone), the burn window.
+//
+// Phase 2 is the same three files and the Jinn Inferno (raijinthunderball_ai), but there the Flame Disc keeps the clock of stage 2B.
+//   2A: p2_invulnerable (the full turn), p2a_face.
+//   2B: p2b_summon, p2b_disc, p2b_disc_open: he creeps after the nearest pilot until the disc is destroyed, firing bfg while it is shielded and
+//       bfg2 while it is open (he watches its states: summonInState p2_open and p2_warn). The disc loops meanwhile: READY
+//       (p2_ready), AIM (p2_aim), TRAVEL (p2_travel), BURST (p2_burst), SPOT_ORBIT (p2_open to p2_open2_rest), INWARD_SPIRAL (p2_warn, p2_warn_rest),
+//       INFERNO (p2_inferno: it comes out and hunts by itself while the loop goes on), RETURN (p2_return).
+//   2C: p2_shieldgone, p2_vulnerable, p2c_pause: the burn window.
+// The numbers to tune in phase 2 (a file of states has no constants; angles are in degrees):
+//   PHASE2_TURN_DURATION 3 s                p2_invulnerable here: timeInState, with spinRate = 360 / it
+//   JINN_TURN_RATE 48/s                     p2b_summon, p2b_disc, p2b_disc_open here: turnMult 0.4 (of his 120)
+//   raijinring_ai:
+//   LAUNCH_WARNING 1 s                      p2_aim: timeInState (the rectangle: warning dangerRect_3)
+//   BIG_DISC_TRAVEL_SPEED 12                p2_travel: topSpeed
+//   BIG_DISC_TRAVEL_DURATION 1.1 s          p2_travel: timeInState
+//   SMALL_DISC_BURST_DURATION 0.5 s         p2_burst: timeInState, and in raijinringminion_ai the closeSeconds of p2_burst + p2_burst2
+//   SPOT_ORBIT_DURATION 8 s                 p2_open, p2_open_rest, p2_open2, p2_open2_rest: timeInState (1 + 3 + 1 + 3)
+//   INFERNO_WARNING 2 s                     p2_warn: timeInState (the red circle; whole seconds)
+//   INFERNO_DELAY 1 s                       p2_warn_rest: timeInState (from the end of the red circle to the Inferno)
+//   RETURN_DELAY 1.5 s                      p2_inferno: timeInState (from the Inferno to the disc's return; the two add up to 2.5 s)
+//   INWARD_SPIRAL_DURATION 3 s              INWARD_RADIUS_SHRINK_RATE below (it has to fit in the first two above)
+//   BIG_DISC_ORBIT_SPEED 4.1                revolve and revolveTo of the eight states from p2_burst to p2_inferno: 4.1 / radius x 57.3 degrees a second
+//                                           (45 at 5.2 units, as orbit3 of phase 1; 16 at 14, where the inward rate adds to it)
+//   BIG_DISC_INWARD_RATE 1.5/s              closeRate  \ the same in all eight
+//   BIG_DISC_MIN_ORBIT_RADIUS 5.2           distance   /
+//   BIG_DISC_RETURN_DURATION 1.5 s          p2_return: closeSeconds (it counts as there within 1.5 units: summonerWithin)
+//   raijinringminion_ai (the last ones in p2_inward):
+//   CONSTELLATION_DISTANCE 7                distance of p2_burst2 and of p2_orbit
+//   SPOT_ORBIT_SPEED 75/s                   p2_orbit: revolve (and p2_inward: revolve, so it goes on from there)
+//   INWARD_RADIUS_SHRINK_RATE 1.65/s        closeRate
+//   MIN / MAX_INWARD_ANGULAR_SPEED          revolve 75, revolveTo 270
+//   INWARD_ARRIVAL_RADIUS 1.5               summonerWithin
+//   raijinthunderball_ai:
+//   INFERNO_LIFETIME 9 s, INFERNO_SPEED 4, INFERNO_TURN_RATE 30/s (turnMult; it says how)
+//
+// Jinn's gun mounts (units_config.txt): 0 shieldgone, 4 bfg, 5 bfg2, 9 wavegun ("wave"), 10 wavegun2 ("wave2"), 13 vortex, 14 vortex2.
+// vortex2 has a cooldown of 100 s after its 5 s burst, so every state that starts it has "reload".
 {
   "format": 1,
   "id": "raijin_ai",
   "name": "raijin_ai",
-  "author": "Steambirds Revive",
-  "madeBy": "batch",
-  "description": "Raijin goes through his groups of guns one after the other (main, bfg, waves, barrage, vortex) and uses them all, faster, under 30% health. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "description": "Jinn waits, shielded, where he appeared until a pilot comes within 20 units or shoots him, and never leaves the arena painted under him. Phase 1: he turns to the pilot, calls six Holy Serpents out of his middle 5 seconds later, keeps facing him at an even, slow turn, and puts a shielded Flame Disc right behind him, ringed by five small Flame Discs that circle it fast. Shielded, he loops: vortex for 2 s, vortex2 alone for 2 s, then vortex again while the small discs swing out wide firing tracers for 4 s, then they close in and lose their shield for 6 s while he fires vortex2 for 3 s, then nothing for 3 s. When the last small disc dies the disc vanishes; after 4 s Jinn turns a full circle in 3 s, a new disc and small discs appearing behind him halfway round, locks on the nearest pilot, starts firing his bfg and calls three Holy Serpents. The disc circles him with its small discs firing tracers; on the second lap, tighter, the small discs swing out; on the third it eases out to 5.2 units and circles him slower, unshielded, while he changes his bfg for bfg2, its small discs in a C round it 7 units out, with room inside for pilots. When it is destroyed Jinn's shield drops with a ring of shots (as it does whenever his shield drops), the serpents and small discs vanish and he creeps toward the locked pilot, firing vortex with bfg2 for 2 s, then his bfg again with waves in bursts of 1 s with 0.5 s pauses until 75% health. Phase 2: six new serpents, a full turn in 3 s where he is, then he faces the nearest pilot and sends a shielded Flame Disc straight ahead with its five small discs, aiming for 1 s before each launch with a red rectangle that turns with it, creeping after the nearest pilot while it lives, firing his bfg, or bfg2 while the disc has no shield. The disc soon starts to circle him, closing in, and throws its small discs out; its shield drops while they circle it for 8 s, then comes back while they spiral back to it in 3 s, a striped red circle marking it for the first 2. 1 s after the circle is gone a Jinn Inferno comes out of it, a ball of fire that flies after the nearest pilot for 9 s, and 1.5 s later the disc glides back to him, its small discs around it, and all of it starts again. When it is destroyed the small discs and the Inferno vanish, his shield drops, six new serpents come out and he creeps toward the locked pilot firing bfg, with waves in bursts of 1 s and 0.5 s pauses, until 50% health. Phases 3 and 4 are the skeleton: shielded with six Holy Serpents and a Flame Disc, then vulnerable when it falls, with no attacks yet. His shots are never removed by a change of state. Reconstruction: the original AI is not in the game files.",
+  "homeLimit": 20,
   "units": [
     "raijin"
   ],
-  "initial": "main",
+  "initial": "idle",
   "states": [
+    // IDLE: before the fight. Shielded so a shot from afar cannot take health before the fight starts (as the Ambassador).
     {
-      "id": "main",
-      "move": {
-        "mode": "builtin"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          1,
-          2,
-          3
-        ]
-      },
+      "id": "idle",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
       "transitions": [
-        {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "bfg",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 7
-            }
-          ]
-        }
+        // startFight(): a pilot comes close, or shoots him from farther away.
+        { "to": "p1_invulnerable", "when": [ { "type": "playerWithin", "value": 20 } ] },
+        { "to": "p1_invulnerable", "when": [ { "type": "recentlyHit", "value": 1 }, { "type": "hasTarget" } ] }
       ]
     },
+
+    // ---------------- Phase 1 (100% to 75%) ----------------
+    // Stage 1A, on entry: he turns to face the pilot who came close, and keeps facing the pilot in all of phase 1 but the full turn of 1B,
+    // at an even 48 degrees a second (turnMult 0.4 of his 120), slow enough for a pilot who boosts to get behind him.
+    // The bfg waits for the end of that turn and the lock (p1b_orbit on).
     {
-      "id": "bfg",
-      "move": {
-        "mode": "builtin"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          4,
-          5
-        ]
-      },
+      "id": "p1_invulnerable",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      // Six Holy Serpents out of his middle, 5 s after the fight starts: "distance" 0.1 puts them on his center and still gives each its
+      // own way out (at 0 the line would use 5 units). They are the minions of phase 1A; the three of 1B come on top of those left.
+      // "delay" on a shared timer: the same line (timer p1_serpents, no delay) in the shielded states of phase 1 that follow summons
+      // them when the 5 s are up, whichever state he is in then, and only once (every 0).
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents", "delay": 5 }
+      ],
       "transitions": [
-        {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "waves",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 4,
-              "max": 6
-            }
-          ]
-        }
+        { "to": "p1a_summon", "when": [ { "type": "turned", "value": 10 } ] },
+        { "to": "p1a_summon", "when": [ { "type": "timeInState", "value": 3 } ] }
       ]
     },
+    // The Flame Disc right behind him. It summons its five small Flame Discs itself, in a tight ring (raijinring_ai, state tight).
     {
-      "id": "waves",
-      "move": {
-        "mode": "builtin"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          9,
-          10,
-          11,
-          12
-        ]
-      },
+      "id": "p1a_summon",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" },
+        { "unit": "raijinring", "ai": "raijinring_ai", "place": "behind", "count": 1, "distance": 2.4 }
+      ],
       "transitions": [
-        {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "barrage",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 8
-            }
-          ]
-        }
+        // The disc is made after this tick: the next state already counts it.
+        { "to": "p1a_vortex", "when": [ { "type": "timeInState", "value": 0.2 } ] }
       ]
     },
+    // 1A step 1 (0 s to 2 s): vortex. He stays anchored and keeps turning to the pilot; the disc keeps its place behind him (raijinring_ai).
     {
-      "id": "barrage",
-      "move": {
-        "mode": "builtin",
-        "builtin": "charge"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          6,
-          7,
-          8
-        ]
-      },
+      "id": "p1a_vortex",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 13 ], "always": true },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
       "transitions": [
-        {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "vortex",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 7
-            }
-          ]
-        }
+        // Stage 1B: the disc vanished because its last small disc died.
+        { "to": "p1b_wait", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p1a_vortex2", "when": [ { "type": "timeInState", "value": 2 } ] }
       ]
     },
+    // 1A step 2 (2 s to 4 s): vortex2 alone (vortex stops while vortex2 fires).
     {
-      "id": "vortex",
-      "move": {
-        "mode": "builtin"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          13,
-          14
-        ]
-      },
+      "id": "p1a_vortex2",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 14 ], "always": true, "reload": true },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
       "transitions": [
-        {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "main",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 7
-            }
-          ]
-        }
+        { "to": "p1b_wait", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p1a_expand", "when": [ { "type": "timeInState", "value": 2 } ] }
       ]
     },
+    // 1A step 3 (4 s to 8 s): vortex2 stops and vortex is back; the small discs swing out wide and fire tracers, still shielded (disc state expanded).
     {
-      "id": "rage",
-      "move": {
-        "mode": "builtin",
-        "speedMult": 1.25
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-          13,
-          14
-        ],
-        "rateMult": 1.2
-      }
+      "id": "p1a_expand",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 13 ], "always": true },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
+      "transitions": [
+        { "to": "p1b_wait", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p1a_open", "when": [ { "type": "timeInState", "value": 4 } ] }
+      ]
+    },
+    // 1A step 4 (8 s to 11 s): the small discs close in, stop the tracers and lose their shield (disc state open); Jinn fires vortex2 for 3 s.
+    {
+      "id": "p1a_open",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 14 ], "always": true, "reload": true },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
+      "transitions": [
+        { "to": "p1b_wait", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p1a_open_late", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // 1A step 4, the rest of the small discs' 6 s without a shield (11 s to 14 s): no gun. Then step 5: the small discs' shield is back and the
+    // loop starts again with vortex.
+    {
+      "id": "p1a_open_late",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
+      "transitions": [
+        { "to": "p1b_wait", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p1a_vortex", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+
+    // Stage 1B: a pause of 4 s before the new disc, still shielded and facing the pilot, with no gun.
+    {
+      "id": "p1b_wait",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
+      "transitions": [
+        { "to": "p1b_spin", "when": [ { "type": "timeInState", "value": 4 } ] }
+      ]
+    },
+    // Stage 1B step 1: a full turn in 3 s (his turn rate is 120 degrees a second). A new disc with five small discs appears behind him halfway round (p1b_spin2).
+    {
+      "id": "p1b_spin",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
+      "transitions": [
+        { "to": "p1b_spin2", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    // The second half of the turn: the new disc (with its five small discs) appears behind him halfway round and turns with him.
+    {
+      "id": "p1b_spin2",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" },
+        { "unit": "raijinring", "ai": "raijinring_ai", "place": "behind", "count": 1, "distance": 2.4 }
+      ],
+      "transitions": [
+        { "to": "p1b_lock", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    // He turns to the nearest pilot and locks on him.
+    {
+      "id": "p1b_lock",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "lockTarget": true,
+      "summons": [ { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" } ],
+      "transitions": [
+        { "to": "p1b_orbit", "when": [ { "type": "turned", "value": 10 } ] },
+        { "to": "p1b_orbit", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // 1B steps 2 and 3: the bfg starts, now that he is locked; three Holy Serpents out of his middle, fanned behind him; the disc leaves its
+    // place and circles him (raijinring_ai: orbit1 for 6 s, then orbit2 for 4 s, until this state ends).
+    {
+      "id": "p1b_orbit",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1, "timer": "p1_serpents" },
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "behind", "count": 3, "distance": 0.1, "gap": 40 }
+      ],
+      "transitions": [
+        // Stage 1C, in case the disc is gone early (it is shielded here).
+        { "to": "p1c_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p1b_orbit3", "when": [ { "type": "timeInState", "value": 10 } ] }
+      ]
+    },
+    // 1B step 4: the disc's third lap, unshielded (it goes to its orbit3 when he enters this state). The bfg stops and bfg2 takes over, here
+    // and until the waves of 1C.
+    {
+      "id": "p1b_orbit3",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        // Stage 1C: the disc was destroyed.
+        { "to": "p1c_shieldgone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+      ]
+    },
+
+    // Stage 1C: the shield drops and shieldgone fires once (one shot of its burst: its cooldown is 6000 s, so "reload" starts it; it deals
+    // no damage in the game data, so it is a harmlessGuns mount, or the server would never fire it); the
+    // serpents vanish (the small discs vanish by themselves when their disc is gone). A state of its own because "reload" reloads every
+    // gun of the state: with bfg2 in it, bfg2 would fire again at once on top of its last shot.
+    {
+      "id": "p1c_shieldgone",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 0, 13 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
+      "lockTarget": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "transitions": [
+        { "to": "p2_invulnerable", "when": [ { "type": "healthBelow", "value": 0.75 } ] },
+        { "to": "p1_vulnerable", "when": [ { "type": "timeInState", "value": 0.3 } ] }
+      ]
+    },
+    // He creeps toward the locked pilot, held on his arena by homeLimit. Vortex for 2 s (0.3 of them above). bfg2 goes on until the waves start
+    // on its own rhythm: no state of 1C after this one reloads.
+    // TODO: the creep speed (0.1 of 6 = 0.6 units a second).
+    {
+      "id": "p1_vulnerable",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5, 13 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        // enterPhase(2). Shielded states have no health limits (they take no damage), so a hit that takes him past two limits
+        // lands in phase 2, not 3: phase 2's disc still has to be destroyed first.
+        { "to": "p2_invulnerable", "when": [ { "type": "healthBelow", "value": 0.75 } ] },
+        { "to": "p1c_wave", "when": [ { "type": "timeInState", "value": 1.7 } ] }
+      ]
+    },
+    // 1C: wave and wave2 for 1 s, with bfg back in place of bfg2 from here to 75% health...
+    {
+      "id": "p1c_wave",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4, 9, 10 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p2_invulnerable", "when": [ { "type": "healthBelow", "value": 0.75 } ] },
+        { "to": "p1c_pause", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // ...then a 0.5 s pause of the waves (the bfg goes on), and again until 75% health.
+    {
+      "id": "p1c_pause",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p2_invulnerable", "when": [ { "type": "healthBelow", "value": 0.75 } ] },
+        { "to": "p1c_wave", "when": [ { "type": "timeInState", "value": 0.5 } ] }
+      ]
+    },
+
+    // ---------------- Phase 2 (75% to 50%) ----------------
+    // Stage 2A: a full turn in 3 s (120 degrees a second) where he is, shielded, with no gun. The serpents left go and six new ones come out.
+    {
+      "id": "p2_invulnerable",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
+      ],
+      "transitions": [
+        { "to": "p2a_face", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // 2A, the end of the turn: he turns to the nearest pilot, so the disc leaves toward them.
+    {
+      "id": "p2a_face",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "p2b_summon", "when": [ { "type": "turned", "value": 10 } ] },
+        { "to": "p2b_summon", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // Stage 2B: the Flame Disc in front of him, pointing the way he points now ("facing" same): it keeps that heading as it leaves. From here
+    // the disc keeps the clock of 2B (raijinring_ai: p2_travel to p2_ready) and he only creeps after the nearest pilot firing bfg.
+    {
+      "id": "p2b_summon",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "summons": [ { "unit": "raijinring", "ai": "raijinring_ai", "place": "front", "facing": "same", "count": 1, "distance": 2.4 } ],
+      "transitions": [
+        // The disc is made after this tick: the next state already counts it.
+        { "to": "p2b_disc", "when": [ { "type": "timeInState", "value": 0.2 } ] }
+      ]
+    },
+    // 2B until the disc is destroyed, whatever it is doing then (the interrupt). Its small discs and the Inferno vanish by themselves with it.
+    // While the disc is shielded: bfg...
+    {
+      "id": "p2b_disc",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p2_shieldgone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p2b_disc_open", "when": [ { "type": "summonInState", "unit": "raijinring", "state": "p2_open" } ] }
+      ]
+    },
+    // ...and while it is open, from the end of the burst to the red circle: bfg2, as in 1B.
+    {
+      "id": "p2b_disc_open",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p2_shieldgone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p2b_disc", "when": [ { "type": "summonInState", "unit": "raijinring", "state": "p2_warn" } ] }
+      ]
+    },
+    // Stage 2C: the shield drops, shieldgone fires once (as in 1C, in a state of its own because of "reload"), the serpents left go and six
+    // new ones come out, and he locks on the nearest pilot.
+    {
+      "id": "p2_shieldgone",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
+      "lockTarget": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
+      ],
+      "transitions": [
+        { "to": "p3_invulnerable", "when": [ { "type": "healthBelow", "value": 0.5 } ] },
+        { "to": "p2_vulnerable", "when": [ { "type": "timeInState", "value": 0.3 } ] }
+      ]
+    },
+    // 2C: bfg all along, with wave and wave2 for 1 s...
+    {
+      "id": "p2_vulnerable",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4, 9, 10 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p3_invulnerable", "when": [ { "type": "healthBelow", "value": 0.5 } ] },
+        { "to": "p2c_pause", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // ...then a 0.5 s pause of the waves, and again until 50% health.
+    {
+      "id": "p2c_pause",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p3_invulnerable", "when": [ { "type": "healthBelow", "value": 0.5 } ] },
+        { "to": "p2_vulnerable", "when": [ { "type": "timeInState", "value": 0.5 } ] }
+      ]
+    },
+
+    // ---------------- Phase 3 (50% to 25%) ----------------
+    // updatePhase3Invulnerable
+    {
+      "id": "p3_invulnerable",
+      "move": { "mode": "hold", "facing": "player" },
+      // TODO: Phase 3 Invulnerable attack logic
+      "fire": { "enabled": false },
+      "shield": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 },
+        { "unit": "raijinring", "ai": "generic_idle", "place": "here", "count": 1 }
+      ],
+      "transitions": [
+        { "to": "p3_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+      ]
+    },
+    // The shield drops: shieldgone fires once, as in 1C.
+    {
+      "id": "p3_shieldgone",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] },
+        { "to": "p3_vulnerable", "when": [ { "type": "timeInState", "value": 0.3 } ] }
+      ]
+    },
+    // updatePhase3Vulnerable
+    {
+      "id": "p3_vulnerable",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
+      // TODO: Phase 3 Vulnerable attack logic
+      "fire": { "enabled": false },
+      "lockTarget": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
+      ],
+      "transitions": [
+        { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] }
+      ]
+    },
+
+    // ---------------- Phase 4 (25% to 0%) ----------------
+    // updatePhase4Invulnerable
+    {
+      "id": "p4_invulnerable",
+      "move": { "mode": "hold", "facing": "player" },
+      // TODO: Phase 4 Invulnerable attack logic
+      "fire": { "enabled": false },
+      "shield": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 },
+        { "unit": "raijinring", "ai": "generic_idle", "place": "here", "count": 1 }
+      ],
+      "transitions": [
+        { "to": "p4_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+      ]
+    },
+    // The shield drops: shieldgone fires once, as in 1C.
+    {
+      "id": "p4_shieldgone",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4_vulnerable", "when": [ { "type": "timeInState", "value": 0.3 } ] }
+      ]
+    },
+    // updatePhase4Vulnerable. DEFEATED: at 0 health the unit dies; there is no state after this one.
+    {
+      "id": "p4_vulnerable",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
+      // TODO: Phase 4 Vulnerable attack logic
+      "fire": { "enabled": false },
+      "lockTarget": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinminion",
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
+      ]
     }
   ]
 }

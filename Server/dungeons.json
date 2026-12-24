@@ -12,6 +12,8 @@
   "mapsNote": "Map files (maps folder, without .json) of the Nexus (Rebel City) and of the walker tutorial (Training Grounds). The default Nexus is nexus_by_ulisesvolador, a community version; nexus is the project's rebuild. Make another version in the Map editor (open one, change it, Save as) and put its name here. A name without a file falls back to the default map.",
   "maxPlayers": 10,
   "autoExitSeconds": 180,
+  "keyCarrierSeconds": 60,
+  "keyCarrierSecondsNote": "How long the drop ship of a dungeon key waits in the Nexus with its doors open (10 to 99 seconds).",
   "entryMode": "both",
   "entryModeNote": "How players get into dungeons: 'both' (the carriers outside the city AND the Mission Transport, the mega carrier at the end of the main ramp), 'portals' (only the carriers) or 'missionTransport' (only the mission list of the mega carrier).",
   "lockBossRooms": true,

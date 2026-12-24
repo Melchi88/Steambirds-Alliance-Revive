@@ -233,6 +233,8 @@ public static class AiCatalog
             "True when the unit points within this angle of the heading a stay-still state turns to, or of the heading a dash locked when it started. In a state with no heading of its own it is the same as facing the player."),
         new AiOption("summonerInState", "Summoner is in state",
             "For a summoned unit: true while its summoner's AI is in the state named in \"state\" (the bombs of the Bomb Kitten explode when it starts its next round). False when the unit has no live summoner."),
+        new AiOption("summonInState", "A summon of its own is in state",
+            "True while a live unit this unit summoned has its AI in the state named in \"state\" (Jinn changes his gun while his Flame Disc is open). Unit, when set, looks only at that kind. False when none is alive."),
         new AiOption("signaled", "Formation signals",
             "For a piece of a formation: true while the formation tells it the word in \"signal\" (a Signal rule of the Formation tab, usually limited to some states of the formation). Use \"not\" for: the signal stopped."),
         new AiOption("summonerDead", "Summoner died",
@@ -253,6 +255,8 @@ public static class AiCatalog
             "True once a route flown once has reached its last point and the unit has stopped there. False while it is still on the way, and for a unit that is not flying a route. The simulator never finishes a route."),
         new AiOption("outsideArena", "Past the arena edge by (units)",
             "True once the unit is at least this many units past the edge of the square the server keeps units in (0 = as soon as it reaches the edge; a negative value = that many units before it). In the open world that is the arena square of enemies.json (40 units from its middle); in a dungeon the room the unit was placed in. Only a unit on a course gets past it (a course is not held inside). In the simulator the square is 40 units around where the main unit was born."),
+        new AiOption("summonerWithin", "Closer to its summoner than (units)",
+            "For a summoned unit: true once it is at most this many units from its summoner, center to center (Jinn's small Flame Discs circle tight again when they are back at their disc). False while the summoner is dead or gone, and for a unit nobody summoned."),
         new AiOption("summonerBeyond", "Farther from its summoner than (units)",
             "For a summoned unit: true once it is more than this many units from its summoner, center to center, wherever that summoner stands (the lanes of Kai's Tidal Destroyers end 40 units from Kai). False while the summoner is dead or gone, and for a unit nobody summoned."),
         new AiOption("chance", "Chance per second (0-1)", "Every second the transition happens with this probability (0.5 = about once every two seconds).")

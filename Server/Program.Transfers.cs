@@ -303,6 +303,8 @@ public static partial class Program
                 // Buildings already went out when the player joined (the plane-selection camera needs the Hangar).
                 // Carriers of the dungeons open in dungeons.json (entering takes you to the dungeon server).
                 DungeonCatalog.SendNexusPortals(server, connection, Clock.Elapsed.TotalSeconds, Log);
+                // The drop ships other players summoned with a key.
+                KeyCarriers.SendTo(server, connection, Clock.Elapsed.TotalSeconds);
                 // The portal to the open world (world.json).
                 WorldServer.SendNexusPortal(server, connection, Clock.Elapsed.TotalSeconds, Log);
                 WorldObjects.SendChat(server, connection,

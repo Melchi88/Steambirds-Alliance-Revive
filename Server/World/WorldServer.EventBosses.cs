@@ -17,7 +17,8 @@ using Lidgren.Network;
 // eventBossList by weight (one whose requiredEvents are running, and that is not alive already), a zone near the players that fits it
 // (its zones, or its minRegionTier), and a free spot 140 to 420 units from a player, out of the safe zone and the boss arenas. The chat
 // announces it with the direction. The server watches the boss: when it dies the chat says so; one that nobody kills leaves after
-// eventBossLifetimeSeconds when no player is near it.
+// eventBossLifetimeSeconds when no player is near it. The ground of one that died stays clear for eventBossQuietSeconds
+// (WorldServer.EventQuiet.cs).
 //
 // Finding it (rebuilt): the boss spawns 140 to 420 units away, past the view radius of the open world (enemies.viewRadius, 90), so
 // with eventBossAlwaysVisible every player knows it at any distance (its arrow on the radar), and with eventBossGuidance the quest
@@ -36,22 +37,28 @@ public static partial class WorldServer
         public string Group = "";
         public string Zone = "";
         public double SpawnedAt;
-        // Where it appeared.
+        // Where it appeared; once it is dead and had no arena, where it died.
         public float X, Y;
+        // Where it was on the last tick it was alive.
+        public float LastX, LastY;
+        // When it died (0 = alive), and how far its ground reaches around X, Y when it had no arena (0 while it lives).
+        public double DiedAt;
+        public float QuietHalf;
         // The ground painted under it (WorldServer.EventArenas.cs); it stays after the boss goes. Null = no arena.
         public EventArena? Arena;
 
         // Within "extra" units of the sides of its arena (of the spot it appeared at, when it has none).
         public bool Near(float x, float y, float extra) => Arena != null
             ? WorldArenas.InSquare(Arena.A0, Arena.B0, Arena.Cells, x, y, extra)
-            : (x - X) * (x - X) + (y - Y) * (y - Y) < extra * extra;
+            : (x - X) * (x - X) + (y - Y) * (y - Y) < (QuietHalf + extra) * (QuietHalf + extra);
     }
 
-    // In the safe zone of a live event boss: no ordinary group spawns there while it lives.
+    // In the safe zone of an event boss: no ordinary group and no boss a biome keeps spawns there while it lives, nor for
+    // eventBossQuietSeconds after it dies.
     private static bool NearEventBoss(Session s, float x, float y)
     {
         float safe = WorldSettingsFile.Current.BossArenaSafeZone;
-        return s.EventBosses.Any(run => run.Near(x, y, safe));
+        return s.EventBosses.Any(run => run.Near(x, y, safe)) || NearQuietGround(s, x, y, safe);
     }
 
     // The groups nobody has woken yet leave the safe zone of an event boss that has just appeared.
@@ -70,16 +77,23 @@ public static partial class WorldServer
         WorldSettings settings = WorldSettingsFile.Current;
         NetConnection? handle = Connected(s).FirstOrDefault();
         if (handle == null || s.Map == null) return;
+        EndQuietGrounds(s, settings, now, log);
 
         foreach (EventBossRun run in s.EventBosses.ToList())
         {
             if (!Enemies.IsAlive(handle, run.LeaderId))
             {
                 s.EventBosses.Remove(run);
+                KeepGroundQuiet(s, run, settings, now);
                 Enemies.RemoveGroup(handle, run.Group, true, now);
                 log("WORLD", "[world] event boss " + run.Boss + " (" + run.Zone + ") was defeated");
                 Chat(s, EventBossText(run.Entry.AnnounceOnDeath, "{boss} has been defeated!", run.Boss, run.Zone));
                 continue;
+            }
+            if (Enemies.GetPosition(handle, run.LeaderId, out float lastX, out float lastY))
+            {
+                run.LastX = lastX;
+                run.LastY = lastY;
             }
             // Seen at any distance while eventBossAlwaysVisible is on (a change in world.json applies at once).
             Enemies.SetAlwaysKnown(handle, run.LeaderId, settings.EventBossAlwaysVisible);
@@ -185,7 +199,7 @@ public static partial class WorldServer
             message = "the server could not create " + bossName + " (enemy limit)";
             return false;
         }
-        var run = new EventBossRun { Boss = chosen.Boss, Entry = chosen, LeaderId = id, Group = group, Zone = region.ZoneName, SpawnedAt = now, X = x, Y = y };
+        var run = new EventBossRun { Boss = chosen.Boss, Entry = chosen, LeaderId = id, Group = group, Zone = region.ZoneName, SpawnedAt = now, X = x, Y = y, LastX = x, LastY = y };
         s.EventBosses.Add(run);
         run.Arena = PaintEventArena(s, chosen, x, y, settings, log);
         ClearAroundEventBoss(s, handle, now);
@@ -218,6 +232,7 @@ public static partial class WorldServer
             if (found == null || !EventBossZoneFits(entry, found)) continue;
             if (s.Sites.Any(site => site.Arena.Length > 0 && (site.X - tx) * (site.X - tx) + (site.Y - ty) * (site.Y - ty) < 45f * 45f)) continue;
             if (WorldArenas.At(map, tx, ty, settings.BossArenaSafeZone) != null) continue;
+            if (NearQuietGround(s, tx, ty, settings.BossArenaSafeZone)) continue;
             x = tx;
             y = ty;
             region = found;
@@ -248,6 +263,7 @@ public static partial class WorldServer
             if (found == null || !EventBossZoneFits(entry, found)) continue;
             if (s.Sites.Any(site => site.Arena.Length > 0 && (site.X - tx) * (site.X - tx) + (site.Y - ty) * (site.Y - ty) < 45f * 45f)) continue;
             if (WorldArenas.At(map, tx, ty, settings.BossArenaSafeZone) != null) continue;
+            if (NearQuietGround(s, tx, ty, settings.BossArenaSafeZone)) continue;
             x = tx;
             y = ty;
             region = found;

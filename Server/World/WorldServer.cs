@@ -97,6 +97,8 @@ public static partial class WorldServer
         // Event bosses alive (WorldServer.EventBosses.cs) and when the chance of the next one is rolled (0 = set on the first look).
         public readonly List<EventBossRun> EventBosses = new List<EventBossRun>();
         public double NextEventBossRollAt;
+        // Event bosses killed a short while ago, whose ground is still clear (WorldServer.EventQuiet.cs).
+        public readonly List<EventBossRun> QuietGrounds = new List<EventBossRun>();
         // The targets of the tutorial missions, by quest id (WorldServer.Campaign.cs).
         public readonly Dictionary<string, CampaignTarget> CampaignTargets = new Dictionary<string, CampaignTarget>(StringComparer.Ordinal);
         // The arenas of event bosses (WorldServer.EventArenas.cs): they stay after the boss goes, until the world is built again.
@@ -512,6 +514,14 @@ public static partial class WorldServer
             name, gameVersion, Terrain, settings.MaxPlayers, now);
         log("WORLD", "[nexus] portal of the open world (" + nexusPortalId + ", " + name + ") at u " + settings.NexusPortal.U + ", v " + settings.NexusPortal.V);
         return true;
+    }
+
+    // Where that portal stands (false: there is none), so a key's drop ship does not come up on it (Dungeons/KeyCarriers.cs).
+    public static bool NexusPortalPlace(out float x, out float y)
+    {
+        WorldSettings settings = WorldSettingsFile.Current;
+        Ground.ToWorld(settings.NexusPortal.U / Ground.CellSize, settings.NexusPortal.V / Ground.CellSize, out x, out y);
+        return settings.Enabled && settings.NexusPortal.Enabled;
     }
 
     // ServerSendMeThroughPortal in the Nexus: is this the portal to the world?

@@ -100,6 +100,7 @@ public static partial class WorldServer
         }
         UpdateCarriers(s, players, now, log);
         UpdateEventBosses(s, players, now, log);
+        UpdateKeepOut(s);
         UpdateCampaign(s, players, now, log);
         UpdateMeowza(s, now);
         WriteLive(s, now);

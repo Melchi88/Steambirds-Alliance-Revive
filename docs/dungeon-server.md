@@ -11,7 +11,7 @@ How the dungeons run: the UDP server of ServerRole Dungeon, its host settings, t
 - `Dungeons\DungeonMapData.cs`: reads the dungeon sections of the map (cache by file date and health multiplier). The types go to `Enemies` with the prefix `<map>/` (the `summon` of an AI state is looked up first with the prefix of the summoner's map). Conditions: `cleared:<room>`, `death:<type>`, `quest:<id>` (always true for now), joined with `+`.
 - `Dungeons\DungeonServer*.cs` (`.cs`, `.Commands`, `.Helpers`, `.Session`, `.Tick`, `.Units`): one **instance per dungeon type**, with several players (`Session.Members`); 0.1 s tick under the game lock. A player who enters a dungeon of the same type that is already running (not finished) joins the same instance (see `docs/multiplayer-and-accounts.md`).
 - `Dungeons\DungeonServer.Script.cs` + `Scripting\`: if the map has a `script` section, the dungeon server runs the script together with rooms and bosses (`docs/map-script.md`).
-- `Dungeons\DungeonKeys.cs` (`key_*` keys / "summon a drop ship", only in the Nexus) and `Dungeons\MissionTransport.cs` (mission list of the giant carrier; *Mission Transport* below).
+- `Dungeons\DungeonKeys.cs` and `Dungeons\KeyCarriers.cs` (`key_*` keys / "summon a drop ship", only in the Nexus; *The drop ship of a key* below) and `Dungeons\MissionTransport.cs` (mission list of the giant carrier; *Mission Transport* below).
 - `Dungeons\DungeonServer.UnitCarriers.cs`: an item with the actions `nearunit` + `dungeon` (the Pain Idol) used next to that unit inside a dungeon opens a carrier to that dungeon where the unit stood (below).
 - `GameData\MonoHash.cs`: Mono string hash. `StatefulEffectId(name) = (short)hash`; `TemplateHash = (short)(h ^ (h >> 16))`.
 
@@ -57,6 +57,16 @@ The game's way into The Urchin's Sea (`DungeonOrbitroid`): when Golden Rei dies,
 
 Rebuilt: the client's `NearUnitAction` does nothing and checks nothing, so the box's place, the distance, the explosion and how long the carrier stays are the server's choice. The Nexus carrier of The Urchin's Sea (`inNexus`) stays as an extra way in.
 
+## The drop ship of a key (19/12/2026, played)
+
+A `key_*` key used in the Nexus summons a carrier under the plane (`Dungeons\KeyCarriers.cs`), for every player of that Nexus. The client's `Portal` has the animations; its spawn options choose the state:
+
+1. **Coming up, 15.5 s:** flags 1 (power off), `timeStart` = now, `timeFinish` = now + 15.5. The client plays `appear`; no countdown, nobody can enter.
+2. **Waiting, `keyCarrierSeconds` (60):** the options of a living entity cannot change, so a second portal (new id, flags 1|2, `timeFinish` = the end) takes the same place and the first one is removed 0.1 s later. The client opens the doors and shows the countdown (`--` above 99 s, so the setting is limited to 10 to 99).
+3. **Leaving:** at 0 the client closes the doors and plays `disappear` (15.5 s) by itself; the server removes the entity 17 s after the end.
+
+`ServerSendMeThroughPortal` asks `KeyCarriers.EntryOf` before the fixed Nexus carriers, so a key works whatever `entryMode` is. The place is right under the plane; another carrier (a key's, a dungeon's, the open world's, the Mission Transport), another player's plane (12 u), the spawn point (10 u) or a building's dock (8 u) moves it to the nearest place clear of them all. A plane that is over it when the doors open enters, so the player who used the key has to move off to wait; another player who flies over it later enters too. Rebuilt: the place, the 60 s and one drop ship per dungeon at a time.
+
 ## Storage carrier before a boss
 
 The original game put a small carrier with crates in the room before a boss (Meowza's entrance): a plane that docks on it gets the window of its storage and nothing else. In the client it is the prefab `StorageCarrier` (21 of `prefab_table.txt`): a `StorageBuilding` (the script of the Nexus storage) with the art `StorageCarrierPrefab`, a dock collider of radius 1.3 (the Nexus storage has 2.1) and no building music, so it was made to be used outside the Nexus. Nothing in the `configBinary` of this build or of the five older ones mentions it: the original server spawned it by prefab id, so where and for how long it stayed is a reconstruction.
@@ -96,6 +106,7 @@ Also in the launcher: Server > Maps and dungeons. Per dungeon: `type`, `map`, `n
 | `maxPlayers`, `autoExitSeconds` | 10, 180 | Players per instance; seconds before the automatic return after the exit carrier appears |
 | `entryMode` | `both` | How players enter dungeons: `both` (carriers outside the city and the Mission Transport), `portals`, `missionTransport` |
 | `questPointer` | `true` | The quest arrow points at the mission's target in a dungeon (`docs/quests.md`). Only the dungeons whose mission quest has a pointer in the game's data get one |
+| `keyCarrierSeconds` | `60` | How long the drop ship of a dungeon key waits in the Nexus with its doors open, 10 to 99 seconds (*The drop ship of a key*, above) |
 | `lockBossRooms` | `true` | `true`: the doors of a boss room close behind the player until the room is clear (the original behaviour); they open again when nobody alive is left inside *(reviewed 21/12/2026)* |
 | `fireRateScale` | `1` | Multiplies every fire rate of dungeon enemies |
 | `maxBulletsPerSecond` | `10` | Most bullets per second one dungeon unit may put out; its active guns slow down together until it fits (`0` = no limit). Only for maps without the variable `maxBulletsPerSecond` (the maps of the release have it: `docs/map-format.md`) |

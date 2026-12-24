@@ -17,7 +17,7 @@ public static partial class InventoryHandler
         {
             case "/items":
                 Chat(server, connection, "Items: /item ID [N] (to cargo), /loot [unit] [tier], /inventory, /clear_cargo, " +
-                    "/currency ID N, /ingredient ID N, /bags, /clear_bags, /export_items. Settings in items.json; tables in loot_tables.");
+                    "/currency ID N, /ingredient ID N, /maxstats, /bags, /clear_bags, /export_items. Settings in items.json; tables in loot_tables.");
                 return true;
 
             case "/item":
@@ -119,6 +119,10 @@ public static partial class InventoryHandler
                 Chat(server, connection, argument + " " + (added >= 0 ? "+" : "") + added);
                 return true;
             }
+
+            case "/maxstats":
+                MaxStats(server, connection, tag, logTo);
+                return true;
 
             case "/bags":
                 Chat(server, connection, LootDrops.CountFor(connection) + " of your loot bag(s) in the world. Tables: " +

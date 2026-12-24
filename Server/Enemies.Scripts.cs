@@ -480,6 +480,7 @@ public static partial class Enemies
     private static void Wake(Enemy enemy, double now)
     {
         enemy.Asleep = false;
+        enemy.Resting = false;
         enemy.Aggro = true;
         // The first shot delay counts from now (nobody fires the instant they wake up).
         if (enemy.ActiveAt < now) enemy.ActiveAt = now;

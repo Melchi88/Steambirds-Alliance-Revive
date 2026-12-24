@@ -5,7 +5,7 @@ using Lidgren.Network;
 // invTransport.Consume): health/steam, clouds, guns, maneuvers, buffs and summons need nothing here.
 // The server delivers what lives in the account: unlocks, plane variants, currencies, account buffs, ingredients, the plane XP
 // boost (PlaneXpBoost), dyes and trails (PlaneDecoration: the client repaints the plane, the server keeps the result) and dungeon
-// keys (DungeonKeys: the drop ship takes the player to the dungeon). "nearunit" (the Pain Idol) says the item is used next to a
+// keys (DungeonKeys: a drop ship to the dungeon comes up under the player). "nearunit" (the Pain Idol) says the item is used next to a
 // unit: then the "dungeon" action opens a carrier at that unit, inside a dungeon (DungeonServer.UnitCarriers.cs). An item with an
 // action the server does not know is refused (the item stays) instead of being used up for nothing.
 public sealed class ItemActionEffect
@@ -193,7 +193,7 @@ public static class ItemActions
             }
             else if (e.Kind == "dungeonkey")
             {
-                string? error = e.Unit.Length > 0 ? DungeonKeys.CheckTarget(e.Id, out why) : DungeonKeys.Check(role, e.Id, out why);
+                string? error = e.Unit.Length > 0 ? DungeonKeys.CheckTarget(e.Id, out why) : DungeonKeys.Check(connection, role, e.Id, out why);
                 if (error != null) return error;
             }
             else if (e.Kind == "deco" && Game.GetPlaneCharacterId(connection) == null)
@@ -256,7 +256,7 @@ public static class ItemActions
         }
 
         foreach (ItemActionEffect key in effects.Where(e => e.Kind == "dungeonkey"))
-            texts.Add(key.Unit.Length > 0 ? DungeonKeys.UseAtUnit(connection, key.Id, key.Unit, key.ItemName) : DungeonKeys.Use(server, connection, role, key.Id));
+            texts.Add(key.Unit.Length > 0 ? DungeonKeys.UseAtUnit(connection, key.Id, key.Unit, key.ItemName) : DungeonKeys.Use(server, connection, key.Id));
 
         foreach (ItemActionEffect buff in effects.Where(e => e.Kind == "buff"))
         {

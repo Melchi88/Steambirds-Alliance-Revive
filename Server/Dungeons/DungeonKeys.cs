@@ -1,17 +1,17 @@
 using Lidgren.Network;
 
 // Dungeon keys: consumables with the "dungeon" action (key_sneezy, key_bomb... "Mission Plans: Iron Lair").
-// The game's text says "Activate to summon a drop ship": using the key takes the player to that dungeon.
+// The game's text says "Activate to summon a drop ship": using the key brings a carrier to that dungeon (KeyCarriers.cs).
 //
-// Here the key is checked before the item is spent (Check: it only works in the Nexus, for a dungeon this server offers
-// and that is open in dungeons.json) and then Use sends the player to the dungeon server with the plane, like a carrier does.
+// Here the key is checked before the item is spent (Check: it only works in the Nexus, for a dungeon this server offers,
+// that is open in dungeons.json and has no drop ship waiting yet) and then Use summons the carrier under the player.
 // A key the server cannot use (closed dungeon, wrong server) is refused and stays in the inventory.
 // An item that also has "nearunit" (the Pain Idol) is not a key: it works inside a dungeon, next to that unit, and opens a carrier
 // there (CheckTarget, UseAtUnit; DungeonServer.UnitCarriers.cs).
 public static class DungeonKeys
 {
     // null = the key can be used now; otherwise the client's error text key (shown when the use is refused).
-    public static string? Check(string role, string dungeonType, out string why)
+    public static string? Check(NetConnection connection, string role, string dungeonType, out string why)
     {
         why = "";
         if (!string.Equals(role, "nexus", StringComparison.OrdinalIgnoreCase))
@@ -19,7 +19,16 @@ public static class DungeonKeys
             why = "keys only summon the drop ship in the Nexus";
             return "consumable_item_error_not_supported";
         }
-        return CheckTarget(dungeonType, out why);
+        string? error = CheckTarget(dungeonType, out why);
+        if (error != null) return error;
+        if (connection.Peer is NetServer server && KeyCarriers.HasOne(server, dungeonType))
+        {
+            string label = DungeonCatalog.Find(dungeonType)!.Label;
+            why = "a drop ship to " + label + " is already here";
+            WorldObjects.SendChat(server, connection, "A drop ship to " + label + " is already here: fly into it. Your key was not used.");
+            return "consumable_item_error_no_effect";
+        }
+        return null;
     }
 
     // null = this server offers the dungeon and it is open now (in the Nexus or not).
@@ -45,14 +54,12 @@ public static class DungeonKeys
         return null;
     }
 
-    // The key was spent: the drop ship takes the player to the dungeon.
-    public static string Use(NetServer server, NetConnection connection, string role, string dungeonType)
+    // The key was spent: the drop ship comes up under the player.
+    public static string Use(NetServer server, NetConnection connection, string dungeonType)
     {
         DungeonCatalog.Entry? entry = DungeonCatalog.Find(dungeonType);
-        if (entry == null || DungeonServer.SwitchToDungeon == null) return "dungeon " + dungeonType + " not available";
-        WorldObjects.SendChat(server, connection, "Drop ship summoned: going to " + entry.Label + "...");
-        DungeonServer.SwitchToDungeon(server, connection, entry.Type, "[" + role + "] dungeon key of " + entry.Label);
-        return "drop ship to " + entry.Label;
+        if (entry == null) return "dungeon " + dungeonType + " not available";
+        return KeyCarriers.Summon(server, connection, entry);
     }
 
     // The item was spent next to the unit: the unit opens and a carrier to the dungeon comes at its place.

@@ -30,6 +30,8 @@ public struct AiSense
     // (unit, role) -> how many of those summons are alive. Empty unit and empty role means all of them.
     // Null when the caller did not count: a filtered condition then uses SummonsAlive.
     public Func<string, string, int>? CountMatching;
+    // (unit, state) -> whether a live summon of this one (of that unit; "" = any) has its AI in that state now: the summonInState condition.
+    public Func<string, string, bool>? SummonInState;
     // The unit that summoned this one, when it is still alive (orbit "around": "summoner").
     public bool HasSummoner;
     public float SummonerX, SummonerY, SummonerRot;
@@ -38,6 +40,10 @@ public struct AiSense
     // siblingWithin: how far the nearest other live unit its summoner summoned is, center to center (argument: only that summon type;
     // "" = any). A unit gone down (downedState) does not count. float.MaxValue when there is none.
     public Func<string, float>? SiblingDistance;
+    // orbit lock with arc: where the other live units its summoner summoned of the same unit as this one are (a unit gone down does not
+    // count). Order is a stable order of the units, as a difference to this one's (below 0 = it comes before this one): every unit of the
+    // group sees the same order, whenever it asks. Null or empty when there are none.
+    public Func<IReadOnlyList<(float X, float Y, int Order)>>? SiblingPlaces;
     // The id of the state the summoner's AI is in now ("" = it has none): the summonerInState condition.
     public string SummonerState;
     // The unit was summoned and its summoner is dead or gone (HasSummoner is false for that too, and for a unit nobody summoned):
@@ -202,7 +208,7 @@ public sealed class AiOutput
 }
 
 // The running AI of one unit: the state it is in and what it needs to remember. Create one per unit.
-public sealed class AiRuntime
+public sealed partial class AiRuntime
 {
     private const int MaxChainedTransitions = 8;
     private static readonly AiCompiledState EmptyState = new AiCompiledState();
@@ -241,8 +247,9 @@ public sealed class AiRuntime
         }
     }
     private double shieldUntil;
-    // True while a state with DespawnSummons starts: its lines do not count the units that are about to go.
-    private bool cleanSlate;
+    // While a state with DespawnSummons starts, that state: its lines do not count the units that are about to go (with
+    // DespawnSummonsUnit, only the lines of that unit). Null otherwise.
+    private AiCompiledState? cleanSlate;
     // When the state's short effect (Warning) plays next.
     private double warnAt;
     // When the AI's repeated effect (LoopEffect) plays next. No state starts it over.
@@ -278,6 +285,13 @@ public sealed class AiRuntime
     // orbit lock: the radius and the time when that slot was taken (Revolve, CloseSeconds count from them).
     private float lockRadius;
     private double lockedAt;
+    // orbit lock with arc: how far the slot moves from where the unit was when the state started to its place on the arc, in
+    // closeSeconds (at once without them).
+    private float lockArcShift;
+    // orbit lock: where the center was last tick, to follow a center that moves (NaN = not seen yet in this state).
+    private float lockCenterX = float.NaN, lockCenterY;
+    // orbit lock with no revolve: the summoner's heading last tick, to follow a body that turns (lockBaseRot).
+    private float lockBaseRot = float.NaN;
     private float lastSummonerRot = float.NaN;
     // The states that have started at least once in the unit's life (the visited condition).
     private readonly HashSet<string> statesStarted = new(AiCatalog.StateIdComparer);
@@ -517,6 +531,8 @@ public sealed class AiRuntime
         stepPhase = 0;
         cornerDropped = false;
         lockAngle = float.NaN;
+        lockCenterX = float.NaN;
+        lockBaseRot = float.NaN;
         lastSummonerRot = float.NaN;
         summonerTurn = 1f;
         arcHeading = float.NaN;
@@ -571,10 +587,10 @@ public sealed class AiRuntime
         // A line with KeepTimer remembers that clock: leaving and coming back does not summon at once and does not start it over.
         // DespawnSummons: what it summoned so far goes away first (the caller does it, Out.EnteredStates), so none of it counts for a cap here,
         // and what a state passed through this very tick asked for never comes.
-        cleanSlate = state.DespawnSummons;
-        if (cleanSlate) Out.Summons.Clear();
+        cleanSlate = state.DespawnSummons ? state : null;
+        if (cleanSlate != null) Out.Summons.RemoveAll(order => state.DespawnsSummon(order.Type));
         ArmSummons(state, now, s);
-        cleanSlate = false;
+        cleanSlate = null;
 
         Roll(state);
     }
@@ -584,7 +600,7 @@ public sealed class AiRuntime
     {
         if ((line.Unit.Length == 0 && !AiSummonEntry.IsMemberPlace(line.Place)) || line.Count <= 0) return true;
         if (line.NeedsPlayer && !PlayerFits(line, s)) return false;
-        if (line.Max > 0 && !cleanSlate)
+        if (line.Max > 0 && cleanSlate?.DespawnsSummon(line.Unit) != true)
         {
             int alive = s.CountMatching != null ? s.CountMatching(line.Unit, line.Role) : s.SummonsAlive;
             if (alive >= line.Max) return true;
@@ -794,6 +810,9 @@ public sealed class AiRuntime
             case "outsideArena":
                 result = s.ArenaOutside >= value;
                 break;
+            case "summonerWithin":
+                result = s.HasSummoner && AiMath.Distance(s.X, s.Y, s.SummonerX, s.SummonerY) <= value;
+                break;
             case "summonerBeyond":
                 result = s.HasSummoner && AiMath.Distance(s.X, s.Y, s.SummonerX, s.SummonerY) > value;
                 break;
@@ -829,6 +848,9 @@ public sealed class AiRuntime
                 break;
             case "summonerInState":
                 result = s.HasSummoner && c.State.Length > 0 && string.Equals(s.SummonerState ?? "", c.State, StringComparison.Ordinal);
+                break;
+            case "summonInState":
+                result = c.State.Length > 0 && s.SummonInState != null && s.SummonInState(c.Unit, c.State);
                 break;
             case "summonerDead":
                 result = s.SummonerDied;
@@ -890,6 +912,42 @@ public sealed class AiRuntime
                 cy = s.TargetY;
                 return s.HasTarget;
         }
+    }
+
+    // orbit lock with arc: this unit's place on the arc, relative to baseRot (as lockAngle). The unit and the other units of the same
+    // unit its summoner summoned share "arc" degrees of the circle, evenly from end to end, in the order they go round it now. Counted
+    // once, when the state starts. On the summoner's body (no revolve) the gap that is left is centered behind the center (180 degrees
+    // from baseRot). On a circle that revolves the arc is centered where the group is now, and the order is counted round from one unit
+    // of the group (the first in Order), not from a fixed heading: the units of a group may start the state a tick apart and they
+    // revolve meanwhile, so a fixed heading could fall between two of them for one and not for the other, and two would take one place.
+    private static float ArcSlot(float arc, float myAngle, AiSense s, float ox, float oy, float baseRot, bool revolves)
+    {
+        static float Wrap(float a) { a %= 360f; return a < 0f ? a + 360f : a; }
+        var group = new List<(float Angle, int Order)> { (myAngle, 0) };
+        foreach ((float x, float y, int order) in s.SiblingPlaces?.Invoke() ?? Array.Empty<(float, float, int)>())
+            group.Add((AiMath.Heading(ox, oy, x, y) - baseRot, order));
+        int count = group.Count;
+        float step = count > 1 ? arc / (count - 1) : 0f;
+        if (!revolves)
+        {
+            float mine = Wrap(myAngle - 180f);
+            int behind = 0;
+            foreach (var g in group) if (Wrap(g.Angle - 180f) < mine) behind++;
+            return AiMath.NormalizeAngle(180f + (360f - arc) / 2f + (count > 1 ? behind * step : arc / 2f));
+        }
+        float anchor = group[0].Angle;
+        int first = 0;
+        foreach (var g in group) if (g.Order < first) { first = g.Order; anchor = g.Angle; }
+        float myOffset = Wrap(myAngle - anchor), sum = 0f;
+        int rank = 0;
+        foreach (var g in group)
+        {
+            float offset = Wrap(g.Angle - anchor);
+            sum += offset;
+            if (offset < myOffset) rank++;
+        }
+        float middle = anchor + sum / count;
+        return AiMath.NormalizeAngle(middle + (rank - (count - 1) / 2f) * step);
     }
 
     // The place a wander move wanders around: "player", "summoner", "leader" or "home". Empty (and anything else) is home, the way wander
@@ -1214,43 +1272,72 @@ public sealed class AiRuntime
                         // A fixed place on the circle, turning with the summoner's body.
                         bool revolves = m.Revolve > 0f;
                         float side = m.Spin < 0 ? -1f : 1f;
-                        float baseRot = !revolves && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner ? s.SummonerRot : 0f;
+                        bool onBody = !revolves && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner;
+                        float baseRot = onBody ? s.SummonerRot : 0f;
                         float radius = Math.Max(1f, m.Distance);
                         if (float.IsNaN(lockAngle))
                         {
                             lockAngle = AiMath.NormalizeAngle(AiMath.Heading(ox, oy, s.X, s.Y) - baseRot);
                             lockRadius = AiMath.Distance(s.X, s.Y, ox, oy);
                             lockedAt = s.Now;
+                            lockArcShift = m.Arc > 0f && m.Arc < 360f ? AiMath.AngleDifference(lockAngle, ArcSlot(m.Arc, lockAngle, s, ox, oy, baseRot, revolves)) : 0f;
                         }
                         // The speed below is four times the gap, so a moving place is aimed at a quarter of a second ahead of itself: the
                         // unit then flies right on it. An even pace (steady) aims one tick ahead instead, so the unit does not slow down
                         // before the end of the spiral and goes on into the next move without a stop.
-                        bool steady = m.Steady && m.CloseSeconds > 0f;
+                        // Seconds the circle takes to reach Distance: closeRate gives the pace, closeSeconds the time.
+                        float closeOver = m.CloseRate > 0f ? Math.Abs(radius - lockRadius) / m.CloseRate : Math.Max(0f, m.CloseSeconds);
+                        float revolveTo = m.RevolveTo > 0f ? m.RevolveTo : m.Revolve;
+                        float RevolvedBy(float time) => revolves ? side * AiMath.Turned(closeOver > 0f ? m.Revolve : revolveTo, revolveTo, closeOver, time) : 0f;
+                        bool steady = m.Steady && closeOver > 0f;
                         float lead = steady ? SteadyLead : 0.25f;
-                        float elapsed = (float)(s.Now - lockedAt) + (revolves || m.CloseSeconds > 0f ? lead : 0f);
+                        float elapsed = (float)(s.Now - lockedAt) + (revolves || closeOver > 0f ? lead : 0f);
                         float slot;
                         if (steady)
                         {
-                            // One speed all along the spiral: the share of its length gone is the share of CloseSeconds gone.
-                            float sweep = revolves ? side * m.Revolve * m.CloseSeconds : 0f;
-                            float along = AiMath.SpiralAt(lockRadius, radius, sweep, Math.Min(1f, elapsed / m.CloseSeconds));
+                            // One speed all along the spiral: the share of its length gone is the share of its time gone.
+                            float sweep = RevolvedBy(closeOver);
+                            float along = AiMath.SpiralAt(lockRadius, radius, sweep, Math.Min(1f, elapsed / closeOver));
                             radius = lockRadius + (radius - lockRadius) * along;
-                            slot = baseRot + lockAngle + sweep * along;
+                            slot = baseRot + lockAngle + lockArcShift * along + sweep * along;
                         }
                         else
                         {
-                            if (m.CloseSeconds > 0f) radius = lockRadius + (radius - lockRadius) * Math.Min(1f, elapsed / m.CloseSeconds);
-                            slot = baseRot + lockAngle + (revolves ? side * m.Revolve * elapsed : 0f);
+                            float closed = closeOver > 0f ? Math.Min(1f, elapsed / closeOver) : 1f;
+                            if (closeOver > 0f) radius = lockRadius + (radius - lockRadius) * closed;
+                            slot = baseRot + lockAngle + lockArcShift * closed + RevolvedBy(elapsed);
                         }
-                        o.TargetX = ox + MathF.Sin(slot * AiMath.Rad) * radius;
-                        o.TargetY = oy + MathF.Cos(slot * AiMath.Rad) * radius;
+                        // A center that moves (a summoner that flies) is followed where it will be when the unit gets there, so the
+                        // unit does not trail it by its speed x the lead. A jump (a teleport, a new center) is not a speed.
+                        float centerVX = 0f, centerVY = 0f;
+                        if (!float.IsNaN(lockCenterX) && s.Dt > 0f)
+                        {
+                            centerVX = (ox - lockCenterX) / s.Dt;
+                            centerVY = (oy - lockCenterY) / s.Dt;
+                            if (centerVX * centerVX + centerVY * centerVY > 60f * 60f) centerVX = centerVY = 0f;
+                        }
+                        lockCenterX = ox;
+                        lockCenterY = oy;
+                        // A place on the body of a summoner that turns is aimed where the body will be when the unit gets there too,
+                        // so the unit does not trail it by the turn x the lead (a disc held behind a boss that turns to the pilot).
+                        if (onBody)
+                        {
+                            if (!float.IsNaN(lockBaseRot) && s.Dt > 0f)
+                            {
+                                float turnRate = AiMath.AngleDifference(lockBaseRot, baseRot) / s.Dt;
+                                if (Math.Abs(turnRate) <= 720f) slot += turnRate * lead;
+                            }
+                            lockBaseRot = baseRot;
+                        }
+                        o.TargetX = ox + centerVX * lead + MathF.Sin(slot * AiMath.Rad) * radius;
+                        o.TargetY = oy + centerVY * lead + MathF.Cos(slot * AiMath.Rad) * radius;
                         float gap = AiMath.Distance(s.X, s.Y, o.TargetX, o.TargetY);
                         o.TargetVel = Math.Min(top * Math.Max(0.1f, m.FarSpeed ?? Math.Max(speed, 0.6f)), gap / lead);
                         o.Slide = true;
                         if (revolves)
                         {
                             // Along the circle, the way it goes (faceForward), or with faceOffset from the line out of the center.
-                            float at = slot - side * m.Revolve * 0.25f;
+                            float at = m.RevolveTo > 0f && !steady ? slot - RevolvedBy(elapsed) + RevolvedBy(Math.Max(0f, elapsed - lead)) : slot - side * m.Revolve * 0.25f;
                             o.FaceRot = AiMath.NormalizeAngle(at + (m.FaceForward || m.FaceOffset == 0f ? 90f * side : m.FaceOffset));
                         }
                         else if (m.FaceForward)

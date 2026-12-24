@@ -165,7 +165,7 @@ public static class ServerCommandList
             new Entry(enemies, "/brains", L.T("Lists the AI files the server loaded")),
             new Entry(enemies, "/wreck UNIT [seconds] [effect|none] [state]", L.T("Spawns a still wreck of that unit in front of the player"),
                 ArgReq("UNIT", L.T("A type of enemies.json or a game unit.")),
-                ArgOpt("seconds", L.T("How long the wreck stays, 0.5 to 120. Empty = 20.")),
+                ArgOpt("seconds", L.T("How long the wreck stays, 0.5 to 120. Empty = 6.")),
                 ArgOpt("effect", L.T("A visual effect of the wreck, or none. Empty = the default death effects."), "none"),
                 ArgOpt("state", L.T("The unit state of the wreck."))),
             new Entry(enemies, "/guntest UNIT [MOUNT] [seconds]", L.T("Lists a unit's gun mounts, or fires one mount on a still unit in front of the player. off removes the test unit."),

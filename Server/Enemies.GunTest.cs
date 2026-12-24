@@ -78,6 +78,7 @@ public static partial class Enemies
         enemy.Ai = null;
         enemy.Behavior = "turret";
         enemy.Invulnerable = true;
+        enemy.FreeRoam |= InOpenWorld(inst);
         enemy.Aggro = true;
         enemy.Vel = 0f;
         enemy.GunTestLoop = loop;

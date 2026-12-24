@@ -114,12 +114,19 @@ internal static class AiFields
         };
         yield return Number("move.revolve", "Goes around (degrees/s)", 0, 0, 720, 1,
             "orbit with lock: the unit goes around by itself this many degrees per second (360 = one lap a second), whatever way the center turns. Spin picks the side (0 is clockwise here). Units that start evenly spread stay evenly spread. 0 = the place turns with the summoner's body. Gray while Lock to the circle is off.", OrbitLocked);
+        yield return Number("move.revolveTo", "Turns up to (degrees/s)", 0, 0, 720, 1,
+            "orbit with lock: while the circle closes the turn goes evenly from Goes around to this many degrees per second, reached at Distance: a spiral that turns faster as it closes in (Jinn's small Flame Discs). 0 = Goes around all along. Gray unless Goes around and one of the Closes in fields are above 0.", OrbitCloses);
+        yield return Number("move.closeRate", "Closes in by (units/s)", 0, 0, 100, 0.05,
+            "orbit with lock: the circle shrinks (or grows) toward Distance by this many units a second, instead of in Closes in over seconds. States in a row with the same number go on as one. 0 = Closes in over is used. Gray while Lock to the circle is off.", OrbitLocked);
         yield return Number("move.closeSeconds", "Closes in over (s)", 0, 0, 60, 0.5,
             "orbit with lock: the circle shrinks (or grows) evenly from where the unit is when the state starts to Distance, in this many seconds. 0 = it goes there at once. Gray while Lock to the circle is off.", OrbitLocked);
+        yield return Number("move.arc", "Spread over (degrees)", 0, 0, 359, 1,
+            "orbit with lock: the units the summoner made of this unit share this many degrees of the circle, evenly from end to end, in the order they go round it when the state starts, instead of keeping the gaps they had (5 units on 180 = a C, 45 degrees apart). The gap that is left is behind the center; on a circle that revolves the arc is centered where the units are. They move to their places in Closes in over (at once when it is 0). 0 = the whole circle. Jinn's small Flame Discs make their C this way. Gray while Lock to the circle is off.", OrbitLocked);
         yield return new FieldSpec("move.steady", "Even pace along the spiral", FieldKind.Bool)
         {
             Help = "orbit with lock: the unit flies the spiral from where it is to Distance at one speed, its length divided by Closes in over, instead of closing the circle and turning evenly (which is faster on the wide part). Goes around turns the place only for those seconds: it ends Goes around x Closes in over degrees round, then stays there, and the next state goes on without a stop. Kai's bubbles weave the Breathing Vortex this way. Gray while Lock to the circle is off or Closes in over is 0.",
-            EnabledWhen = data => OrbitLocked(data) && Json.Num(Json.ObjOrNull(data, "move"), "closeSeconds") > 0
+            EnabledWhen = data => OrbitLocked(data) &&
+                (Json.Num(Json.ObjOrNull(data, "move"), "closeSeconds") > 0 || Json.Num(Json.ObjOrNull(data, "move"), "closeRate") > 0)
         };
         yield return new FieldSpec("move.faceForward", "Face the way it circles", FieldKind.Bool)
         {
@@ -610,6 +617,8 @@ internal static class AiFields
         yield return Number("loopEffectY", "Repeated effect in front", 0, -30, 30, 0.05,
             "Where on the unit the repeated effect plays: units in front of the center (negative = behind). Kai's spear missile has its engine at -1.55. It turns with the unit. Gray while Repeated effect is empty.",
             data => Json.Str(data, "loopEffect").Length > 0);
+        yield return Number("homeLimit", "Stays near home (units)", 0, 0, 500, 1,
+            "The unit never goes farther than this from where it was born, along the map's x or y: a square twice this wide around that point, in every state, whatever it chases and whatever pushes it. For an event boss on the arena painted under it (Jinn: 20 keeps him on his 48-unit arena). The open world's limits and a dungeon room still hold it too. 0 = no limit of its own.");
         yield return new FieldSpec("excludeFromRoomClear", "Does not count to clear the room", FieldKind.Bool)
         {
             Help = "On = a dungeon room never waits for this unit: the room is cleared, and its next wave comes, while it is still alive. For the shooter that a bomb leaves where it died, or a decoy. Map scripts still count it in its group."
@@ -742,7 +751,13 @@ internal static class AiFields
         };
         yield return new FieldSpec("despawnSummons", "Its summons vanish", FieldKind.Bool)
         {
-            Help = "When the state starts, every unit this one summoned (in any state) and that is still alive disappears, shielded or not: no explosion, no XP, no loot, and their death guns do not fire. Summons of this same state come after, and the ones that went do not count for its limits. The Slave Driver sends its workers away this way before it runs, and Kai clears its field when its Hydrosphere breaks."
+            Help = "When the state starts, every unit this one summoned (in any state) and that is still alive disappears, shielded or not: no explosion, no XP, no loot, and their death guns do not fire. Only vanish below can limit it to one unit. Summons of this same state come after, and the ones that went do not count for its limits. The Slave Driver sends its workers away this way before it runs, and Kai clears its field when its Hydrosphere breaks."
+        };
+        yield return new FieldSpec("despawnSummonsUnit", "Only vanish", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "Only the summons of this unit vanish (the Unit of their summon line); the others stay, such as the shots a boss summons as units. Jinn sends his Holy Serpents (raijinminion) away at each change of phase while his fire keeps flying. Empty = every summon vanishes. Gray while Its summons vanish is off.",
+            EnabledWhen = data => Json.Bool(data, "despawnSummons")
         };
         yield return FieldSpec.Header("While it lasts");
         yield return new FieldSpec("lockTarget", "Lock on one player", FieldKind.Bool)
@@ -813,8 +828,8 @@ internal static class AiFields
         yield return new FieldSpec("not", "Not (the opposite)", FieldKind.Bool) { Help = "The condition is true when it is NOT met." };
         yield return new FieldSpec("state", "State it is about", FieldKind.Text)
         {
-            Help = "summonerInState: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\"). visited: the state of this AI that must have started before (Kai's breakpoints use \"not\" with it). Gray for every other condition.",
-            EnabledWhen = data => Json.Str(data, "type") is "summonerInState" or "visited"
+            Help = "summonerInState: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\"). summonInState: the name of the state of a summon's AI. visited: the state of this AI that must have started before (Kai's breakpoints use \"not\" with it). Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonerInState" or "summonInState" or "visited"
         };
         yield return new FieldSpec("signal", "Signal", FieldKind.Text)
         {
@@ -823,8 +838,8 @@ internal static class AiFields
         };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
-            Help = "summonsAtMost, siblingsAtMost and siblingWithin: only summons of this unit name. Empty = every unit. Gray for every other condition.",
-            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "siblingsAtMost" or "siblingWithin"
+            Help = "summonsAtMost, summonInState, siblingsAtMost and siblingWithin: only summons of this unit name. Empty = every unit. Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "summonInState" or "siblingsAtMost" or "siblingWithin"
         };
         yield return new FieldSpec("role", "Count only this role", FieldKind.Text)
         {
@@ -864,6 +879,13 @@ internal static class AiFields
 
     private static bool OrbitLocked(JsonObject data) => ModeOf(data) == "orbit" && Json.Bool(Json.ObjOrNull(data, "move"), "lock");
 
+    private static bool OrbitCloses(JsonObject data)
+    {
+        if (!OrbitLocked(data)) return false;
+        JsonObject? move = Json.ObjOrNull(data, "move");
+        return Json.Num(move, "revolve") > 0 && (Json.Num(move, "closeSeconds") > 0 || Json.Num(move, "closeRate") > 0);
+    }
+
     // Spin is the orbit direction, and the way a shape turns. Grid picks the side itself.
     private static bool StepsOrOrbitSpin(JsonObject data)
     {
@@ -887,7 +909,7 @@ internal static class AiFields
     private static bool ConditionReadsValue(JsonObject data)
     {
         string type = Json.Str(data, "type");
-        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled" or "visited" or "routeDone");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "summonInState" or "summonerDead" or "hitInState" or "signaled" or "visited" or "routeDone");
     }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
@@ -1193,7 +1215,8 @@ internal static class AiFields
         if (Json.Bool(state, "selfDestruct") && Json.Bool(state, "noDeathGuns")) parts.Add(L.T("no death guns"));
         if (Json.Bool(state, "lockTarget")) parts.Add(L.T("locks on one player"));
         if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
-        if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
+        if (Json.Bool(state, "despawnSummons"))
+            parts.Add(Json.Str(state, "despawnSummonsUnit").Length > 0 ? L.F("{0} summons vanish", Json.Str(state, "despawnSummonsUnit")) : L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", CultureInfo.InvariantCulture)));
         if (Json.Str(state, "becomes").Length > 0) parts.Add(L.F("becomes {0}", Json.Str(state, "becomes")));
         return string.Join(" · ", parts);
@@ -1324,7 +1347,7 @@ internal static class AiFields
         AiOption? option = AiCatalog.ConditionTypes.FirstOrDefault(o => o.Id == type);
         string label = option == null ? type : L.T(option.Label);
         string text = label;
-        if (type is "summonerInState" or "visited")
+        if (type is "summonerInState" or "summonInState" or "visited")
         {
             string wanted = Json.Str(condition, "state").Trim();
             text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");

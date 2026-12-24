@@ -189,10 +189,12 @@ public static partial class Enemies
             Now = now, Dt = dt, LastHitAt = enemy.LastDamagedAt, LastHealedAt = enemy.LastHealedAt,
             SummonsAlive = ai.Brain.NeedsSummonCount ? CountSummons(inst, enemy, "", "") : 0,
             CountMatching = ai.Brain.NeedsSummonCount ? (unit, role) => CountSummons(inst, enemy, unit, role) : null,
+            SummonInState = (unit, state) => SummonInState(inst, enemy, unit, state),
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
             CountSiblings = name => CountSiblings(inst, enemy, name),
             SiblingDistance = name => SiblingDistance(inst, enemy, name),
+            SiblingPlaces = () => SiblingPlaces(inst, enemy),
             SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : "",
             SummonerDied = SummonerIsGone(inst, enemy),
             HasSpot = enemy.HasSpot, SpotX = enemy.SpotX, SpotY = enemy.SpotY,
@@ -218,7 +220,7 @@ public static partial class Enemies
                 if (entered.Emote.Length > 0) ShowEmote(inst, enemy, entered.Emote);
                 if (entered.Homing.HasValue) enemy.Homing = entered.Homing.Value;
                 // Before the summons of this tick are made (below), so a state can send its old escort away and call a new one.
-                if (entered.DespawnSummons) DoomSummons(inst, enemy);
+                if (entered.DespawnSummons) DoomSummons(inst, enemy, entered);
                 if (entered.Heal > 0f && enemy.MaxHp > 0f)
                 {
                     enemy.LastHealedAt = now;
@@ -322,6 +324,18 @@ public static partial class Enemies
         return alive;
     }
 
+    // A live summon of this unit (of that unit name; "" = any) has its AI in that state (the summonInState condition).
+    private static bool SummonInState(Instance inst, Enemy enemy, string unit, string state)
+    {
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (!ReferenceEquals(other.Summoner, enemy) || other.Wreck) continue;
+            if (unit.Length > 0 && !other.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.Equals(other.Ai?.State.Id ?? "", state, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
     // The unit was summoned and its summoner is no longer in the room, or is only a wreck playing its death (the summonerDead condition).
     // A unit nobody summoned never has a summoner to lose.
     private static bool SummonerIsGone(Instance inst, Enemy enemy)
@@ -362,6 +376,20 @@ public static partial class Enemies
             best = Math.Min(best, Distance(enemy.X, enemy.Y, other.X, other.Y));
         }
         return best;
+    }
+
+    // orbit arc: where the other live units of the same summon unit as this one, made by its summoner, are (not the ones gone down).
+    private static List<(float X, float Y, int Order)> SiblingPlaces(Instance inst, Enemy enemy)
+    {
+        var places = new List<(float X, float Y, int Order)>();
+        if (enemy.Summoner == null) return places;
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (ReferenceEquals(other, enemy) || !ReferenceEquals(other.Summoner, enemy.Summoner) || other.Downed || other.DiesAt >= 0) continue;
+            if (!other.SummonUnit.Equals(enemy.SummonUnit, StringComparison.OrdinalIgnoreCase)) continue;
+            places.Add((other.X, other.Y, other.ShortId - enemy.ShortId));
+        }
+        return places;
     }
 
     // The one AI in ai\brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for
@@ -518,7 +546,7 @@ public static partial class Enemies
     private static bool LifetimeOver(Enemy enemy, double now)
     {
         float life = enemy.Ai?.Brain.DurationSeconds ?? 0f;
-        if (life <= 0f || enemy.Downed || enemy.Asleep || enemy.Wreck || now < enemy.ActiveAt) return false;
+        if (life <= 0f || enemy.Downed || (enemy.Asleep && !enemy.Resting) || enemy.Wreck || now < enemy.ActiveAt) return false;
         if (enemy.LifeStartedAt < 0) enemy.LifeStartedAt = now;
         return now >= enemy.LifeStartedAt + life;
     }
@@ -730,11 +758,13 @@ public static partial class Enemies
 
     // A state with "despawnSummons" started: everything the unit has summoned so far goes away. Only marked here, before the state's own
     // summons are made: the caller is going through the room's units. KillDoomed takes them at the end of the same tick.
-    private static void DoomSummons(Instance inst, Enemy summoner)
+    // With despawnSummonsUnit only the summons of that unit go (AiCompiledState.DespawnsSummon): a boss's shots stay.
+    private static void DoomSummons(Instance inst, Enemy summoner, AiCompiledState state)
     {
         foreach (Enemy other in inst.Enemies.Values)
         {
             if (!ReferenceEquals(other.Summoner, summoner) || other.Wreck) continue;   // one still firing its death guns goes too
+            if (!state.DespawnsSummon(other.SummonUnit)) continue;
             other.Doomed = true;
             other.RingSlot = -1;   // its place on a ring is free for the units the state summons
         }

@@ -101,6 +101,7 @@ public static partial class WorldServer
             if (found == null || found.Tier <= 0 || (attempt < 300 && found.Tier != tier)) continue;
             if (s.Sites.Any(site => site.Arena.Length > 0 && (site.X - tx) * (site.X - tx) + (site.Y - ty) * (site.Y - ty) < 45f * 45f)) continue;
             if (WorldArenas.At(map, tx, ty, settings.BossArenaSafeZone) != null) continue;
+            if (NearQuietGround(s, tx, ty, settings.BossArenaSafeZone)) continue;
             x = tx;
             y = ty;
             region = found;

@@ -14,6 +14,11 @@ public static class WorldFileEnsure
     public const float BossArenaSafeZoneDefault = 60f;
     // One floor cell: no group spawns inside an arena or against its sides, whatever the host sets.
     public const float BossArenaSafeZoneMin = 12f;
+    // bossArenaFleeDistance: ordinary enemies that come closer than this to the sides of a living boss's arena leave. Close to the
+    // arena, so a chase goes on almost to its side; a unit needs a few units more to turn around.
+    public const float BossArenaFleeDistanceDefault = 10f;
+    // eventBossQuietSeconds: how long the ground of a killed event boss stays clear of new enemies and bosses.
+    public const float EventBossQuietSecondsDefault = 300f;
 
     // generatedName sits after name. An older file keeps the name the host wrote and gains the switch, off.
     private const string NameSnippet =
@@ -31,7 +36,18 @@ public static class WorldFileEnsure
   ""bossArenaMinDistance"": 150,
   // Safe zone around the boss arenas (and a live event boss's): no ordinary enemy group spawns closer than this to the sides
   // of the square, in units (12 to 300).
-  ""bossArenaSafeZone"": 60
+  ""bossArenaSafeZone"": 60,
+  // Ordinary enemies that come closer than this to the arena of a living world boss or event boss (its sides, in units) stop
+  // chasing, turn around and fly straight away from it (0 to 300; 0 = off, they follow you in).
+  ""bossArenaFleeDistance"": 10
+}";
+
+    private const string EventBossSnippet =
+@"{
+  ""eventBossLifetimeSeconds"": 1800,
+  // eventBossQuietSeconds: after an event boss is killed its ground stays clear this long: no enemy or boss spawns within
+  // bossArenaSafeZone of it and ordinary enemies still keep out (0 to 3600; 0 = they come back at once).
+  ""eventBossQuietSeconds"": 300
 }";
 
     private static readonly Regex EnemiesOpen = new Regex(@"""enemies""\s*:\s*\{", RegexOptions.CultureInvariant);
@@ -48,6 +64,7 @@ public static class WorldFileEnsure
         NetworkFileKeys.AddMissing(path, WorldBiomeScales.Snippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, CarrierDropRules.Snippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, ArenaSnippet, log, "WORLD");
+        NetworkFileKeys.AddMissing(path, EventBossSnippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, NameSnippet, log, "WORLD");
         InsertDensity(path, log);
         InsertReadyOnly(path, log);

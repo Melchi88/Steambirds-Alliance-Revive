@@ -102,6 +102,7 @@ internal sealed partial class AiBrainEditor
         if (Json.Num(root, "durationSeconds") > 0) unit.Add(L.F("lives {0} s", Json.Num(root, "durationSeconds").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
         if (Json.Str(root, "loopEffect").Length > 0) unit.Add(L.F("repeats {0}", Json.Str(root, "loopEffect")));
         if (Json.Bool(root, "excludeFromRoomClear")) unit.Add(L.T("does not count to clear the room"));
+        if (Json.Num(root, "homeLimit") > 0) unit.Add(L.F("stays within {0} of home", Json.Num(root, "homeLimit").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
         unitSection.Summary = unit.Count == 0 ? L.T("as the unit type says") : string.Join(" · ", unit);
 
         // A line with no unit leaves nothing; one kind of unit is named, more are counted.

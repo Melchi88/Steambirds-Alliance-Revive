@@ -12,6 +12,14 @@ public static class AiMath
         return MathF.Atan2(x1 - x0, y1 - y0) / Rad;
     }
 
+    // Degrees turned after "time" seconds by a turn that goes evenly from "from" to "to" degrees a second in "over" seconds and stays there.
+    public static float Turned(float from, float to, float over, float time)
+    {
+        if (over <= 0f) return to * time;
+        float ramp = Math.Clamp(time, 0f, over);
+        return from * ramp + (to - from) * ramp * ramp / (2f * over) + to * Math.Max(0f, time - over);
+    }
+
     // A spiral whose radius goes evenly from r0 to r1 while it turns sweep degrees: how far along it (0-1, in radius and turn) a unit
     // is once it has flown that share of its length (0-1). Flying it at one speed means taking this of an even share of the time.
     public static float SpiralAt(float r0, float r1, float sweep, float share)
@@ -49,6 +57,15 @@ public static class AiMath
     public static float AngleDifference(float from, float to)
     {
         return NormalizeAngle(to - from);
+    }
+
+    // AiBrainFile.HomeLimit: a point is held inside the square of half side "limit" around home (0 = no limit). The server and the
+    // simulator clamp both where the unit flies to and where it is after the step.
+    public static void HoldNearHome(ref float x, ref float y, float homeX, float homeY, float limit)
+    {
+        if (!(limit > 0f)) return;
+        x = Math.Clamp(x, homeX - limit, homeX + limit);
+        y = Math.Clamp(y, homeY - limit, homeY + limit);
     }
 
     public static float Distance(float x0, float y0, float x1, float y1)

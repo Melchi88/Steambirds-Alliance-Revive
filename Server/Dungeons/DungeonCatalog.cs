@@ -28,6 +28,9 @@ public static class DungeonCatalog
         public NexusPortals NexusPortals { get; set; } = new NexusPortals();
         public int MaxPlayers { get; set; } = 10;
         public float AutoExitSeconds { get; set; } = 180f;
+        // How long the drop ship of a dungeon key waits with its doors open in the Nexus (KeyCarriers.cs). 10 to 99: the client
+        // shows "--" instead of the countdown above 99.
+        public float KeyCarrierSeconds { get; set; } = 60f;
         // How players get into the dungeons: "both" (the carriers outside the city AND the Mission Transport at the end of
         // the main ramp), "portals" (only the carriers) or "missionTransport" (only the Mission Transport mission list).
         public string EntryMode { get; set; } = "both";
@@ -300,6 +303,7 @@ public static class DungeonCatalog
 
     public static int MaxPlayers => Math.Max(1, Reload().MaxPlayers);
     public static float AutoExitSeconds => Reload().AutoExitSeconds;
+    public static float KeyCarrierSeconds => Math.Clamp(Reload().KeyCarrierSeconds, 10f, 99f);
     public static string EntryMode => Reload().EntryMode;
     public static bool LockBossRooms => Reload().LockBossRooms;
     public static float FireRateScale => Reload().FireRateScale;
@@ -401,6 +405,24 @@ public static class DungeonCatalog
         }
         if (sent > 0) log("DUNGEON", "[nexus] " + sent + " dungeon carrier(s): " + string.Join(", ", names));
         return sent;
+    }
+
+    // Where those carriers stand now, in world units.
+    public static List<(float X, float Y)> NexusPortalPlaces()
+    {
+        CatalogFile cat = Reload();
+        var places = new List<(float X, float Y)>();
+        if (!cat.NexusPortals.Enabled || cat.EntryMode == EntryMissionTransport) return places;
+        DateTime clock = DateTime.Now;
+        foreach (Entry d in cat.Dungeons)
+        {
+            if (!d.InNexus || !d.IsOpen(clock, out _)) continue;
+            float u = cat.NexusPortals.Start.U + cat.NexusPortals.Step.U * places.Count;
+            float v = cat.NexusPortals.Start.V + cat.NexusPortals.Step.V * places.Count;
+            Ground.ToWorld(u / Ground.CellSize, v / Ground.CellSize, out float x, out float y);
+            places.Add((x, y));
+        }
+        return places;
     }
 
     // ServerSendMeThroughPortal in the Nexus: the dungeon of the portal, if it is one of these and still open.

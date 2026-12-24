@@ -241,17 +241,28 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   to the site, around which the group is made. 60 puts the nearest group farther than `wakeRadius` (75) from a pilot in the middle
   of a 36-unit arena; the minimum is 12, one floor cell, the only margin before. A live event boss has the same zone around its
   painted arena (around the spot it appeared at when it has none): no group is made there while it lives, and the groups nobody has
-  woken yet leave when it appears. New event bosses and tutorial targets keep out of the zones of the world arenas. Woken enemies
-  may still follow a pilot in, and the host's own spawns (`Spawn boss here`, `/enemy`) go where they are put. The setting is not in
-  the original game.
+  woken yet leave when it appears. New event bosses and tutorial targets keep out of the zones of the world arenas. The host's
+  own spawns (`Spawn boss here`, `/enemy`) go where they are put. The setting is not in the original game.
+- **Common enemies flee the boss fights (0.19.1).** While the boss of an arena lives, an ordinary enemy that comes within
+  `bossArenaFleeDistance` units (10) of the sides of the arena drops the pilot it was chasing, holds its fire, turns around and flies
+  straight away from the middle. It stops 15 units past the line and rests there: a pilot inside the line does not wake it, a pilot outside
+  within `wakeRadius` or a shot does. A live event boss has the same zone around its painted arena, or around the boss itself,
+  wherever it flies, when it has no painted arena. The zone ends when the boss dies or leaves; that of a killed event boss stays for
+  `eventBossQuietSeconds` (Event bosses, below). Only units of ordinary spawn sites (and
+  what they summon) flee, a formation as one: not bosses, their parts and minions, the units a biome keeps (the Five Star, the train),
+  what the host places by hand, or units that cannot fly (turrets, mines). The exceptions are Doctor Octo (`bosstrain01`) and the
+  Jester (`jester`) of Noble Estates: they have no arena and roam the Lobbyist's zone, so they and their minions flee too, unless
+  `bossArenaBosses` gives them an arena. Not in the original game; 0 turns it off.
+  Code: `Server\World\WorldServer.KeepOut.cs` (the zones), `Server\Enemies.KeepOut.cs` (the flight).
 - `world.json`:
   - `bossArenas` (on/off)
   - `bossArenaSize` (side in units, 24 to 240)
   - `bossArenaMinDistance` (0 to 600)
   - `bossArenaSafeZone` (12 to 300)
+  - `bossArenaFleeDistance` (0 to 300, 0 = off; applies at once)
   - `bossArenaBosses` (per boss unit: `size`, `tile`, which is another `territoryTiles` name or `none`, and `layout`)
 
-  The first four are on Server > Open world > World settings. A change builds the waiting world again.
+  The first five are on Server > Open world > World settings. A change builds the waiting world again (not `bossArenaFleeDistance`).
   `world-map.json` lists the arenas (`arenas`: boss, tile, zone, x, y, size, cells), and the launcher's World map draws each square
   with the boss's name.
 
@@ -486,13 +497,19 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   (teal fog, paved floor, palace cliffs); which tile it was is not in the game data, so Kai, Jinn and Rei use `egyptianboss`, the one
   that matched when every tile of the game was painted in the world and compared with the videos (09/12/2026). Reconstruction.
   `WorldServer.EventArenas.cs`.
+- **Quiet after the kill (0.19.1).** For `eventBossQuietSeconds` (300, 0 to 3600, 0 = off, applies at once) after an event boss is killed, both
+  zones it had stay: nothing new spawns within `bossArenaSafeZone` of its ground (ordinary groups, the bosses a biome keeps, another event
+  boss, a tutorial target) and ordinary enemies still flee at `bossArenaFleeDistance`. The ground is the painted arena, or, for a boss
+  with none, a circle around the place it died, as wide as the arena it would have had. World bosses at their own arenas and the host's
+  own spawns are not held back, and a boss that leaves on its own holds nothing. `/worldinfo` shows the seconds left. Not in the original
+  game. `WorldServer.EventQuiet.cs`. *(reviewed 21/12/2026)*
 - `/eventboss [unit]` (the host's PC only, inside the world) calls one now, ignoring the chance and the events; `/worldinfo` lists the ones alive.
   When no fitting zone has a free spot near the players, a boss asked for this way is placed in any fitting zone of the world
   (`FindEventBossSpotAnywhere`, the same checks without the distance to the players). The quest pointer of the player who typed it turns to the boss at once (`ClientChooseGuidanceTarget`), whatever their active quest (the
   first mission and the tutorial missions included) and whatever `eventBossGuidance` says, until no event boss is alive
   (`Session.EventBossCallers`). The client's teleport to the quest target (`GameClient.CanSquadLeaderTeleportToQuestTarget`) is only for the
   squad leader, and every room is one squad led by the first player in it, so the host who tests alone can teleport straight to the boss.
-- `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds`,
+- `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds`, `eventBossQuietSeconds`,
   `eventBossAlwaysVisible`, `eventBossGuidance` (also on Server >
   Open world > World settings) and `eventBossList` (in the file).
 - Not rebuilt: the quest set pieces (`QuestSetpieceConfig`, the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances), the original

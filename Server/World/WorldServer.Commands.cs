@@ -72,6 +72,11 @@ public static partial class WorldServer
                     {
                         WorldObjects.SendChat(server, connection, "Event boss: " + run.Boss + " in " + run.Zone + ", " + (int)(now - run.SpawnedAt) + " s ago.");
                     }
+                    foreach (EventBossRun run in s.QuietGrounds)
+                    {
+                        WorldObjects.SendChat(server, connection, "No spawns where " + run.Boss + " died in " + run.Zone + ": " +
+                            Math.Max(0, (int)(run.DiedAt + WorldSettingsFile.Current.EventBossQuietSeconds - now)) + " s left.");
+                    }
                 }
                 return true;
             }

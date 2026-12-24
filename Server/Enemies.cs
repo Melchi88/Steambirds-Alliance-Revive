@@ -429,6 +429,9 @@ public static partial class Enemies
         // reaches WakeRadius (0 = only by the script or by a hit) or someone in the group takes a hit.
         public bool Asleep;
         public float WakeRadius;
+        // Flying out of a boss fight, and asleep since it got out of one (Enemies.KeepOut.cs).
+        public bool Fleeing;
+        public bool Resting;
         public float OrbitDirection = 1f;
         public bool Charging = true;
         public double ManeuverChangeAt;
@@ -537,6 +540,13 @@ public static partial class Enemies
         // Units by cell of 4 units, rebuilt each AI tick (Enemies.Near.cs). Lists are reused.
         public readonly Dictionary<long, List<Enemy>> Near = new Dictionary<long, List<Enemy>>();
         public bool NearReady;
+
+        // The boss fights ordinary enemies keep out of (Enemies.KeepOut.cs).
+        public IReadOnlyList<KeepOutZone> KeepOut = NoZones;
+        public float KeepOutDistance;
+        public IReadOnlySet<string> KeepOutExempt = NoGroups;
+        public IReadOnlySet<string> KeepOutRoamingBosses = NoGroups;
+        public float KeepOutWakeRadius;
     }
 
     // Position of one player of the instance, with the velocity estimated from samples (lead aim).
@@ -949,7 +959,9 @@ public static partial class Enemies
                     {
                         PositionNearPlayer(inst, angle + i * (360f / count), 20f, out float x, out float y);
                         Enemy? enemy = CreateEnemy(inst, key, type, x, y, false, now, log);
-                        if (enemy != null) added2.Add(enemy);
+                        if (enemy == null) continue;
+                        enemy.FreeRoam |= InOpenWorld(inst);
+                        added2.Add(enemy);
                     }
                     SendSpawns(inst, added2, now);
                     Reply(inst, added2.Count > 0

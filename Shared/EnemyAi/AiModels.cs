@@ -56,6 +56,19 @@ public sealed class AiMove
     // Revolve x CloseSeconds degrees round and stops there (Kai's Breathing Vortex, kaijububblemedium_*).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Steady { get; set; }
+    // orbit with lock: the units its summoner summoned of the same unit share this many degrees of the circle, evenly from end to end
+    // (5 on 180 = a "C", 45 degrees apart), instead of keeping the gaps they had; the gap is centered behind the center. They move to
+    // their places in closeSeconds (at once without). 0 (or 360 and more) = the whole circle, as before.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Arc { get; set; }
+    // orbit with lock: how many units a second the circle closes (or opens) toward Distance, instead of in CloseSeconds: the same pace however
+    // far the unit is, so states in a row with the same number go on as one. 0 = CloseSeconds.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float CloseRate { get; set; }
+    // orbit with lock and Revolve, while the circle closes: the turn goes evenly from Revolve to this many degrees per second, reached
+    // at Distance (a spiral that turns faster as it closes in). 0 = Revolve all along.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float RevolveTo { get; set; }
     public float Angle { get; set; }
     // steps: which closed shape the straight steps trace. square, hexagon, triangle, octagon, grid (90 degrees, left or
     // right at random) or custom (Angle is the turn, in degrees). Empty means square.
@@ -244,11 +257,11 @@ public sealed class AiCondition
     public float Value { get; set; }
     // timeInState: the time is random between value and max.
     public float? Max { get; set; }
-    // summonsAtMost: count only the summons of this unit name. Empty = every summon.
+    // summonsAtMost and summonInState: only the summons of this unit name. Empty = every summon.
     public string Unit { get; set; } = "";
     // summonsAtMost: count only the summons with this role (a formation piece or a summon line). Empty = every role.
     public string Role { get; set; } = "";
-    // summonerInState: the id of the state the summoner has to be in. visited: the state of this AI that must have started before.
+    // summonerInState: the id of the state the summoner has to be in. summonInState: the one a summon has to be in. visited: the state of this AI that must have started before.
     // Empty never matches.
     public string State { get; set; } = "";
     // signaled: the word the unit's formation has to be telling it (a signal link). Empty never matches.
@@ -506,6 +519,9 @@ public sealed class AiStateFile
     // before it runs away, Kai when its Hydrosphere breaks).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool DespawnSummons { get; set; }
+    // With DespawnSummons: only the summons of this unit go (the summon line's "unit", case ignored); the others stay, the shots a boss
+    // summons as units among them (Jinn's minions go at each change of phase, his Infernos fly on). Empty = every summon goes.
+    public string? DespawnSummonsUnit { get; set; }
     // Health the unit gets back when the state starts, as a fraction of its maximum (1 = all of it). 0 = none.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Heal { get; set; }
@@ -626,6 +642,11 @@ public sealed class AiBrainFile
     // XP, no loot, no death guns and no death summons (Kai's spear missiles when its triangle phase starts). False = it vanishes.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExplodeOnDespawn { get; set; }
+    // The unit never goes farther than this many units from where it was born, along x or along y: a square of twice this side around
+    // home, whatever its state does and whatever chases or pushes it (an event boss on the arena painted under it: Jinn, 24 = the
+    // 48-unit arena). The open world's arena square and a dungeon room still hold it too. 0 = no limit of its own.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float HomeLimit { get; set; }
     // The state the unit goes to instead of dying, the first time its health runs out (shot down, not blown up or killed with its summoner).
     // It keeps no health, its DurationSeconds stops counting and it fires no DeathGuns any more, however it ends. The state should have a
     // shield, or the next hit kills it. Empty = it dies. (Kai's Timed Bomb: shot down, it follows the player for 6 seconds.)

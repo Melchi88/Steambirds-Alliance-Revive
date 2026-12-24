@@ -391,7 +391,10 @@ public static partial class Program
             // Nexus: dungeon carrier (DungeonCatalog) -> dungeon server with the plane.
             if (role == RoleNexus)
             {
-                DungeonCatalog.Entry? entry = DungeonCatalog.NexusPortal(portal, out string portalReason);
+                string portalReason = "";
+                // The drop ship of a key works whatever the entry mode is.
+                DungeonCatalog.Entry? entry = KeyCarriers.EntryOf(server, portal, Clock.Elapsed.TotalSeconds) ??
+                    DungeonCatalog.NexusPortal(portal, out portalReason);
                 var response = server.CreateMessage();
                 PlayerData.WriteClientPortalResult(response, portal, entry != null);
                 server.SendMessage(response, msg.SenderConnection, NetDeliveryMethod.ReliableOrdered, 0);

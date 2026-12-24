@@ -38,6 +38,12 @@ public sealed class AiCompiledState
     public bool Despawn;
     // AiStateFile.DespawnSummons / Heal (the fraction, 0 to 1), applied when the state starts.
     public bool DespawnSummons;
+    // AiStateFile.DespawnSummonsUnit: only the summons of that unit go. Empty = all of them.
+    public string DespawnSummonsUnit = "";
+    // True when entering this state sends a summon of that unit (its summon line's "unit") away. One rule for the server, the
+    // simulator and the runtime's caps.
+    public bool DespawnsSummon(string? unit) =>
+        DespawnSummons && (DespawnSummonsUnit.Length == 0 || string.Equals(DespawnSummonsUnit, (unit ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
     public float Heal;
     public string Message = "";
     public string Bark = "";
@@ -113,6 +119,8 @@ public sealed class AiBrain
     public string DeathBarkPortrait = "";
     // Sent away by its summoner's despawnSummons, the unit blows up instead of vanishing (AiBrainFile.ExplodeOnDespawn).
     public bool ExplodeOnDespawn;
+    // AiBrainFile.HomeLimit: the half side of the square around home the unit stays in. 0 = none.
+    public float HomeLimit;
     // The state the unit goes to instead of dying the first time its health runs out (AiBrainFile.DownedState). -1 = it dies.
     public int Downed = -1;
     // Seconds before the first shot after the unit wakes up. Null = the unit type's own.
@@ -549,12 +557,20 @@ public sealed class AiLibrary
             if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
                 problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
         }
-        if ((move.Revolve != 0f || move.CloseSeconds != 0f) && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
-            problems.Add(new AiProblem(false, where, "revolve and closeSeconds are only read by an orbit with lock around the summoner, the leader or home"));
+        bool locked = move.Lock && move.Mode == "orbit" && (move.Around ?? "").Trim() is not ("" or "player");
+        if ((move.Revolve != 0f || move.CloseSeconds != 0f || move.CloseRate != 0f || move.RevolveTo != 0f) && !locked)
+            problems.Add(new AiProblem(false, where, "revolve, revolveTo, closeSeconds and closeRate are only read by an orbit with lock around the summoner, the leader or home"));
+        if (move.CloseRate < 0f || move.RevolveTo < 0f) problems.Add(new AiProblem(false, where, "negative closeRate or revolveTo: 0 is used"));
+        if (move.CloseRate > 0f && move.CloseSeconds > 0f) problems.Add(new AiProblem(false, where, "closeRate and closeSeconds together: closeRate is used"));
+        if (move.RevolveTo > 0f && (move.Revolve <= 0f || (move.CloseRate <= 0f && move.CloseSeconds <= 0f)))
+            problems.Add(new AiProblem(false, where, "revolveTo needs revolve, and closeRate or closeSeconds, above 0"));
         if (move.Revolve < 0f) problems.Add(new AiProblem(false, where, "negative revolve: 0 is used, spin gives the side"));
         if (move.CloseSeconds < 0f) problems.Add(new AiProblem(false, where, "negative closeSeconds: 0 is used"));
-        if (move.Steady && (!move.Lock || move.Mode != "orbit" || move.CloseSeconds <= 0f))
-            problems.Add(new AiProblem(false, where, "steady is only read by an orbit with lock and closeSeconds above 0"));
+        if (move.Steady && (!move.Lock || move.Mode != "orbit" || (move.CloseSeconds <= 0f && move.CloseRate <= 0f)))
+            problems.Add(new AiProblem(false, where, "steady is only read by an orbit with lock and closeSeconds or closeRate above 0"));
+        if (move.Arc != 0f && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
+            problems.Add(new AiProblem(false, where, "arc is only read by an orbit with lock around the summoner, the leader or home"));
+        if (move.Arc < 0f || move.Arc >= 360f) problems.Add(new AiProblem(false, where, "arc below 0 or of 360 and more: the whole circle is used"));
         if (move.Accel < 0f) problems.Add(new AiProblem(false, where, "negative accel: the usual rule is used"));
         if (!string.IsNullOrWhiteSpace(move.Frame))
         {
@@ -645,6 +661,7 @@ public sealed class AiLibrary
             DeathBark = (file.DeathBark ?? "").Trim(),
             DeathBarkPortrait = (file.DeathBarkPortrait ?? "").Trim(),
             ExplodeOnDespawn = file.ExplodeOnDespawn,
+            HomeLimit = float.IsFinite(file.HomeLimit) ? Math.Max(0f, file.HomeLimit) : 0f,
             FirstShotDelay = file.FirstShotDelay.HasValue ? Math.Max(0f, file.FirstShotDelay.Value) : null,
             DurationSeconds = Math.Max(0f, file.DurationSeconds),
             LoopEffect = (file.LoopEffect ?? "").Trim(),
@@ -677,6 +694,7 @@ public sealed class AiLibrary
                 LockTarget = s.LockTarget,
                 Despawn = s.Despawn,
                 DespawnSummons = s.DespawnSummons,
+                DespawnSummonsUnit = s.DespawnSummons ? (s.DespawnSummonsUnit ?? "").Trim() : "",
                 Heal = Math.Clamp(s.Heal, 0f, 1f),
                 Message = s.Message ?? "",
                 Bark = s.Bark ?? "",
@@ -782,6 +800,8 @@ public sealed class AiLibrary
                         problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition " + c.Type + ": max is smaller than value"));
                     if (c.Type == "signaled" && (c.Signal ?? "").Trim().Length == 0)
                         problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition signaled: no signal is named, so it is never true"));
+                    if (c.Type == "summonInState" && (c.State ?? "").Trim().Length == 0)
+                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition summonInState: no state is named, so it is never true"));
                     if (c.Type == "visited" && brain.IndexOf((c.State ?? "").Trim()) < 0)
                         problems.Add(new AiProblem(true, where + ", state " + s.Id,
                             "condition visited: \"" + c.State + "\" is not a state of this AI, so it is never true"));
@@ -797,6 +817,16 @@ public sealed class AiLibrary
         brain.NeedsSummonCount = brain.States.Any(st => st.Summons.Length > 0 || st.Transitions.Any(tr => tr.When.Any(c => c.Type == "summonsAtMost")));
         brain.LocksTarget = brain.States.Any(st => st.LockTarget);
         brain.NeedsPace = brain.States.Any(st => st.Move.KeepPace);
+        // despawnSummonsUnit names a unit no line of this AI summons: nothing would ever vanish (a typo, or a unit renamed). A piece of the
+        // formation (member:) may be that unit, so a member line keeps it quiet.
+        bool memberLines = brain.States.Any(st => st.Summons.Any(l => AiSummonEntry.IsMemberPlace(l.Place)));
+        foreach (AiCompiledState st in brain.States)
+        {
+            if (!st.DespawnSummons || st.DespawnSummonsUnit.Length == 0 || memberLines) continue;
+            if (!brain.States.Any(other => other.Summons.Any(l => st.DespawnsSummon(l.Unit))))
+                problems.Add(new AiProblem(false, where + ", state " + st.Id,
+                    "despawnSummonsUnit \"" + st.DespawnSummonsUnit + "\" is not a unit this AI summons: nothing vanishes"));
+        }
         brain.Initial = brain.IndexOf(file.Initial ?? "");
         if (brain.Initial < 0)
         {

@@ -239,7 +239,8 @@ internal sealed class AiGraphView : Panel
         string summon = Json.Str(state, "summon");
         if (summon.Length > 0) parts.Add(L.T("summons") + " " + Math.Max(1, (int)Json.Num(state, "summonCount", 1)) + "x " + summon);
         if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
-        if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
+        if (Json.Bool(state, "despawnSummons"))
+            parts.Add(Json.Str(state, "despawnSummonsUnit").Length > 0 ? L.F("{0} summons vanish", Json.Str(state, "despawnSummonsUnit")) : L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
         if (Json.Bool(state, "shield")) parts.Add(L.T("shield") + (Json.Num(state, "shieldSeconds") > 0 ? " " + Json.Num(state, "shieldSeconds").ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s" : ""));
         if (Json.Str(state, "effect").Length > 0) parts.Add(L.T("effect") + " " + Json.Str(state, "effect"));
@@ -278,6 +279,7 @@ internal sealed class AiGraphView : Panel
             "recentlyHealed" => L.T("healed in the last") + " " + num + "s",
             "facingTarget" => L.T("facing") + " ≤ " + num + "°",
             "summonerDead" => L.T("summoner died"),
+            "summonInState" => L.T("a summon is in") + " \"" + Json.Str(c, "state") + "\"",
             "signaled" => L.T("signaled") + " \"" + Json.Str(c, "signal") + "\"",
             "summonsAtMost" => L.T("summons alive") + " ≤ " + num,
             "siblingsAtMost" => L.T("other summons alive") + " ≤ " + num,
@@ -285,6 +287,7 @@ internal sealed class AiGraphView : Panel
             "visited" => L.T("was in") + " \"" + Json.Str(c, "state") + "\"",
             "legsDone" => L.T("dashes") + " ≥ " + num,
             "outsideArena" => L.T("past the arena edge") + " ≥ " + num,
+            "summonerWithin" => L.T("from its summoner") + " ≤ " + num,
             "summonerBeyond" => L.T("from its summoner") + " > " + num,
             "chance" => L.T("chance") + " " + num + "/s",
             _ => type

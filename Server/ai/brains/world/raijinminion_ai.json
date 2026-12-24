@@ -1,0 +1,130 @@
+// Jinn's Holy Serpents (raijinminion), summoned by raijin_ai. They are born facing straight out from Jinn (the summon lines use
+// "facing": "away") from his middle, fly out for 1 second, then live in runs of 3 seconds. They only shoot ahead: mount 0 (splash1) is a JustShootDammit gun on a mount
+// that points forward, so it fires straight ahead all the time; mount 1 (flash1) aims at a pilot anywhere around, so it fires only in
+// the states where a pilot is in front: while it turns to face the pilot it saw and on the run at them.
+//
+// What happens when a run ends, in this order:
+//   1. More than 15 units from Jinn (summonerBeyond): it turns on the spot to face him (face_jinn: an orbit around the summoner with a
+//      top speed of almost nothing and a sharp "accel", so it stops at once and the body turns at its turn rate), then runs at him.
+//   2. A pilot in the cone in front (within 20 units and 30 degrees to each side of the nose, so 60 degrees wide): it turns on the spot
+//      to face that pilot (aim, a hold locked on the one in the cone), then runs at them.
+//   3. Otherwise it turns on the spot 90 to 180 degrees to a random side (turn: an arc of 180 degrees a second at speed 0 for a random
+//      0.5 to 1 s, its side tossed by "spin" 0), then runs straight on.
+// A run that ends with nobody in the cone forgets the pilot: the next one is a turn. The cone is looked at when a run ends, not all
+// along it (an approximation the person who asked for the unit chose: a pilot who crosses the cone mid-run and leaves it is not seen).
+// Runs are at 0.275 of the serpent's top speed of 20 (5.5 units a second, 16.5 units a run), as asked.
+{
+  "format": 1,
+  "id": "raijinminion_ai",
+  "name": "raijinminion_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "description": "One of Jinn's Holy Serpents. It appears facing straight out from Jinn, from his middle, shielded for about 2 seconds, and flies outward for 1 second. After that it lives in runs of 3 seconds at 5.5 units a second, and every turn is made on the spot before it flies on. It only shoots ahead: its forward gun all the time, its aimed gun only at a pilot in front of it. When a run ends it looks in a cone in front of it (20 units, 60 degrees wide): if a pilot is there, it turns to face that pilot and runs at them; if nobody is, it turns 90 to 180 degrees to a random side and runs on. A serpent more than 15 units from Jinn turns to face him and runs back toward him instead. Reconstruction: the original AI is not in the game files.",
+  "firstShotDelay": 0,
+  "units": [
+    "raijinminion"
+  ],
+  "initial": "spawn_run",
+  "states": [
+    // Born: straight out from Jinn's middle (the way it was born facing) for 1 s, about 5.5 units. The shield lasts about 2 s from birth:
+    // this run and what follows it (first_aim and first_chase, or first_turn).
+    {
+      "id": "spawn_run",
+      "move": { "mode": "dash", "speed": 0.275 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "first_aim", "when": [ { "type": "timeInState", "value": 1 }, { "type": "playerWithin", "value": 20 }, { "type": "facingTarget", "value": 30 } ] },
+        { "to": "first_turn", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // aim, chase_run and turn as below, with what is left of the shield.
+    {
+      "id": "first_aim",
+      "move": { "mode": "hold", "facing": "player" },
+      "fire": { "enabled": true, "guns": [ 0, 1 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "first_chase", "when": [ { "type": "turned", "value": 5 } ] },
+        { "to": "first_chase", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    {
+      "id": "first_chase",
+      "move": { "mode": "dash", "facing": "player", "speed": 0.275 },
+      "fire": { "enabled": true, "guns": [ 0, 1 ], "always": true },
+      "shield": true,
+      "shieldSeconds": 0.8,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "face_jinn", "when": [ { "type": "timeInState", "value": 3 }, { "type": "summonerBeyond", "value": 15 } ] },
+        { "to": "aim", "when": [ { "type": "timeInState", "value": 3 }, { "type": "playerWithin", "value": 20 }, { "type": "facingTarget", "value": 30 } ] },
+        { "to": "turn", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    {
+      "id": "first_turn",
+      "move": { "mode": "arc", "curve": 180, "spin": 0, "speed": 0 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "run", "when": [ { "type": "timeInState", "value": 0.5, "max": 1 } ] }
+      ]
+    },
+    // A run straight on, the way it points (after a turn, or at Jinn).
+    {
+      "id": "run",
+      "move": { "mode": "dash", "speed": 0.275 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "face_jinn", "when": [ { "type": "timeInState", "value": 3 }, { "type": "summonerBeyond", "value": 15 } ] },
+        { "to": "aim", "when": [ { "type": "timeInState", "value": 3 }, { "type": "playerWithin", "value": 20 }, { "type": "facingTarget", "value": 30 } ] },
+        { "to": "turn", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // It saw a pilot: it turns on the spot to face them (locked on the one in the cone), flash1 firing at them.
+    {
+      "id": "aim",
+      "move": { "mode": "hold", "facing": "player" },
+      "fire": { "enabled": true, "guns": [ 0, 1 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "chase_run", "when": [ { "type": "turned", "value": 5 } ] },
+        { "to": "chase_run", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // The run at that pilot, with flash1 on them.
+    {
+      "id": "chase_run",
+      "move": { "mode": "dash", "facing": "player", "speed": 0.275 },
+      "fire": { "enabled": true, "guns": [ 0, 1 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "face_jinn", "when": [ { "type": "timeInState", "value": 3 }, { "type": "summonerBeyond", "value": 15 } ] },
+        { "to": "aim", "when": [ { "type": "timeInState", "value": 3 }, { "type": "playerWithin", "value": 20 }, { "type": "facingTarget", "value": 30 } ] },
+        { "to": "turn", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // Too far from Jinn: it turns on the spot to face him (its turn rate is 270 degrees a second, so 0.7 s is enough for half a turn),
+    // then runs at him.
+    {
+      "id": "face_jinn",
+      "move": { "mode": "orbit", "around": "summoner", "distance": 4, "speed": 1, "topSpeed": 0.01, "accel": 100 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "run", "when": [ { "type": "timeInState", "value": 0.7 } ] }
+      ]
+    },
+    // Nobody in the cone: 90 to 180 degrees on the spot to a random side (180 degrees a second for 0.5 to 1 s), then a run straight on.
+    {
+      "id": "turn",
+      "move": { "mode": "arc", "curve": 180, "spin": 0, "speed": 0 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "run", "when": [ { "type": "timeInState", "value": 0.5, "max": 1 } ] }
+      ]
+    }
+  ]
+}

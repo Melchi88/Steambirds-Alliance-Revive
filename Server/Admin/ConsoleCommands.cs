@@ -26,6 +26,9 @@ public static class ConsoleCommands
         public List<string> Pieces = new List<string>();
     }
 
+    // Commands that only change the player who types them in the game's chat: the console refuses them.
+    private static readonly HashSet<string> chatOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "/maxstats" };
+
     private static readonly ConcurrentDictionary<string, ConcurrentQueue<Pending>> queues =
         new ConcurrentDictionary<string, ConcurrentQueue<Pending>>();
     private static Action<string, string> logger = (_, _) => { };
@@ -79,6 +82,12 @@ public static class ConsoleCommands
             List<PlayerSession> online = PlayerSessions.Online();
             logger("CONSOLE", online.Count + " player(s) online" + (online.Count == 0 ? "" : ": " +
                 string.Join(", ", online.Select(s => s.Name + (s.FromThisPc ? " (host)" : "")))));
+            return;
+        }
+
+        if (chatOnly.Contains(pieces[0]))
+        {
+            logger("CONSOLE", pieces[0] + " only works when a player types it in the game's chat: it was not run");
             return;
         }
 
