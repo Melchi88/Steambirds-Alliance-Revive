@@ -215,7 +215,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Mission Transport (`12000`/`12001`): lists the open dungeons as missions
 - [x] Nexus collision (`collisions` of the map) and the ClientMapInfo of the dungeon terrains
 - [x] Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it
-- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys (a drop ship comes up, waits 60 s and leaves; 0.19.1), the Pain Idol's carrier and `/dungeon NAME`
+- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys (a drop ship comes up, waits 60 s and leaves; 0.20.0), the Pain Idol's carrier and `/dungeon NAME`
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
 - [x] Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test, the host's file and the creator's file, scripts in rooms, fog of war, and a closed carrier when the folder cannot generate. The script of a room is edited in the Script tab of the room mode (section 18)
 - [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played
@@ -418,10 +418,10 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Help window with a search box in every editor (0.15.0): F1 in the Map editor, Room editor, Enemy AI, Formation and Settings > Units; every word must match, F3 moves through the matches
 - [x] Map editor lists (0.15.1): drag a list taller, Move up / Move down and Sort by name on every list (not where the order counts), Export fields to the clipboard and Import fields from another map (Add or Replace, one undo step); checked in the launcher window
 - [x] Map editor: grids, guides and snapping (0.19.0): grid layers that can stop at the walls, rulers with guide lines, wall guides, snap to guides, objects and walls, Measure, presets; checked in the launcher window
-- [x] Enemy AI: summons of one unit only vanish (`despawnSummonsUnit`) and a unit held near home (`homeLimit`) (0.19.1); checked in the simulator and the real window
-- [x] Enemy AI: a locked orbit spread over an arc (`arc`, a C) and following a center that moves (0.19.1); checked in the simulator and the real window
-- [x] Enemy AI: a locked orbit that closes at a pace and turns faster as it closes (`closeRate`, `revolveTo`), `summonerWithin` and `summonInState` (0.19.1); checked in the simulator and the real window
-- [x] Enemy AI: a path that arrives in a set time (`arriveSeconds`) and a locked orbit fixed on the map (`absolute`, `around` `summonerSummoner`) (0.19.1); checked in the simulator and the real window
+- [x] Enemy AI: summons of one unit only vanish (`despawnSummonsUnit`) and a unit held near home (`homeLimit`) (0.20.0); checked in the simulator and the real window
+- [x] Enemy AI: a locked orbit spread over an arc (`arc`, a C) and following a center that moves (0.20.0); checked in the simulator and the real window
+- [x] Enemy AI: a locked orbit that closes at a pace and turns faster as it closes (`closeRate`, `revolveTo`), `summonerWithin` and `summonInState` (0.20.0); checked in the simulator and the real window
+- [x] Enemy AI: a path that arrives in a set time (`arriveSeconds`) and a locked orbit fixed on the map (`absolute`, `around` `summonerSummoner`) (0.20.0); checked in the simulator and the real window
 - [x] Enemy AI: the original combat vocabulary (0.20.0): damage taken per state and crowd resistance, adjust and set health, damage and arc conditions, random ways out, fire now, sound, buffs, think time, move limits
 - [x] Enemy AI: world awareness (0.20.0): markers, variables, words between units (a map script hears the ones told to the entrances and exits), units and family near, players with a buff near, packs of states, the original `goinghome` states
 - [x] Enemy AI: the look of a state (0.20.0): bullet speed and reach, and size, opacity and tint painted by plugin 1.44.0 (not played); radar name and turret aim already work in the stock game

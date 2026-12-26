@@ -249,7 +249,7 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   painted arena (around the spot it appeared at when it has none): no group is made there while it lives, and the groups nobody has
   woken yet leave when it appears. New event bosses and tutorial targets keep out of the zones of the world arenas. The host's
   own spawns (`Spawn boss here`, `/enemy`) go where they are put. The setting is not in the original game.
-- **Common enemies flee the boss fights (0.19.1).** While the boss of an arena lives, an ordinary enemy that comes within
+- **Common enemies flee the boss fights (0.20.0).** While the boss of an arena lives, an ordinary enemy that comes within
   `bossArenaFleeDistance` units (10) of the sides of the arena drops the pilot it was chasing, holds its fire, turns around and flies
   straight away from the middle. It stops 15 units past the line and rests there: a pilot inside the line does not wake it, a pilot outside
   within `wakeRadius` or a shot does. A live event boss has the same zone around its painted arena, or around the boss itself,
@@ -521,7 +521,7 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   (teal fog, paved floor, palace cliffs); which tile it was is not in the game data, so Kai, Jinn and Rei use `egyptianboss`, the one
   that matched when every tile of the game was painted in the world and compared with the videos (09/12/2026). Reconstruction.
   `WorldServer.EventArenas.cs`.
-- **Quiet after the kill (0.19.1).** For `eventBossQuietSeconds` (300, 0 to 3600, 0 = off, applies at once) after an event boss is killed, both
+- **Quiet after the kill (0.20.0).** For `eventBossQuietSeconds` (300, 0 to 3600, 0 = off, applies at once) after an event boss is killed, both
   zones it had stay: nothing new spawns within `bossArenaSafeZone` of its ground (ordinary groups, the bosses a biome keeps, another event
   boss, a tutorial target) and ordinary enemies still flee at `bossArenaFleeDistance`. The ground is the painted arena, or, for a boss
   with none, a circle around the place it died, as wide as the arena it would have had. World bosses at their own arenas and the host's
