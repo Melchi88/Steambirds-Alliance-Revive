@@ -1,11 +1,15 @@
-// Jinn's Flame Disc (raijinring), phases 1 and 2 of raijin_ai. It follows Jinn's state (summonerInState) and summons the five small Flame Discs,
+// Jinn's Flame Disc (raijinring), phases 1 to 4 of raijin_ai. It follows Jinn's state (summonerInState) and summons the five small Flame Discs,
 // whose AI (raijinringminion_ai) follows this one's state by name: keep the state ids in step with it.
 //   tight / expanded / open: stage 1A, right behind Jinn: a locked orbit with no revolve keeps its place on his body as he turns to the
 //   pilot (and through his full turn of 1B). It vanishes (gone) when its last small disc dies, which is how Jinn knows.
 //   orbit1 / orbit2 / orbit3: stage 1B, circling Jinn. One lap is 360 / 60 = 6 s. orbit2 is cut short (4 s, when Jinn
 //   enters p1b_orbit3); from orbit3 it is at 5.2 units, a lap every 8 s, and unshielded.
-//   born: picks the phase the moment it appears, by Jinn's state (phase 2: p2b_summon), and goes on in the same tick.
+//   born: picks the phase the moment it appears, by Jinn's state (phase 2: p2b_summon; phase 3: p3b_summon, then p3c_spin2; phase 4: p4a_spin, then p4c_spin2), and goes on in the same tick.
 //   p2_travel ... p2_aim: stage 2B, a loop where the disc keeps the clock itself until it is destroyed.
+//   p3_tight, p3_pentagon: stage 3B, right behind Jinn; it vanishes (gone) with its last small disc, as in 1A.
+//   p3c_tight, p3c_orbit1 to p3c_orbit3_rest: stage 3C, a copy of 1B's tight, orbit1 to orbit3_rest, with a clock of its own to tune.
+//   p4_tight, p4_open: stages 4A and 4B, right behind Jinn; it vanishes (gone) with its last small disc, as in 1A.
+//   p4c_tight, p4c_orbit1 to p4c_orbit3_rest: stage 4C, the same copy of 1B.
 // It fires its own mount 0 (main, a ring) all the time it is there, from its first moment (firstShotDelay 0).
 {
   "format": 1,
@@ -14,7 +18,7 @@
   "author": "Melchi88",
   "madeBy": "assisted",
   "ready": false,
-  "description": "Jinn's Flame Disc, firing rings of shots all the time. It appears shielded right behind Jinn with five small Flame Discs circling it fast in a tight ring, and keeps that place as Jinn turns, while Jinn's loop sends the small discs wide and back. It vanishes when its last small disc is destroyed. The second disc of the phase leaves its place once Jinn has locked on a pilot and circles him, a lap every 6 seconds; after a lap and two thirds, the second one tighter, it eases out to 5.2 units, circles him a little slower, and its shield drops until it is destroyed, its weak spot rings showing for 1 second in every 4. In phase 2 it appears in front of Jinn with five small discs circling it tight and, once he faces the nearest pilot, aims with him for 1 second, a red rectangle turning with it to show where it will go, then shoots straight ahead for 1.1 seconds, about 13 units. From there it circles Jinn, as fast as on its unshielded lap of phase 1, while it closes in on him: it throws the small discs out in half a second, then its shield drops, its weak spot rings showing for 1 second in every 4, and they circle it for 8 seconds. Then it is shielded again and they spiral back into it in 3 seconds, a striped red circle marking it for the first 2. They circle it tight until, 1 second after the circle is gone, a Jinn Inferno comes out of it. 1.5 seconds later it glides back to Jinn with them and starts over, until it is destroyed. Reconstruction: the original AI is not in the game files.",
+  "description": "Jinn's Flame Disc, firing rings of shots all the time. It appears shielded right behind Jinn with five small Flame Discs circling it fast in a tight ring, and keeps that place as Jinn turns, while Jinn's loop sends the small discs wide and back. It vanishes when its last small disc is destroyed. The second disc of the phase leaves its place once Jinn has locked on a pilot and circles him, a lap every 6 seconds; after a lap and two thirds, the second one tighter, it eases out to 5.2 units, circles him a little slower, and its shield drops until it is destroyed, its weak spot rings showing for 1 second in every 4. In phase 2 it appears in front of Jinn with five small discs circling it tight and, once he faces the nearest pilot, aims with him for 1 second, a red rectangle turning with it to show where it will go, then shoots straight ahead for 1.1 seconds, about 13 units. From there it circles Jinn, as fast as on its unshielded lap of phase 1, while it closes in on him: it throws the small discs out in half a second, then its shield drops, its weak spot rings showing for 1 second in every 4, and they circle it for 8 seconds. Then it is shielded again and they spiral back into it in 3 seconds, a striped red circle marking it for the first 2. They circle it tight until, 2.5 seconds after the circle is gone, it glides back to Jinn with them and starts over, until it is destroyed. In phase 3 it appears right behind Jinn, shielded, and 1 second later throws its small discs out to a pentagon that stays where Jinn was, while it follows him; it vanishes when the last of them is destroyed or after 45 seconds. Then a new one circles him as the second disc of phase 1 did, until it is destroyed. In phase 4 it appears right behind Jinn, shielded, as he turns a full circle, and stays there while he chases a pilot, its small discs circling it tight, without a shield from then on; it vanishes when the last of them is destroyed. Then a last one circles him as the second disc of phase 1 did, until it is destroyed. Reconstruction: the original AI is not in the game files.",
   "firstShotDelay": 0,
   "units": [
     "raijinring"
@@ -30,6 +34,11 @@
       "transitions": [
         { "to": "p2_ready", "when": [ { "type": "summonerInState", "state": "p2b_summon" } ] },
         { "to": "p2_ready", "when": [ { "type": "summonerInState", "state": "p2b_disc" } ] },
+        { "to": "p3_tight", "when": [ { "type": "summonerInState", "state": "p3b_summon" } ] },
+        { "to": "p3_tight", "when": [ { "type": "summonerInState", "state": "p3b_pentagon" } ] },
+        { "to": "p3c_tight", "when": [ { "type": "summonerInState", "state": "p3c_spin2" } ] },
+        { "to": "p4_tight", "when": [ { "type": "summonerInState", "state": "p4a_spin" } ] },
+        { "to": "p4c_tight", "when": [ { "type": "summonerInState", "state": "p4c_spin2" } ] },
         { "to": "tight" }
       ]
     },
@@ -132,7 +141,7 @@
         { "to": "p2_burst", "when": [ { "type": "timeInState", "value": 1.1 } ] }
       ]
     },
-    // From here to p2_inferno it circles Jinn, clockwise, wherever he creeps, and closes in on him (closeRate 1.5 units a second, never nearer than
+    // From here to p2_warn_rest it circles Jinn, clockwise, wherever he creeps, and closes in on him (closeRate 1.5 units a second, never nearer than
     // distance 5.2) at the speed of its open lap in phase 1 (orbit3: 45 degrees a second at 5.2 units, about 4.1 units a second). A circle turns in
     // degrees, so the turn grows as the circle closes: 4.1 / radius x 57.3, and a little under it farther out (16 at 14 units), where the 1.5
     // inward adds to it.
@@ -187,9 +196,7 @@
       ]
     },
     // INWARD SPIRAL: the small discs spiral back in, in 3 s, and then circle it tight. For the first 2 s (p2_warn) the game's striped red circle
-    // (6 units, 1 s long, played twice) marks the disc; 1 s after it is gone (p2_warn_rest) one Jinn Inferno
-    // (raijinthunderball_ai, with its own clock of 9 s) comes out of the disc, which circles on for 1.5 s more (p2_inferno). The disc is shielded
-    // from here on.
+    // (6 units, 1 s long, played twice) marks the disc, which circles on for 2.5 s more (p2_warn_rest). The disc is shielded from here on.
     {
       "id": "p2_warn",
       "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 45, "spin": 1, "distance": 5.2, "closeRate": 1.5, "speed": 1, "topSpeed": 12 },
@@ -209,18 +216,7 @@
       "shield": true,
       "effect": "none",
       "transitions": [
-        { "to": "p2_inferno", "when": [ { "type": "timeInState", "value": 1 } ] }
-      ]
-    },
-    {
-      "id": "p2_inferno",
-      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 45, "spin": 1, "distance": 5.2, "closeRate": 1.5, "speed": 1, "topSpeed": 12 },
-      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
-      "shield": true,
-      "effect": "none",
-      "summons": [ { "unit": "raijinthunderball", "ai": "raijinthunderball_ai", "place": "ring", "count": 1, "distance": 0.1 } ],
-      "transitions": [
-        { "to": "p2_return", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+        { "to": "p2_return", "when": [ { "type": "timeInState", "value": 2.5 } ] }
       ]
     },
     // RETURN: it glides straight to Jinn in 1.5 s
@@ -266,6 +262,157 @@
       "warningEvery": 0,
       "transitions": [
         { "to": "p2_travel", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+
+    // 3B: right behind Jinn as he creeps, its small discs tight around it for 1 s...
+    {
+      "id": "p3_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "distance": 2.4, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinringminion", "ai": "raijinringminion_ai", "place": "ring", "count": 5, "distance": 1.5, "keepTimer": true }
+      ],
+      "transitions": [
+        { "to": "gone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinringminion" } ] },
+        { "to": "p3_pentagon", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // ...then it throws them out to the pentagon (raijinringminion_ai, p3_launch) and stays behind Jinn, shielded, until the last of them is
+    // destroyed (it vanishes, and Jinn goes on to 3C) or Jinn sends it away at the end of the 45 s.
+    {
+      "id": "p3_pentagon",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "distance": 2.4, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "gone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinringminion" } ] }
+      ]
+    },
+
+    // 3C, stage 1B again: tight, orbit1, orbit2, orbit3 and orbit3_rest with the same numbers, following Jinn's states of phase 3.
+    {
+      "id": "p3c_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "distance": 2.4, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinringminion", "ai": "raijinringminion_ai", "place": "ring", "count": 5, "distance": 1.5, "keepTimer": true }
+      ],
+      "transitions": [
+        { "to": "p3c_orbit1", "when": [ { "type": "summonerInState", "state": "p3c_orbit" } ] }
+      ]
+    },
+    {
+      "id": "p3c_orbit1",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 60, "spin": 1, "distance": 6, "closeSeconds": 1.5, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p3c_orbit2", "when": [ { "type": "timeInState", "value": 6 } ] }
+      ]
+    },
+    {
+      "id": "p3c_orbit2",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 60, "spin": 1, "distance": 4.5, "closeSeconds": 1.5, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p3c_orbit3", "when": [ { "type": "summonerInState", "state": "p3c_orbit3" } ] }
+      ]
+    },
+    {
+      "id": "p3c_orbit3",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 45, "spin": 1, "distance": 5.2, "closeSeconds": 2, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "effect": "weakspot_stateful",
+      "transitions": [
+        { "to": "p3c_orbit3_rest", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    {
+      "id": "p3c_orbit3_rest",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 45, "spin": 1, "distance": 5.2, "closeSeconds": 2, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "effect": "none",
+      "transitions": [
+        { "to": "p3c_orbit3", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+
+    // 4A: right behind Jinn, turning with him in his full turn, its small discs tight around it, shielded.
+    {
+      "id": "p4_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "distance": 2.4, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinringminion", "ai": "raijinringminion_ai", "place": "ring", "count": 5, "distance": 1.5, "keepTimer": true }
+      ],
+      "transitions": [
+        { "to": "p4_open", "when": [ { "type": "summonerInState", "state": "p4b_chase" } ] }
+      ]
+    },
+    // 4B: still behind him and shielded while he chases a pilot; its small discs have no shield (raijinringminion_ai, p4_open). It vanishes with the
+    // last of them, and Jinn goes on to 4C.
+    {
+      "id": "p4_open",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "distance": 2.4, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "gone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinringminion" } ] }
+      ]
+    },
+
+    // 4C, stage 1B again: tight, orbit1, orbit2, orbit3 and orbit3_rest with the same numbers, following Jinn's states of phase 4.
+    {
+      "id": "p4c_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "distance": 2.4, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinringminion", "ai": "raijinringminion_ai", "place": "ring", "count": 5, "distance": 1.5, "keepTimer": true }
+      ],
+      "transitions": [
+        { "to": "p4c_orbit1", "when": [ { "type": "summonerInState", "state": "p4c_orbit" } ] }
+      ]
+    },
+    {
+      "id": "p4c_orbit1",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 60, "spin": 1, "distance": 6, "closeSeconds": 1.5, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p4c_orbit2", "when": [ { "type": "timeInState", "value": 6 } ] }
+      ]
+    },
+    {
+      "id": "p4c_orbit2",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 60, "spin": 1, "distance": 4.5, "closeSeconds": 1.5, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p4c_orbit3", "when": [ { "type": "summonerInState", "state": "p4c_orbit3" } ] }
+      ]
+    },
+    {
+      "id": "p4c_orbit3",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 45, "spin": 1, "distance": 5.2, "closeSeconds": 2, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "effect": "weakspot_stateful",
+      "transitions": [
+        { "to": "p4c_orbit3_rest", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    {
+      "id": "p4c_orbit3_rest",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 45, "spin": 1, "distance": 5.2, "closeSeconds": 2, "speed": 1, "topSpeed": 12 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "effect": "none",
+      "transitions": [
+        { "to": "p4c_orbit3", "when": [ { "type": "timeInState", "value": 3 } ] }
       ]
     }
   ]

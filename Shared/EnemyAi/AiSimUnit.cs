@@ -501,6 +501,8 @@ public sealed class AiSimUnit
                 HasSummoner = Summoner != null && !Summoner.Dead,
                 SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
                 SummonerRot = Summoner != null ? Summoner.Rot : 0f,
+                HasSummonerSummoner = Summoner is { Dead: false, Summoner.Dead: false },
+                SummonerSummonerX = Summoner?.Summoner?.X ?? 0f, SummonerSummonerY = Summoner?.Summoner?.Y ?? 0f,
                 CountSiblings = name => world.CountSiblings(this, name),
                 SiblingDistance = name => world.SiblingDistance(this, name),
                 SiblingPlaces = () => world.SiblingPlaces(this),

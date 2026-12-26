@@ -35,6 +35,9 @@ public struct AiSense
     // The unit that summoned this one, when it is still alive (orbit "around": "summoner").
     public bool HasSummoner;
     public float SummonerX, SummonerY, SummonerRot;
+    // The unit that summoned that one, when both are still alive (orbit "around": "summonerSummoner").
+    public bool HasSummonerSummoner;
+    public float SummonerSummonerX, SummonerSummonerY;
     // siblingsAtMost: other live units this unit's summoner summoned (argument: only that summon type; "" = any).
     public Func<string, int>? CountSiblings;
     // siblingWithin: how far the nearest other live unit its summoner summoned is, center to center (argument: only that summon type;
@@ -297,6 +300,9 @@ public sealed partial class AiRuntime
     private readonly HashSet<string> statesStarted = new(AiCatalog.StateIdComparer);
     // path with frame "entry": where the unit was and the way it pointed when the state started.
     private float pathFromX, pathFromY, pathFromRot;
+    // orbit lock with absolute: where the center was when the first such state in a row started (NaN = not taken yet), and around what.
+    private float fixedCenterX = float.NaN, fixedCenterY;
+    private string fixedAround = "";
     private float summonerTurn = 1f;
     // arc: the heading the unit is flying on, and the side it turns to. hold: the heading it turns to (NaN = none yet).
     private float arcHeading = float.NaN;
@@ -544,6 +550,9 @@ public sealed partial class AiRuntime
         pathFromX = s.X;
         pathFromY = s.Y;
         pathFromRot = s.Rot;
+        string fixedNow = state.Move.Mode == "orbit" && state.Move.Lock && state.Move.Absolute ? (state.Move.Around ?? "").Trim().ToLowerInvariant() : "";
+        if (fixedNow.Length == 0 || fixedNow != fixedAround) fixedCenterX = float.NaN;
+        fixedAround = fixedNow;
         // A state that locks keeps the player of the state before it, when that one locked too (they are this tick's target).
         LockedPlayer = state.LockTarget && s.HasTarget ? s.TargetKey : null;
         Out.EnteredStates.Add(state);
@@ -899,6 +908,10 @@ public sealed partial class AiRuntime
                 cx = s.SummonerX;
                 cy = s.SummonerY;
                 return s.HasSummoner;
+            case "summonersummoner":
+                cx = s.SummonerSummonerX;
+                cy = s.SummonerSummonerY;
+                return s.HasSummonerSummoner;
             case "home":
                 cx = s.HomeX;
                 cy = s.HomeY;
@@ -914,13 +927,64 @@ public sealed partial class AiRuntime
         }
     }
 
+    // The same, for a locked orbit with absolute: where the center was when the first of these states in a row started.
+    private bool FixedCenter(AiMove m, in AiSense s, out float cx, out float cy)
+    {
+        if (float.IsNaN(fixedCenterX))
+        {
+            if (!OrbitCenter(m.Around, s, out cx, out cy)) return false;
+            fixedCenterX = cx;
+            fixedCenterY = cy;
+        }
+        cx = fixedCenterX;
+        cy = fixedCenterY;
+        return true;
+    }
+
+    // path with arriveSeconds: where the unit has to be "elapsed" seconds into the state, going from where it was when the state started
+    // through every point at one even pace.
+    private void TimedPathPoint(AiMove m, List<AiPoint> points, in AiSense s, float elapsed, out float x, out float y)
+    {
+        float length = 0f, fromX = pathFromX, fromY = pathFromY;
+        foreach (AiPoint point in points)
+        {
+            PathPoint(m, point, s, out float px, out float py);
+            length += AiMath.Distance(fromX, fromY, px, py);
+            fromX = px;
+            fromY = py;
+        }
+        x = fromX;
+        y = fromY;
+        if (elapsed >= m.ArriveSeconds) return;
+        float left = length * Math.Max(0f, elapsed) / m.ArriveSeconds;
+        fromX = pathFromX;
+        fromY = pathFromY;
+        foreach (AiPoint point in points)
+        {
+            PathPoint(m, point, s, out float px, out float py);
+            float leg = AiMath.Distance(fromX, fromY, px, py);
+            if (left <= leg && leg > 0.0001f)
+            {
+                x = fromX + (px - fromX) * left / leg;
+                y = fromY + (py - fromY) * left / leg;
+                return;
+            }
+            left -= leg;
+            fromX = px;
+            fromY = py;
+        }
+    }
+
     // orbit lock with arc: this unit's place on the arc, relative to baseRot (as lockAngle). The unit and the other units of the same
     // unit its summoner summoned share "arc" degrees of the circle, evenly from end to end, in the order they go round it now. Counted
     // once, when the state starts. On the summoner's body (no revolve) the gap that is left is centered behind the center (180 degrees
     // from baseRot). On a circle that revolves the arc is centered where the group is now, and the order is counted round from one unit
     // of the group (the first in Order), not from a fixed heading: the units of a group may start the state a tick apart and they
     // revolve meanwhile, so a fixed heading could fall between two of them for one and not for the other, and two would take one place.
-    private static float ArcSlot(float arc, float myAngle, AiSense s, float ox, float oy, float baseRot, bool revolves)
+    // "byOrder" (a fixed center with no revolve): the places go by the order the units were summoned in, whatever their headings, because
+    // units still circling something else beside the center pass each other as seen from it, and two that count a moment apart could take
+    // one place.
+    private static float ArcSlot(float arc, float myAngle, AiSense s, float ox, float oy, float baseRot, bool revolves, bool byOrder)
     {
         static float Wrap(float a) { a %= 360f; return a < 0f ? a + 360f : a; }
         var group = new List<(float Angle, int Order)> { (myAngle, 0) };
@@ -928,6 +992,12 @@ public sealed partial class AiRuntime
             group.Add((AiMath.Heading(ox, oy, x, y) - baseRot, order));
         int count = group.Count;
         float step = count > 1 ? arc / (count - 1) : 0f;
+        if (!revolves && byOrder)
+        {
+            int before = 0;
+            foreach (var g in group) if (g.Order < 0) before++;
+            return AiMath.NormalizeAngle(180f + (360f - arc) / 2f + (count > 1 ? before * step : arc / 2f));
+        }
         if (!revolves)
         {
             float mine = Wrap(myAngle - 180f);
@@ -955,10 +1025,11 @@ public sealed partial class AiRuntime
     private static void WanderCenter(string? around, in AiSense s, out float cx, out float cy)
     {
         string kind = (around ?? "").Trim().ToLowerInvariant();
-        if ((kind == "player" && s.HasTarget) || (kind == "summoner" && s.HasSummoner) || (kind == "leader" && s.HasLeader))
+        if ((kind == "player" && s.HasTarget) || (kind == "summoner" && s.HasSummoner) || (kind == "summonersummoner" && s.HasSummonerSummoner) || (kind == "leader" && s.HasLeader))
         {
             if (kind == "player") { cx = s.TargetX; cy = s.TargetY; }
             else if (kind == "summoner") { cx = s.SummonerX; cy = s.SummonerY; }
+            else if (kind == "summonersummoner") { cx = s.SummonerSummonerX; cy = s.SummonerSummonerY; }
             else { cx = s.LeaderX; cy = s.LeaderY; }
             return;
         }
@@ -1265,14 +1336,16 @@ public sealed partial class AiRuntime
         switch (m.Mode)
         {
             case "orbit":
-                if (OrbitCenter(m.Around, s, out float ox, out float oy))
+                bool lockedOrbit = m.Lock && m.Around.Length > 0 && !m.Around.Equals("player", StringComparison.OrdinalIgnoreCase);
+                bool fixedCenter = lockedOrbit && m.Absolute;
+                if (fixedCenter ? FixedCenter(m, s, out float ox, out float oy) : OrbitCenter(m.Around, s, out ox, out oy))
                 {
-                    if (m.Lock && m.Around.Length > 0 && !m.Around.Equals("player", StringComparison.OrdinalIgnoreCase))
+                    if (lockedOrbit)
                     {
                         // A fixed place on the circle, turning with the summoner's body.
                         bool revolves = m.Revolve > 0f;
                         float side = m.Spin < 0 ? -1f : 1f;
-                        bool onBody = !revolves && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner;
+                        bool onBody = !revolves && !fixedCenter && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner;
                         float baseRot = onBody ? s.SummonerRot : 0f;
                         float radius = Math.Max(1f, m.Distance);
                         if (float.IsNaN(lockAngle))
@@ -1280,7 +1353,7 @@ public sealed partial class AiRuntime
                             lockAngle = AiMath.NormalizeAngle(AiMath.Heading(ox, oy, s.X, s.Y) - baseRot);
                             lockRadius = AiMath.Distance(s.X, s.Y, ox, oy);
                             lockedAt = s.Now;
-                            lockArcShift = m.Arc > 0f && m.Arc < 360f ? AiMath.AngleDifference(lockAngle, ArcSlot(m.Arc, lockAngle, s, ox, oy, baseRot, revolves)) : 0f;
+                            lockArcShift = m.Arc > 0f && m.Arc < 360f ? AiMath.AngleDifference(lockAngle, ArcSlot(m.Arc, lockAngle, s, ox, oy, baseRot, revolves, fixedCenter)) : 0f;
                         }
                         // The speed below is four times the gap, so a moving place is aimed at a quarter of a second ahead of itself: the
                         // unit then flies right on it. An even pace (steady) aims one tick ahead instead, so the unit does not slow down
@@ -1379,6 +1452,22 @@ public sealed partial class AiRuntime
                     o.TargetX = forwardX;
                     o.TargetY = forwardY;
                     o.TargetVel = 0f;
+                    break;
+                }
+                if (m.ArriveSeconds > 0f && s.Dt > 0f)
+                {
+                    // On time: this tick's step ends where the unit has to be by then. It aims a little farther along, so it keeps its speed
+                    // (the client draws the flight from it) until the step that reaches the end, which stops it there.
+                    float due = (float)(s.Now - enteredAt) + s.Dt;
+                    if (due >= m.ArriveSeconds - 0.001f) due = m.ArriveSeconds;
+                    TimedPathPoint(m, points!, s, due, out float dueX, out float dueY);
+                    TimedPathPoint(m, points!, s, due + 0.25f, out o.TargetX, out o.TargetY);
+                    o.TargetVel = AiMath.Distance(s.X, s.Y, dueX, dueY) / s.Dt * (due >= m.ArriveSeconds ? 1.01f : 1f);
+                    o.TopSpeed = Math.Max(0.1f, o.TargetVel);
+                    o.Accel = 100000f;
+                    o.Slide = true;
+                    if (pathFacing.Length == 0 && o.SpinRate == 0f)
+                        o.FaceRot = o.TargetVel > 0.01f ? AiMath.Heading(s.X, s.Y, o.TargetX, o.TargetY) : s.Rot;
                     break;
                 }
                 if (pathIndex >= count) pathIndex = m.Loop ? 0 : count - 1;

@@ -99,13 +99,13 @@ internal static class AiFields
         {
             Choices = () => AiCatalog.AroundPlaces,
             AllowEmpty = true,
-            Help = "orbit: who the circle is around. Empty = the player. wander: the place the unit wanders around. Empty = home, where it was born. A place that is not there (no player, the summoner died, no leader): an orbit flies straight ahead, a wander goes around home.",
+            Help = "orbit: who the circle is around. Empty = the player; summonerSummoner = the unit that summoned its summoner. wander: the place the unit wanders around. Empty = home, where it was born. A place that is not there (no player, the summoner died, no leader): an orbit flies straight ahead, a wander goes around home.",
             EnabledWhen = UsedBy("orbit", "wander")
         };
-        yield return new FieldSpec("move.absolute", "Fixed points (wander)", FieldKind.Bool)
+        yield return new FieldSpec("move.absolute", "Fixed on the map (orbit, wander)", FieldKind.Bool)
         {
-            Help = "wander: off, the points move with the place the unit wanders around (the player, the summoner). On, each point is picked around the place as it is at that moment and stays where it is on the map: the unit flies to it even if the place moves away. The next point is picked around the place's new position.",
-            EnabledWhen = UsedBy("wander")
+            Help = "wander: off, the points move with the place the unit wanders around (the player, the summoner). On, each point is picked around the place as it is at that moment and stays where it is on the map: the unit flies to it even if the place moves away. The next point is picked around the place's new position. orbit with lock: on, the circle stays around where its center was when the state started, wherever the center goes; states like this in a row keep the center of the first one, and with Spread over (and no Goes around) the units take fixed places on the map, in the order they were summoned (Jinn's pentagon of small Flame Discs).",
+            EnabledWhen = data => ModeOf(data) == "wander" || OrbitLocked(data)
         };
         yield return new FieldSpec("move.lock", "Lock to the circle", FieldKind.Bool)
         {
@@ -182,6 +182,8 @@ internal static class AiFields
             DefaultBool = true, Help = "path: off = stop at the last point.",
             EnabledWhen = UsedBy("path")
         };
+        yield return Number("move.arriveSeconds", "Arrives in (s)", 0, 0, 60, 0.5,
+            "path: the whole way, from where the unit is when the state starts to the last point, takes exactly this many seconds at an even pace, however far it is, and the unit stays there. Speed, Top speed, Acceleration and Loop the path are not read then. One point 0 0 brings it back to where it was born (Jinn's return). 0 = it flies at Speed.", UsedBy("path"));
         yield return new FieldSpec("move.frame", "Points measured from", FieldKind.Choice)
         {
             Choices = () => AiCatalog.PathFrames.Select(o => o.Id),

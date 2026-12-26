@@ -55,7 +55,7 @@ The screens of the two editor tabs and their decisions are in `docs/enemy-ai-ux-
   unknown id is logged once and the built-in `behavior` runs. `TypeFlight(type)` is the flight the first state names (it tells idle,
   fixed, mine, kamikaze and route units apart).
 - `Think` with a brain: `BrainStep` runs the state machine and does what the states ask; `mode = "brain"` takes its destination and
-  speed, and the common code (separation between enemies, room limits, `AiMotion.Steer`) still runs after it. `Hold` makes it a
+  speed, and the common code (separation between enemies, which skips what the unit itself summoned, room limits, `AiMotion.Steer`) still runs after it. `Hold` makes it a
   turret. A state with the `builtin` move hands the flight to the old switch of `Think` (`FlightMode`), with `speedMult` on the
   unit's speed and the type's `aggroRadius` deciding the wake-up, exactly as without an AI.
 - Fire: the state's `fire` overrides enabled, guns (`GunAllowed`), rate, range and aim lead. `aggroRadius` is ignored: `Aggro` = a live
@@ -201,6 +201,13 @@ code paths, the server's and the simulator's, both are given: they must stay the
   start from where the unit is, so a run of states with the same numbers flies as one (Jinn's Flame Disc blinks its weak spot over four
   such states). `revolveTo` is `AiMath.Turned`: the degrees gone after a time, for a turn that goes evenly from `revolve` to it over that
   time. *(reviewed 23/12/2026)*
+- `orbit` with `lock` and `absolute` (0.19.1): `AiRuntime.FixedCenter` takes the center once and `Enter` keeps it while the states that follow are
+  the same kind around the same place, so a launch and a hold share it. With `arc` and no `revolve`, `ArcSlot` hands the places out by summon
+  order, not by heading: units that circle something beside the center pass each other as seen from it, and two that count a moment apart
+  could take one place. `around` `summonerSummoner` reads `AiSense.SummonerSummonerX` / `Y`. *(reviewed 24/12/2026)*
+- `path` with `arriveSeconds` (0.19.1): each tick `TimedPathPoint` says where the unit has to be at its end and the speed is set to get there,
+  aiming a little farther along so the client is sent the flight's real speed. The step that reaches the end stops the unit; a state that
+  follows and has to stand exactly there can be the same path with 0.1 s (Jinn's salvo). *(reviewed 24/12/2026)*
 - `toss`: `AiRuntime` flies once from where the unit is to a spot in `duration` seconds, easing out; the runtime gives the exact
   position (`AiOutput.Thrown`) and the caller applies it with `AiMotion.Thrown`: no steering, separation or walls, and the client gets the
   flight's own heading (`Enemy.Course`). The spot is the summon line's `to` (a formation point measured from the summoner at the moment

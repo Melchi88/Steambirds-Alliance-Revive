@@ -1,4 +1,4 @@
-// Jinn's small Flame Discs (raijinringminion), phases 1 and 2 of raijin_ai. The Flame Disc summons them (raijinring_ai) and they follow its state
+// Jinn's small Flame Discs (raijinringminion), phases 1 to 4 of raijin_ai. The Flame Disc summons them (raijinring_ai) and they follow its state
 // by name (summonerInState). They circle the disc clockwise on a locked orbit (tight: a lap every 1.2 s on a 1.5-unit
 // circle; wide: a lap every 4.8 s on 6 units; the C: 7 units, a lap every 4.8 s). A fast lap cuts inside its circle (a unit aims a quarter of a second ahead
 // of its place), so tight asks for 2.3 to fly 1.5, wide for 6.3 to fly 6 and the C for 7.3 to fly 7: "revolve" keeps the gaps they have, and a
@@ -9,7 +9,10 @@
 // orbit_c is the "C" of stage 1B step 4: "arc" 150 on 7 units puts the five 37.5 degrees apart (4.5 units center to center), wide
 // enough for a few pilots inside it to shoot the disc, and the C keeps turning round the disc.
 // Phase 2 (stage 2B): p2_tight while the disc travels, p2_burst and p2_burst2 straight out from it, p2_orbit round it, p2_inward back to it, p2_docked there. The numbers to tune
-// are listed in raijin_ai. "firstShotDelay" 0 is for it: they fire from the launch on (in phase 1 they are born long before they fire).
+// are listed in raijin_ai.
+// Phase 3: born in tight as in phase 1; p3_launch and p3_pentagon are stage 3B, p3c_orbit_tight to p3c_orbit_c stage 3C (1B again).
+// Phase 4: born in tight; p4_open is stage 4B, p4c_orbit_tight to p4c_orbit_c stage 4C (1B again).
+// "firstShotDelay" 0 is for it: they fire from the launch on (in phase 1 they are born long before they fire).
 {
   "format": 1,
   "id": "raijinringminion_ai",
@@ -17,7 +20,7 @@
   "author": "Melchi88",
   "madeBy": "assisted",
   "ready": false,
-  "description": "One of the five small Flame Discs that circle Jinn's Flame Disc clockwise. Around the first disc they circle it fast, tight and shielded (a lap every 1.2 s), swing out wide firing tracers when Jinn calls them, then close in again without their shield for a while. Around the second disc they fire tracers while it circles Jinn, swing out wide on its second lap and, from its third, round it in a C, 7 units out, with room inside for pilots. In phase 2 they circle the disc tight, firing tracers all the time, while it flies ahead, fly out from it in five straight lines 72 degrees apart for half a second while it starts to circle Jinn, circle it 7 units out for 8 seconds, then spiral back to it, faster and faster, in 3 seconds, and circle it tight while it goes back to Jinn, until it is launched again. They are shielded all along there. They vanish when their disc is gone. Reconstruction: the original AI is not in the game files.",
+  "description": "One of the five small Flame Discs that circle Jinn's Flame Disc clockwise. Around the first disc they circle it fast, tight and shielded (a lap every 1.2 s), swing out wide firing tracers when Jinn calls them, then close in again without their shield for a while. Around the second disc they fire tracers while it circles Jinn, swing out wide on its second lap and, from its third, round it in a C, 7 units out, with room inside for pilots. In phase 2 they circle the disc tight, firing tracers all the time, while it flies ahead, fly out from it in five straight lines 72 degrees apart for half a second while it starts to circle Jinn, circle it 7 units out for 8 seconds, then spiral back to it, faster and faster, in 3 seconds, and circle it tight while it goes back to Jinn, until it is launched again. They are shielded all along there. In phase 3 they are thrown out to a pentagon 10.24 units round the place where Jinn was, turn their backs to its middle and hold it without a shield, firing their burst guns, until they are destroyed or 45 seconds are up; those of the next disc do as in the second half of phase 1. In phase 4 they circle their disc tight, right behind Jinn, and lose their shield when he starts to chase a pilot, until they are destroyed; those of the last disc do as in the second half of phase 1. They vanish when their disc is gone. Reconstruction: the original AI is not in the game files.",
   "firstShotDelay": 0,
   "units": [
     "raijinringminion"
@@ -34,6 +37,10 @@
         { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
         { "to": "expanded", "when": [ { "type": "summonerInState", "state": "expanded" } ] },
         { "to": "orbit_tight", "when": [ { "type": "summonerInState", "state": "orbit1" } ] },
+        { "to": "p3_launch", "when": [ { "type": "summonerInState", "state": "p3_pentagon" } ] },
+        { "to": "p3c_orbit_tight", "when": [ { "type": "summonerInState", "state": "p3c_orbit1" } ] },
+        { "to": "p4_open", "when": [ { "type": "summonerInState", "state": "p4_open" } ] },
+        { "to": "p4c_orbit_tight", "when": [ { "type": "summonerInState", "state": "p4c_orbit1" } ] },
         { "to": "p2_tight", "when": [ { "type": "summonerInState", "state": "p2_travel" } ] }
       ]
     },
@@ -184,6 +191,106 @@
       "transitions": [
         { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
         { "to": "p2_tight", "when": [ { "type": "summonerInState", "state": "p2_travel" } ] }
+      ]
+    },
+
+    // 3B, the launch, 0.5 s: out to a pentagon 10.24 units round the place where Jinn (the summoner of their summoner) is at this moment. "absolute"
+    // keeps that center while he creeps on, through both states; "arc" 288 with no revolve gives each its corner, 72 degrees apart, one of
+    // them up the map, at an even pace ("steady"); the 0.1 s more is for one that comes the long way round. "faceOffset" 360 points them
+    // straight out, away from the center (0 would mean along the circle). Still shielded, no gun.
+    {
+      "id": "p3_launch",
+      "move": { "mode": "orbit", "around": "summonerSummoner", "lock": true, "absolute": true, "distance": 10.24, "arc": 288, "closeSeconds": 0.5, "steady": true, "faceOffset": 360, "accel": 400, "turnMult": 3, "speed": 1, "topSpeed": 60 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p3_pentagon", "when": [ { "type": "timeInState", "value": 0.6 } ] }
+      ]
+    },
+    // The size comes from burst_2 (two shots 108 degrees to each side of straight out): it reaches 6.33 units (speed 3 for 2 s and a barrel of
+    // 0.33), and at 6.33 x cos 18 / sin 36 = 10.24 its shots end exactly where those of the small disc next to it end.
+    // 3B, the pentagon: it stays there, without a shield, firing burst, burst_2 and burst2 (mounts 0 to 2; each is a ring of shots built round
+    // the way it points, straight out) until it is destroyed or its disc is gone (45 s). No "arc": each keeps the corner it has when others die.
+    {
+      "id": "p3_pentagon",
+      "move": { "mode": "orbit", "around": "summonerSummoner", "lock": true, "absolute": true, "distance": 10.24, "faceOffset": 360, "accel": 400, "speed": 1, "topSpeed": 40 },
+      "fire": { "enabled": true, "guns": [ 0, 1, 2 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] }
+      ]
+    },
+
+    // 3C, stage 1B again: orbit_tight, orbit_wide and orbit_c with the same numbers, following the disc's states of phase 3.
+    {
+      "id": "p3c_orbit_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p3c_orbit_wide", "when": [ { "type": "summonerInState", "state": "p3c_orbit2" } ] }
+      ]
+    },
+    {
+      "id": "p3c_orbit_wide",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 6.3, "arc": 288, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p3c_orbit_c", "when": [ { "type": "summonerInState", "state": "p3c_orbit3" } ] }
+      ]
+    },
+    {
+      "id": "p3c_orbit_c",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 7.3, "arc": 150, "closeSeconds": 1.5, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] }
+      ]
+    },
+
+    // 4B: the same tight circle as tight, behind Jinn while he chases a pilot, but without a shield (the moment to destroy them) and, like
+    // tight and open, without the tracer.
+    {
+      "id": "p4_open",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] }
+      ]
+    },
+
+    // 4C, stage 1B again: orbit_tight, orbit_wide and orbit_c with the same numbers, following the disc's states of phase 4.
+    {
+      "id": "p4c_orbit_tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 300, "spin": 1, "distance": 2.3, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p4c_orbit_wide", "when": [ { "type": "summonerInState", "state": "p4c_orbit2" } ] }
+      ]
+    },
+    {
+      "id": "p4c_orbit_wide",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 6.3, "arc": 288, "closeSeconds": 1, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "p4c_orbit_c", "when": [ { "type": "summonerInState", "state": "p4c_orbit3" } ] }
+      ]
+    },
+    {
+      "id": "p4c_orbit_c",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 75, "spin": 1, "distance": 7.3, "arc": 150, "closeSeconds": 1.5, "speed": 1 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] }
       ]
     },
 

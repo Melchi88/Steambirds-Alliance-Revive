@@ -4,7 +4,7 @@
 
 Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.43.0**.
 
-## Enemy AI: Jinn, the phases (phases 1 and 2 written)
+## Enemy AI: Jinn, the four phases
 
 - **Jinn (`raijin_ai`, by Melchi88) is rebuilt as four phases**, replacing the gun-group AI of 0.13.0. He waits, shielded, until a pilot comes
   within 20 units or shoots him. Each phase (limits at 75%, 50% and 25% health) opens shielded and ends when its Flame Disc is destroyed:
@@ -36,7 +36,7 @@ Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.43.0**
   serpent more than 15 units from Jinn turns to face him and runs back; one with a pilot in the cone in front (20 units, 60 degrees
   wide) turns to that pilot and runs at them; otherwise it turns 90 to 180 degrees to a random side and runs on. The cone is looked at
   when a run ends, not all along it. A reconstruction, checked in the simulator, not played in the game.
-- **Phase 2 (75% to 50%) is written**, in the same three files and one for the Inferno:
+- **Phase 2 (75% to 50%) is written**, in the same three files:
   - At 75% his serpents go, six new ones come out, and he turns a full circle in 3 s where he is, shielded and not firing. He then faces the
     nearest pilot and a shielded Flame Disc appears in front of him with five small discs circling it tight, firing tracers all the time.
   - Before each launch the disc aims for 1 s on Jinn's nose, and the game's red rectangle (`dangerRect_3`, 9 units long) turns with it as he
@@ -48,17 +48,42 @@ Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.43.0**
     the weak spot rings on it for 1 s, then off for 3 s, as in phase 1, and they circle it out there for 8 s, a lap every 4.8 s.
   - Then the disc is shielded again and a striped red circle (6 units) marks it for 2 s. Meanwhile the small discs spiral back to it in 3 s, faster and faster (75 to 270
     degrees a second). They stay shielded and circle it tight until the disc is launched again.
-  - 1 s after the circle is gone a **Jinn Inferno** (`raijinthunderball`, new AI `raijinthunderball_ai`) comes out of the disc: it cannot be destroyed,
-    fires both its guns all the time and flies after the nearest pilot at 4 units a second, turning only 30 degrees a second, so it
-    overshoots one who dodges. It burns out after 9 s, while the disc goes on.
-  - 1.5 s after the Inferno is out the disc, still shielded, glides back to Jinn in 1.5 s, moves in front of him
+  - 2.5 s after the circle is gone the disc, still shielded, glides back to Jinn in 1.5 s, moves in front of him
     and is launched again once he faces the nearest pilot, until it is destroyed.
-  - All that time Jinn, shielded, creeps after the nearest pilot firing his bfg, or bfg2 while the disc has no shield. Whenever the disc is destroyed the small discs and the Inferno vanish, his
+  - All that time Jinn, shielded, creeps after the nearest pilot firing his bfg, or bfg2 while the disc has no shield. Whenever the disc is destroyed the small discs vanish, his
     serpents are replaced by six new ones, shieldgone fires once, the shield drops and he locks on the nearest pilot: bfg all along, with wave and
     wave2 for 1 s and 0.5 s pauses, until 50%.
   - The numbers to tune are listed at the top of `raijin_ai.json`. Checked in the simulator, not played in the game.
-- **Phases 3 and 4 are still the skeleton:** six Holy Serpents and a Flame Disc (on a placeholder AI), no attacks. The files are marked not
-  finished, so a world with *Only spawn finished units* leaves Jinn out. A reconstruction, checked in the simulator, not played in the game.
+- **Phase 3 (50% to 25%) is written.** Everything in it but the burn window is shielded, and phases 1 and 2 play as before:
+  - Jinn glides back to where he appeared in 3 s, however far he is, turning a full circle on the way. There his serpents are replaced by six
+    new ones and he fires his three main guns (main, main2 and main3) together for 4 s.
+  - Then three **Jinn Infernos** (`raijinthunderball`, new AI `raijinthunderball_ai`) come out of him at once, each its own way. They cannot be
+    destroyed, fire both their guns all the time and fly after the nearest pilot at 4 units a second, turning only 30 degrees a second, so they
+    overshoot one who dodges. They burn out after 9 s. A shielded Flame Disc
+    appears right behind him with its five small discs, and he creeps after the nearest pilot firing his bfg.
+  - 1 s later the small discs are thrown out, in half a second, to a pentagon 10.24 units round the place where Jinn is at that moment, a size at
+    which the burst_2 shots of each small disc end where those of the next one end. It stays there while
+    he and his disc go on. They face outward, lose their shield and fire burst, burst_2 and burst2 (rings of shots built round the way
+    they point) until all five are destroyed or 45 s have passed since the Infernos came out; then they and their disc vanish.
+  - He glides back to where he appeared in 3 s and repeats the second half of phase 1 with the same numbers: the full turn with a new disc, the
+    lock, three more serpents and bfg, the disc's laps at 6 and 4.5 units, then unshielded at 5.2 with the small discs in a C and bfg2.
+  - When the disc is destroyed everything he summoned vanishes (serpents and any Inferno left too), shieldgone fires once, the shield drops
+    and the burn window of phase 1 runs until 25%: vortex with bfg2 for 2 s, then bfg with wave and wave2 for 1 s and 0.5 s pauses.
+  - The numbers to tune are listed at the top of `raijin_ai.json`. Checked in the simulator, not played in the game.
+- **Phase 4 (25% to 0%) is written.** Everything in it but the burn window is shielded, and phases 1 to 3 play as before:
+  - At 25% Jinn is shielded at once and turns to the nearest pilot where he is, firing his three main guns (main, main2 and main3) together for 4 s.
+  - Then six **Jinn Infernos** come out of him at once, the same as in phase 3 (they burn out after 9 s). As they do he turns a full
+    circle in 3 s firing vortex and vortex2, his serpents are replaced by six new ones, and a shielded Flame Disc appears right behind him
+    (2.4 units) with its five small discs.
+  - Then he creeps after the nearest pilot, locked on them, at 1.2 units a second, twice his usual creep, firing XXXgun, XXXgun2 and XXXgun3 (three streams fixed on
+    his body: 60 degrees to each side of his nose, and straight back) and his bfg. As he starts, the small discs lose their shield; they keep circling their
+    disc tight, without tracers. He does not stop until all five are destroyed, with no time limit; their disc then vanishes.
+  - He repeats the second half of phase 1 where he is, with the same numbers: the full turn with a new disc, the lock, three more serpents and bfg, the
+    disc's laps at 6 and 4.5 units, then unshielded at 5.2 with the small discs in a C and bfg2.
+  - When the disc is destroyed everything he summoned vanishes (any Inferno left too), shieldgone fires once, the shield drops and the burn
+    window of phase 1 runs until he is destroyed: vortex with bfg2 for 2 s, then bfg with wave and wave2 for 1 s and 0.5 s pauses. An Inferno also goes out if he dies.
+  - The numbers to tune are listed at the top of `raijin_ai.json`. Checked in the simulator, not played in the game.
+- Jinn's files are still marked not finished, so a world with *Only spawn finished units* leaves him out. The whole fight is a reconstruction.
 - Jinn never leaves the arena painted under him (20 units from where he appeared), and a change of phase sends only his Holy Serpents
   away: shots he summons as units will fly on.
 - **New Enemy AI options, for any unit** (server, simulator and the Enemy AI tab, in English and Portuguese):
@@ -66,6 +91,12 @@ Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.43.0**
     or grows at a pace instead of in a set time, so states in a row go on as one, and the turn can speed up as the circle closes. Jinn's
     small Flame Discs spiral back into their disc this way, and the disc closes in on Jinn. Checked in the simulator and the real window,
     not played in the game.
+  - *Arrives in (s)* (`arriveSeconds`), on a path: the whole way takes exactly that many seconds, however far it is, with the body spinning or
+    facing the player meanwhile. One point 0 0 brings a boss back to where it was born (Jinn's phase 3). Checked in the simulator, not
+    played in the game.
+  - *Fixed on the map* (`absolute`, until now only for wander) on an orbit with *Lock to the circle*: the circle stays around where its center
+    was when the state started, through every such state in a row. And *Around* has a new place, `summonerSummoner`, the unit that summoned
+    its summoner. Jinn's small Flame Discs hold their pentagon with both. Checked in the simulator, not played in the game.
   - *A summon of its own is in state* (condition `summonInState`): a summoner can follow what its summons do, the other way round from
     *Summoner is in state*. Jinn changes his gun with his disc's shield. Checked in the simulator, not played in the game.
   - *Closer to its summoner than (units)* (condition `summonerWithin`): the other side of *Farther from its summoner than*.
@@ -83,6 +114,11 @@ Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.43.0**
   (which bunched up on one side of a moving disc) show it; around a center that stands still nothing changes. In the same way a place
   held on the summoner's body (no revolve) follows a summoner that turns instead of trailing it, so Jinn's Flame Disc stays right behind
   him as he turns (the Ambassador's cats and Meowza's health nodes keep their places better too).
+- **A unit is no longer pushed around by what it summoned.** The server keeps enemies from stacking by pushing where they fly to away from any
+  neighbour within 4 units, and a boss's own summons counted: Jinn's Flame Disc right behind him kept him flying the way he already pointed
+  and its small discs swung his nose left and right, so he did not creep at the pilot (phases 2 to 4). Now he goes straight at them. It holds for
+  every unit with summons (`Server\Enemies.Near.cs`); the summons still keep their distance from it, and other enemies push it as before. Found in the
+  game; the fix was checked in the simulator with the server's push added, not played yet.
 
 
 ## Open world

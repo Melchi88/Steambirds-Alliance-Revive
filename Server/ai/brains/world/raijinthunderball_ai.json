@@ -1,5 +1,4 @@
-// Jinn Inferno (raijinthunderball), stage 2B of raijin_ai: the ball of fire that comes out of the Flame Disc (raijinring_ai, p2_inferno) 1 s
-// after its red circle is gone. The unit has no body in the game (its prefab is invisible): what the pilots see are its two rings of shots.
+// Jinn Inferno (raijinthunderball), stages 3B and 4A of raijin_ai: a ball of fire. Jinn summons three at once in phase 3 (p3b_summon) and six in phase 4 (p4a_spin). The unit has no body in the game (its prefab is invisible): what the pilots see are its two rings of shots.
 //   INFERNO_LIFETIME 9 s       timeInState
 //   INFERNO_SPEED 4            the unit's own top speed (speed 1)
 //   INFERNO_TURN_RATE 0.52     radians a second (30 degrees): turnMult 3 on the unit's own 10 degrees a second. At 4 units a second its tightest
@@ -11,7 +10,7 @@
   "author": "Melchi88",
   "madeBy": "assisted",
   "ready": false,
-  "description": "Jinn's Inferno, a ball of fire that comes out of his Flame Disc in phase 2. It cannot be destroyed, fires both its guns all the time and flies after the nearest pilot at a constant 4 units a second, turning so slowly that it overshoots one who dodges. It burns out after 9 seconds, or at once when the disc is destroyed. Reconstruction: the original AI is not in the game files.",
+  "description": "Jinn's Inferno, a ball of fire: three at once come out of him in phase 3, six in phase 4. It cannot be destroyed, fires both its guns all the time and flies after the nearest pilot at a constant 4 units a second, turning so slowly that it overshoots one who dodges. It burns out after 9 seconds, or at once when his shield drops. Reconstruction: the original AI is not in the game files.",
   "firstShotDelay": 0,
   "units": [
     "raijinthunderball"

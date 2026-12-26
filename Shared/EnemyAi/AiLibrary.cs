@@ -571,6 +571,10 @@ public sealed class AiLibrary
         if (move.Arc != 0f && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
             problems.Add(new AiProblem(false, where, "arc is only read by an orbit with lock around the summoner, the leader or home"));
         if (move.Arc < 0f || move.Arc >= 360f) problems.Add(new AiProblem(false, where, "arc below 0 or of 360 and more: the whole circle is used"));
+        if (move.ArriveSeconds < 0f) problems.Add(new AiProblem(false, where, "negative arriveSeconds: 0 is used"));
+        if (move.ArriveSeconds > 0f && move.Mode != "path") problems.Add(new AiProblem(false, where, "arriveSeconds is only read by a path"));
+        if (move.Absolute && move.Mode == "orbit" && !locked)
+            problems.Add(new AiProblem(false, where, "absolute on an orbit is only read with lock around the summoner, its summoner, the leader or home"));
         if (move.Accel < 0f) problems.Add(new AiProblem(false, where, "negative accel: the usual rule is used"));
         if (!string.IsNullOrWhiteSpace(move.Frame))
         {

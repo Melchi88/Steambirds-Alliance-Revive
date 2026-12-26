@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 53 | 0 | 0 |
-| | **Total** | **262** | **7** | **6** |
+| 18 | Editors: maps, AI and formations | 54 | 0 | 0 |
+| | **Total** | **263** | **7** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -389,6 +389,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: summons of one unit only vanish (`despawnSummonsUnit`) and a unit held near home (`homeLimit`) (0.19.1); checked in the simulator and the real window
 - [x] Enemy AI: a locked orbit spread over an arc (`arc`, a C) and following a center that moves (0.19.1); checked in the simulator and the real window
 - [x] Enemy AI: a locked orbit that closes at a pace and turns faster as it closes (`closeRate`, `revolveTo`), `summonerWithin` and `summonInState` (0.19.1); checked in the simulator and the real window
+- [x] Enemy AI: a path that arrives in a set time (`arriveSeconds`) and a locked orbit fixed on the map (`absolute`, `around` `summonerSummoner`) (0.19.1); checked in the simulator and the real window
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

@@ -1,7 +1,7 @@
-// Jinn (raijin), the event boss. Phases 1 and 2 (100% to 50%) are written; phases 3 and 4 are still the skeleton (fire off, a TODO each).
+// Jinn (raijin), the event boss. All four phases (100% to 0%) are written.
 //
 // How the request's names map onto this file (an AI is states, not code):
-//   currentPhase / combatState  -> the state id: idle, p1_* / p1a_* / p1b_* / p1c_*, p2a_* / p2b_* / p2c_*, p<N>_invulnerable, p<N>_vulnerable. DEFEATED is
+//   currentPhase / combatState  -> the state id: idle, p1_* / p1a_* / p1b_* / p1c_*, p2a_* / p2b_* / p2c_*, p3a_* / p3b_* / p3c_*, p4a_* / p4b_* / p4c_*, p<N>_invulnerable, p<N>_vulnerable. DEFEATED is
 //                                  the unit's death at 0 health (the unit type's wreck, raijinDEATH), so it has no state.
 //   isInvulnerable              -> "shield": true on the invulnerable states and on idle.
 //   phaseTimer / attackTimer    -> the state clock: it starts over on every entry (timeInState). A timed cycle is a ring of states.
@@ -19,13 +19,47 @@
 //   1B: the 360 degree turn, a new disc and small discs, three Holy Serpents, the disc orbits Jinn and drops its shield on the third orbit.
 //   1C: the disc is destroyed: the shield drops, the serpents vanish (the small discs vanish when their disc is gone), the burn window.
 //
-// Phase 2 is the same three files and the Jinn Inferno (raijinthunderball_ai), but there the Flame Disc keeps the clock of stage 2B.
+// Phase 2 is the same three files, but there the Flame Disc keeps the clock of stage 2B.
 //   2A: p2_invulnerable (the full turn), p2a_face.
 //   2B: p2b_summon, p2b_disc, p2b_disc_open: he creeps after the nearest pilot until the disc is destroyed, firing bfg while it is shielded and
 //       bfg2 while it is open (he watches its states: summonInState p2_open and p2_warn). The disc loops meanwhile: READY
 //       (p2_ready), AIM (p2_aim), TRAVEL (p2_travel), BURST (p2_burst), SPOT_ORBIT (p2_open to p2_open2_rest), INWARD_SPIRAL (p2_warn, p2_warn_rest),
-//       INFERNO (p2_inferno: it comes out and hunts by itself while the loop goes on), RETURN (p2_return).
+//       RETURN (p2_return).
 //   2C: p2_shieldgone, p2_vulnerable, p2c_pause: the burn window.
+//
+// Phase 3 is the same three files and the Jinn Inferno (raijinthunderball_ai). Everything there but the burn window is shielded.
+//   3A: p3_invulnerable (back to where he appeared, with a full turn), p3a_salvo (main, main2, main3; six new serpents).
+//   3B: p3b_summon, p3b_pentagon: three Infernos and a disc whose five small discs hold a pentagon round the place where Jinn was when they
+//       were launched. The disc keeps that clock (p3_tight, p3_pentagon) and vanishes when its last small disc dies, which tells Jinn; at 45 s
+//       he sends it away himself.
+//   3C: p3c_return, then stage 1B again (p3c_spin to p3c_orbit3) and stage 1C again (p3_shieldgone, p3_vulnerable, p3c_wave, p3c_pause). The
+//       states are copies of phase 1's, in all three files, so tuning one phase never changes the other.
+//
+// Phase 4 is the same four files. Everything there but the burn window is shielded.
+//   4A: p4_invulnerable (main, main2, main3), p4a_spin: the full turn with vortex and vortex2, six Infernos, six new serpents and a disc
+//       behind him with its five small discs.
+//   4B: p4b_chase: he creeps at the pilot, faster than in the other phases, firing XXXgun, XXXgun2, XXXgun3 and bfg. The small discs circle the
+//       disc tight without a shield (raijinring_ai and raijinringminion_ai, p4_open). The disc vanishes when the last one is destroyed, which
+//       tells Jinn. There is no time limit.
+//   4C: stage 1B again (p4c_spin to p4c_orbit3) and stage 1C again (p4_shieldgone, p4_vulnerable, p4c_wave, p4c_pause), until he is destroyed.
+//       The states are copies of phase 1's, in all three files, as in 3C.
+// The numbers to tune in phase 4:
+//   PHASE4_SALVO_DURATION 4 s               p4_invulnerable here: timeInState
+//   PHASE4_INFERNO_COUNT 6                  p4a_spin here: count (their life, speed and turn are those of phase 3)
+//   PHASE4_TURN_DURATION 3 s                p4a_spin here: timeInState, with spinRate = 360 / it
+//   RELENTLESS_CREEP_SPEED 1.2              p4b_chase here: speed 0.2 (of his 6; the usual creep is 0.1, 0.6 units a second)
+//
+// The numbers to tune in phase 3:
+//   PHASE3_RETURN_DURATION 3 s              p3_invulnerable here: arriveSeconds and timeInState, with spinRate = 360 / it
+//   SALVO_DURATION 4 s                      p3a_salvo here: timeInState
+//   INFERNO_COUNT 3                         p3b_summon here: count
+//   INFERNO_LIFETIME 9 s, INFERNO_SPEED 4, INFERNO_TURN_RATE 30/s: raijinthunderball_ai (turnMult; it says how)
+//   PENTAGON_STAGE_DURATION 45 s            p3b_summon + p3b_pentagon here: timeInState (0.2 + 44.8)
+//   PENTAGON_RETURN_DURATION 3 s            p3c_return here: arriveSeconds and timeInState
+//   PENTAGON_LAUNCH_DELAY 1 s               raijinring_ai, p3_tight: timeInState
+//   PENTAGON_RADIUS 10.24                   raijinringminion_ai, p3_launch and p3_pentagon: distance (the same in both; burst_2 reach x 1.618)
+//   PENTAGON_LAUNCH_DURATION 0.5 s          raijinringminion_ai, p3_launch: closeSeconds (timeInState is 0.1 more; then their shield drops)
+//
 // The numbers to tune in phase 2 (a file of states has no constants; angles are in degrees):
 //   PHASE2_TURN_DURATION 3 s                p2_invulnerable here: timeInState, with spinRate = 360 / it
 //   JINN_TURN_RATE 48/s                     p2b_summon, p2b_disc, p2b_disc_open here: turnMult 0.4 (of his 120)
@@ -35,13 +69,12 @@
 //   BIG_DISC_TRAVEL_DURATION 1.1 s          p2_travel: timeInState
 //   SMALL_DISC_BURST_DURATION 0.5 s         p2_burst: timeInState, and in raijinringminion_ai the closeSeconds of p2_burst + p2_burst2
 //   SPOT_ORBIT_DURATION 8 s                 p2_open, p2_open_rest, p2_open2, p2_open2_rest: timeInState (1 + 3 + 1 + 3)
-//   INFERNO_WARNING 2 s                     p2_warn: timeInState (the red circle; whole seconds)
-//   INFERNO_DELAY 1 s                       p2_warn_rest: timeInState (from the end of the red circle to the Inferno)
-//   RETURN_DELAY 1.5 s                      p2_inferno: timeInState (from the Inferno to the disc's return; the two add up to 2.5 s)
-//   INWARD_SPIRAL_DURATION 3 s              INWARD_RADIUS_SHRINK_RATE below (it has to fit in the first two above)
-//   BIG_DISC_ORBIT_SPEED 4.1                revolve and revolveTo of the eight states from p2_burst to p2_inferno: 4.1 / radius x 57.3 degrees a second
+//   SPIRAL_WARNING 2 s                      p2_warn: timeInState (the red circle; whole seconds)
+//   RETURN_DELAY 2.5 s                      p2_warn_rest: timeInState (from the end of the red circle to the disc's return)
+//   INWARD_SPIRAL_DURATION 3 s              INWARD_RADIUS_SHRINK_RATE below (it has to fit in the two above)
+//   BIG_DISC_ORBIT_SPEED 4.1                revolve and revolveTo of the seven states from p2_burst to p2_warn_rest: 4.1 / radius x 57.3 degrees a second
 //                                           (45 at 5.2 units, as orbit3 of phase 1; 16 at 14, where the inward rate adds to it)
-//   BIG_DISC_INWARD_RATE 1.5/s              closeRate  \ the same in all eight
+//   BIG_DISC_INWARD_RATE 1.5/s              closeRate  \ the same in all seven
 //   BIG_DISC_MIN_ORBIT_RADIUS 5.2           distance   /
 //   BIG_DISC_RETURN_DURATION 1.5 s          p2_return: closeSeconds (it counts as there within 1.5 units: summonerWithin)
 //   raijinringminion_ai (the last ones in p2_inward):
@@ -50,10 +83,8 @@
 //   INWARD_RADIUS_SHRINK_RATE 1.65/s        closeRate
 //   MIN / MAX_INWARD_ANGULAR_SPEED          revolve 75, revolveTo 270
 //   INWARD_ARRIVAL_RADIUS 1.5               summonerWithin
-//   raijinthunderball_ai:
-//   INFERNO_LIFETIME 9 s, INFERNO_SPEED 4, INFERNO_TURN_RATE 30/s (turnMult; it says how)
 //
-// Jinn's gun mounts (units_config.txt): 0 shieldgone, 4 bfg, 5 bfg2, 9 wavegun ("wave"), 10 wavegun2 ("wave2"), 13 vortex, 14 vortex2.
+// Jinn's gun mounts (units_config.txt): 0 shieldgone, 1 main, 2 main2, 3 main3, 4 bfg, 5 bfg2, 6 XXXgun, 7 XXXgun2, 8 XXXgun3 (fixed on his body: 60 degrees left, 60 right and straight back), 9 wavegun ("wave"), 10 wavegun2 ("wave2"), 13 vortex, 14 vortex2.
 // vortex2 has a cooldown of 100 s after its 5 s burst, so every state that starts it has "reload".
 {
   "format": 1,
@@ -62,7 +93,7 @@
   "author": "Melchi88",
   "madeBy": "assisted",
   "ready": false,
-  "description": "Jinn waits, shielded, where he appeared until a pilot comes within 20 units or shoots him, and never leaves the arena painted under him. Phase 1: he turns to the pilot, calls six Holy Serpents out of his middle 5 seconds later, keeps facing him at an even, slow turn, and puts a shielded Flame Disc right behind him, ringed by five small Flame Discs that circle it fast. Shielded, he loops: vortex for 2 s, vortex2 alone for 2 s, then vortex again while the small discs swing out wide firing tracers for 4 s, then they close in and lose their shield for 6 s while he fires vortex2 for 3 s, then nothing for 3 s. When the last small disc dies the disc vanishes; after 4 s Jinn turns a full circle in 3 s, a new disc and small discs appearing behind him halfway round, locks on the nearest pilot, starts firing his bfg and calls three Holy Serpents. The disc circles him with its small discs firing tracers; on the second lap, tighter, the small discs swing out; on the third it eases out to 5.2 units and circles him slower, unshielded, while he changes his bfg for bfg2, its small discs in a C round it 7 units out, with room inside for pilots. When it is destroyed Jinn's shield drops with a ring of shots (as it does whenever his shield drops), the serpents and small discs vanish and he creeps toward the locked pilot, firing vortex with bfg2 for 2 s, then his bfg again with waves in bursts of 1 s with 0.5 s pauses until 75% health. Phase 2: six new serpents, a full turn in 3 s where he is, then he faces the nearest pilot and sends a shielded Flame Disc straight ahead with its five small discs, aiming for 1 s before each launch with a red rectangle that turns with it, creeping after the nearest pilot while it lives, firing his bfg, or bfg2 while the disc has no shield. The disc soon starts to circle him, closing in, and throws its small discs out; its shield drops while they circle it for 8 s, then comes back while they spiral back to it in 3 s, a striped red circle marking it for the first 2. 1 s after the circle is gone a Jinn Inferno comes out of it, a ball of fire that flies after the nearest pilot for 9 s, and 1.5 s later the disc glides back to him, its small discs around it, and all of it starts again. When it is destroyed the small discs and the Inferno vanish, his shield drops, six new serpents come out and he creeps toward the locked pilot firing bfg, with waves in bursts of 1 s and 0.5 s pauses, until 50% health. Phases 3 and 4 are the skeleton: shielded with six Holy Serpents and a Flame Disc, then vulnerable when it falls, with no attacks yet. His shots are never removed by a change of state. Reconstruction: the original AI is not in the game files.",
+  "description": "Jinn waits, shielded, where he appeared until a pilot comes within 20 units or shoots him, and never leaves the arena painted under him. Phase 1: he turns to the pilot, calls six Holy Serpents out of his middle 5 seconds later, keeps facing him at an even, slow turn, and puts a shielded Flame Disc right behind him, ringed by five small Flame Discs that circle it fast. Shielded, he loops: vortex for 2 s, vortex2 alone for 2 s, then vortex again while the small discs swing out wide firing tracers for 4 s, then they close in and lose their shield for 6 s while he fires vortex2 for 3 s, then nothing for 3 s. When the last small disc dies the disc vanishes; after 4 s Jinn turns a full circle in 3 s, a new disc and small discs appearing behind him halfway round, locks on the nearest pilot, starts firing his bfg and calls three Holy Serpents. The disc circles him with its small discs firing tracers; on the second lap, tighter, the small discs swing out; on the third it eases out to 5.2 units and circles him slower, unshielded, while he changes his bfg for bfg2, its small discs in a C round it 7 units out, with room inside for pilots. When it is destroyed Jinn's shield drops with a ring of shots (as it does whenever his shield drops), the serpents and small discs vanish and he creeps toward the locked pilot, firing vortex with bfg2 for 2 s, then his bfg again with waves in bursts of 1 s with 0.5 s pauses until 75% health. Phase 2: six new serpents, a full turn in 3 s where he is, then he faces the nearest pilot and sends a shielded Flame Disc straight ahead with its five small discs, aiming for 1 s before each launch with a red rectangle that turns with it, creeping after the nearest pilot while it lives, firing his bfg, or bfg2 while the disc has no shield. The disc soon starts to circle him, closing in, and throws its small discs out; its shield drops while they circle it for 8 s, then comes back while they spiral back to it in 3 s, a striped red circle marking it for the first 2. 2.5 s after the circle is gone the disc glides back to him, its small discs around it, and all of it starts again. When it is destroyed the small discs vanish, his shield drops, six new serpents come out and he creeps toward the locked pilot firing bfg, with waves in bursts of 1 s and 0.5 s pauses, until 50% health. Phase 3: shielded again, he glides back to where he appeared in 3 s, turning a full circle, calls six new serpents and fires his three main guns at once for 4 s. Then three Infernos fly out of him and a shielded Flame Disc appears behind him with its five small discs; he creeps after the nearest pilot firing his bfg. 1 s later the small discs are thrown out to a pentagon 10.24 units round the place where he is then, and stay there facing outward, without a shield, firing their burst guns until they are destroyed or 45 s are up. He glides back to where he appeared and repeats the second half of phase 1: the full turn with a new disc, the lock, three more serpents, the disc's laps round him, then the shield drops when it is destroyed, all he summoned vanishes, and he fires vortex with bfg2 for 2 s, then bfg with waves, until 25% health. Phase 4: shielded again, he turns to the nearest pilot firing his three main guns for 4 s, then lets six Infernos out at once and turns a full circle in 3 s firing vortex and vortex2, with six new serpents and a shielded Flame Disc behind him. Then he creeps after the nearest pilot, twice as fast as before, firing three streams of shots fixed on his body and his bfg, while the five small discs circle their disc tight without a shield; he does not stop until all five are destroyed and their disc vanishes. Then he repeats the second half of phase 1 where he is: the full turn with a new disc, the lock, three more serpents, the disc's laps round him; when it is destroyed the shield drops, all he summoned vanishes, and he fires vortex with bfg2 for 2 s, then bfg with waves, until he is destroyed. His shots are never removed by a change of state. Reconstruction: the original AI is not in the game files.",
   "homeLimit": 20,
   "units": [
     "raijin"
@@ -358,7 +389,7 @@
         { "to": "p2b_disc", "when": [ { "type": "timeInState", "value": 0.2 } ] }
       ]
     },
-    // 2B until the disc is destroyed, whatever it is doing then (the interrupt). Its small discs and the Inferno vanish by themselves with it.
+    // 2B until the disc is destroyed, whatever it is doing then (the interrupt). Its small discs vanish by themselves with it.
     // While the disc is shielded: bfg...
     {
       "id": "p2b_disc",
@@ -422,90 +453,324 @@
     },
 
     // ---------------- Phase 3 (50% to 25%) ----------------
-    // updatePhase3Invulnerable
+    // Stage 3A: back to where he appeared (point 0 0 of a path) in 3 s however far he is ("arriveSeconds"), with a full turn on the way.
     {
       "id": "p3_invulnerable",
-      "move": { "mode": "hold", "facing": "player" },
-      // TODO: Phase 3 Invulnerable attack logic
+      "move": { "mode": "path", "points": [ [ 0, 0 ] ], "loop": false, "arriveSeconds": 3, "spinRate": 120 },
       "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "p3a_salvo", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // 3A, there: the serpents left go and six new ones come out, and he fires main, main2 and main3 together for 4 s. The path keeps him on
+    // the spot.
+    {
+      "id": "p3a_salvo",
+      "move": { "mode": "path", "points": [ [ 0, 0 ] ], "loop": false, "arriveSeconds": 0.1, "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3 ], "always": true },
       "shield": true,
       "despawnSummons": true,
       "despawnSummonsUnit": "raijinminion",
       "summons": [
-        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 },
-        { "unit": "raijinring", "ai": "generic_idle", "place": "here", "count": 1 }
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
       ],
       "transitions": [
-        { "to": "p3_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+        { "to": "p3b_summon", "when": [ { "type": "timeInState", "value": 4 } ] }
       ]
     },
-    // The shield drops: shieldgone fires once, as in 1C.
+    // Stage 3B, its 45 s start here: three Jinn Infernos out of his middle, each its own way (120 degrees apart, so they do not fly as one),
+    // and a Flame Disc right behind him with its five small discs. He creeps after the nearest pilot firing bfg until the end of 3B.
+    {
+      "id": "p3b_summon",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "summons": [
+        { "unit": "raijinthunderball", "ai": "raijinthunderball_ai", "facing": "away", "place": "ring", "count": 3, "distance": 0.1 },
+        { "unit": "raijinring", "ai": "raijinring_ai", "place": "behind", "count": 1, "distance": 2.4 }
+      ],
+      "transitions": [
+        // The disc is made after this tick: the next state already counts it.
+        { "to": "p3b_pentagon", "when": [ { "type": "timeInState", "value": 0.2 } ] }
+      ]
+    },
+    // 3B, the rest of the 45 s. The disc keeps the clock of the pentagon (raijinring_ai: p3_tight for 1 s, then p3_pentagon).
+    {
+      "id": "p3b_pentagon",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "transitions": [
+        // The five small discs are destroyed: their disc vanishes, as in 1A.
+        { "to": "p3c_return", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p3c_return", "when": [ { "type": "timeInState", "value": 44.8 } ] }
+      ]
+    },
+    // Stage 3C: the disc goes (the small discs left vanish with it) and he glides back to where he appeared in 3 s, with no gun, facing the
+    // nearest pilot.
+    {
+      "id": "p3c_return",
+      "move": { "mode": "path", "points": [ [ 0, 0 ] ], "loop": false, "arriveSeconds": 3, "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "despawnSummons": true,
+      "despawnSummonsUnit": "raijinring",
+      "transitions": [
+        { "to": "p3c_spin", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // 3C, stage 1B again, from here to p3c_orbit3 (p1b_spin to p1b_orbit3): the full turn in 3 s, on the spot...
+    {
+      "id": "p3c_spin",
+      "move": { "mode": "path", "points": [ [ 0, 0 ] ], "loop": false, "arriveSeconds": 0.1, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "p3c_spin2", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    // ...with a new disc and its five small discs behind him halfway round...
+    {
+      "id": "p3c_spin2",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "raijinring", "ai": "raijinring_ai", "place": "behind", "count": 1, "distance": 2.4 } ],
+      "transitions": [
+        { "to": "p3c_lock", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    // ...he turns to the nearest pilot and locks on him...
+    {
+      "id": "p3c_lock",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p3c_orbit", "when": [ { "type": "turned", "value": 10 } ] },
+        { "to": "p3c_orbit", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // ...fires bfg and calls three more Holy Serpents while the disc circles him (raijinring_ai: p3c_orbit1 for 6 s, p3c_orbit2 for 4 s)...
+    {
+      "id": "p3c_orbit",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "behind", "count": 3, "distance": 0.1, "gap": 40 }
+      ],
+      "transitions": [
+        // In case the disc is gone early (it is shielded here).
+        { "to": "p3_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p3c_orbit3", "when": [ { "type": "timeInState", "value": 10 } ] }
+      ]
+    },
+    // ...and changes to bfg2 while the disc is unshielded (raijinring_ai: p3c_orbit3 and p3c_orbit3_rest), until it is destroyed.
+    {
+      "id": "p3c_orbit3",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p3_shieldgone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+      ]
+    },
+    // The burn window, stage 1C again: the shield drops, shieldgone fires once (in a state of its own because of "reload"), and everything he
+    // summoned goes: serpents and any Inferno left (no "despawnSummonsUnit"; the small discs vanish with their disc).
     {
       "id": "p3_shieldgone",
-      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
-      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 0, 13 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
       "lockTarget": true,
+      "despawnSummons": true,
       "transitions": [
         { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] },
         { "to": "p3_vulnerable", "when": [ { "type": "timeInState", "value": 0.3 } ] }
       ]
     },
-    // updatePhase3Vulnerable
+    // He creeps toward the locked pilot: vortex with bfg2 for 2 s (0.3 of them above)...
     {
       "id": "p3_vulnerable",
-      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
-      // TODO: Phase 3 Vulnerable attack logic
-      "fire": { "enabled": false },
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5, 13 ], "always": true },
       "lockTarget": true,
-      "despawnSummons": true,
-      "despawnSummonsUnit": "raijinminion",
-      "summons": [
-        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
-      ],
       "transitions": [
-        { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] }
+        { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] },
+        { "to": "p3c_wave", "when": [ { "type": "timeInState", "value": 1.7 } ] }
+      ]
+    },
+    // ...then bfg, with wave and wave2 for 1 s...
+    {
+      "id": "p3c_wave",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4, 9, 10 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] },
+        { "to": "p3c_pause", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // ...and 0.5 s pauses of the waves, until 25% health.
+    {
+      "id": "p3c_pause",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4_invulnerable", "when": [ { "type": "healthBelow", "value": 0.25 } ] },
+        { "to": "p3c_wave", "when": [ { "type": "timeInState", "value": 0.5 } ] }
       ]
     },
 
     // ---------------- Phase 4 (25% to 0%) ----------------
-    // updatePhase4Invulnerable
+    // Stage 4A: shielded at once, he turns to the nearest pilot where he is and fires main, main2 and main3 together for 4 s.
     {
       "id": "p4_invulnerable",
-      "move": { "mode": "hold", "facing": "player" },
-      // TODO: Phase 4 Invulnerable attack logic
-      "fire": { "enabled": false },
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "p4a_spin", "when": [ { "type": "timeInState", "value": 4 } ] }
+      ]
+    },
+    // 4A, the end of the salvo: six Jinn Infernos out of his middle, each its own way (60 degrees apart), and a full turn in 3 s firing vortex and
+    // vortex2 ("reload" for vortex2's 100 s cooldown). The serpents left go and six new ones come out, and a Flame Disc appears right behind him
+    // with its five small discs, all shielded, and turns with him (raijinring_ai, p4_tight).
+    {
+      "id": "p4a_spin",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": true, "guns": [ 13, 14 ], "always": true, "reload": true },
       "shield": true,
       "despawnSummons": true,
       "despawnSummonsUnit": "raijinminion",
       "summons": [
+        { "unit": "raijinthunderball", "ai": "raijinthunderball_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 },
         { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 },
-        { "unit": "raijinring", "ai": "generic_idle", "place": "here", "count": 1 }
+        { "unit": "raijinring", "ai": "raijinring_ai", "place": "behind", "count": 1, "distance": 2.4 }
       ],
       "transitions": [
-        { "to": "p4_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+        { "to": "p4b_chase", "when": [ { "type": "timeInState", "value": 3 } ] }
       ]
     },
-    // The shield drops: shieldgone fires once, as in 1C.
+    // Stage 4B: he locks on the nearest pilot and creeps at them, at 1.2 units a second (0.2 of 6: twice the creep of the other phases), firing
+    // XXXgun, XXXgun2, XXXgun3 and bfg. The small discs lose their shield as this starts (raijinring_ai, p4_open). It has no time limit: it ends
+    // when the disc vanishes with its last small disc, as in 1A.
+    {
+      "id": "p4b_chase",
+      "move": { "mode": "approach", "speed": 0.2, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4, 6, 7, 8 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4c_spin", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+      ]
+    },
+    // Stage 4C, stage 1B again, from here to p4c_orbit3 (p1b_spin to p1b_orbit3): the full turn in 3 s, where he is...
+    {
+      "id": "p4c_spin",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "p4c_spin2", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    // ...with a new disc and its five small discs behind him halfway round...
+    {
+      "id": "p4c_spin2",
+      "move": { "mode": "hold", "face": false, "spinRate": 120 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "raijinring", "ai": "raijinring_ai", "place": "behind", "count": 1, "distance": 2.4 } ],
+      "transitions": [
+        { "to": "p4c_lock", "when": [ { "type": "timeInState", "value": 1.5 } ] }
+      ]
+    },
+    // ...he turns to the nearest pilot and locks on them...
+    {
+      "id": "p4c_lock",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4c_orbit", "when": [ { "type": "turned", "value": 10 } ] },
+        { "to": "p4c_orbit", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // ...fires bfg and calls three more Holy Serpents while the disc circles him (raijinring_ai: p4c_orbit1 for 6 s, p4c_orbit2 for 4 s)...
+    {
+      "id": "p4c_orbit",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "summons": [
+        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "behind", "count": 3, "distance": 0.1, "gap": 40 }
+      ],
+      "transitions": [
+        // In case the disc is gone early (it is shielded here).
+        { "to": "p4_shieldgone", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] },
+        { "to": "p4c_orbit3", "when": [ { "type": "timeInState", "value": 10 } ] }
+      ]
+    },
+    // ...and changes to bfg2 while the disc is unshielded (raijinring_ai: p4c_orbit3 and p4c_orbit3_rest), until it is destroyed.
+    {
+      "id": "p4c_orbit3",
+      "move": { "mode": "hold", "facing": "player", "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5 ], "always": true },
+      "shield": true,
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4_shieldgone", "when": [ { "type": "summonsAtMost", "value": 0, "unit": "raijinring" } ] }
+      ]
+    },
+    // The burn window, stage 1C again: the shield drops, shieldgone fires once (in a state of its own because of "reload"), and everything he
+    // summoned goes: serpents and any Inferno left (no "despawnSummonsUnit"; the small discs vanish with their disc). From here on there is no
+    // health limit: at 0 health he dies (DEFEATED), whichever of these states he is in.
     {
       "id": "p4_shieldgone",
-      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
-      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 0, 13 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 1, "burstGuns": [ 0 ] },
       "lockTarget": true,
+      "despawnSummons": true,
       "transitions": [
         { "to": "p4_vulnerable", "when": [ { "type": "timeInState", "value": 0.3 } ] }
       ]
     },
-    // updatePhase4Vulnerable. DEFEATED: at 0 health the unit dies; there is no state after this one.
+    // He creeps toward the locked pilot: vortex with bfg2 for 2 s (0.3 of them above)...
     {
       "id": "p4_vulnerable",
-      "move": { "mode": "approach", "speed": 0.1, "lead": 0 },
-      // TODO: Phase 4 Vulnerable attack logic
-      "fire": { "enabled": false },
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 5, 13 ], "always": true },
       "lockTarget": true,
-      "despawnSummons": true,
-      "despawnSummonsUnit": "raijinminion",
-      "summons": [
-        { "unit": "raijinminion", "ai": "raijinminion_ai", "facing": "away", "place": "ring", "count": 6, "distance": 0.1 }
+      "transitions": [
+        { "to": "p4c_wave", "when": [ { "type": "timeInState", "value": 1.7 } ] }
+      ]
+    },
+    // ...then bfg, with wave and wave2 for 1 s...
+    {
+      "id": "p4c_wave",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4, 9, 10 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4c_pause", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // ...and 0.5 s pauses of the waves, until he is destroyed.
+    {
+      "id": "p4c_pause",
+      "move": { "mode": "approach", "speed": 0.1, "lead": 0, "turnMult": 0.4 },
+      "fire": { "enabled": true, "guns": [ 4 ], "always": true },
+      "lockTarget": true,
+      "transitions": [
+        { "to": "p4c_wave", "when": [ { "type": "timeInState", "value": 0.5 } ] }
       ]
     }
   ]

@@ -39,10 +39,14 @@ public sealed class AiMove
     public string Builtin { get; set; } = "";
     // builtin: multiplier of the unit's own speed (1 = as the type says; 1.2 = a fifth faster).
     public float SpeedMult { get; set; } = 1f;
-    // orbit: who the circle is around. Empty = the player. "leader", "summoner" or "home".
+    // orbit: who the circle is around. Empty = the player. "leader", "summoner", "summonerSummoner" (the unit that summoned its summoner)
+    // or "home".
     public string Around { get; set; } = "";
     // wander: false (the default) keeps the points relative to the place the unit wanders around, so they move with it. True picks each
     // point around the place as it is at that moment and leaves it where it is on the map: the point does not follow the place.
+    // orbit with lock: true keeps the circle around where its center was when the state started, wherever the center goes (or even when it
+    // dies). Such states in a row around the same place keep the center of the first one. With Arc and no Revolve the units take their
+    // places in the order they were summoned, on fixed headings of the map (Jinn's pentagon, raijinringminion_ai).
     public bool Absolute { get; set; }
     // orbit: stay on a fixed angle of the circle (spinRate degrees per second, angle where it starts) instead of chasing a point ahead.
     public bool Lock { get; set; }
@@ -73,6 +77,10 @@ public sealed class AiMove
     // steps: which closed shape the straight steps trace. square, hexagon, triangle, octagon, grid (90 degrees, left or
     // right at random) or custom (Angle is the turn, in degrees). Empty means square.
     public string Shape { get; set; } = "";
+    // path: the whole way, from where the unit is when the state starts to the last point, takes exactly this many seconds at one even pace,
+    // however far it is, and it stays on the last point; Speed, TopSpeed, Accel and Loop are not read. 0 = it flies at Speed.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float ArriveSeconds { get; set; }
     public float SpinRate { get; set; }
     // With SpinRate: the body spins only while the unit's health is at or under this fraction (0.5 = half). Above it the move runs as if
     // SpinRate were 0 (a hold keeps facing as it says). 0 = it always spins. (Kai turns clockwise from 50% health on.)

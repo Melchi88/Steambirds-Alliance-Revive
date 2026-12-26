@@ -92,10 +92,10 @@ public static class AiCatalog
 
     // The places a move's "around" can name (orbit: the circle is around it, empty = the player; wander: the unit wanders around it,
     // empty = home).
-    public static readonly string[] AroundPlaces = { "player", "summoner", "leader", "home" };
+    public static readonly string[] AroundPlaces = { "player", "summoner", "summonerSummoner", "leader", "home" };
 
     public static bool IsAroundPlace(string? id) =>
-        AroundPlaces.Contains((id ?? "").Trim().ToLowerInvariant(), StringComparer.Ordinal);
+        AroundPlaces.Contains((id ?? "").Trim(), StringComparer.OrdinalIgnoreCase);
 
     // The built-in flights a state can ask for (the behaviors of the server).
     public static readonly string[] BuiltinFlights = { "chase", "circle", "charge", "turret", "route", "kamikaze", "patrol", "escort", "fixed", "idle", "mine" };

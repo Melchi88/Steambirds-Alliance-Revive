@@ -192,6 +192,9 @@ public static partial class Enemies
             SummonInState = (unit, state) => SummonInState(inst, enemy, unit, state),
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
+            HasSummonerSummoner = enemy.Summoner?.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) &&
+                inst.Enemies.ContainsKey(enemy.Summoner.Summoner.ShortId),
+            SummonerSummonerX = enemy.Summoner?.Summoner?.X ?? 0f, SummonerSummonerY = enemy.Summoner?.Summoner?.Y ?? 0f,
             CountSiblings = name => CountSiblings(inst, enemy, name),
             SiblingDistance = name => SiblingDistance(inst, enemy, name),
             SiblingPlaces = () => SiblingPlaces(inst, enemy),

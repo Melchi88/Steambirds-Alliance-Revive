@@ -44,7 +44,9 @@ public static partial class Enemies
         RememberNear(inst, enemy);
     }
 
-    // Same push as the old full scan: closer than 4 units, not itself, not a lobbed unit, not a piece of the same formation.
+    // Same push as the old full scan: closer than 4 units, not itself, not a lobbed unit, not a piece of the same formation. Nor what the unit
+    // summoned: a summon with its place on the body (Jinn's Flame Disc and its small discs) would push all the time, so the unit flew the way
+    // it pointed and swung its nose instead of going where its AI said. The summons still keep their distance from the unit.
     private static void SeparateFromNeighbors(Instance inst, Enemy enemy, ref float targetX, ref float targetY)
     {
         int cx = NearCellOf(enemy.X);
@@ -58,6 +60,7 @@ public static partial class Enemies
                 {
                     if (outro == enemy || outro.Lobbed) continue;
                     if (enemy.Formation != null && ReferenceEquals(outro.Formation, enemy.Formation)) continue;
+                    if (SummonedBy(outro, enemy)) continue;
                     float ox = enemy.X - outro.X;
                     float oy = enemy.Y - outro.Y;
                     float d2 = ox * ox + oy * oy;
@@ -69,6 +72,15 @@ public static partial class Enemies
                 }
             }
         }
+    }
+
+    // "unit" is a summon of "boss", or a summon of one of its summons (the small discs of Jinn's disc).
+    private static bool SummonedBy(Enemy unit, Enemy boss)
+    {
+        Enemy? by = unit.Summoner;
+        for (int level = 0; by != null && level < 8; level++, by = by.Summoner)
+            if (ReferenceEquals(by, boss)) return true;
+        return false;
     }
 
     // A bomb or a mine goes off on any live plane inside the radius, not only the one the AI is looking at.
