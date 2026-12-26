@@ -6,7 +6,6 @@
   "name": "thunderbosscloud_outer_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "One of the six storm clouds of the outer of the two rings that hide Rei in his first and third loop. They circle him fast counter-clockwise, can be destroyed, have no gun, and vanish when his shield drops. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "units": [ "thunderbosscloud" ],

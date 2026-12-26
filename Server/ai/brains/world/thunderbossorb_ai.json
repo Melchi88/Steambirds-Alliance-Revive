@@ -8,7 +8,6 @@
   "name": "thunderbossorb_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "A Defence Orb: three of them circle Rei close to his body, firing a turning pair of stars, and his shield holds until all three are destroyed. In his last loop, while the planes round him are in their wide formation, they go straight out to 4.5 units and stay where they are, then come back and circle him as before. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 0,

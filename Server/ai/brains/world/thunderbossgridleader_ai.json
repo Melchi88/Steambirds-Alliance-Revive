@@ -12,7 +12,6 @@
   "name": "thunderbossgridleader_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "The invisible middle of Rei's Defence Grid, in his second loop. Thirty small planes fly out from it to three rings, ten on each, and circle there. Then lightning lights up between them from the inside out, one part a second, each part shown in red first; when all of it is lit it stays 3 seconds, goes out for 4 and starts again. When Rei's shield breaks the web goes out and the planes fly back to him. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 0,

@@ -6,7 +6,6 @@
   "name": "thunderbossthunderball_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "A big ball of plasma that flies out of Rei when his shield drops. It cannot be destroyed, goes straight away from him for 3 seconds, then flies after the nearest pilot at 4 units a second, turning so slowly that it overshoots one who dodges. It is gone when his shield comes back. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 0,

@@ -6,7 +6,6 @@
   "name": "thunderbolt_zap20_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "Piece 4 of 4 of Rei's lightning bolt (gun mount zap20): a striped rectangle flashes twice, then lightning strikes along it. It turns to the nearest pilot, however far that is, when it appears. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 0,

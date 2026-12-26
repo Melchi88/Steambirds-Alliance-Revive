@@ -333,9 +333,8 @@ played in the game yet: each part was checked with headless harnesses, round tri
     in the same order; then six plasmas come out, with one of
     his minions (`thunderminion`).
   - When he is destroyed he says his last words, with his portrait.
-  - The numbers to tune are listed at the top of `thunderboss_ai.json`. The first version was played in the game; the changes made after that
-    (he stays put, the forks, the two cloud rings, the turning rings, the four-piece bolt) are only checked in the simulator.
-- Rei's files are marked not finished, so a world with *Only spawn finished units* leaves him out. The whole fight is a reconstruction. Golden Rei
+  - The numbers to tune are listed at the top of `thunderboss_ai.json`. Tuned over several test fights in the game.
+- Rei's files are marked finished, so he also appears in a world with *Only spawn finished units*. The whole fight is a reconstruction. Golden Rei
   (`thunderboss3B`) keeps the AI he had.
 
 ## Weapons: what each bullet does

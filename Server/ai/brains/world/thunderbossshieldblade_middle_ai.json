@@ -9,7 +9,6 @@
   "name": "thunderbossshieldblade_middle_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "One of the planes of the middle of the three broken circles round Rei in his last loop. Shielded, they circle him slowly, clockwise, 5 units out for 9 seconds, swing out to 8.8 units for 7, and close in again, firing slow shots all the time. When his shield breaks they lose theirs, close in and keep circling him until his shield returns or they are destroyed. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 1,

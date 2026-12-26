@@ -7,7 +7,6 @@
   "name": "thunderboltmini_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "A fork of lightning that branches out of Rei while his Defence Orbs are out: a trunk with three prongs, about 11 units long. It is shown in faint red for a second, then strikes for a second. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 0,

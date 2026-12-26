@@ -17,7 +17,6 @@
   "name": "thunderbolt_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "The root of Rei's lightning bolt, in his last loop: four pieces, each longer than the one before (zap5, zap10, zap15, zap20), that start at Rei, come out one right after the other and curve to one side toward the nearest pilot, and the last one turns back as far as it takes to cross a pilot who is near. Striped rectangles show them for a second, then lightning strikes along them in the same order. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 0,

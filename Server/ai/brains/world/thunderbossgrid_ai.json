@@ -5,7 +5,6 @@
   "name": "thunderbossgrid_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
   "description": "One of the thirty small planes of Rei's Defence Grid. It flies out to its ring, 6.7, 13.3 or 20 units from the middle, and circles there slowly (the inner and outer rings clockwise, the middle one counter-clockwise), firing slow shots at the nearest pilot. When Rei's shield breaks it flies back and circles him close, still firing, until his shield returns. It can be destroyed at any time. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
   "firstShotDelay": 2,
