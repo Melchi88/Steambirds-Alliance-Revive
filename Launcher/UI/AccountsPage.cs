@@ -50,10 +50,13 @@ internal sealed class AccountsPage : UserControl
 
         // Two groups with a gap: what acts on the selected account (the destructive one last, away from Edit), then what acts on the list.
         importButton.Margin = new Padding(28, importButton.Margin.Top, importButton.Margin.Right, importButton.Margin.Bottom);
-        FlowLayoutPanel buttons = Ui.WrapFlow(
+        HelpButton help = Ui.Help(L.T("Each player of this server has one account, saved on this PC in `server\\accounts`: pilot, planes, items and money.\n% Warning **Stop the server** to edit or remove an account: while it runs, the server keeps accounts in memory and would write over the change.\n% Star **Edit account...** (or double-click): pilot rank, planes, unlocks, finished dungeons, money, ingredients and portrait. A copy of the old files goes to `server\\_backup`.\n% Trash **Remove account** moves it to `server\\_backup`; the player gets a new one at their next visit.\n% Link **Export** and **Import account...** move a player to another server: the other host imports the file.\n% Heart **Reroll portrait** picks a new pilot picture.\n[What new accounts start with](show:server/newaccounts)\n[Accounts in the help](#accounts)"),
+            L.T("Accounts"));
+        help.Margin = new Padding(8, 8, 3, 3);
+        FlowLayoutPanel buttons = HelpIds.Mark(Ui.WrapFlow(
             editButton, rerollButton, exportButton, removeButton,
             importButton, Ui.Button(L.T("Refresh"), (_, _) => LoadAccounts(force: true)), folderButton,
-            accountStatus);
+            help, accountStatus), "actions");
         buttons.Dock = DockStyle.Top;
 
         serverNote = Ui.Wrapping("", 900, gray: false);
@@ -69,9 +72,9 @@ internal sealed class AccountsPage : UserControl
         lists.RowStyles.Add(new RowStyle(SizeType.Percent, 52f));
         lists.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         lists.RowStyles.Add(new RowStyle(SizeType.Percent, 48f));
-        lists.Controls.Add(Ui.Framed(summary), 0, 0);
+        lists.Controls.Add(HelpIds.Mark(Ui.Framed(summary), "list"), 0, 0);
         lists.Controls.Add(planesTitle, 0, 1);
-        lists.Controls.Add(Ui.Framed(planes), 0, 2);
+        lists.Controls.Add(HelpIds.Mark(Ui.Framed(planes), "planes"), 0, 2);
 
         // Fill first; the Top controls added later end up above it, the last one at the very top.
         Controls.Add(lists);
@@ -116,7 +119,7 @@ internal sealed class AccountsPage : UserControl
         }
         else
         {
-            serverNote.Text = L.T("One account per player (Steam account), saved in server\\accounts on this PC.");
+            serverNote.Text = L.T("One account per player (the Steam account, or the username without Steam), saved in server\\accounts on this PC.");
             Ui.SetRole(serverNote, TextRole.Muted);
         }
     }

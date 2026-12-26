@@ -271,9 +271,10 @@ internal static class Theme
                 return;
             case ThemedButton or ThemedCheckBox or HelpButton or NavPages or MainNav or Card or ThemedTabControl or ChipList or StatusPill
                 or UpdateBanner or StartTile or IThemeDrawn:
-                // Drawn by the launcher from the palette: a redraw is enough.
+                // Drawn by the launcher from the palette: a redraw is enough (and a page that scrolls takes the theme's bar).
                 if (control is Card) control.BackColor = p.Surface;
                 else if (control is ThemedTabControl) control.BackColor = surface;
+                if (control is ScrollableControl { AutoScroll: true }) NativeTheme.StyleScrollBars(control);
                 control.Invalidate();
                 return;
             case Button button:

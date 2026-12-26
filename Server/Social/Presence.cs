@@ -112,21 +112,25 @@ public static class Presence
         {
             case RoleNexus: return Nexus.Name + (NexusRooms.Several ? " (" + NexusRooms.Label(here.NexusIndex) + ")" : "");
             case RoleWorld: return WorldServer.ShownName();
-            case RoleDungeon: return "Dungeon";
+            case RoleDungeon:
+                string dungeon = DungeonServer.LabelOfPeer(here.Connection.RemoteUniqueIdentifier);
+                return dungeon.Length > 0 ? dungeon : "Dungeon";
             case RoleCombatSim: return "Combat Sim";
             default: return "Training Grounds";
         }
     }
 
-    // Can another player of this host come to this place? The Nexus and the open world (while it has room); dungeons are an
-    // instance of their own player and the tutorial is private.
+    // Can another player of this host come to this place? The Nexus (always: the friend rule of several Nexus is checked when they go), the
+    // open world while it has room for a friend (world.json friendJoinExtra) and a dungeon run while it has room for one more friend
+    // (dungeons.json friendJoinExtra; a run of the tutorial missions never); the tutorial and the Combat Sim are private.
     public static bool IsJoinable(Here here)
     {
         if (!SocialSettingsFile.Current.JoinPlayerServers) return false;
         switch (here.Role)
         {
             case RoleNexus: return true;
-            case RoleWorld: return WorldServer.Available(out _) && WorldServer.HasRoom();
+            case RoleWorld: return WorldServer.Available(out _) && WorldServer.HasRoomForFriend();
+            case RoleDungeon: return DungeonServer.FriendCanJoin(here.Connection);
             default: return false;
         }
     }
@@ -135,8 +139,10 @@ public static class Presence
     public static byte[]? ProcId(Here? here)
     {
         if (here == null || !IsJoinable(here)) return null;
-        // Each Nexus is its own place (Several Nexus); the first one keeps the key it always had.
-        string key = here.Role == RoleWorld ? "world" : NexusRooms.RoomKey(here.NexusIndex);
+        // Each Nexus is its own place (Several Nexus); the first one keeps the key it always had. Each run of a dungeon is a place of its own.
+        string key = here.Role == RoleWorld ? "world"
+            : here.Role == RoleDungeon ? DungeonServer.RoomKey(here.Connection) ?? "dungeon"
+            : NexusRooms.RoomKey(here.NexusIndex);
         byte[] hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("proc|" + key));
         byte[] id = new byte[16];
         Array.Copy(hash, id, 16);

@@ -112,7 +112,17 @@ public static partial class DungeonServer
             if (!mapInfoTerrains.Add(entry.Type)) continue;
             string terrain = entry.Type;
             Info.RegisterMap(terrain, original => BuildMapInfo(terrain, original));
+            Info.RegisterAuthored(terrain, () => AuthoredInfo(terrain));
         }
+    }
+
+    // The "clientInfo" of the map the dungeon plays (the layout of the running instance for a procedural one: it has none of its own).
+    private static ClientInfoMerge.Source? AuthoredInfo(string terrain)
+    {
+        DungeonCatalog.Entry? entry = DungeonCatalog.Find(terrain);
+        if (entry == null) return null;
+        if (entry.Procedural && generatedMaps.TryGetValue(entry.Type, out Maps.Map? generated)) return ClientInfoMerge.Of(generated);
+        return ClientInfoMerge.Of(Maps.Get(entry.Map, logger));
     }
 
     private static Info.MapInfoData BuildMapInfo(string terrain, Info.MapInfoData? original)

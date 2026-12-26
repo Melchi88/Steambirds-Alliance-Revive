@@ -115,6 +115,35 @@ public static class NexusRooms
     // Does this Nexus have a free place for the player? (With one Nexus the callers do not ask: "maxPlayers" is checked at the login, as always.)
     public static bool HasRoom(int index, Accounts.Account? except = null) => PlayersIn(index, except) < Capacity;
 
+    // Friends: may one more pilot come in by Join Server on a friend or a flockmate who is in this Nexus? A full Nexus takes them as far as
+    // network.json "nexusFriendJoinExtra" allows (-1 = always, the game's own rule; 0 = the limit is firm; N = that many over it).
+    public static bool HasRoomForFriend(int index, Accounts.Account? except = null) =>
+        SteambirdsShared.FriendJoinRule.Fits(PlayersIn(index, except) + 1, Capacity, ServerNetworkSettingsFile.Current.NexusFriendJoinExtra);
+
+    // The accounts on their way to a friend in a Nexus, and which one (the request lasts two minutes and is used up at the login there).
+    private static readonly Dictionary<string, (int Index, DateTime Until)> friendJoins = new Dictionary<string, (int, DateTime)>(StringComparer.Ordinal);
+    private const double FriendJoinSeconds = 120.0;
+
+    // SocialHandler.SendMeToPlayer: this account is on its way to a friend in this Nexus.
+    public static void ExpectFriendJoin(string accountId, int index)
+    {
+        DateTime now = DateTime.UtcNow;
+        lock (friendJoins)
+        {
+            foreach (string old in friendJoins.Where(p => p.Value.Until < now).Select(p => p.Key).ToList()) friendJoins.Remove(old);
+            friendJoins[accountId] = (index, now.AddSeconds(FriendJoinSeconds));
+        }
+    }
+
+    // True once, when this account was on its way to a friend in this Nexus (the request is used up, only the first login counts).
+    public static bool TakeFriendJoin(Accounts.Account account, int index)
+    {
+        lock (friendJoins)
+        {
+            return friendJoins.Remove(account.IdText, out (int Index, DateTime Until) wanted) && wanted.Index == index && wanted.Until >= DateTime.UtcNow;
+        }
+    }
+
     // The first Nexus with a free place, or -1 when they are all full.
     public static int FirstWithRoom(Accounts.Account? except = null)
     {

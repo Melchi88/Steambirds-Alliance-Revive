@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 using static SteambirdsProcedural.ProceduralJson;
 
 namespace SteambirdsProcedural;
@@ -174,16 +175,16 @@ public sealed class DungeonSettings
         }
         catch (JsonException e)
         {
-            errors.Add("the dungeon settings are not valid JSON: " + e.Message);
+            errors.Add(Msg.F("the dungeon settings are not valid JSON: {0}", e.Message));
             return null;
         }
         if (root == null)
         {
-            errors.Add("the dungeon settings are not a JSON object");
+            errors.Add(Msg.T("the dungeon settings are not a JSON object"));
             return null;
         }
         if (root["format"] != null && Text(root["format"]) != ProceduralRules.DungeonFormat)
-            errors.Add("the dungeon settings: \"format\" must be \"" + ProceduralRules.DungeonFormat + "\"");
+            errors.Add(Msg.F("the dungeon settings: \"format\" must be \"{0}\"", ProceduralRules.DungeonFormat));
 
         var settings = new DungeonSettings { Name = Text(root["name"]), Source = root };
         if (root["generator"] is JsonObject g) ReadGenerator(g, settings.Generator, errors);
@@ -209,7 +210,7 @@ public sealed class DungeonSettings
                 ReadDouble(window, "from", v => s.LootWindowFrom = v, errors, "generator.lootRooms.window");
                 ReadDouble(window, "to", v => s.LootWindowTo = v, errors, "generator.lootRooms.window");
             }
-            else if (loot["window"] != null) errors.Add("generator.lootRooms.window must be {\"from\", \"to\"}");
+            else if (loot["window"] != null) errors.Add(Msg.T("generator.lootRooms.window must be {\"from\", \"to\"}"));
             ReadDouble(loot, "lateBias", v => s.LootLateBias = v, errors, "generator.lootRooms");
             ReadDouble(loot, "minibossBias", v => s.LootMinibossBias = v, errors, "generator.lootRooms");
         }
@@ -233,10 +234,10 @@ public sealed class DungeonSettings
             if (corridors["oneTile"] != null)
             {
                 if (Bool(corridors["oneTile"], out bool oneTile)) s.OneTile = oneTile;
-                else errors.Add("generator.corridors.oneTile must be true or false");
+                else errors.Add(Msg.T("generator.corridors.oneTile must be true or false"));
             }
         }
-        else if (g["corridors"] != null) errors.Add("generator.corridors must be an object");
+        else if (g["corridors"] != null) errors.Add(Msg.T("generator.corridors must be an object"));
 
         if (g["loops"] is JsonObject loops)
         {
@@ -244,7 +245,7 @@ public sealed class DungeonSettings
             if (loops["touching"] != null)
             {
                 if (Bool(loops["touching"], out bool touching)) s.TouchingLoops = touching;
-                else errors.Add("generator.loops.touching must be true or false");
+                else errors.Add(Msg.T("generator.loops.touching must be true or false"));
             }
             ReadInt(loops, "maxTiles", v => s.LoopMaxTiles = v, errors, "generator.loops");
             ReadDouble(loops, "reconnectChance", v => s.ReconnectChance = v, errors, "generator.loops");
@@ -272,7 +273,7 @@ public sealed class DungeonSettings
         }
         if (side == null) return;
         if (RouteDirections.TryParse(Text(side), out RouteDirection direction)) s.Direction = direction;
-        else errors.Add("generator.direction.side must be \"any\", \"random\", \"east\", \"west\", \"north\" or \"south\"");
+        else errors.Add(Msg.T("generator.direction.side must be \"any\", \"random\", \"east\", \"west\", \"north\" or \"south\""));
     }
 
     private static void ReadDoors(JsonObject doors, DoorSettings d, List<string> errors)
@@ -281,7 +282,7 @@ public sealed class DungeonSettings
         if (doors["lootGate"] != null)
         {
             if (Bool(doors["lootGate"], out bool loot)) d.LootGate = loot;
-            else errors.Add("doors.lootGate must be true or false");
+            else errors.Add(Msg.T("doors.lootGate must be true or false"));
         }
         if (doors["gates"] is JsonObject gates)
         {
@@ -293,26 +294,26 @@ public sealed class DungeonSettings
                     case "bosses": d.Mode = GateMode.Bosses; break;
                     case "random": d.Mode = GateMode.Random; break;
                     case "all": d.Mode = GateMode.All; break;
-                    default: errors.Add("doors.gates.mode must be \"none\", \"bosses\", \"random\" or \"all\""); break;
+                    default: errors.Add(Msg.T("doors.gates.mode must be \"none\", \"bosses\", \"random\" or \"all\"")); break;
                 }
             }
             ReadDouble(gates, "density", v => d.Density = v, errors, "doors.gates");
         }
-        else if (doors["gates"] != null) errors.Add("doors.gates must be {\"mode\", \"density\"}");
+        else if (doors["gates"] != null) errors.Add(Msg.T("doors.gates must be {\"mode\", \"density\"}"));
     }
 
     private static void ReadInt(JsonObject parent, string key, Action<int> set, List<string> errors, string where)
     {
         if (parent[key] == null) return;
         if (Number(parent[key], out int v)) set(v);
-        else errors.Add(where + "." + key + " must be a whole number");
+        else errors.Add(Msg.F("{0}.{1} must be a whole number", where, key));
     }
 
     private static void ReadDouble(JsonObject parent, string key, Action<double> set, List<string> errors, string where)
     {
         if (parent[key] == null) return;
         if (Double(parent[key], out double v)) set(v);
-        else errors.Add(where + "." + key + " must be a number");
+        else errors.Add(Msg.F("{0}.{1} must be a number", where, key));
     }
 
     // A range is {"min": 1, "max": 3} or a single number (min = max).
@@ -331,27 +332,27 @@ public sealed class DungeonSettings
             if (range["min"] != null)
             {
                 if (Number(range["min"], out int min)) target.Min = min;
-                else errors.Add("generator." + key + ".min must be a whole number");
+                else errors.Add(Msg.F("generator.{0}.min must be a whole number", key));
             }
             if (range["max"] != null)
             {
                 if (Number(range["max"], out int max)) target.Max = max;
-                else errors.Add("generator." + key + ".max must be a whole number");
+                else errors.Add(Msg.F("generator.{0}.max must be a whole number", key));
             }
             return;
         }
-        errors.Add("generator." + key + " must be a number or {\"min\", \"max\"}");
+        errors.Add(Msg.F("generator.{0} must be a number or {{\"min\", \"max\"}}", key));
     }
 
     private static void Validate(GeneratorSettings s, DoorSettings d, List<string> errors)
     {
         void Range(string name, IntRange r, int lowest)
         {
-            if (r.Min < lowest || r.Max < r.Min) errors.Add("generator." + name + ": min " + r.Min + ", max " + r.Max + " (min is at least " + lowest + " and not above max)");
+            if (r.Min < lowest || r.Max < r.Min) errors.Add(Msg.F("generator.{0}: min {1}, max {2} (min is at least {3} and not above max)", name, r.Min, r.Max, lowest));
         }
         void Chance(string name, double v)
         {
-            if (v < 0 || v > 1) errors.Add(name + " must be between 0 and 1");
+            if (v < 0 || v > 1) errors.Add(Msg.F("{0} must be between 0 and 1", name));
         }
         Range("mainPath", s.MainPath, 0);
         Range("minibosses", s.MiniBosses, 0);
@@ -362,24 +363,24 @@ public sealed class DungeonSettings
         Range("branches.length", s.BranchLength, 1);
         Range("loops", s.Loops, 0);
         Chance("generator.direction.strength", s.DirectionStrength);
-        if (s.BranchesPerRoom < 1 || s.BranchesPerRoom > 4) errors.Add("generator.branches.perRoom must be 1 to 4");
+        if (s.BranchesPerRoom < 1 || s.BranchesPerRoom > 4) errors.Add(Msg.T("generator.branches.perRoom must be 1 to 4"));
         Chance("generator.corridors.chance", s.CorridorChance);
         Chance("generator.loops.reconnectChance", s.ReconnectChance);
         Chance("doors.gates.density", d.Density);
-        if (s.LootPerRooms <= 0) errors.Add("generator.lootRooms.perRooms must be above 0");
-        if (s.LootWindowFrom < 0 || s.LootWindowTo > 1 || s.LootWindowTo < s.LootWindowFrom) errors.Add("generator.lootRooms.window: from and to are shares of the route, 0 to 1, from not above to");
-        if (s.LootLateBias < 0 || s.LootMinibossBias < 0) errors.Add("generator.lootRooms.lateBias and minibossBias cannot be negative");
-        if (s.StraightMax < 1 || s.StraightMax > 6) errors.Add("generator.corridors.straightMax must be 1 to 6");
-        if (s.LMax < 1 || s.LMax > 6) errors.Add("generator.corridors.lMax must be 1 to 6");
-        if (s.ZMax < 2 || s.ZMax > 6) errors.Add("generator.corridors.zMax must be 2 to 6");
-        if (s.MaxBends < 0 || s.MaxBends > 2) errors.Add("generator.corridors.maxBends must be 0 to 2 (a Z has two bends; a U turn is not a shape)");
-        if (s.LoopMaxTiles < 1 || s.LoopMaxTiles > 30) errors.Add("generator.loops.maxTiles must be 1 to 30");
-        if (s.MinRoomTiles < 1 || s.MinRoomTiles > s.MaxRoomTiles) errors.Add("generator.minRoomTiles must be 1 up to maxRoomTiles");
-        if (s.MaxRoomTiles < 1 || s.MaxRoomTiles > 20) errors.Add("generator.maxRoomTiles must be 1 to 20");
-        if (s.MaxExtentTiles < 4 || s.MaxExtentTiles > 100) errors.Add("generator.maxExtentTiles must be 4 to 100 (the client keeps 54 tiles on each side of the origin)");
-        if (s.AttemptsPerRoom < 1) errors.Add("generator.attemptsPerRoom must be at least 1");
-        if (s.MaxRestarts < 0) errors.Add("generator.maxRestarts cannot be negative");
-        if (s.MaxTrials < 1) errors.Add("generator.maxTrials must be at least 1");
-        if (s.MaxMillis < 1) errors.Add("generator.maxMillis must be at least 1");
+        if (s.LootPerRooms <= 0) errors.Add(Msg.T("generator.lootRooms.perRooms must be above 0"));
+        if (s.LootWindowFrom < 0 || s.LootWindowTo > 1 || s.LootWindowTo < s.LootWindowFrom) errors.Add(Msg.T("generator.lootRooms.window: from and to are shares of the route, 0 to 1, from not above to"));
+        if (s.LootLateBias < 0 || s.LootMinibossBias < 0) errors.Add(Msg.T("generator.lootRooms.lateBias and minibossBias cannot be negative"));
+        if (s.StraightMax < 1 || s.StraightMax > 6) errors.Add(Msg.T("generator.corridors.straightMax must be 1 to 6"));
+        if (s.LMax < 1 || s.LMax > 6) errors.Add(Msg.T("generator.corridors.lMax must be 1 to 6"));
+        if (s.ZMax < 2 || s.ZMax > 6) errors.Add(Msg.T("generator.corridors.zMax must be 2 to 6"));
+        if (s.MaxBends < 0 || s.MaxBends > 2) errors.Add(Msg.T("generator.corridors.maxBends must be 0 to 2 (a Z has two bends; a U turn is not a shape)"));
+        if (s.LoopMaxTiles < 1 || s.LoopMaxTiles > 30) errors.Add(Msg.T("generator.loops.maxTiles must be 1 to 30"));
+        if (s.MinRoomTiles < 1 || s.MinRoomTiles > s.MaxRoomTiles) errors.Add(Msg.T("generator.minRoomTiles must be 1 up to maxRoomTiles"));
+        if (s.MaxRoomTiles < 1 || s.MaxRoomTiles > 20) errors.Add(Msg.T("generator.maxRoomTiles must be 1 to 20"));
+        if (s.MaxExtentTiles < 4 || s.MaxExtentTiles > 100) errors.Add(Msg.T("generator.maxExtentTiles must be 4 to 100 (the client keeps 54 tiles on each side of the origin)"));
+        if (s.AttemptsPerRoom < 1) errors.Add(Msg.T("generator.attemptsPerRoom must be at least 1"));
+        if (s.MaxRestarts < 0) errors.Add(Msg.T("generator.maxRestarts cannot be negative"));
+        if (s.MaxTrials < 1) errors.Add(Msg.T("generator.maxTrials must be at least 1"));
+        if (s.MaxMillis < 1) errors.Add(Msg.T("generator.maxMillis must be at least 1"));
     }
 }

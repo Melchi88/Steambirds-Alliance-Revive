@@ -116,16 +116,16 @@ public static class NetworkFileKeys
     {
         int offset = Bom(bytes);
         var reader = new Utf8JsonReader(new ReadOnlySpan<byte>(bytes, offset, bytes.Length - offset), ReaderOptions);
-        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) throw new FormatException("the file is not a JSON object");
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) throw new FormatException(Msg.T("the file is not a JSON object"));
 
         var keys = new List<KeySpan>();
         while (reader.Read())
         {
             if (reader.TokenType == JsonTokenType.EndObject && reader.CurrentDepth == 0) break;
-            if (reader.TokenType != JsonTokenType.PropertyName) throw new FormatException("unexpected " + reader.TokenType);
+            if (reader.TokenType != JsonTokenType.PropertyName) throw new FormatException(Msg.F("unexpected {0}", reader.TokenType));
             string key = reader.GetString() ?? "";
             int start = (int)reader.TokenStartIndex + offset;
-            if (!reader.Read()) throw new FormatException("the file ends after \"" + key + "\"");
+            if (!reader.Read()) throw new FormatException(Msg.F("the file ends after \"{0}\"", key));
             if (reader.TokenType == JsonTokenType.StartObject || reader.TokenType == JsonTokenType.StartArray) reader.Skip();
             keys.Add(new KeySpan(key, start, (int)reader.BytesConsumed + offset));
         }

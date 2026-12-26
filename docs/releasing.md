@@ -75,6 +75,13 @@ Write them in:
 
 - Read both notes files against `git log`: nothing missing, nothing that did not ship.
 - The release notes are for players: short, what changes for them, and *Updating from* the previous version.
+- **Launcher translations:** fill the texts that `es.json`, `fr.json` and `zh-CN.json` are missing (`Launcher\lang\README.md`),
+  until this reports no errors. A warning is worth reading: it can be a command or a file name that was translated by mistake.
+  *(reviewed 25/12/2026)*
+
+  ```powershell
+  python -I tools\check_translations.py
+  ```
 - Set the status line of **both** files to `**Status: released (dd/mm/yyyy).**`. Do it before building: an unreleased log is shown
   as in progress by its own build and hidden by every other one.
 - `CHECKLIST.md`: state of what changed, the summary table recomputed, the status line.

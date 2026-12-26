@@ -390,6 +390,7 @@ internal sealed partial class MapEditorTab
             (pointsTab, L.T("Objects"), 0),
             (scriptTab, L.T("Script"), Json.ArrOrNull(Json.ObjOrNull(root, "script"), "rules")?.Count ?? 0)
         };
+        if (!InRoomMode) titles.Add((hintsTab, L.T("Hints"), Json.ArrOrNull(Json.ObjOrNull(root, "clientInfo"), "events")?.Count ?? 0));
         if (selected > 0) titles.Add((selectionTab, L.T("Selection"), selected > 1 ? selected : 0));
 
         static string With(string name, int count) => count > 0 ? name + " (" + count + ")" : name;

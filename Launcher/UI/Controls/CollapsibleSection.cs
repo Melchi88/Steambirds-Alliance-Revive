@@ -104,6 +104,27 @@ internal sealed class CollapsibleSection : StackPanel
         }
     }
 
+    // After the user opens the section: scrolls the page just enough to show as much of the body as fits, and never so far that the title
+    // leaves the view. (A section opened near the bottom of the page used to grow below the edge, out of sight.)
+    private void ShowOpened()
+    {
+        if (!expanded || !IsHandleCreated) return;
+        BeginInvoke(new Action(() =>
+        {
+            if (IsDisposed) return;
+            for (Control? parent = Parent; parent != null; parent = parent.Parent)
+            {
+                if (parent is not ScrollableControl { AutoScroll: true } scroll) continue;
+                scroll.PerformLayout();
+                int top = scroll.PointToClient(bar.PointToScreen(Point.Empty)).Y;
+                int bottom = scroll.PointToClient(PointToScreen(new Point(0, Height))).Y;
+                int shift = Math.Min(bottom - scroll.ClientSize.Height, top - LogicalToDeviceUnits(4));
+                if (shift > 0) scroll.AutoScrollPosition = new Point(-scroll.AutoScrollPosition.X, -scroll.AutoScrollPosition.Y + shift);
+                break;
+            }
+        }));
+    }
+
     public void FocusTitle() => bar.Focus();
 
     // The title row: a button-like strip that opens and closes the section.
@@ -191,6 +212,7 @@ internal sealed class CollapsibleSection : StackPanel
             if (e.Button != MouseButtons.Left) return;
             Focus();
             owner.Expanded = !owner.Expanded;
+            owner.ShowOpened();
         }
 
         protected override bool IsInputKey(Keys keyData) => keyData is Keys.Space or Keys.Enter or Keys.Left or Keys.Right || base.IsInputKey(keyData);
@@ -202,6 +224,7 @@ internal sealed class CollapsibleSection : StackPanel
             else if (e.KeyCode == Keys.Left) owner.Expanded = false;
             else if (e.KeyCode == Keys.Right) owner.Expanded = true;
             else return;
+            owner.ShowOpened();
             e.Handled = true;
         }
 

@@ -106,6 +106,7 @@ internal sealed class FormationStore
             File.Move(path, Path.Combine(backup, Path.GetFileName(path)));
         }
         Files.Remove(file);
+        UnitLists.Forget();
     }
 
     public void Save(FormationFile file)
@@ -124,6 +125,7 @@ internal sealed class FormationStore
         if (previous.Length > 0 && !string.Equals(Path.GetFullPath(previous), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase) && File.Exists(previous))
             File.Delete(previous);
         file.SourcePath = target;
+        UnitLists.Forget();
     }
 
     public string Unique(string wanted)

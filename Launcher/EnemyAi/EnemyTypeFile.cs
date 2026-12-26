@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace SteambirdsLauncher.EnemyAi;
 
@@ -14,11 +16,17 @@ internal static class EnemyTypeFile
         public string Ai = "";
         public string DeathUnit = "";
         public bool Boss;
+        // The other fields of the type that the form of the panel edits (the keys it is given): what the file holds for each one, and the
+        // template (the notes beside the boxes read the game's value for it). A key that is not here is not in the file.
+        public JsonObject Extra = new JsonObject();
     }
+
+    private static readonly JsonSerializerOptions Raw = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static string Path => System.IO.Path.Combine(Core.LauncherPaths.ServerFolder, "enemies.json");
 
-    public static List<Row> Read()
+    // keys: the fields the panel's form edits besides the five of a Row.
+    public static List<Row> Read(IReadOnlyList<string> keys)
     {
         var list = new List<Row>();
         if (!File.Exists(Path)) return list;
@@ -38,28 +46,41 @@ internal static class EnemyTypeFile
                 Template = Text(value, "template").Length == 0 ? "auto:weak" : Text(value, "template"),
                 Ai = Text(value, "ai"),
                 DeathUnit = Text(value, "deathUnit"),
-                Boss = value.TryGetProperty("boss", out JsonElement boss) && boss.ValueKind == JsonValueKind.True
+                Boss = value.TryGetProperty("boss", out JsonElement boss) && boss.ValueKind == JsonValueKind.True,
+                Extra = ExtraOf(value, keys)
             });
         }
         list.Sort((a, b) => string.Compare(a.Id, b.Id, StringComparison.OrdinalIgnoreCase));
         return list;
     }
 
-    // Saves one type. A type that is already in the file keeps every field the form does not show (behavior, health, effects, formation,
-    // death sequence...) and its comments: only name, template, ai, boss and deathUnit are changed in place.
-    public static void Save(Row row)
+    private static JsonObject ExtraOf(JsonElement type, IReadOnlyList<string> keys)
+    {
+        var extra = new JsonObject { ["template"] = Text(type, "template") };
+        foreach (string key in keys)
+        {
+            if (!type.TryGetProperty(key, out JsonElement value) || value.ValueKind == JsonValueKind.Null) continue;
+            extra[key] = JsonNode.Parse(value.GetRawText(), null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        }
+        return extra;
+    }
+
+    // Saves one type. A type that is already in the file keeps every field the form does not show (behavior, health, effects, formation...)
+    // and its comments: only name, template, ai, boss, deathUnit and the keys of the form are changed in place. keys: the fields the form of
+    // the panel edits; one that the row does not have is taken out of the type (the box was emptied).
+    public static void Save(Row row, IReadOnlyList<string> keys)
     {
         string text = Core.TextFiles.ReadKeepingBom(Path, out bool bom);
         if (!TryObject(text, "types", out int start, out int end))
             throw new FormatException("enemies.json has no types object.");
         string body = text.Substring(start, end - start);
         if (TryProperty(body, row.Id, out _, out int valueStart, out int valueEnd))
-            body = body.Substring(0, valueStart) + Merge(body.Substring(valueStart, valueEnd - valueStart), row) + body.Substring(valueEnd);
+            body = body.Substring(0, valueStart) + Merge(body.Substring(valueStart, valueEnd - valueStart), row, keys) + body.Substring(valueEnd);
         else
         {
             int close = body.LastIndexOf('}');
             int lastEnd = LastValueEnd(body);
-            string raw = Merge("{ }", row);
+            string raw = Merge("{ }", row, keys);
             string entry = "\"" + Escape(row.Id) + "\": " + raw;
             // Added after the last type (ahead of a comment on its line), or inside an empty "types".
             body = lastEnd >= 0
@@ -116,13 +137,18 @@ internal static class EnemyTypeFile
 
     // The type object with the five fields of the form set (the rest of the object is kept as it is). Name and template are always
     // written; ai, boss and deathUnit only when they have a value or the object already has the field (so a cleared one is reset).
-    private static string Merge(string typeObject, Row row)
+    private static string Merge(string typeObject, Row row, IReadOnlyList<string> keys)
     {
         string text = SetProperty(typeObject, "name", Quote(row.Name.Length == 0 ? row.Id : row.Name), true);
         text = SetProperty(text, "template", Quote(row.Template.Length == 0 ? "auto:weak" : row.Template), true);
         text = SetProperty(text, "ai", Quote(row.Ai), row.Ai.Length > 0);
         text = SetProperty(text, "boss", row.Boss ? "true" : "false", row.Boss);
         text = SetProperty(text, "deathUnit", Quote(row.DeathUnit), row.DeathUnit.Length > 0);
+        foreach (string key in keys)
+        {
+            JsonNode? value = row.Extra[key];
+            text = value == null ? RemoveProperty(text, key) : SetProperty(text, key, value.ToJsonString(Raw), true);
+        }
         return text;
     }
 

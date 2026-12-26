@@ -5,23 +5,9 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// One page of a help window: a title and its paragraphs (English texts; the window translates each one with L.T, so every
-// paragraph is a line of the language file). A paragraph that starts with "## " is a sub-heading; one that starts with
-// "- " is an item of a list; the others are plain text.
-internal sealed class HelpTopic
-{
-    public HelpTopic(string title, params string[] paragraphs)
-    {
-        Title = title;
-        Paragraphs = paragraphs;
-    }
-
-    public string Title { get; }
-    public IReadOnlyList<string> Paragraphs { get; }
-}
-
-// The help of an editor: a search box, the topics it matches on the left, the text of the chosen one on the right.
-// One window per editor (the "key"): asking again brings the same window to the front on the topic asked.
+// The help of an editor: a search box, the topics it matches on the left, the page of the chosen one (HelpPage) on the right.
+// One window per editor (the "key"): asking again brings the same window to the front on the topic asked. The window can
+// also stand beside the editor, narrow and without the list, so a tutorial is read while its steps are done.
 internal sealed class HelpWindow : Form
 {
     private static readonly Dictionary<string, HelpWindow> Open = new Dictionary<string, HelpWindow>(StringComparer.Ordinal);
@@ -38,7 +24,11 @@ internal sealed class HelpWindow : Form
     private readonly Card topicsCard;
     private readonly ListBox list;
     private readonly Panel reading;
-    private readonly RichTextBox text;
+    private readonly HelpPage page;
+    private readonly ThemedButton beside;
+    private readonly Panel body;
+    private readonly Control spacer;
+    private Rectangle? fullBounds;
     private readonly Panel empty;
     private readonly Label emptyTitle;
     private readonly Label emptyBody;
@@ -46,9 +36,6 @@ internal sealed class HelpWindow : Form
     private readonly List<int> hitCounts = new List<int>();
     private readonly List<(int Start, int Length)> ranges = new List<(int Start, int Length)>();
 
-    private Font? titleFont;
-    private Font? sectionFont;
-    private Font? bodyFont;
     private bool suppress;
     private bool filling;
     private int? prefer;
@@ -98,7 +85,12 @@ internal sealed class HelpWindow : Form
         trail.Controls.Add(matchLabel);
         trail.Controls.Add(next);
         trail.Controls.Add(clear);
-        header = new SearchBar(search, trail) { Dock = DockStyle.Top, Height = 56 };
+        beside = Ui.Button(BesideText, (_, _) => SetBeside(fullBounds == null));
+        beside.Tip = ForPlay(key)
+            ? L.T("Puts the help in a narrow column at the right of the screen, to follow a tutorial while you use the launcher.")
+            : L.T("Puts the help in a narrow column at the right of the screen, to follow a tutorial while you use the editor.");
+        beside.TabIndex = 7;
+        header = new SearchBar(search, trail, beside) { Dock = DockStyle.Top, Height = 56 };
 
         list = new ListBox
         {
@@ -129,15 +121,9 @@ internal sealed class HelpWindow : Form
         topicsCard = new Card { Title = L.T("Topics"), Dock = DockStyle.Left, Width = 340, Margin = Padding.Empty };
         topicsCard.Controls.Add(list);
 
-        text = new RichTextBox
-        {
-            Dock = DockStyle.Fill,
-            ReadOnly = true,
-            BorderStyle = BorderStyle.None,
-            DetectUrls = false,
-            TabIndex = 2,
-            ScrollBars = RichTextBoxScrollBars.Vertical
-        };
+        page = new HelpPage { Dock = DockStyle.Fill, TabIndex = 2 };
+        page.LinkClicked += Follow;
+        page.Shoot = parts => HelpShots.Take(HelpHosts.Find(this.key), parts);
         emptyTitle = new Label { AutoSize = true, Text = L.T("No matches") };
         emptyBody = new Label { AutoSize = true };
         ThemedButton clearEmpty = Ui.Primary(L.T("Clear search"), (_, _) => ClearSearch());
@@ -147,14 +133,15 @@ internal sealed class HelpWindow : Form
         empty.Controls.Add(clearEmpty);
         empty.Resize += (_, _) => CenterEmpty(clearEmpty);
         reading = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 12, 8) };
-        reading.Controls.Add(text);
+        reading.Controls.Add(page);
         reading.Controls.Add(empty);
 
         var article = Ui.Framed(reading);
         article.Margin = Padding.Empty;
-        var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 10, 12, 0) };
+        body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 10, 12, 0) };
+        spacer = new Panel { Dock = DockStyle.Left, Width = 10 };
         body.Controls.Add(article);
-        body.Controls.Add(new Panel { Dock = DockStyle.Left, Width = 10 });
+        body.Controls.Add(spacer);
         body.Controls.Add(topicsCard);
 
         var hint = new Label
@@ -185,13 +172,7 @@ internal sealed class HelpWindow : Form
         ApplyReadingColors();
         AcceptButton = null;
         CancelButton = close;
-        FormClosed += (_, _) =>
-        {
-            Open.Remove(this.key);
-            titleFont?.Dispose();
-            sectionFont?.Dispose();
-            bodyFont?.Dispose();
-        };
+        FormClosed += (_, _) => Open.Remove(this.key);
     }
 
     // Opens the help (or brings the open one to the front) on the topic with this index.
@@ -279,7 +260,7 @@ internal sealed class HelpWindow : Form
         {
             ranges.Clear();
             matchIndex = -1;
-            text.Visible = false;
+            page.Visible = false;
             empty.Visible = true;
             emptyBody.Text = L.T("Nothing in this help contains every word you typed.") + "\n\n" +
                              L.T("Try fewer words, or a word from a menu, a tool or a field.");
@@ -290,7 +271,7 @@ internal sealed class HelpWindow : Form
         }
 
         empty.Visible = false;
-        text.Visible = true;
+        page.Visible = true;
         int at = keep >= 0 ? shown.IndexOf(keep) : 0;
         if (at < 0) at = 0;
         if (list.SelectedIndex == at) ShowCurrent();
@@ -301,15 +282,16 @@ internal sealed class HelpWindow : Form
     {
         if (list.SelectedIndex < 0 || list.SelectedIndex >= shown.Count) return;
         empty.Visible = false;
-        text.Visible = true;
+        page.Visible = true;
         HelpTopic topic = topics[shown[list.SelectedIndex]];
-        Render(topic);
+        ApplyReadingColors();
+        page.Display(topic);
         ranges.Clear();
-        ranges.AddRange(FindRanges(text.Text, QueryTokens()));
+        ranges.AddRange(FindRanges(page.PlainText, QueryTokens()));
         if (list.SelectedIndex < hitCounts.Count) hitCounts[list.SelectedIndex] = ranges.Count;
         matchIndex = ranges.Count == 0 ? -1 : landOnLastMatch ? ranges.Count - 1 : 0;
         landOnLastMatch = false;
-        PaintRanges(scroll: true);
+        PaintRanges();
         topicsCard.Title = QueryTokens().Length == 0 ? L.T("Topics") : TopicCount(shown.Count);
         list.Invalidate(list.GetItemRectangle(list.SelectedIndex));
         UpdateNavigator();
@@ -359,7 +341,7 @@ internal sealed class HelpWindow : Form
             if (nextMatch >= 0 && nextMatch < ranges.Count)
             {
                 matchIndex = nextMatch;
-                PaintRanges(scroll: true);
+                PaintRanges();
                 UpdateNavigator();
                 return;
             }
@@ -368,7 +350,7 @@ internal sealed class HelpWindow : Form
         {
             if (ranges.Count == 0) return;
             matchIndex = direction > 0 ? 0 : ranges.Count - 1;
-            PaintRanges(scroll: true);
+            PaintRanges();
             UpdateNavigator();
             return;
         }
@@ -379,65 +361,119 @@ internal sealed class HelpWindow : Form
         list.SelectedIndex = at;
     }
 
-    private void Render(HelpTopic topic)
+    // ------------------------------------------------------------------ links
+
+    // The targets of the links and buttons of a page (UI\Help\HelpTopic.cs).
+    private void Follow(string target)
     {
-        ApplyReadingColors();
-        Theme.Palette p = Theme.P;
-        text.SuspendLayout();
-        text.Clear();
-        Append(L.T(topic.Title) + "\n", TitleFontOf(), p.Text, 0);
-        for (int i = 0; i < topic.Paragraphs.Count; i++)
+        if (target.StartsWith("#", StringComparison.Ordinal))
         {
-            string source = topic.Paragraphs[i];
-            string line = L.T(source);
-            bool nextIsItem = i + 1 < topic.Paragraphs.Count && topic.Paragraphs[i + 1].StartsWith("- ", StringComparison.Ordinal);
-            if (line.StartsWith("## ", StringComparison.Ordinal))
-                Append(line.Substring(3) + "\n", SectionFontOf(), p.AccentText, 0, before: true);
-            else if (line.StartsWith("- ", StringComparison.Ordinal))
-                Append("•  " + line.Substring(2) + (nextIsItem ? "\n" : "\n\n"), BodyFontOf(), p.Text, 16);
-            else
-                Append(line + "\n\n", BodyFontOf(), p.Text, 0);
+            int at = HelpLibrary.IndexOf(topics, target.Substring(1));
+            if (at >= 0) Select(at);
         }
-        text.ResumeLayout();
+        else if (target.StartsWith("show:", StringComparison.Ordinal)) ShowPart(target.Substring(5));
+        else if (target.StartsWith("do:", StringComparison.Ordinal)) Perform(target.Substring(3));
+        else if (target.IndexOf('#') is int mark && mark > 0 && Owner != null)
+            HelpLibrary.Show(Owner, target.Substring(0, mark), target.Substring(mark + 1));
     }
 
-    private void PaintRanges(bool scroll)
+    // "key/part": brings that editor up and frames the part.
+    private void ShowPart(string target)
     {
-        Theme.Palette p = Theme.P;
-        Color soft = Theme.Blend(p.Input, p.Accent, 0.42f);
-        text.SuspendLayout();
-        for (int i = 0; i < ranges.Count; i++)
+        int slash = target.IndexOf('/');
+        if (slash <= 0) return;
+        IHelpHost? host = HelpHosts.Open(target.Substring(0, slash));
+        HelpAnchor? anchor = host?.FindHelpAnchor(target.Substring(slash + 1));
+        if (anchor == null)
         {
-            (int start, int length) = ranges[i];
-            if (start < 0 || length <= 0 || start + length > text.TextLength) continue;
-            text.Select(start, length);
-            bool current = i == matchIndex;
-            text.SelectionBackColor = current ? p.Accent : soft;
-            text.SelectionColor = current ? p.AccentInk : p.Text;
+            Ui.ShowInfo(this, NotOpenText(target.Substring(0, slash)));
+            return;
         }
-        if (scroll)
+        anchor.Reveal?.Invoke();
+        BringOwnerUp();
+        // The page or section just revealed gets its place before the frame is drawn around it.
+        BeginInvoke(new Action(() =>
         {
-            if (matchIndex >= 0 && matchIndex < ranges.Count)
+            Rectangle? part = anchor.ScreenBounds;
+            if (part == null)
             {
-                text.Select(ranges[matchIndex].Start, 0);
-                text.ScrollToCaret();
+                Activate();
+                Ui.ShowInfo(this, L.T("That part is not on the screen right now: the tutorial says what to open or select first."));
+                return;
             }
-            else
-            {
-                text.Select(0, 0);
-                text.ScrollToCaret();
-            }
-        }
-        else text.Select(0, 0);
-        text.ResumeLayout();
+            bool covered = Bounds.IntersectsWith(part.Value);
+            if (covered) Opacity = 0.15;
+            HelpHighlight.Flash(part.Value, () => { if (!IsDisposed) Opacity = 1; });
+        }));
     }
+
+    // "key/action": the editor does it (loads an example).
+    private void Perform(string target)
+    {
+        int slash = target.IndexOf('/');
+        if (slash <= 0) return;
+        IHelpHost? host = HelpHosts.Open(target.Substring(0, slash));
+        if (host == null)
+        {
+            Ui.ShowInfo(this, NotOpenText(target.Substring(0, slash)));
+            return;
+        }
+        BringOwnerUp();
+        // Beside the editor, so what happens there is seen.
+        if (fullBounds == null) SetBeside(true);
+        host.RunHelpAction(target.Substring(slash + 1));
+    }
+
+    private void BringOwnerUp()
+    {
+        if (Owner == null) return;
+        if (Owner.WindowState == FormWindowState.Minimized) Owner.WindowState = FormWindowState.Normal;
+        Owner.Activate();
+    }
+
+    private void SetBeside(bool on)
+    {
+        if (on == (fullBounds != null)) return;
+        SuspendLayout();
+        if (on)
+        {
+            fullBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            WindowState = FormWindowState.Normal;
+            topicsCard.Visible = spacer.Visible = false;
+            Rectangle screen = Screen.FromControl(Owner ?? (Control)this).WorkingArea;
+            MinimumSize = new Size(LogicalToDeviceUnits(380), LogicalToDeviceUnits(420));
+            int width = Math.Min(screen.Width, LogicalToDeviceUnits(470));
+            Bounds = new Rectangle(screen.Right - width, screen.Top, width, screen.Height);
+        }
+        else
+        {
+            Rectangle back = fullBounds!.Value;
+            fullBounds = null;
+            topicsCard.Visible = spacer.Visible = true;
+            Bounds = back;
+            MinimumSize = LogicalToDeviceUnits(new Size(860, 520));
+        }
+        beside.Text = on ? L.T("Full window") : BesideText;
+        ResumeLayout(true);
+        header.PerformLayout();
+    }
+
+    // The Server and Client tabs (PLAY) are not editors: the words of their help say so.
+    private static bool ForPlay(string key) => key is "server" or "client";
+
+    private string BesideText => ForPlay(key) ? L.T("Beside the launcher") : L.T("Beside the editor");
+
+    private static string NotOpenText(string host) => ForPlay(host)
+        ? L.T("Open PLAY first (in the launcher's header).")
+        : L.T("Open this editor first (CREATE in the launcher's header).");
+
+    private void PaintRanges() => page.Highlight(ranges, matchIndex, scroll: true);
 
     private void ApplyReadingColors()
     {
         Theme.Palette p = Theme.P;
         reading.BackColor = p.Input;
-        text.BackColor = p.Input;
-        text.ForeColor = p.Text;
+        page.BackColor = p.Input;
         empty.BackColor = p.Input;
         emptyTitle.BackColor = p.Input;
         emptyBody.BackColor = p.Input;
@@ -452,18 +488,6 @@ internal sealed class HelpWindow : Form
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, string text);
-
-    private void Append(string line, Font font, Color color, int indent, bool before = false)
-    {
-        text.SelectionStart = text.TextLength;
-        text.SelectionLength = 0;
-        text.SelectionIndent = indent;
-        text.SelectionHangingIndent = indent > 0 ? 14 : 0;
-        text.SelectionFont = font;
-        text.SelectionColor = color;
-        text.SelectionBackColor = text.BackColor;
-        text.AppendText((before && text.TextLength > 0 ? "\n" : "") + line);
-    }
 
     private void DrawTopic(object? sender, DrawItemEventArgs e)
     {
@@ -496,6 +520,17 @@ internal sealed class HelpWindow : Form
             rightPad = badgeWidth + list.LogicalToDeviceUnits(14);
         }
         int left = e.Bounds.Left + list.LogicalToDeviceUnits(12);
+        if (e.Index < shown.Count && topics[shown[e.Index]].Tutorial)
+        {
+            // A small triangle: a step-by-step guide.
+            int side = list.LogicalToDeviceUnits(10);
+            int middle = e.Bounds.Top + e.Bounds.Height / 2;
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var play = new SolidBrush(selected ? fore : p.AccentText))
+                e.Graphics.FillPolygon(play, new[] { new Point(left, middle - side / 2), new Point(left + side, middle), new Point(left, middle + side / 2) });
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
+            left += side + list.LogicalToDeviceUnits(8);
+        }
         var textRect = new Rectangle(left, e.Bounds.Top, Math.Max(10, e.Bounds.Width - (left - e.Bounds.Left) - rightPad), e.Bounds.Height);
         TextRenderer.DrawText(e.Graphics, list.Items[e.Index]?.ToString() ?? "", font, textRect, fore, flags | TextFormatFlags.Left);
     }
@@ -563,7 +598,7 @@ internal sealed class HelpWindow : Form
                 FocusSearch();
                 return true;
             case Keys.Enter when search.Focused:
-                if (text.Visible) text.Focus();
+                if (page.Visible) page.Focus();
                 else if (list.Items.Count > 0) list.Focus();
                 return true;
         }
@@ -571,10 +606,6 @@ internal sealed class HelpWindow : Form
     }
 
     private static string TopicCount(int count) => count == 1 ? L.T("1 topic") : L.F("{0} topics", count);
-
-    private Font TitleFontOf() => titleFont ??= new Font(Font.FontFamily, 16f, FontStyle.Bold, GraphicsUnit.Point);
-    private Font SectionFontOf() => sectionFont ??= new Font(Font.FontFamily, 11.5f, FontStyle.Bold, GraphicsUnit.Point);
-    private Font BodyFontOf() => bodyFont ??= new Font(Font.FontFamily, 10f, FontStyle.Regular, GraphicsUnit.Point);
 
     private static bool Matches(HelpTopic topic, string[] tokens)
     {
@@ -589,33 +620,18 @@ internal sealed class HelpWindow : Form
         return true;
     }
 
+    // The words of the page in the launcher's language, and the English ones so a search for them works too.
     private static string Haystack(HelpTopic topic)
     {
         var sb = new StringBuilder();
         sb.AppendLine(topic.Title);
-        sb.AppendLine(L.T(topic.Title));
-        foreach (string paragraph in topic.Paragraphs)
-        {
-            sb.AppendLine(paragraph);
-            sb.AppendLine(L.T(paragraph));
-        }
+        sb.Append(Plain(topic));
+        foreach (string paragraph in topic.Paragraphs) sb.AppendLine(HelpMarkup.Strip(paragraph));
         return sb.ToString();
     }
 
-    // The words a reader sees, without the "## " and "- " marks, so a count of matches agrees with the page.
-    private static string Plain(HelpTopic topic)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine(L.T(topic.Title));
-        foreach (string paragraph in topic.Paragraphs)
-        {
-            string line = L.T(paragraph);
-            if (line.StartsWith("## ", StringComparison.Ordinal)) sb.AppendLine(line.Substring(3));
-            else if (line.StartsWith("- ", StringComparison.Ordinal)) sb.AppendLine(line.Substring(2));
-            else sb.AppendLine(line);
-        }
-        return sb.ToString();
-    }
+    // The words a reader sees, so a count of matches agrees with the page.
+    private static string Plain(HelpTopic topic) => HelpMarkup.Plain(HelpMarkup.Parse(topic));
 
     private static List<(int Start, int Length)> FindRanges(string text, string[] tokens)
     {
@@ -689,16 +705,19 @@ internal sealed class HelpWindow : Form
     {
         private readonly TextBox searchBox;
         private readonly Control trail;
+        private readonly ThemedButton side;
 
-        public SearchBar(TextBox searchBox, Control trail)
+        public SearchBar(TextBox searchBox, Control trail, ThemedButton side)
         {
             this.searchBox = searchBox;
             this.trail = trail;
+            this.side = side;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw, true);
             Padding = new Padding(14, 10, 14, 12);
             Controls.Add(searchBox);
             Controls.Add(trail);
+            Controls.Add(side);
         }
 
         protected override void OnLayout(LayoutEventArgs e)
@@ -706,6 +725,9 @@ internal sealed class HelpWindow : Form
             base.OnLayout(e);
             Rectangle area = DisplayRectangle;
             int right = area.Right;
+            Size button = side.GetPreferredSize(Size.Empty);
+            side.SetBounds(right - button.Width, area.Top + Math.Max(0, (area.Height - button.Height) / 2), button.Width, button.Height);
+            right = side.Left - 8;
             if (trail.Visible)
             {
                 Size size = trail.GetPreferredSize(new Size(area.Width / 2, area.Height));

@@ -17,6 +17,11 @@ public sealed class WorldOverlaySettings
     public float DespawnRadius { get; private set; } = 260f;
     public float ViewRadius { get; private set; } = 90f;
     public float WakeRadius { get; private set; } = 75f;
+    // Enemies far from every plane freeze (enemies.freezeDistance); no new group closer to a plane than (enemies.minSpawnDistance); a boss or
+    // leader a biome keeps comes no closer than (enemies.questSpawnMinDistance). 0 = off, no circle.
+    public float FreezeDistance { get; private set; } = AiRoomRules.WorldFreezeDefault;
+    public float MinSpawnDistance { get; private set; } = WorldSpawnRules.MinSpawnDistanceDefault;
+    public float QuestSpawnMinDistance { get; private set; } = WorldSpawnRules.QuestSpawnMinDistanceDefault;
     public float SiteSpacingTiles { get; private set; } = 4f;
     public float Density { get; private set; } = WorldEnemyDensity.Default;
 
@@ -24,8 +29,12 @@ public sealed class WorldOverlaySettings
     public float EffectiveSiteSpacing => WorldEnemyDensity.SpacingTiles(SiteSpacingTiles, Density);
 
     // The circles follow the numbers on the Enemies tab before they are saved.
-    public void ApplyEnemies(bool enabled, float safeZone, float spawnRadius, float despawnRadius, float wakeRadius, float viewRadius, float siteSpacing, float density)
+    public void ApplyEnemies(bool enabled, float safeZone, float spawnRadius, float despawnRadius, float wakeRadius, float viewRadius, float siteSpacing, float density,
+        float freezeDistance, float minSpawnDistance, float questSpawnMinDistance)
     {
+        FreezeDistance = AiRoomRules.ClampFreeze(freezeDistance);
+        MinSpawnDistance = WorldSpawnRules.ClampMinSpawnDistance(minSpawnDistance);
+        QuestSpawnMinDistance = WorldSpawnRules.ClampQuestSpawnMinDistance(questSpawnMinDistance);
         EnemiesEnabled = enabled;
         SafeZoneRadius = Math.Max(0f, safeZone);
         SpawnRadius = Math.Max(0f, spawnRadius);
@@ -87,6 +96,9 @@ public sealed class WorldOverlaySettings
                 result.DespawnRadius = Math.Max(0f, Number(enemies, "despawnRadius", result.DespawnRadius));
                 result.ViewRadius = Math.Max(0f, Number(enemies, "viewRadius", result.ViewRadius));
                 result.WakeRadius = Math.Max(0f, Number(enemies, "wakeRadius", result.WakeRadius));
+                result.FreezeDistance = AiRoomRules.ClampFreeze(Number(enemies, "freezeDistance", result.FreezeDistance));
+                result.MinSpawnDistance = WorldSpawnRules.ClampMinSpawnDistance(Number(enemies, "minSpawnDistance", result.MinSpawnDistance));
+                result.QuestSpawnMinDistance = WorldSpawnRules.ClampQuestSpawnMinDistance(Number(enemies, "questSpawnMinDistance", result.QuestSpawnMinDistance));
                 result.SiteSpacingTiles = Math.Max(1f, Number(enemies, "siteSpacingTiles", result.SiteSpacingTiles));
                 result.Density = WorldEnemyDensity.Clamp(Number(enemies, "density", result.Density));
             }

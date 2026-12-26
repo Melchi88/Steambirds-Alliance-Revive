@@ -37,6 +37,7 @@ internal sealed class GunConfigNode : IGameConfigNode
         IEnumerable<IGameConfigNode> unitFiles = files.Where(pair => pair.Key.StartsWith("Units/", StringComparison.Ordinal))
             .Select(pair => (IGameConfigNode)new GunConfigNode(pair.Value));
         files.TryGetValue("gunlist", out ConfigNode? gunlist);
-        return GunConfigCatalog.Read(unitFiles, gunlist == null ? null : new GunConfigNode(gunlist));
+        files.TryGetValue("namedEffects", out ConfigNode? namedEffects);
+        return GunConfigCatalog.Read(unitFiles, gunlist == null ? null : new GunConfigNode(gunlist), namedEffects == null ? null : new GunConfigNode(namedEffects));
     }
 }

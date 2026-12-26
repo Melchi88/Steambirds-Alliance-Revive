@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 using static SteambirdsProcedural.ProceduralJson;
 
 namespace SteambirdsProcedural;
@@ -24,21 +25,21 @@ internal static class RoomContent
         if (root["typeOverrides"] == null) return;
         if (!(root["typeOverrides"] is JsonObject overrides))
         {
-            result.Errors.Add("\"typeOverrides\" must be an object: { \"<unit type>\": { fields } }");
+            result.Errors.Add(Msg.T("\"typeOverrides\" must be an object: { \"<unit type>\": { fields } }"));
             return;
         }
         foreach ((string type, JsonNode? node) in overrides)
         {
             if (!(node is JsonObject fields))
             {
-                result.Errors.Add("typeOverrides." + type + " must be an object of fields");
+                result.Errors.Add(Msg.F("typeOverrides.{0} must be an object of fields", type));
                 continue;
             }
-            if (!NameRewriter.IsLocalName(type)) result.Errors.Add("typeOverrides: the type name '" + type + "' cannot hold ':', '+' or '/'");
+            if (!NameRewriter.IsLocalName(type)) result.Errors.Add(Msg.F("typeOverrides: the type name '{0}' cannot hold ':', '+' or '/'", type));
             foreach (string key in fields.Select(p => p.Key))
             {
-                if (key == "template") result.Errors.Add("typeOverrides." + type + ": \"template\" (the game unit) is the dungeon's, a room cannot change it");
-                else if (DungeonFiles.IsHostTypeKey(key)) result.Errors.Add("typeOverrides." + type + ": \"" + key + "\" is the host's, the same in every room (Server > Maps and dungeons)");
+                if (key == "template") result.Errors.Add(Msg.F("typeOverrides.{0}: \"template\" (the game unit) is the dungeon's, a room cannot change it", type));
+                else if (DungeonFiles.IsHostTypeKey(key)) result.Errors.Add(Msg.F("typeOverrides.{0}: \"{1}\" is the host's, the same in every room (Server > Maps and dungeons)", type, key));
             }
         }
     }
@@ -53,13 +54,13 @@ internal static class RoomContent
         foreach (JsonNode? node in pieces)
         {
             n++;
-            if (!(node is JsonObject piece)) { result.Errors.Add("floor piece " + n + " must be an object {p, q, id}"); continue; }
-            if (!Number(piece["p"], out int p) || !Number(piece["q"], out int q)) { result.Errors.Add("floor piece " + n + " needs whole numbers \"p\" and \"q\""); continue; }
+            if (!(node is JsonObject piece)) { result.Errors.Add(Msg.F("floor piece {0} must be an object {{p, q, id}}", n)); continue; }
+            if (!Number(piece["p"], out int p) || !Number(piece["q"], out int q)) { result.Errors.Add(Msg.F("floor piece {0} needs whole numbers \"p\" and \"q\"", n)); continue; }
             int a = (int)Math.Floor(p / 2.0), b = (int)Math.Floor(q / 2.0);
-            if (!tiles.Contains((a, b))) result.Errors.Add("floor piece " + n + " (" + p + ", " + q + ") is not on a tile of the room (tile " + a + ", " + b + ")");
-            if (!used.Add((p, q))) result.Errors.Add("two floor pieces are on the slot " + p + ", " + q);
-            if (piece["id"] == null) result.Errors.Add("floor piece " + n + " needs an \"id\"");
-            if (piece["rot"] != null && !Double(piece["rot"], out _)) result.Errors.Add("floor piece " + n + ": \"rot\" must be a number (degrees counterclockwise, relative to the tile)");
+            if (!tiles.Contains((a, b))) result.Errors.Add(Msg.F("floor piece {0} ({1}, {2}) is not on a tile of the room (tile {3}, {4})", n, p, q, a, b));
+            if (!used.Add((p, q))) result.Errors.Add(Msg.F("two floor pieces are on the slot {0}, {1}", p, q));
+            if (piece["id"] == null) result.Errors.Add(Msg.F("floor piece {0} needs an \"id\"", n));
+            if (piece["rot"] != null && !Double(piece["rot"], out _)) result.Errors.Add(Msg.F("floor piece {0}: \"rot\" must be a number (degrees counterclockwise, relative to the tile)", n));
         }
     }
 
@@ -69,10 +70,10 @@ internal static class RoomContent
     {
         foreach (string key in Forbidden)
         {
-            if (root[key] != null) result.Errors.Add("\"" + key + "\" is not allowed in a room: " + Why(key));
+            if (root[key] != null) result.Errors.Add(Msg.F("\"{0}\" is not allowed in a room: {1}", key, Why(key)));
         }
         RoomScript.Check(root, type, result);
-        if (root["spawn"] != null) result.Warnings.Add("\"spawn\" is ignored: the dungeon always begins in the middle of the start room");
+        if (root["spawn"] != null) result.Warnings.Add(Msg.T("\"spawn\" is ignored: the dungeon always begins in the middle of the start room"));
         CheckFloorPieces(root, drawing, result);
         CheckTypeOverrides(root, result);
 
@@ -85,23 +86,23 @@ internal static class RoomContent
         foreach ((string name, JsonObject area) in Objects(root, "areas", result))
         {
             if (!Double(area["minU"], out double a) || !Double(area["maxU"], out double b) || !Double(area["minV"], out double c) || !Double(area["maxV"], out double d) || a > b || c > d)
-                result.Errors.Add("area '" + name + "' needs minU <= maxU and minV <= maxV");
+                result.Errors.Add(Msg.F("area '{0}' needs minU <= maxU and minV <= maxV", name));
         }
-        foreach ((string name, JsonObject point) in Objects(root, "points", result)) CheckPoint(point, "point '" + name + "'", drawing, false, result);
+        foreach ((string name, JsonObject point) in Objects(root, "points", result)) CheckPoint(point, Msg.F("point '{0}'", name), drawing, false, result);
         if (root["groups"] is JsonObject groupObject)
         {
             foreach ((string name, JsonNode? list) in groupObject)
             {
-                if (!(list is JsonArray array)) { result.Errors.Add("group '" + name + "' must be a list of points"); continue; }
-                foreach (JsonNode? p in array) CheckPoint(p as JsonObject, "a point of group '" + name + "'", drawing, false, result);
+                if (!(list is JsonArray array)) { result.Errors.Add(Msg.F("group '{0}' must be a list of points", name)); continue; }
+                foreach (JsonNode? p in array) CheckPoint(p as JsonObject, Msg.F("a point of group '{0}'", name), drawing, false, result);
             }
         }
         if (root["routes"] is JsonObject routeObject)
         {
             foreach ((string name, JsonNode? list) in routeObject)
             {
-                if (!(list is JsonArray array)) { result.Errors.Add("route '" + name + "' must be a list of {u, v}"); continue; }
-                foreach (JsonNode? p in array) CheckPoint(p as JsonObject, "a point of route '" + name + "'", drawing, false, result);
+                if (!(list is JsonArray array)) { result.Errors.Add(Msg.F("route '{0}' must be a list of {{u, v}}", name)); continue; }
+                foreach (JsonNode? p in array) CheckPoint(p as JsonObject, Msg.F("a point of route '{0}'", name), drawing, false, result);
             }
         }
 
@@ -110,16 +111,16 @@ internal static class RoomContent
         foreach (JsonObject enc in encounters)
         {
             string room = Text(enc["room"]);
-            if (!NameRewriter.IsLocalName(room)) result.Errors.Add("an encounter needs a \"room\" name (no ':', '+' or '/')");
-            else if (!rooms.Add(room)) result.Errors.Add("encounter room '" + room + "' is used twice");
+            if (!NameRewriter.IsLocalName(room)) result.Errors.Add(Msg.T("an encounter needs a \"room\" name (no ':', '+' or '/')"));
+            else if (!rooms.Add(room)) result.Errors.Add(Msg.F("encounter room '{0}' is used twice", room));
         }
         foreach (JsonObject enc in encounters)
         {
             string room = Text(enc["room"]);
             string area = Text(enc["area"]).Length > 0 ? Text(enc["area"]) : room;
-            if (enc["line"] != null) result.Errors.Add("encounter '" + room + "': \"line\" is not allowed in a room (use \"area\"; the dungeon has no lines)");
-            if (!areas.Contains(area)) result.Errors.Add("encounter '" + room + "': there is no area '" + area + "' in the room");
-            CheckCondition(Text(enc["wakes"]), rooms, "encounter '" + room + "' wakes", result);
+            if (enc["line"] != null) result.Errors.Add(Msg.F("encounter '{0}': \"line\" is not allowed in a room (use \"area\"; the dungeon has no lines)", room));
+            if (!areas.Contains(area)) result.Errors.Add(Msg.F("encounter '{0}': there is no area '{1}' in the room", room, area));
+            CheckCondition(Text(enc["wakes"]), rooms, Msg.F("encounter '{0}' wakes", room), result);
             foreach (JsonObject placed in Items(enc, "enemies", result)) CheckPlaced(placed, room, routes, rooms, drawing, result);
             foreach (JsonObject wave in Items(enc, "waves", result))
             {
@@ -133,15 +134,15 @@ internal static class RoomContent
             foreach (JsonObject gate in Items(root, section, result))
             {
                 string name = Text(gate["name"]);
-                if (!NameRewriter.IsLocalName(name)) result.Errors.Add("a gate of \"" + section + "\" needs a name (no ':', '+' or '/')");
-                else if (!gateNames.Add(name)) result.Errors.Add("gate name '" + name + "' is used twice");
-                if (Text(gate["type"]).Length == 0) result.Errors.Add("gate '" + name + "' needs a \"type\"");
+                if (!NameRewriter.IsLocalName(name)) result.Errors.Add(Msg.F("a gate of \"{0}\" needs a name (no ':', '+' or '/')", section));
+                else if (!gateNames.Add(name)) result.Errors.Add(Msg.F("gate name '{0}' is used twice", name));
+                if (Text(gate["type"]).Length == 0) result.Errors.Add(Msg.F("gate '{0}' needs a \"type\"", name));
                 bool row = section == "gates";
                 if (!Number(gate[row ? "sj" : "si"], out _) || !Number(gate[row ? "siFrom" : "sjFrom"], out int from) || !Number(gate[row ? "siTo" : "sjTo"], out int to) || from > to)
-                    result.Errors.Add("gate '" + name + "' needs " + (row ? "sj, siFrom <= siTo" : "si, sjFrom <= sjTo"));
+                    result.Errors.Add(Msg.F("gate '{0}' needs {1}", name, (row ? "sj, siFrom <= siTo" : "si, sjFrom <= sjTo")));
                 string gateRoom = Text(gate["room"]);
-                if (gateRoom.Length > 0 && !rooms.Contains(gateRoom)) result.Errors.Add("gate '" + name + "': there is no encounter room '" + gateRoom + "'");
-                CheckCondition(Text(gate["opensWhen"]), rooms, "gate '" + name + "' opensWhen", result);
+                if (gateRoom.Length > 0 && !rooms.Contains(gateRoom)) result.Errors.Add(Msg.F("gate '{0}': there is no encounter room '{1}'", name, gateRoom));
+                CheckCondition(Text(gate["opensWhen"]), rooms, Msg.F("gate '{0}' opensWhen", name), result);
             }
         }
 
@@ -149,30 +150,30 @@ internal static class RoomContent
         {
             string name = Text(building["name"]);
             if (!Number(building["prefab"], out int prefab) || !SteambirdsShared.DungeonBuildings.IsAllowed(prefab))
-                result.Errors.Add("building '" + name + "': a dungeon only takes the storage carrier (prefab " + SteambirdsShared.DungeonBuildings.StorageCarrier + ")");
-            if (name.Length > 0 && !NameRewriter.IsLocalName(name)) result.Errors.Add("building name '" + name + "' cannot hold ':', '+' or '/'");
-            CheckPoint(building, "building '" + name + "'", drawing, false, result);
-            CheckCondition(Text(building["leavesWhen"]), rooms, "building '" + name + "' leavesWhen", result);
+                result.Errors.Add(Msg.F("building '{0}': a dungeon only takes the storage carrier (prefab {1})", name, SteambirdsShared.DungeonBuildings.StorageCarrier));
+            if (name.Length > 0 && !NameRewriter.IsLocalName(name)) result.Errors.Add(Msg.F("building name '{0}' cannot hold ':', '+' or '/'", name));
+            CheckPoint(building, Msg.F("building '{0}'", name), drawing, false, result);
+            CheckCondition(Text(building["leavesWhen"]), rooms, Msg.F("building '{0}' leavesWhen", name), result);
         }
-        foreach (JsonObject decor in Items(root, "decor", result)) CheckPoint(decor, "a decoration", drawing, false, result);
+        foreach (JsonObject decor in Items(root, "decor", result)) CheckPoint(decor, Msg.T("a decoration"), drawing, false, result);
         foreach (JsonObject sign in Items(root, "signs", result))
         {
-            if (Text(sign["key"]).Length == 0) result.Errors.Add("a sign needs a \"key\"");
-            CheckPoint(sign, "sign '" + Text(sign["key"]) + "'", drawing, false, result);
+            if (Text(sign["key"]).Length == 0) result.Errors.Add(Msg.T("a sign needs a \"key\""));
+            CheckPoint(sign, Msg.F("sign '{0}'", Text(sign["key"])), drawing, false, result);
         }
         foreach (JsonObject box in Items(root, "collisions", result))
         {
             if (!Double(box["minU"], out double a) || !Double(box["maxU"], out double b) || !Double(box["minV"], out double c) || !Double(box["maxV"], out double d) || a > b || c > d)
-                result.Errors.Add("a collision needs minU <= maxU and minV <= maxV");
+                result.Errors.Add(Msg.T("a collision needs minU <= maxU and minV <= maxV"));
             string name = Text(box["name"]);
-            if (name.Length > 0 && !NameRewriter.IsLocalName(name)) result.Errors.Add("collision name '" + name + "' cannot hold ':', '+' or '/'");
+            if (name.Length > 0 && !NameRewriter.IsLocalName(name)) result.Errors.Add(Msg.F("collision name '{0}' cannot hold ':', '+' or '/'", name));
         }
 
         if (root["exit"] != null)
         {
-            if (type != RoomType.Boss) result.Errors.Add("\"exit\" belongs to the boss room only");
-            else if (!(root["exit"] is JsonObject exit) || !points.Contains(Text(exit["point"]))) result.Errors.Add("\"exit\" needs a \"point\" that is one of the points of the room");
-            else CheckCondition(Text(exit["when"]), rooms, "exit when", result);
+            if (type != RoomType.Boss) result.Errors.Add(Msg.T("\"exit\" belongs to the boss room only"));
+            else if (!(root["exit"] is JsonObject exit) || !points.Contains(Text(exit["point"]))) result.Errors.Add(Msg.T("\"exit\" needs a \"point\" that is one of the points of the room"));
+            else CheckCondition(Text(exit["when"]), rooms, Msg.T("exit when"), result);
         }
     }
 
@@ -207,21 +208,21 @@ internal static class RoomContent
 
     private static string Why(string key) => key switch
     {
-        "types" => "the unit types live in the dungeon's _dungeonassets.json, and a room names them (and changes one with \"typeOverrides\")",
-        "lines" or "checkpoints" => "the generator makes the checkpoints of the dungeon, one for each room",
-        "values" or "terrain" or "territory" or "key" or "portalItem" or "quest" or "nextDungeon" => "it belongs to the whole dungeon (_dungeonassets.json)",
+        "types" => Msg.T("the unit types live in the dungeon's _dungeonassets.json, and a room names them (and changes one with \"typeOverrides\")"),
+        "lines" or "checkpoints" => Msg.T("the generator makes the checkpoints of the dungeon, one for each room"),
+        "values" or "terrain" or "territory" or "key" or "portalItem" or "quest" or "nextDungeon" => Msg.T("it belongs to the whole dungeon (_dungeonassets.json)"),
         _ => ""
     };
 
     private static void CheckPlaced(JsonObject placed, string room, HashSet<string> routes, HashSet<string> rooms, FloorDrawing drawing, RoomParse result)
     {
         string type = Text(placed["type"]);
-        if (type.Length == 0) result.Errors.Add("encounter '" + room + "': a group of enemies has no \"type\"");
+        if (type.Length == 0) result.Errors.Add(Msg.F("encounter '{0}': a group of enemies has no \"type\"", room));
         string route = Text(placed["route"]);
-        if (route.Length > 0 && !routes.Contains(route)) result.Errors.Add("encounter '" + room + "': there is no route '" + route + "' in the room");
-        CheckCondition(Text(placed["wakes"]), rooms, "encounter '" + room + "' group wakes", result);
-        if (!(placed["pos"] is JsonArray pos) || pos.Count == 0) result.Errors.Add("encounter '" + room + "': the group of '" + type + "' needs \"pos\"");
-        else foreach (JsonNode? p in pos) CheckPoint(p as JsonObject, "a '" + type + "' of encounter '" + room + "'", drawing, true, result);
+        if (route.Length > 0 && !routes.Contains(route)) result.Errors.Add(Msg.F("encounter '{0}': there is no route '{1}' in the room", room, route));
+        CheckCondition(Text(placed["wakes"]), rooms, Msg.F("encounter '{0}' group wakes", room), result);
+        if (!(placed["pos"] is JsonArray pos) || pos.Count == 0) result.Errors.Add(Msg.F("encounter '{0}': the group of '{1}' needs \"pos\"", room, type));
+        else foreach (JsonNode? p in pos) CheckPoint(p as JsonObject, Msg.F("a '{0}' of encounter '{1}'", type, room), drawing, true, result);
     }
 
     // `cleared:<room>` must name an encounter of the same room file.
@@ -229,7 +230,7 @@ internal static class RoomContent
     {
         foreach (string room in NameRewriter.ClearedRooms(text))
         {
-            if (!rooms.Contains(room)) result.Errors.Add(where + ": cleared:" + room + " is not an encounter room of this file");
+            if (!rooms.Contains(room)) result.Errors.Add(Msg.F("{0}: cleared:{1} is not an encounter room of this file", where, room));
         }
     }
 
@@ -237,14 +238,14 @@ internal static class RoomContent
     {
         if (point == null || !Double(point["u"], out double u) || !Double(point["v"], out double v))
         {
-            result.Errors.Add(what + " needs u and v");
+            result.Errors.Add(Msg.F("{0} needs u and v", what));
             return;
         }
-        if (point["rot"] != null && !Double(point["rot"], out _)) result.Errors.Add(what + ": \"rot\" must be a number");
+        if (point["rot"] != null && !Double(point["rot"], out _)) result.Errors.Add(Msg.F("{0}: \"rot\" must be a number", what));
         int si = (int)Math.Floor(u / 3.0), sj = (int)Math.Floor(v / 3.0);
         char cell = drawing.Get(si, sj);
-        if (cell == FloorDrawing.NoFloor) result.Warnings.Add(what + " at (" + u + ", " + v + ") is outside the room");
-        else if (onFloor && cell != FloorDrawing.Free) result.Warnings.Add(what + " at (" + u + ", " + v + ") stands on a wall");
+        if (cell == FloorDrawing.NoFloor) result.Warnings.Add(Msg.F("{0} at ({1}, {2}) is outside the room", what, u, v));
+        else if (onFloor && cell != FloorDrawing.Free) result.Warnings.Add(Msg.F("{0} at ({1}, {2}) stands on a wall", what, u, v));
     }
 
     // The names of a section that is an object (points, areas, groups, routes), checked for local names.
@@ -254,12 +255,12 @@ internal static class RoomContent
         if (root[key] == null) return names;
         if (!(root[key] is JsonObject obj))
         {
-            result.Errors.Add("\"" + key + "\" must be an object");
+            result.Errors.Add(Msg.F("\"{0}\" must be an object", key));
             return names;
         }
         foreach (KeyValuePair<string, JsonNode?> pair in obj)
         {
-            if (!NameRewriter.IsLocalName(pair.Key)) result.Errors.Add("the name '" + pair.Key + "' in \"" + key + "\" cannot be empty or hold ':', '+' or '/'");
+            if (!NameRewriter.IsLocalName(pair.Key)) result.Errors.Add(Msg.F("the name '{0}' in \"{1}\" cannot be empty or hold ':', '+' or '/'", pair.Key, key));
             names.Add(pair.Key);
         }
         return names;
@@ -271,7 +272,7 @@ internal static class RoomContent
         foreach (KeyValuePair<string, JsonNode?> pair in obj)
         {
             if (pair.Value is JsonObject value) yield return (pair.Key, value);
-            else result.Errors.Add("'" + pair.Key + "' in \"" + key + "\" must be an object");
+            else result.Errors.Add(Msg.F("'{0}' in \"{1}\" must be an object", pair.Key, key));
         }
     }
 
@@ -282,13 +283,13 @@ internal static class RoomContent
         if (parent[key] == null) return list;
         if (!(parent[key] is JsonArray array))
         {
-            result?.Errors.Add("\"" + key + "\" must be a list");
+            result?.Errors.Add(Msg.F("\"{0}\" must be a list", key));
             return list;
         }
         foreach (JsonNode? item in array)
         {
             if (item is JsonObject obj) list.Add(obj);
-            else result?.Errors.Add("an item of \"" + key + "\" is not an object");
+            else result?.Errors.Add(Msg.F("an item of \"{0}\" is not an object", key));
         }
         return list;
     }

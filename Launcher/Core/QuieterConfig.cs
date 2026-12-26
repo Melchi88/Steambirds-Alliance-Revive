@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.43.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.45.0). A new Config.Bind there needs a row in All.
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,7 +15,7 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.43.0";
+    private const string FallbackVersion = "1.45.0";
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -52,7 +52,7 @@ internal static class QuieterConfig
         new("Fixes", "PasswordLoginWithoutSteam", "Log in without Steam",
             "When Steam is closed, the game shows its username and password screen. Off, the game keeps asking Steam and cannot log in."),
         new("Fixes", "PlayerRadarAnyDistance", "Radar: every player, any distance",
-            "Every other player of the room is a marker around your plane, at any distance and with no limit on how many. The server puts the players of a room in one squad, which is what makes the game mark them. Off uses the game's own cutoff and cap, which hide almost everyone in the open world."),
+            "Every other player of your squad is a marker around your plane, at any distance and with no limit on how many. The server puts the players in squads (the host's choice: everybody of the room, or the game's own grouping by distance and flock), and the game only marks the pilots of your squad. Off uses the game's own cutoff and cap, which hide almost everyone in the open world."),
         new("Fixes", "IslandMission", "Open-world island mission",
             "Shows the open world's mission: kill the bosses guarding Meowza, then take down Meowza. This game build turns it off. Off keeps it hidden."),
         new("Fixes", "AbuseReportsToHost", "Abuse reports go to the host",
@@ -65,6 +65,9 @@ internal static class QuieterConfig
             "While the storage window is open, right-click an item and it moves to the other inventory (the plane or the storage), into the first free slot. The menu entry that moves it stays. Off: a right-click there does nothing."),
         new("Fixes", "StorageScrapKey", "Scrap key in the storage",
             "While the storage window is open, the inventory scrap key recycles junk in the storage instead of the plane cargo, by the same rules. Favorites, soulbound items, specs, elementals, crafted items, tier 10 items and anything that is not equipment stay. Off: that key keeps recycling the plane cargo."),
+
+        new("Fixes", "UnitLook", "Draw the size, opacity and tint of enemies",
+            "When an enemy's AI state asks for a size, an opacity or a tint, the unit is drawn that way. Opacity and tint put lit, see-through copies of the unit's materials on it while they last. Off: the game's own drawing, which reads those fields and shows nothing."),
 
         new("Logs", "HideDebugAndWarnings", "Hide debug and warnings",
             "Player.log keeps errors and exceptions and drops Debug.Log and Debug.LogWarning.")

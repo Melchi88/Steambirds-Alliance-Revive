@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "deactivation_groupleader",
+  "name": "deactivation_groupleader",
+  "author": "Steambirds Revive",
+  "madeBy": "original",
+  "description": "What a group leader did when the original game switched it off (no player near): it stood still and removed its escort, and woke up with half its health back when a player came within 25 units, or finished its way home first when it had been going home (the marker imgoinghome_$ of the goinghome states). A pack of states converted from the original game's named unit state \"deactivation_groupleader\" (config 190510.2231, docs/original-boss-ai.md). This game does not switch units off, so no state of the pack starts by itself: an AI that includes it sends the unit to \"deactivation\" with a transition of its own.",
+  "states": [
+    {
+      "id": "deactivation",
+      "move": { "mode": "hold", "face": false, "topSpeed": 0.01 },
+      "fire": { "enabled": false },
+      "actions": [ { "do": "killDescendants" } ],
+      "transitions": [
+        { "to": "deactivation_goinghome", "when": [ { "type": "nearMarker", "name": "imgoinghome_$", "value": 99 } ] },
+        { "to": "deactivation_end", "when": [ { "type": "playerWithin", "value": 25 } ] }
+      ]
+    },
+    {
+      "id": "deactivation_end",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "heal": 0.5,
+      "transitions": [ { "to": "$initial" } ]
+    },
+    {
+      "id": "deactivation_goinghome",
+      "move": { "mode": "toMarker", "marker": "_HOME_", "speed": 1, "topSpeed": 10, "minSpeed": 10, "turnRate": 270 },
+      "fire": { "enabled": false },
+      "transitions": [
+        {
+          "to": "deactivation_goinghome_end",
+          "when": [ { "type": "nearMarker", "name": "_HOME_", "value": 1.5 }, { "type": "playerWithin", "value": 25 } ]
+        }
+      ]
+    },
+    {
+      "id": "deactivation_goinghome_end",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "heal": 0.5,
+      "actions": [ { "do": "removeMarker", "name": "imgoinghome_$" } ],
+      "transitions": [ { "to": "$initial" } ]
+    }
+  ]
+}

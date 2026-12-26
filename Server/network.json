@@ -22,6 +22,10 @@
   // Players at the same time in each Nexus (0 = no limit besides maxPlayers). Only matters with more than one Nexus.
   "maxPlayersPerNexus": 0,
 
+  // Friends: how many players over the limit of a Nexus may still come in by using Join Server on a friend or a flockmate who is in it
+  // (-1 = always, the game's own rule; 0 = the limit is firm for everybody; a number = that many over). Only matters with more than one Nexus.
+  "nexusFriendJoinExtra": -1,
+
   // true: players shoot and use their skills in the Nexus, and the other players there see it (needs Steambirds Quieter 1.33.0).
   // false: the Nexus is peaceful, as in the original game. A player's game reads it when it arrives at the Nexus.
   "nexusCombat": false,

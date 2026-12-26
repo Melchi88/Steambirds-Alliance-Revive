@@ -15,14 +15,28 @@ public sealed class ProgressionSettings
     // Original rule: one kill gives at most half of the current level, and at max level at most xpLimitForMaxLevel.
     public bool CapXpPerKill { get; set; } = true;
 
-    // true = original: a destroyed plane leaves the account (the pilot keeps the XP it already gave in real time).
-    // false = the plane comes back to the hangar and keeps counting for the pilot.
+    // true = a destroyed plane leaves the account (the rule of the old builds; the pilot keeps the XP it already gave in real time).
+    // false = the plane comes back to the hangar and keeps counting for the pilot (the rule of the last build, 201219: its configuration
+    // has usePermadeath false). A file without the key keeps true; the default file of a new install says false (since 0.20.0).
     public bool Permadeath { get; set; } = true;
 
     // Pilot XP is earned in real time: realTimePlaneXPProportion of the value of every plane (0.9 in this build,
-    // 65% in older ones). The rest only came from retiring the plane, which this client does not offer.
-    // This is the share of that rest the pilot gets when the plane is destroyed: 0 = original, 1 = all of it.
+    // 65% in older ones). The rest comes from retiring the plane (hangar, "Retire plane": PlaneRetirement.cs).
+    // This is the share of that rest the pilot also gets when the plane is destroyed: 0 = original, 1 = all of it.
     public float DeathPilotXpBonus { get; set; }
+
+    // What a crash costs a plane that comes back to the hangar (Permadeath false), as build 201219 has it: its configuration has
+    // deathUpgradeReduction 0.5 and the crash levels of the items ("Scuffed" to "Wrecked"). InventoryHandler.Crash.cs does it. A file from
+    // before 0.20.0 has none of these keys and keeps the old rule (the plane comes back with everything); the default file of a new
+    // install turns the game's rule on. The launcher shows them only while Permadeath is off.
+    // DeathItemWear: each crash takes one level off the items on the plane (both loadouts); DeathWearCargo: the cargo wears too.
+    public bool DeathItemWear { get; set; }
+    public bool DeathWearCargo { get; set; }
+
+    // The share (0..1) of the upgrades a plane had accumulated that a crash takes away; DeathUpgradeRounding is how a share that is not
+    // a whole number counts: "down" (the plane keeps the half unit), "nearest" or "up".
+    public float DeathUpgradeReduction { get; set; }
+    public string DeathUpgradeRounding { get; set; } = "down";
 
     // Keys in progression.json that this version does not know (for example the old "deathPilotXpShare").
     [JsonExtensionData]
@@ -137,6 +151,7 @@ public static class ProgressionSettingsFile
                     log("PROGRESSION", "could not create " + FilePath + ": " + e.Message);
                 }
             }
+            SteambirdsShared.ProgressionFileKeys.Apply(FilePath, log);      // the keys an older progression.json lacks (Shared\Network\ProgressionFileKeys.cs)
             ReloadIfChanged();
         }
     }
@@ -158,9 +173,13 @@ public static class ProgressionSettingsFile
             foreach (CareerRewardSetting reward in read.CareerRewards) reward.Rewards ??= new List<CareerRewardItem>();
             read.Events ??= new EventSettings();
             read.Events.Fix();
+            read.DeathUpgradeReduction = Math.Clamp(read.DeathUpgradeReduction, 0f, 1f);
+            read.DeathUpgradeRounding = (read.DeathUpgradeRounding ?? "down").Trim().ToLowerInvariant();
+            if (read.DeathUpgradeRounding != "up" && read.DeathUpgradeRounding != "nearest") read.DeathUpgradeRounding = "down";
             current = read;
             log("PROGRESSION", FilePath + " read: XP x" + read.PlaneXpMultiplier + ", pilot XP x" + read.PilotXpMultiplier +
-                ", permadeath " + (read.Permadeath ? "yes" : "no") + ", pilot bonus on fall " + read.DeathPilotXpBonus + ", " +
+                ", permadeath " + (read.Permadeath ? "yes" : "no (items " + (read.DeathItemWear ? "wear" : "keep their condition") + ", " +
+                    read.DeathUpgradeReduction + " of the upgrades lost)") + ", pilot bonus on fall " + read.DeathPilotXpBonus + ", " +
                 read.SkillLoadoutSlots + " loadout(s), " + read.HangarSlots + " hangar slot(s), " + read.CareerRewards.Count +
                 " career reward(s)");
             if (read.UnknownKeys != null && read.UnknownKeys.Count > 0)
@@ -190,14 +209,28 @@ public static class ProgressionSettingsFile
   // Original rule: a kill gives at most half of the current level; at the maximum level, at most xpLimitForMaxLevel.
   ""capXpPerKill"": true,
 
-  // true = original: a destroyed plane leaves the account (the pilot keeps the XP the plane already gave in real time).
-  // false = the plane goes back to the hangar and keeps counting for the pilot.
-  ""permadeath"": true,
+  // true = a destroyed plane leaves the account (the rule of the old builds; the pilot keeps the XP the plane already gave in real time).
+  // false = the plane goes back to the hangar and keeps counting for the pilot: the rule of the last build of the game (201219).
+  ""permadeath"": false,
 
   // Pilot XP comes in real time: a share of the value of each hangar plane (90% in this game version,
-  // 65% in the old ones). The rest only came by retiring the plane, and this client has no such button.
-  // How much of that rest the pilot gets when the plane falls: 0 = original, 1 = all of it.
+  // 65% in the old ones). The rest comes when the plane is retired (hangar, ""Retire plane"").
+  // How much of that rest the pilot also gets when the plane falls: 0 = original, 1 = all of it.
   ""deathPilotXpBonus"": 0.0,
+
+  // What a crash costs a plane that comes back to the hangar (permadeath false): the rule of the last build of the game. The
+  // launcher shows these only while permadeath is off.
+  // deathItemWear: each crash takes one level off the items on the plane (the loadout in use and the alternative one); a supercharged
+  // item loses its extra stats first. The game has four levels, Scuffed (1 crash) to Wrecked (4 crashes); the Workshop repairs them.
+  // deathWearCargo: the items in the cargo wear too.
+  ""deathItemWear"": true,
+  ""deathWearCargo"": false,
+
+  // The share of the upgrades a plane had accumulated that a crash takes away (0 = none; the game's own number is 0.5, half).
+  // deathUpgradeRounding: how a share that is not a whole number counts: ""down"" (a plane with one upgrade keeps it),
+  // ""nearest"" or ""up"".
+  ""deathUpgradeReduction"": 0.5,
+  ""deathUpgradeRounding"": ""down"",
 
   // Skill loadouts per pilot (0 = the game's base value; the original sold more in the store).
   ""skillLoadoutSlots"": 3,
@@ -210,7 +243,7 @@ public static class ProgressionSettingsFile
 
   // Extra unlocks for all accounts, for example ""playerclass_medic"". The game's unfinished pre-release planes come only
   // from here or from an account's unlocks (the launcher's Edit account): ""playerclass_bigbird"" (Big Bird) and
-  // ""playerclass_angler"" (Angler). Every player needs Steambirds Quieter 1.32.0 or newer to see them.
+  // ""playerclass_angler"" (Angler). While one is in use, every player needs Steambirds Quieter 1.43.0 or newer to join.
   ""startingUnlocks"": [],
 
   // All classes unlocked from the start (not the pre-release Big Bird and Angler).
@@ -239,19 +272,23 @@ public static class ProgressionSettingsFile
   // Scheduled events: the game's own calendar (weekday events and the bounty weeks), read in UTC.
   // announce: the start and the end of an event show near every plane, and a player who comes into the Nexus or the open world
   // during an event is told it is on. /events lists what runs and what comes next.
-  // bonuses: what a running event gives. The game's texts promise double XP in a place each weekday: a zone of the open world
-  // (""zones"": the name of the zone or of its region) or a type of dungeon (""dungeons""). Both empty = everywhere.
+  // bonuses: what a running event gives. The game's texts promise double XP and superior salvage in a place each weekday: a zone of
+  // the open world (""zones"": the name of the zone or of its region) or a type of dungeon (""dungeons""). Both empty = everywhere.
+  // ""xpMultiplier"": 2 = double XP. Superior salvage (the numbers are the project's, the original server's are in no game file):
+  // ""lootTierBonus"": the items of the loot rolled there are this many tiers higher (0 = no change; tier 10 is the top);
+  // ""materialChanceMultiplier"": the chance of the catalysts that only drop in that zone or dungeon (1 = no change);
+  // ""materialExtraAmount"": units added to every drop of those catalysts (0 = none).
   ""events"": {
     ""enabled"": true,
     ""announce"": true,
     ""bonuses"": [
-      { ""event"": ""event_daily_sunday"", ""zones"": [ ""Robot Factory"" ], ""xpMultiplier"": 2.0 },
-      { ""event"": ""event_daily_monday"", ""dungeons"": [ ""DungeonIce"" ], ""xpMultiplier"": 2.0 },
-      { ""event"": ""event_daily_tuesday"", ""zones"": [ ""Hospital Area"" ], ""xpMultiplier"": 2.0 },
-      { ""event"": ""event_daily_wednesday"", ""dungeons"": [ ""DungeonFire"" ], ""xpMultiplier"": 2.0 },
-      { ""event"": ""event_daily_thursday"", ""zones"": [ ""Egyptian Dig"" ], ""xpMultiplier"": 2.0 },
-      { ""event"": ""event_daily_friday"", ""zones"": [ ""Noble Estates"" ], ""xpMultiplier"": 2.0 },
-      { ""event"": ""event_daily_saturday"", ""zones"": [ ""Imperial Palace"" ], ""xpMultiplier"": 2.0 }
+      { ""event"": ""event_daily_sunday"", ""zones"": [ ""Robot Factory"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 },
+      { ""event"": ""event_daily_monday"", ""dungeons"": [ ""DungeonIce"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 },
+      { ""event"": ""event_daily_tuesday"", ""zones"": [ ""Hospital Area"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 },
+      { ""event"": ""event_daily_wednesday"", ""dungeons"": [ ""DungeonFire"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 },
+      { ""event"": ""event_daily_thursday"", ""zones"": [ ""Egyptian Dig"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 },
+      { ""event"": ""event_daily_friday"", ""zones"": [ ""Noble Estates"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 },
+      { ""event"": ""event_daily_saturday"", ""zones"": [ ""Imperial Palace"" ], ""xpMultiplier"": 2.0, ""lootTierBonus"": 1, ""materialChanceMultiplier"": 2.0, ""materialExtraAmount"": 1 }
     ]
   }
 }

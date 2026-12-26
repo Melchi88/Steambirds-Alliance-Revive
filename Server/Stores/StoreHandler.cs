@@ -4,8 +4,9 @@ using Lidgren.Network;
 // Entry point of the stores. Game.cs hands over here:
 //  - ServerEnterStore (54295)             -> OpenStore: ClientReceiveStoreContent with the shelves of the store;
 //  - ServerPurchaseInStore (54296)        -> the purchase (StorePurchase), answered as the client expects;
-//  - ServerGetBuyCurrencyPackages (54297) -> empty list: the gold packages were Steam microtransactions and do not exist here;
-//  - ServerRequestBuyCurrencyPackage (54298) -> refused, with a chat note;
+//  - ServerGetBuyCurrencyPackages (54297) -> the host's currency packages (CurrencyPackages.cs, stores.json; the gold packages were
+//    Steam microtransactions, so the list is empty until the host turns it on);
+//  - ServerRequestBuyCurrencyPackage (54298) -> books the package and sends ClientRequestBuyCurrencyPackageCompleted (54254), or refuses;
 //  - the /store chat commands for tests.
 //
 // Where the pieces are: StoreCatalog (the game's store config), StoreSettings (stores.json), StoreShelves (what each
@@ -30,6 +31,7 @@ public static class StoreHandler
         StoreStock.Start(log);
         StoreCatalog.Load(log);
         StoreSettingsFile.Start(log);
+        CurrencyPackages.Start(log);
     }
 
     public static bool IsStoreRpc(ushort id)
@@ -95,15 +97,12 @@ public static class StoreHandler
             return;
         }
 
+        // The "Buy currency" window (CurrencyPackages.cs): the host's list of packages, empty while it is off (the default).
         if (id == MsgServerGetBuyCurrencyPackages)
         {
             string payment = msg.ReadString() ?? "";
             ushort rpc = msg.ReadUInt16();
-            NetOutgoingMessage empty = server.CreateMessage();
-            StoreWire.WriteRpcEmptyList(empty, rpc);
-            server.SendMessage(empty, connection, NetDeliveryMethod.ReliableOrdered, 0);
-            log("STORE", tag + " currency packages ('" + payment + "') -> empty list (the Steam packages do not exist here; " +
-                "give gold with /currency gold N, items.json startingCurrencies or the launcher account editor)");
+            CurrencyPackages.SendList(server, connection, tag, payment, rpc);
             return;
         }
 
@@ -112,11 +111,7 @@ public static class StoreHandler
             string package = msg.ReadString() ?? "";
             msg.ReadString();                         // extra (the Steam app id)
             ushort rpc = msg.ReadUInt16();
-            NetOutgoingMessage fail = server.CreateMessage();
-            InventoryWire.WriteRpcFault(fail, rpc, "purchase_error_payment_failed");
-            server.SendMessage(fail, connection, NetDeliveryMethod.ReliableOrdered, 0);
-            WorldObjects.SendChat(server, connection, "Currency packages are not sold on this server. Ask the host for gold (/currency gold N).");
-            log("STORE", tag + " currency package '" + package + "' refused (no Steam payments)");
+            CurrencyPackages.Buy(server, connection, tag, package, rpc);
         }
     }
 

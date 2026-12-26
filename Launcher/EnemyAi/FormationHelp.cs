@@ -4,12 +4,16 @@ namespace SteambirdsLauncher.EnemyAi;
 
 // The help of the Formation tab (Help menu, F1). English texts: the window translates every paragraph with L.T, so each
 // paragraph is a line of lang\<code>.json. A paragraph starting with "## " is a sub-heading and "- " an item of a list.
-internal static class FormationHelp
+internal static partial class FormationHelp
 {
     public static readonly IReadOnlyList<HelpTopic> Topics = new[]
     {
+        Tutorial(),
+
         new HelpTopic("What a formation is",
             "A formation is who is born with a leader, where each piece sits, and the links between them. It is not an AI. Each piece still flies and shoots with its own AI, made in the Enemy AI tab.",
+            "{figure:formation.places}",
+            "=> [Start the tutorial](#tutorial)",
             "The map, a world site and a dungeon only place the leader. The server adds the other pieces when \"The leader unit always comes with this formation\" is on (whatever the AI is), when the leader's AI names this formation, or when the map or the biome names this formation on that unit. A biome or a unit type set to none, or an AI picked for the unit on a biome, leaves the pieces out.",
             "## On a map and in a biome",
             "- Map editor, Units, Enemy AI: the Formation field. The placed unit is born with every piece of that formation.",
@@ -26,15 +30,17 @@ internal static class FormationHelp
 
         new HelpTopic("The list of files",
             "The list on the left is every formation, grouped like the AI brains: generic, world by biome, and one folder per dungeon. Pick one to edit it. A * before the name means it is not saved. Right-click the list, or use the File and Edit menus, for New, Duplicate, Rename, Delete, Save and Reload. Ctrl+B hides or shows the list.",
+            "=> [Show me the list](show:formation/files)",
             "## The bar at the top",
             "It shows the open formation (its name, with the rename pencil, and the folder where it is listed), the leader unit and the AI it runs (the unit's own when none is chosen), Unsaved, the problems and Save. A right click on the name has Copy id, Rename, Duplicate, Save, Reload, Open folder and Delete. The sizes of the panels, the tab and the open sections are remembered between sessions.",
             "## The menu",
-            "- New makes an empty formation in generic and saves it. Rename changes the id (letters, digits and _).",
-            "- Duplicate copies the selected formation under a new id.",
+            "- New (Ctrl+N) first asks who made it and how, then makes an empty formation in generic and writes it.",
+            "- Duplicate copies the selected formation under a new id, and asks who made the copy and how.",
             "- Rename (F2, a double click on a file of the list, or the pencil next to the name) changes the file name. The name of a formation is its file name: there is no other name. Everything that names the old file follows: the unit types of enemies.json and of the maps (the open one too), the enemies of the open world and the AIs whose summons use its points.",
             "- F2 in the list of members or of points renames that member or that point instead.",
             "- Delete moves the file to the backup folder. It asks first.",
             "- Save writes the formation (Ctrl+S) and moves the file when the leader unit belongs in another folder. Nothing reaches the game until Save.",
+            "- A formation still called formation (or formation_2...) takes the name of its leader unit when you pick one, while nothing points to it.",
             "- Reload reads the folder again and drops changes that were not saved.",
             "- Closing the launcher with unsaved formations lists them in a window, with the unsaved AI files, and asks whether to save them.",
             "## Problems",
@@ -44,8 +50,9 @@ internal static class FormationHelp
 
         new HelpTopic("The tabs",
             "Each tab has a ? with a short note, and every field has a tip when you rest on it. A field that the current choice does not read is hidden, or gray (View > Hide the fields a choice does not read). On a member, that value stays, so changing Place back brings it with you. Changing a link's Rule replaces that rule. Each tab title counts its rows, and an empty tab says what its items are for.",
+            "=> [Leader](show:formation/leader) [Members](show:formation/members) [Links](show:formation/links) [Points](show:formation/points) [States](show:formation/states) [Summons](show:formation/summons)",
             "## Leader",
-            "The leader unit and the AI it runs (Open in Enemy AI jumps to it), the chain spacing, whether the formation is used when the leader's AI is generic, and the description. Spacing stays gray until some member uses place chain. A chain member can set its own Distance; 0 uses this spacing.",
+            "The leader unit and the AI it runs (Open in Enemy AI jumps to it). Under Formation: the chain spacing, the state it starts in and whether the leader unit always comes with this formation. Under About: who made it and how, what it is based on and whether it is finished.",
             "## Members",
             "One row is one kind of piece born with the leader. Place decides the rest. Its fields are in four sections: Piece, Born and place, Position and On the points.",
             "## Links",
@@ -64,12 +71,15 @@ internal static class FormationHelp
             "## Leader AI",
             "The AI file the leader runs. The list is the AIs made for that unit, then the generic ones. Open in Enemy AI jumps to that file. What it summons is stored on this AI, not in the formation file.",
             "## Spacing",
-            "Default gap between chain pieces, in map units, when a member's Distance is 0. It stays gray until a member uses place chain. A ring and a slot use their own radius and offsets."),
+            "Default gap between chain pieces, in map units, when a member's Distance is 0. It stays gray until a member uses place chain. A ring and a slot use their own radius and offsets.",
+            "## About",
+            "Author, Description, How it was made (by hand, with an AI assistant, converted from the original game, or in batch and not reviewed), Based on (a video, the wiki, your memory) and Finished (off = the open world leaves it out when it only spawns finished units). A formation is not saved without How it was made."),
 
         new HelpTopic("Members",
-            "A member is one kind of piece that is born with the leader. Add (Insert in the list) creates one and the sections under the list edit it: Piece, Born and place, Position and On the points. Delete removes it (the Delete key too) and F2 renames its id. Create AI makes a shooting AI for that unit in the world folder (it refuses a generic AI).",
+            "A member is one kind of piece that is born with the leader. Add (Insert in the list) creates one, a pod that shoots in a slot behind the leader, and the sections under the list edit it: Piece, Born and place, Position and On the points. Delete removes it (the Delete key too) and F2 renames its id. Create AI makes a new AI for the piece in the world folder (it holds still and shoots; the formation places it) and puts it on the piece.",
             "With no unit chosen, the member is not spawned and every field except Id and Unit stays gray (or hidden).",
             "## Place",
+            "{figure:formation.places}",
             "- chain: behind the leader, along the path it flew. Distance is the gap to the piece in front, and each copy of Count is the next one. 0 uses Spacing of the Leader tab.",
             "- slot: a fixed offset, x to the right of the leader and y in front. The piece is bolted there, so a sudden turn of the leader carries it. Count stays gray, because extra copies would sit on the same spot.",
             "- follow: the same x and y, but the piece flies toward an area around that point with its own turn and speed, and it may stop to settle there. A moving point does not make it loop all the way around. A sudden turn does not teleport it. The Sergeant Pup pods use this. A state of the piece's AI with \"Leaves its formation place\" makes it fly by itself while that state lasts (the Irish Setters of the Setter Master), and the same works from a chain, slot, ring or points place (the Time Ghost's numbers stay where they are while it wanders off, and its hands leave its body).",
@@ -86,6 +96,8 @@ internal static class FormationHelp
 
         new HelpTopic("Links",
             "Every rule is one row of this list. Add starts a kill-all. Rule changes what the row does, and the row stays here. Fields the chosen rule does not read stay gray.",
+            "{figure:formation.link}",
+            "=> [Show me the Links tab](show:formation/links)",
             "## Shield",
             "The named pieces take no damage while the condition holds. Who is leader, a member id, or role:name. Several names are separated by commas. While always stays up. whileAlive waits for one id to die. whileRole waits until that role is gone. whileAny waits until every listed id is dead. While value is that id or role, and it stays gray when While is always.",
             "Shield look is any client effect. (none) draws no bubble, and the pieces still take no damage. tankShield is the player tank's bubble, so an enemy should use another look. The train shields everyone while the tail tip lives. Click it to see a picture of each effect.",
@@ -100,6 +112,8 @@ internal static class FormationHelp
             "When the first living piece of a role falls under that percent of health, the next piece of that role loses its shield. Role, Health % and Target are the fields. The spirit vessel example uses 33, and Target next.",
             "## Heal on death",
             "When the chosen piece dies, Target gains Heal % health. Target leader is the usual one.",
+            "## Change the state",
+            "The formation goes to the state named in Target (States tab). It fires when Piece that dies dies; with that box empty, when the leader's AI enters Leader AI state; and with both empty, when the first living piece of Role (leader for the leader) falls under Health %.",
             "Member ids of this formation are listed under the fields."),
 
         new HelpTopic("States",
@@ -136,6 +150,7 @@ internal static class FormationHelp
             "The Ambassador fight is this kind of list. Load the ambassador AI in the Enemy AI tab to edit those states. F1 there explains states and transitions."),
 
         new HelpTopic("The simulator and the game",
+            "=> [Show me the simulator](show:formation/sim)",
             "The column on the right is the simulator of the Enemy AI tab: it runs the real AI of the leader and of every piece against a plane that stands for the player, with their guns and bullets, the links and the states. It draws the points, the polygon and every piece on the path the server uses; a piece that is only born when the leader summons it is drawn faded at its place.",
             "## The toolbar",
             "Play / Pause (F5), Restart (Ctrl+R), the speed, -25% (the leader loses a quarter of its health), Heal (the leader and every piece get all their health back), the button that destroys the summons, Reset view, the layers Ways out, Range, Game art and Follow (the view follows the leader), and Edit points.",

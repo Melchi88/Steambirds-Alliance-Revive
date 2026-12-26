@@ -36,9 +36,9 @@ public static partial class Enemies
         inst.Tracers.Add(new TracerShot
         {
             Bullet = ((ulong)(uint)enemy.ShortId << 32) | (uint)enemy.BulletCounter,
-            X = enemy.X, Y = enemy.Y, DirX = MathF.Sin(heading), DirY = MathF.Cos(heading), Speed = gun.Speed,
+            X = enemy.X, Y = enemy.Y, DirX = MathF.Sin(heading), DirY = MathF.Cos(heading), Speed = gun.Speed * ShotSpeedOf(enemy),
             Target = target.Peer, TargetX = target.X, TargetY = target.Y,
-            At = now, Until = now + (gun.Duration > 0.05f ? gun.Duration : 1.5f)
+            At = now, Until = now + (gun.Duration > 0.05f ? gun.Duration : 1.5f) * ShotReachOf(enemy)
         });
         return true;
     }

@@ -4,10 +4,19 @@
   "name": "orig_190510_solarisplanet",
   "author": "Steambirds Revive",
   "madeBy": "original",
-  "description": "The planet is shielded while it puts up three moons, one after another, and until all three are destroyed. Then it opens for 4 seconds and closes for 6, over and over, with a spiral gun added. Converted from the original server script (game config 190510_2231, the newest version that has one). Moons, shield times and the spiral are the script. The script holds only what is written above: the flight and the other guns are ours. To remake the fight from videos, make a new AI for this unit in brains\\world or brains\\dungeons: it takes over wherever nobody names this file.",
+  "description": "The planet is shielded while it puts up three moons, one after another, and until all three are destroyed. Then it opens for 4 seconds and closes for 6, over and over, with a spiral gun added. Converted from the original server script (game config 190510_2231, the newest version that has one). Moons, shield times and the spiral are the script. The script holds only what is written above: the flight and the other guns are ours. One more thing is a reconstruction. The script of this unit in 190510_2231 names a difficulty table (standardBoss) that the hosted game kept on its server and that is in no config, and none of the scripts we have ever gave it the pilots-near ladder. So it takes the ladder the older scripts of the other bosses show (their DynamicBossDifficulty machine, measured once a second): the more pilots within 30 units, the less damage it takes: 3 pilots 90% of each hit, 5: 80%, 7: 70%, 9: 60%, 11: 50%, 13: 40%, 15: 30%, 17: 20%, 23: 15%, 29: 12%, 36: 10% (crowdResistance). Delete the crowdResistance block to take it back. To remake the fight from videos, make a new AI for this unit in brains\\world or brains\\dungeons: it takes over wherever nobody names this file.",
   "units": ["solarisplanet"],
   "initial": "moons",
   "killSummonsOnDeath": true,
+  "crowdResistance": {
+    "radius": 30,
+    "steps": [
+      {"players": 3, "damageTaken": 0.9}, {"players": 5, "damageTaken": 0.8}, {"players": 7, "damageTaken": 0.7},
+      {"players": 9, "damageTaken": 0.6}, {"players": 11, "damageTaken": 0.5}, {"players": 13, "damageTaken": 0.4},
+      {"players": 15, "damageTaken": 0.3}, {"players": 17, "damageTaken": 0.2}, {"players": 23, "damageTaken": 0.15},
+      {"players": 29, "damageTaken": 0.12}, {"players": 36, "damageTaken": 0.1}
+    ]
+  },
   "states": [
     {
       "id": "moons",

@@ -17,6 +17,12 @@ internal sealed partial class UnitOriginsPage
         public bool Leftover;
         public UnitCredits Credits = UnitCredits.Nothing;
         public string Search = "";
+        // What the unit is in a fight, and its crowd resistance now (UnitOriginsPage.Resistance.cs).
+        public SteambirdsShared.UnitRole Role;
+        public bool AiLadder;
+        public bool ResistanceOwn;
+        public string ResistanceShort = "";
+        public string ResistanceLong = "";
 
         public int Guns => Game?.Guns.Count(g => g.Damage > 0f) ?? 0;
         public double Health => Game?.MaxHealth ?? 0;
@@ -31,6 +37,8 @@ internal sealed partial class UnitOriginsPage
         units = new RecordGrid<UnitRow>("units.list", u => u.Unit,
             new RecordColumn<UnitRow> { Header = L.T("Unit"), Width = 160, Bold = true, Text = u => u.Unit, CellTip = u => u.Unit },
             new RecordColumn<UnitRow> { Header = L.T("Name in the game"), Width = 100, Text = u => u.Name, Muted = _ => true, CellTip = u => u.Name },
+            RoleColumn(),
+            ResistanceColumn(),
             new RecordColumn<UnitRow> { Header = L.T("Comes from"), Width = 120, Text = u => u.Places, Muted = u => u.Leftover, CellTip = u => u.Places },
             new RecordColumn<UnitRow>
             {
@@ -194,6 +202,7 @@ internal sealed partial class UnitOriginsPage
             row.Leftover = true;
             row.Places = L.T(SteambirdsShared.UnitLeftoverCategories.LabelOf(CategoryOf(name, game)));
         }
+        FillResistance(row);
         row.Search = string.Join("\n", new[] { row.Unit, row.Name }
             .Concat(row.Credits.Own.SelectMany(f => new[] { f.Id, f.Author })));
         return row;
@@ -229,6 +238,7 @@ internal sealed partial class UnitOriginsPage
             (find.Length == 0 || u.Search.Contains(find, StringComparison.OrdinalIgnoreCase)) &&
             (!armedOnly.Checked || u.Game?.Armed == true) &&
             (!unfinishedOnly.Checked || u.Credits.Primary is { Ready: false }) &&
+            RoleKeeps(u) &&
             PlaceKeeps(u)).ToList();
 
         var choices = new List<FilterPills.Pill> { new FilterPills.Pill("all", L.T("All"), scoped.Count) };
@@ -247,6 +257,7 @@ internal sealed partial class UnitOriginsPage
         loading = true;
         searchBox.Clear();
         placeBox.SelectedIndex = 0;
+        roleBox.SelectedIndex = 0;
         armedOnly.Checked = false;
         unfinishedOnly.Checked = false;
         viewSwitch.SelectedIndex = ViewUnits;
@@ -279,6 +290,10 @@ internal sealed partial class UnitOriginsPage
         AddDefaultAiChoices(defaultAi.DropDownItems, picked);
         defaultAi.DropDown.Renderer = new EditorRenderer();
         menu.Items.Add(defaultAi);
+        var resistance = new ToolStripMenuItem(L.T("Crowd resistance"));
+        AddResistanceChoices(resistance.DropDownItems, picked);
+        resistance.DropDown.Renderer = new EditorRenderer();
+        menu.Items.Add(resistance);
         // Only the action that would change something.
         if (!picked.All(u => u.Origin?.Generic == true))
             menu.Items.Add(L.T("Mark generic"), null, (_, _) => Later(() => SetGeneric(names, true)));

@@ -47,6 +47,8 @@ public static partial class SocialHandler
     // The int is the Nexus to go to (Several Nexus; null = the one the player was in last).
     public static Action<NetServer, NetConnection, string, int?>? SwitchToNexus;
     public static Action<NetServer, NetConnection, string>? SwitchToWorld;
+    // To the dungeon server for this dungeon type (Join Server on a friend who is in a run; the run itself is asked of DungeonServer first).
+    public static Action<NetServer, NetConnection, string, string>? SwitchToDungeon;
 
     // Once, when the server starts: settings, saved friends and flocks.
     public static void Start(Action<string, string> logger)
@@ -146,6 +148,7 @@ public static partial class SocialHandler
         EnsureDefaultFlock(account);
         // The welcome carries the id of the default flock; its name comes now. Without a flock there is nothing to say.
         if (DefaultFlock(account, out _, out _)) SendDefaultFlock(server, connection, account);
+        FlockBonus.NotifyIfZombie(server, connection, roleName, account, log);     // the Sergeant's "zombie-flock" talk (12004)
     }
 
     // The connection dropped.

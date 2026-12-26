@@ -18,7 +18,7 @@ the next person and keep the game's files out of the repository. To talk to the 
   `.gitignore` covers the usual ones; check `git status` before committing. *(reviewed 21/12/2026)*
 - **English everywhere**: identifiers, file and folder names, comments, log messages, map and settings field names, the
   ids and notes inside maps, README/CONTRIBUTING files, `docs\` and the update notes. The only Portuguese text of the
-  project is the launcher's translation, `lang\pt-BR.json`. There is no compatibility layer for the old Portuguese names.
+  project is the launcher's translation, `lang\pt-BR.json` (the other translations are beside it). There is no compatibility layer for the old Portuguese names.
 - **Data, not code**: maps, enemies, dungeons, loot and settings live in files that the server reads and reloads. Do not
   hardcode content in C# when it can be a file the host or the community can edit.
 - **Stay close to the original game.** Anything rebuilt without original data must be marked as a reconstruction (in the
@@ -37,7 +37,8 @@ the next person and keep the game's files out of the repository. To talk to the 
 - Nullable reference types are on. Do not silence warnings with `!` when a real check is possible.
 - Use the existing helpers (`Json`, `TextFiles`, `ConfigBinary`, `Maps`) instead of writing new ones. In the launcher,
   use the themed controls and `Ui.*` (`Launcher\UI\Controls`) instead of plain WinForms controls, and put every text
-  through `L.T(...)` / `L.F(...)` with its translation in `Launcher\lang\pt-BR.json` and `_template.json`.
+  through `L.T(...)` / `L.F(...)` with its translation in `Launcher\lang\pt-BR.json` and `_template.json` (the Spanish,
+  French and Chinese files are filled at the end of each version).
 - Comments explain *why* (the game's behavior, the protocol rule, the reconstruction), not what the code does.
 - Log lines start with a tag in capitals in square brackets, like `[ENEMY]`, `[MAP]`, `[DUNGEON]`. Keep the tags in English.
 

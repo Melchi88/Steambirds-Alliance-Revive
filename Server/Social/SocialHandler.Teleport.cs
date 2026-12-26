@@ -44,9 +44,9 @@ public static partial class SocialHandler
         else if (targetId == me.IdText || there == null) refusal = NotFound;
         else if (!HasBond(me, targetId) || IsBlockedBy(targetId, me)) refusal = NotFound;
         else if (!Presence.IsJoinable(there)) refusal = NotJoinable;
-        // Several Nexus: a friend in another Nexus that is full cannot be joined.
+        // Several Nexus: a friend in another Nexus that is full can only be joined as far as network.json nexusFriendJoinExtra allows.
         else if (there.Role == Presence.RoleNexus && mine.Role == Presence.RoleNexus && mine.NexusIndex != there.NexusIndex &&
-                 !NexusRooms.HasRoom(there.NexusIndex, me)) refusal = NotJoinable;
+                 !NexusRooms.HasRoomForFriend(there.NexusIndex, me)) refusal = NotJoinable;
         if (refusal.Length > 0)
         {
             SocialWire.SendJoinFailed(server, connection, target, refusal);
@@ -54,7 +54,17 @@ public static partial class SocialHandler
             return;
         }
 
-        if (mine!.Role == there!.Role && mine.NexusIndex == there.NexusIndex)
+        // The same place: the same Nexus, the open world, or the same run of a dungeon (two runs of one dungeon are two places).
+        bool samePlace = mine!.Role == there!.Role && mine.NexusIndex == there.NexusIndex &&
+            (there.Role != Presence.RoleDungeon || DungeonServer.RoomKey(mine.Connection) == DungeonServer.RoomKey(there.Connection));
+        if (samePlace && there.Role == Presence.RoleDungeon)
+        {
+            // Already in the same run: there is nothing to join, and flying to a friend through the rooms and doors is not what Join Server is for.
+            SocialWire.SendJoinFailed(server, connection, target, NotJoinable);
+            log("TELEPORT", "[" + role + "] " + me.Name + " tried to join " + targetName + ": they are in the same run already");
+            return;
+        }
+        if (samePlace)
         {
             // The same server: the plane just flies next to the player.
             if (!PlayerRelay.PositionOfAccount(target, out float x, out float y, out float rotation))
@@ -70,8 +80,31 @@ public static partial class SocialHandler
         }
 
         string why = "joining " + targetName + " (" + Presence.PlaceName(there) + ")";
-        if (there.Role == Presence.RoleWorld) SwitchToWorld?.Invoke(server, connection, why);
-        else SwitchToNexus?.Invoke(server, connection, why, there.NexusIndex);
+        if (there.Role == Presence.RoleWorld)
+        {
+            // The game's friend join rule (world.json friendJoinExtra): this pilot may come in even when the world is at maxPlayers.
+            WorldServer.ExpectFriendJoin(me.IdText);
+            SwitchToWorld?.Invoke(server, connection, why);
+        }
+        else if (there.Role == Presence.RoleDungeon)
+        {
+            // The friend's run (dungeons.json friendJoinExtra): the next connection of this pilot to the dungeon server joins it.
+            (string RunId, string Type)? run = DungeonServer.RunOf(there.Connection);
+            if (run == null)
+            {
+                SocialWire.SendJoinFailed(server, connection, target, NotJoinable);
+                log("TELEPORT", "[" + role + "] " + me.Name + " tried to join " + targetName + ": the run is over");
+                return;
+            }
+            DungeonServer.ExpectFriendJoin(me.IdText, run.Value.RunId);
+            SwitchToDungeon?.Invoke(server, connection, run.Value.Type, why);
+        }
+        else
+        {
+            // Several Nexus: a Nexus that is full lets this pilot in as far as network.json nexusFriendJoinExtra allows.
+            NexusRooms.ExpectFriendJoin(me.IdText, there.NexusIndex);
+            SwitchToNexus?.Invoke(server, connection, why, there.NexusIndex);
+        }
     }
 
     // ServerRequestSpawnPlayerPlane carries the account the player was going to join (the "teleportOnJoinTargetAccountId" of the client).
@@ -86,7 +119,10 @@ public static partial class SocialHandler
         string targetId = PlayerData.ToBase64Url(target);
         Presence.Here? mine = Presence.Of(connection);
         Presence.Here? there = Presence.Find(targetId);
-        if (mine == null || there == null || there.Role != mine.Role || there.NexusIndex != mine.NexusIndex || targetId == me.IdText) return null;
+        // A pilot who joins a friend in a dungeon starts where every joiner of that run does (the start of the dungeon): the rooms, the doors
+        // and the fog of war of a run are built around the way in, so nobody is born inside a room.
+        if (mine == null || there == null || there.Role != mine.Role || there.NexusIndex != mine.NexusIndex || targetId == me.IdText ||
+            there.Role == Presence.RoleDungeon) return null;
         if (!HasBond(me, targetId) || IsBlockedBy(targetId, me)) return null;
         if (!PlayerRelay.PositionOfAccount(target, out float x, out float y, out float rotation)) return null;
 

@@ -54,7 +54,7 @@ internal sealed class ProceduralPreviewPanel : UserControl
         roomEditorButton.Visible = false;
         FlowLayoutPanel toolbar = Ui.WrapFlow(seedLabel, seedBox, Ui.Button(L.T("Generate"), (_, _) => GenerateFromBox()),
             Ui.Button(L.T("Reroll"), (_, _) => Generate(0)), useButton, playButton, fit, roomEditorButton,
-            Ui.Help(L.T("Seed 0 makes a random layout. The same seed, rooms and settings always make the same layout, here and in the game. Click a room, in the list or in the drawing, to see it in both. The mouse wheel zooms, dragging moves the drawing (or the map) and a double-click fits it to the window again. The Map tab shows the real map as the editor draws it. Play test this layout saves it in server\\maptest\\layouts and opens the game on it: when you are done, the dungeon plays whatever the Seed of the table says."),
+            Ui.Help(L.T("% Restart **Seed 0** makes a random layout. The same seed, rooms and settings always make the same layout, here and in the game.\n% Eye Click a room, in the list or in the drawing, to see it in both.\n% Info The mouse wheel zooms, dragging moves the drawing (or the map), a double-click fits it again. The **Map** tab shows the real map as the editor draws it.\n% Play **Play test this layout** saves it in `server\\maptest\\layouts` and opens the game on it; afterwards the dungeon plays whatever the Seed of the table says."),
                 L.T("Preview of a procedural dungeon")));
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(4, 4, 4, 4);

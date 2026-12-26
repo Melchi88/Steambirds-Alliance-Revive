@@ -112,7 +112,7 @@ public sealed class FormationMapConverter : JsonConverter<Dictionary<string, Lis
         var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         if (reader.TokenType == JsonTokenType.Null) return map;
         if (reader.TokenType != JsonTokenType.StartObject)
-            throw new JsonException("formations must be an object of unit name to a formation id or a list of ids.");
+            throw new JsonException(Msg.T("formations must be an object of unit name to a formation id or a list of ids."));
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {
             if (reader.TokenType != JsonTokenType.PropertyName) continue;

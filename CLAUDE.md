@@ -29,9 +29,10 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.19.1 in progress** (notes `docs/notes/update-notes-0.19.1.md` and `release-notes-0.19.1.md`), on top of
-  **0.19.0**, closed on 21/12/2026 (it is published once `gh release view 0.19.0` finds it). Steambirds Quieter plugin **1.43.0**,
-  client build **201219.1413**. *(reviewed 21/12/2026)*
+- Version: launcher **0.20.0, in progress** (started 21/12/2026; 0.19.0 is closed, and published once `gh release view 0.19.0` finds it),
+  Steambirds Quieter plugin **1.45.0**, client build **201219.1413**.
+  The notes of the version in progress are `docs/notes/update-notes-0.20.0.md` and `release-notes-0.20.0.md`, both marked "not released"
+  (`docs/releasing.md`). *(reviewed 21/12/2026)*
 - **Release notes are in `docs/notes/`:** `update-notes-<version>.md` is the full log of a version and `release-notes-<version>.md` the short
   text for GitHub. The launcher embeds both (welcome page and update log, `Launcher\UI\ReleaseNotes.cs`), so a note is never renamed or
   removed lightly. They are English only from 0.10.0; 0.5.0 to 0.9.0 keep the Portuguese half they were released with. 0.8.1 has only an
@@ -84,6 +85,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/releasing.md` | the release recipe: start of a cycle, credits, notes, checks, zip, push, publish |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server |
+| `docs/pending-analysis.md` | what the game's data has and nothing here builds or explains yet (dungeons of later builds, rules of the original server), to analyze later |
 | `docs/notes/` | the update notes and the release notes of every version (above) |
 
 ## Repository layout
@@ -120,7 +122,7 @@ Maintained 100% by the community, with some additions and improvements.
   run a server are kept apart: nothing in the Server tab creates content.
   Folders: `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (the map editor tab, which also edits one room of a
   procedural dungeon: room mode), `EnemyAi\` (Enemy AI tab and simulator, Formation tab), `lang\` (English is the default; `pt-BR.json`,
-  `_template.json`). Docs: `Launcher\README.md` (what each tab does and the code map), `Launcher\Editor\README.md`, `Launcher\lang\README.md`.
+  `es.json`, `fr.json`, `zh-CN.json` and `_template.json`). Docs: `Launcher\README.md` (what each tab does and the code map), `Launcher\Editor\README.md`, `Launcher\lang\README.md`.
 - `Shared\` — code compiled into more than one project, so a rule that exists on the server and in the launcher lives once and the two
   cannot disagree. Each folder is a `<Compile Include="..\Shared\<folder>\*.cs">` of the projects named:
 
@@ -128,14 +130,16 @@ Maintained 100% by the community, with some additions and improvements.
   |---|---|---|
   | `EnemyAi\` | Server, Launcher | the enemy AI core: file formats, runtime, flight, gun aim (`AiGunConfig.cs` reads each mount's pattern and sync from the configBinary), simulator, formation files and motion, `AiCredits.cs`. The AI files themselves live in `Server\ai\`. The title of an AI, behavior or formation is its **file name** (the id): the `name` inside the file is rewritten to match, and Rename (F2) also rewrites every reference |
   | `Defaults\` | Server, Launcher, GameFiles | `SettingsDefaults.cs` and `ReleaseContent.cs` (the release rule below), `DungeonListDefaults*.cs`, `UnitOriginDefaults.cs`, `DataRoot.cs` (the `--data` folder) |
-  | `Maps\` | Server, Launcher | map rules: `DungeonBuildings.cs` (only the storage carrier, prefab 21), `DungeonWalls.cs`, `CampaignDungeons.cs` (the dungeons of the tutorial missions, so they need no `dungeons.json` entry), `GateFacing.cs`, `ArriveDirections.cs`, `CarrierDropRules.cs`, the open-world rules `World*.cs` (`sizeScale` and `biomeSizes`, enemy density, frequency and minimum, formation variants and pieces; `WorldFileEnsure.cs` writes the keys an older `world.json` lacks), `IslandNames.cs`, `WallMix.cs`, `FloorPieces.cs`, `DefaultMaps.cs` |
+  | `Maps\` | Server, Launcher | map rules: `DungeonBuildings.cs` (only the storage carrier, prefab 21), `DungeonWalls.cs`, `CampaignDungeons.cs` (the dungeons of the tutorial missions, so they need no `dungeons.json` entry), `GateFacing.cs`, `ArriveDirections.cs`, `CarrierDropRules.cs`, the open-world rules `World*.cs` (`sizeScale` and `biomeSizes`, enemy density, frequency and minimum, formation variants and pieces; `WorldFileEnsure.cs` writes the keys an older `world.json` lacks), `IslandNames.cs`, `WallMix.cs`, `FloorPieces.cs`, `DefaultMaps.cs`, and since 0.20.0 the rules the world and the dungeons share with the launcher: `AiRoomRules.cs` (freeze distance and which pilot a unit goes for), `FriendJoinRule.cs`, `DungeonEntryRules.cs`, `DifficultyRules.cs`, `HomeLeashRules.cs` and the `clientInfo` files `ClientInfo*.cs` |
   | `Procedural\` | Server, Launcher | the generator and the assembler of procedural dungeons |
   | `Codes\` | Server, Launcher | `RedeemCodeRules.cs`: how a redeem code is normalized and its dates read |
   | `Discord\` | Server, Launcher | the Discord feed of the deaths: address check and masking, the sentence template, `discord.json` (`docs/discord-deaths.md`). **`discord.json` holds the host's webhook address, which is a password:** it is git-ignored, never in a release zip, in `server\defaults\`, in `recomplauncher.json` `saves` or in `dist`, and never sent to a player; keep it that way for `discord-status.json` too |
+  | `Text\` | Server, Launcher | `Msg.cs`: the messages the shared code writes (`Msg.T`, `Msg.F`, `AiProblem.Of`), in English; the launcher sets `Msg.Translator` to `L.T`, so each one needs its entry in `pt-BR.json` and `_template.json` *(reviewed 22/12/2026)* |
   | `Classes\` | Server, Launcher, QuieterPlugin | `PreReleaseClasses.cs` (the unlock item `playerclass_<id>` of the pre-release planes), `PluginHello.cs` (how the plugin announces itself to the server) and `EngineTrails.cs` (the two engine plumes an AI state's `trail` can name and the unit-flag bits that carry them) *(reviewed 21/12/2026)* |
-  | `Network\` | Server, Launcher; GameFiles only `MapTestPorts.cs` | `NetworkFileDefaults.cs` (the default `network.json`: a new key goes there, with its comment), `NetworkFileKeys.cs` (writes the keys an older file lacks) and `MapTestPorts.cs` |
+  | `Network\` | Server, Launcher; GameFiles only `MapTestPorts.cs` | `NetworkFileDefaults.cs` (the default `network.json`: a new key goes there, with its comment), `NetworkFileKeys.cs` (writes the keys an older file lacks; `SocialFileKeys.cs`, `ProgressionFileKeys.cs` and `QuestFileKeys.cs` do the same for their files), `MapTestPorts.cs` and `PortProbe.cs` (the datagram of the launcher's router port test) |
   | `Items\` | Server, Launcher | `UpgradeStack.cs`: how plane upgrades stack |
-  | `Units\` | Server, Launcher | `DefaultUnitAi.cs` (the default AI of Settings > Units) and `UnitLeftoverCategories.cs` |
+  | `Stores\` | Server, Launcher | `SaleDraw.cs`: the daily draw of the Sales shelf, so the launcher's preview shows what the server picks |
+  | `Units\` | Server, Launcher | `DefaultUnitAi.cs` (the default AI of Settings > Units), `UnitLeftoverCategories.cs`, `UnitGameData.cs` (the game's own rules for a unit) and, since 0.20.0, the crowd resistance: `UnitResistance.cs` (what `unit-origins.json` says, one ladder at a time), `UnitRoles.cs` and `UnitRoleLists.cs` (boss, miniboss, boss part, spawn, common, other) and `ResistanceFormula.cs` (the formula of the pilots near a unit) *(reviewed 22/12/2026)* |
   | `Bullets\` | Launcher, QuieterPlugin | `BulletArt.cs`: the columns of `units_config.txt` and the picture names that say how a shot is drawn |
   | `Game\` | Launcher, GameFiles | `BepInExConsole.cs`: keeps BepInEx's log window off |
 
@@ -231,6 +235,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
   0.5.0 to 0.9.0 keep the Portuguese half they were released with; from 0.10.0 on they are English only. There is no
   compatibility layer for the old Portuguese names: files, folders, map fields and plugin data written by older versions are not read.
   Every launcher text goes through `L.T(...)` / `L.F(...)` and needs its entry in `pt-BR.json` and `_template.json`.
+  The launcher also ships `es.json`, `fr.json` and `zh-CN.json` (the game's other languages): they are filled at the end of each
+  version, before the release, not in each change (`docs/releasing.md`, `tools\check_translations.py`). *(reviewed 25/12/2026)*
 - Split different parts of the project into different files so each one can be maintained on its own. Don't grow big
   files (`Enemies.cs`, `Game.cs` and the like are split into `partial` files by topic): read only the ranges you need.
   A file over about 40 KB is split when it next needs changing, or when that makes sense. *(reviewed 21/12/2026)*
@@ -257,13 +263,13 @@ In-game testing is done by the user. When they report a test, read `server-repor
   before marking it done, and do not mark it partial only because nobody played it. *(reviewed 21/12/2026)*
 - Never commit game files (assets, DLLs, `configBinary`, decompiled code); `.gitignore` covers them.
   Commit only when the user asks, and never push. A commit may cover several subjects; its message starts with the version it is for
-  (`0.19.0: ...`), which changes if a patch grows into a bigger release. *(reviewed 21/12/2026)*
+  (`0.20.0: ...`), which changes if a patch grows into a bigger release. *(reviewed 21/12/2026)*
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
 - **Notes:** every change to the game, the server, the launcher or the editors gets a line in the update notes of the version in
   progress (`docs/notes/update-notes-<version>.md`, in English, in the right section), in the same change, and one in its
   `release-notes-<version>.md` when players notice it (the welcome page shows both). Docs-only changes get none. The version is
-  bumped and both files are created at the **start** of a cycle: **0.19.1 is in progress**, so its notes take every change
-  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 21/12/2026)*
+  bumped and both files are created at the **start** of a cycle: 0.20.0 is the one in progress, and once it is closed the next change
+  starts the next (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 21/12/2026)*
 - **Every change committed in `Server\maps`, `Server\ai` (formations included), `Server\procedural_dungeons` or `Server\loot_tables` reaches the
   players who update, deletions and renames included.** So those folders only hold what every player should get, and a map that `dungeons.json` names is not
   renamed or removed without the dungeon pointing somewhere that exists on old installs too.

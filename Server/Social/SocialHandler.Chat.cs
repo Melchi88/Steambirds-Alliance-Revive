@@ -13,6 +13,7 @@ public static partial class SocialHandler
         string recipientName = (msg.ReadString() ?? "").Trim();
         Accounts.Account me = Accounts.Current;
         if (text.Length == 0) return;
+        if (!ChatRateLimit.Allow(connection.RemoteUniqueIdentifier, 0, me.Name, log, () => WorldObjects.SendChat(server, connection, ChatRateLimit.WarningText))) return;
         if (text.Length > MaxChatLength) text = text.Substring(0, MaxChatLength);
 
         Presence.Here? to = Presence.FindByName(recipientName);
@@ -46,6 +47,7 @@ public static partial class SocialHandler
         string text = (msg.ReadString() ?? "").Trim();
         Accounts.Account me = Accounts.Current;
         if (text.Length == 0) return;
+        if (!ChatRateLimit.Allow(connection.RemoteUniqueIdentifier, 0, me.Name, log, () => WorldObjects.SendChat(server, connection, ChatRateLimit.WarningText))) return;
         if (text.Length > MaxChatLength) text = text.Substring(0, MaxChatLength);
 
         Flock? flock = null;

@@ -6,7 +6,7 @@ using SteambirdsShared;
 namespace SteambirdsLauncher.Core;
 
 // The dungeon carriers of the open world: world.json "carriers" (the timer) and "carrierDrops" (dropped by enemies), read by the
-// server (World\WorldSettings.cs). Saving only replaces the values the launcher edits; the comments of the file stay.
+// server (World\WorldSettings.Sections.cs). Saving only replaces the values the launcher edits; the comments of the file stay.
 public sealed class CarrierSettingsFile
 {
     // What differs for one dungeon ("carrierDrops.dungeons").

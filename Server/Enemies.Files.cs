@@ -51,7 +51,8 @@ public static partial class Enemies
 
     // What the open world needs to know about a unit of units_config.txt before it puts it on the map.
     // Null when the name is not in the catalog.
-    public sealed record UnitSummary(string Name, int Tier, bool Armed, bool Boss, bool Wall, bool Player, bool Invisible, float MaxHealth);
+    public sealed record UnitSummary(string Name, int Tier, bool Armed, bool Boss, bool Wall, bool Player, bool Invisible, float MaxHealth,
+        int IslandMin = -1, int IslandMax = -1);
 
     public static UnitSummary? FindUnit(string name)
     {
@@ -60,7 +61,7 @@ public static partial class Enemies
             GameUnit? u = FindInCatalog(name);
             if (u == null) return null;
             return new UnitSummary(u.Name, u.Tier, u.Armed, u.Boss, u.Wall, u.Player,
-                u.Art.StartsWith("!EnemyInvisible", StringComparison.OrdinalIgnoreCase), u.MaxHp);
+                u.Art.StartsWith("!EnemyInvisible", StringComparison.OrdinalIgnoreCase), u.MaxHp, u.IslandMin, u.IslandMax);
         }
     }
 
@@ -203,6 +204,7 @@ public static partial class Enemies
                         Player = p[14] == "1",
                         Boss = p[15] == "1",
                         IslandMin = Int(p[16], -1),
+                        IslandMax = p.Length > 17 ? Int(p[17], -1) : -1,
                         Art = p.Length > 19 ? p[19] : ""
                     };
                     fresh[added.Name] = added;

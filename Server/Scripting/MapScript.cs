@@ -96,6 +96,10 @@ public static class MapScript
         // Dungeon maps: a room of "encounters" is cleared / a unit type of "types" has died.
         public string RoomCleared { get; set; } = "";
         public string TypeDead { get; set; } = "";
+        // A unit told the script this word (an AI action "Tell a word" to the entrances or the exits, Enemies.ScriptHeard): true from then on,
+        // or, with heardWithin, only that many seconds after the unit last told it.
+        public string Heard { get; set; } = "";
+        public float HeardWithin { get; set; }
         public List<CondDef>? Any { get; set; }
         public List<CondDef>? All { get; set; }
         public CondDef? Not { get; set; }
@@ -159,6 +163,10 @@ public static class MapScript
         // portal: the exit carrier to the Nexus at the point; the server takes the player there by itself after "autoExitSeconds".
         public string Portal { get; set; } = "";
         public float AutoExitSeconds { get; set; }
+        // autoTeleport: seconds of countdown before the client presses its own teleport key for the pilot (ClientTriggerAction 12005);
+        // "hold" is how long it keeps it down (default 3 s). The teleport goes to the quest pointer's target, or the squad leader.
+        public float? AutoTeleport { get; set; }
+        public float Hold { get; set; }
         public string Log { get; set; } = "";
     }
 
@@ -286,6 +294,9 @@ public static class MapScript
             if (g.Length > 0 && !groups.Contains(g)) return where + ": no spawn makes the group '" + g + "'";
         foreach (string gate in new[] { a.Unlock, a.Open, a.ByGate })
             if (gate.Length > 0 && !gates.Contains(gate)) return where + ": there is no gate '" + gate + "'";
+        if (a.AutoTeleport.HasValue && (float.IsNaN(a.AutoTeleport.Value) || a.AutoTeleport.Value < 0f || a.AutoTeleport.Value > 600f))
+            return where + ": autoTeleport: the countdown is 0 to 600 seconds";
+        if (a.Hold < 0f || a.Hold > 60f) return where + ": hold: 0 to 60 seconds";
         if (a.Stage.HasValue && (s.Stages == null || a.Stage.Value < 0 || a.Stage.Value >= s.Stages.Count))
             return where + ": stage " + a.Stage.Value + " is not in \"stages\"";
         if (a.Say.Length > 0 && a.By.Length > 0 && !groups.Contains(a.By) && !aliases.Contains(a.By)) return where + ": say: nothing is called '" + a.By + "'";

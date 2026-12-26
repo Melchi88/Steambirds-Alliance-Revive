@@ -477,9 +477,9 @@
       "passesWalls": true
     },
     "escortdungeondestroyablewall": {"name": "Stone Wall", "template": "escortdungeondestroyablewall", "ai": "generic_idle"},
-    "escortdungeontreasure": {"name": "Abandoned Supplies", "template": "escortdungeontreasure", "ai": "generic_idle", "opensAfterHitSeconds": 1.5},
-    "escortdungeontreasure2": {"name": "Ancient Supplies", "template": "escortdungeontreasure2", "ai": "generic_idle", "opensAfterHitSeconds": 1.5},
-    "escortdungeontreasure3": {"name": "Legendary Supplies", "template": "escortdungeontreasure3", "ai": "generic_idle", "opensAfterHitSeconds": 1.5},
+    "escortdungeontreasure": {"name": "Abandoned Supplies", "template": "escortdungeontreasure", "ai": "orig_190510_escortdungeontreasure", "opensAfterHitSeconds": 1.5},
+    "escortdungeontreasure2": {"name": "Ancient Supplies", "template": "escortdungeontreasure2", "ai": "orig_190510_escortdungeontreasure2", "opensAfterHitSeconds": 1.5},
+    "escortdungeontreasure3": {"name": "Legendary Supplies", "template": "escortdungeontreasure3", "ai": "orig_190510_escortdungeontreasure3", "opensAfterHitSeconds": 1.5},
     "escortevilorbDEATH": {"name": "escortevilorbDEATH", "template": "escortevilorbDEATH", "ai": "generic_idle", "invulnerable": true},
     "escortexit": {"name": "Exit", "template": "escortexit", "ai": "generic_idle"},
     "escortgoliathmissile": {

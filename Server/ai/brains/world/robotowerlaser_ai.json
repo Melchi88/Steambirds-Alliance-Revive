@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "robotowerlaser_ai",
+  "name": "robotowerlaser_ai",
+  "author": "Vithor14",
+  "madeBy": "assisted",
+  "description": "A laser tower laid by the Robot of Unusual Design (robo). It stays where it was laid, looks at the pilot, arms for 1.5 seconds and then fires its laser, which burns whoever comes within 1.5 units (the reach of the unit's own gun); after 6 seconds it blows up (the unit's explosion is empty, so nothing is seen). A dungeon room does not wait for it. Reconstruction: the original server never wrote down what a tower did or how long it lasted (the robo's script only lays it), so this is a stationary shooter with a life of ours.",
+  "units": ["robotowerlaser"],
+  "durationSeconds": 6,
+  "excludeFromRoomClear": true,
+  "initial": "burn",
+  "states": [
+    {"id": "burn", "behavior": "turret_fire"}
+  ]
+}

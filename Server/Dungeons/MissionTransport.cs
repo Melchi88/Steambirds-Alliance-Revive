@@ -164,7 +164,8 @@ public static class MissionTransport
         return list;
     }
 
-    // The schedule: turned-on dungeons with a mission that open later ("opensAt" in the future), the soonest first. The client lists
+    // The schedule: turned-on dungeons with a mission that open later ("opensAt" in the future, or the next window of a repeating
+    // schedule), the soonest first. The client lists
     // them under the missions ("upcoming") with the time they start; at most lookAheadTotalMaxVisible of the game's config.
     public static List<MissionRef> Upcoming()
     {
@@ -173,8 +174,7 @@ public static class MissionTransport
         DateTime now = DateTime.Now;
         foreach (DungeonCatalog.Entry d in DungeonCatalog.All())
         {
-            if (!d.Enabled || string.IsNullOrWhiteSpace(d.OpensAt)) continue;
-            if (!DateTime.TryParse(d.OpensAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime opens) || opens <= now) continue;
+            if (!d.Enabled || d.NextOpening(now) is not DateTime opens) continue;
             if (!ids.TryGetValue(d.Type, out string? configId)) continue;
             list.Add(new MissionRef { Type = d.Type, ConfigId = configId, Low = Hash(d.Type), StartUtc = opens.ToUniversalTime() });
         }
@@ -192,6 +192,14 @@ public static class MissionTransport
         b.WriteVariableInt32(missions.Count);
         foreach (MissionRef m in missions)
         {
+            // The pilots of the run a newcomer would join, and when its join window closes (dungeons.json joinWindowSeconds; no window = far away).
+            int joined = 0;
+            long joinEnd = end;
+            if (m.Campaign == null)
+            {
+                DungeonServer.JoinInfo(m.Type, out joined, out double windowLeft);
+                if (windowLeft > 0) joinEnd = DateTime.UtcNow.AddSeconds(windowLeft).Ticks;
+            }
             b.Write(MissionHigh);                  // Id
             b.Write(m.Low);
             b.Write(SquadHigh);                    // SquadId
@@ -201,8 +209,8 @@ public static class MissionTransport
             b.WriteVariableInt32(1);               // QuestInstanceSeed
             b.Write(end);                          // QuestEndTime
             b.Write(end);                          // MissionEndTime
-            b.Write(end);                          // SquadJoinEndTime
-            b.WriteVariableInt32(0);               // PeopleJoined
+            b.Write(joinEnd);                      // SquadJoinEndTime
+            b.WriteVariableInt32(joined);          // PeopleJoined
             b.WriteVariableInt32(0);               // PeopleFromFlockJoined
             b.WriteVariableInt32(0);               // FriendsJoined
             b.Write(m.Campaign != null);           // IsHighlighted
@@ -219,7 +227,7 @@ public static class MissionTransport
     }
 
     // dungeon terrain -> id of its mission in the "missions" file of the game's configBinary (the first one of the terrain).
-    private static Dictionary<string, string> ConfigIds()
+    public static Dictionary<string, string> ConfigIds()
     {
         if (configIds != null) return configIds;
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

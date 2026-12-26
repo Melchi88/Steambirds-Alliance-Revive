@@ -409,6 +409,9 @@ public static partial class Enemies
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
             if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
+            // The game keeps a unit with deactivationType never or activateOnSpawn running when no player is near: waiting for a player
+            // to come within a wake radius is the same distance rule, so it does not apply. A unit a script holds (radius 0) still waits.
+            if (asleep && wakeRadius > 0f && enemy.Data?.StaysActive == true) return;
             enemy.Asleep = asleep;
             enemy.WakeRadius = Math.Max(0f, wakeRadius);
             if (asleep)
@@ -500,7 +503,7 @@ public static partial class Enemies
     }
 
     // The unit was created away from its point and flies to (destX, destY), that point, at "speed", slowing down as it gets
-    // there (Enemies.Ai.cs). It does not shoot until then.
+    // there (Enemies.Flight.cs). It does not shoot until then.
     public static void BeginArrival(NetConnection connection, int shortId, float destX, float destY, float speed)
     {
         lock (Game.Lock)

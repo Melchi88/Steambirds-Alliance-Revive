@@ -15,7 +15,8 @@ public static partial class WorldServer
     {
         return string.Join("|", s.Seed, s.SizeScale, s.BiomeScale, SteambirdsShared.WorldBiomeScales.Signature(s.BiomeSizes), s.Layout, s.LandFraction,
             s.Spawn.X, s.Spawn.Y, s.Spawn.Rotation, s.Spawn.SafeZoneRadius, s.Enemies.SiteSpacingTiles, s.Enemies.Density,
-            string.Join(",", s.Enemies.Skip), s.BossArenas, s.BossArenaSize, s.BossArenaMinDistance, s.BossArenaSafeZone, System.Text.Json.JsonSerializer.Serialize(s.BossArenaBosses));
+            string.Join(",", s.Enemies.Skip), s.BossArenas, s.BossArenaSize, s.BossArenaMinDistance, s.BossArenaSafeZone, System.Text.Json.JsonSerializer.Serialize(s.BossArenaBosses),
+            s.WallDensity);
     }
 
     // Called by Update with the world locked. Builds the standby world, or builds it again when world.json changed.

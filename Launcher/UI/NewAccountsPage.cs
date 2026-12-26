@@ -23,7 +23,7 @@ internal sealed class NewAccountsPage : UserControl
         var itemsSection = new SettingsSection(L.T("Ingredients and items"), "items.json",
             SettingsSection.Only("startingIngredients", "startingStorageItems"));
         defaults = new SettingsPage(context.ToolTip,
-            L.T("Used for new accounts: the first time a player (Steam account) joins this server. Accounts that already exist are not changed (edit those in the Accounts page). The other progression and item settings are in the Progression and Items and loot pages."),
+            L.T("Used for new accounts: the first time a player joins this server. Accounts that already exist are not changed (edit those in the Accounts page). The other progression and item settings are in the Progression and Items and loot pages."),
             pilotSection, moneySection, itemsSection)
         {
             Dock = DockStyle.Fill

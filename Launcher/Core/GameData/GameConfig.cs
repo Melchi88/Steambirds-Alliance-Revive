@@ -112,6 +112,8 @@ public sealed partial class GameConfig
     // Names of the units the game shows ("Texts/en-US/units": unit id -> name), for the map editor.
     // Names of the visual effects of the client ("statefulEffects", e.g. tankShield), sorted.
     public List<string> EffectNames { get; } = new List<string>();
+    // Names of the short effects of the client ("instantEffects", e.g. explosionBossInitial), sorted: what a wreck's death sequence plays.
+    public List<string> InstantEffectNames { get; } = new List<string>();
     // Engine plumes hung on a unit (particlePositions: darkSmoke, darkSmokeSlow), by the unit's template name.
     public Dictionary<string, List<string>> EngineParticles { get; } = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
     // The same mounts with their place on the unit (x to the right, y ahead), for the simulator's trail.
@@ -231,6 +233,8 @@ public sealed partial class GameConfig
 
         foreach (KeyValuePair<string, ConfigNode> effect in Get("statefulEffects").Pairs) EffectNames.Add(effect.Key);
         EffectNames.Sort(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, ConfigNode> effect in Get("instantEffects").Pairs) InstantEffectNames.Add(effect.Key);
+        InstantEffectNames.Sort(StringComparer.OrdinalIgnoreCase);
 
         foreach (KeyValuePair<string, ConfigNode> unit in Get("Texts/en-US/units").Pairs)
         {
@@ -314,7 +318,9 @@ public sealed partial class GameConfig
         PilotScore.Sort((a, b) => a.PilotLevel.CompareTo(b.PilotLevel));
 
         ReadStore(files);
+        ReadCrafting(files);
         ReadEngineParticles(files);
+        ReadUnitData(files);
     }
 
     // particlePositions on each unit file: the engine plume the client hangs on that unit (darkSmoke, darkSmokeSlow).

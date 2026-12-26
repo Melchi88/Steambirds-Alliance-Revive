@@ -84,6 +84,7 @@ internal sealed partial class MainForm : Form
         }
         context.StartGameData();
         context.OpenSettingsTab = () => nav?.Select("settings");
+        HelpHosts.Opener = OpenForHelp;
         context.AiCreditsChanged = ApplyAiCredits;
 
         PerfLog.Time("BuildTabs (welcome and Settings)", () => BuildTabs(null));
@@ -207,7 +208,7 @@ internal sealed partial class MainForm : Form
             if (createLoaded) newNav.AddPages(CreatePages(), dividerBefore: true);
             else newNav.AddGroupButton("create", L.T("CREATE"), primary: false, LoadCreate, dividerBefore: true);
 
-            newNav.AddPage("settings", L.T("Settings"), new LazyPage(() => new SettingsTab(context, OnLanguageChanged)), MainNav.Side.Right, icon: Icons.Settings);
+            newNav.AddPage("settings", L.T("Settings"), new LazyPage(() => settingsTab = new SettingsTab(context, OnLanguageChanged)), MainNav.Side.Right, icon: Icons.Settings);
             newNav.Select(selectedKey != null && newNav.Has(selectedKey) ? selectedKey : "welcome");
             newNav.SetStatus(0, "", "", TextRole.Muted);
             newNav.ShowPills = playLoaded;

@@ -12,7 +12,7 @@ namespace SteambirdsLauncher.UI;
 // (Editor/RoomDocument.cs): Edit, a double-click, New room and Copy from a map open the room there.
 // Check boxes add the game's things to the drawings (floor and wall art, enemy pictures, gates) and the Map editor's shadow and contrast (the same
 // settings, changed from here too); with all of them off the rooms are plain plans.
-internal sealed class RoomSheetPanel : UserControl
+internal sealed partial class RoomSheetPanel : UserControl
 {
     private readonly LauncherContext context;
     private string dungeon = "";

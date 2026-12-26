@@ -17,7 +17,7 @@ public sealed class AiOption
 
 // Everything an AI file may use. The server runs these; the launcher editor builds its lists from them, so a new move
 // or condition is added here, in AiRuntime and in the editor texts (L.T), and nowhere else.
-public static class AiCatalog
+public static partial class AiCatalog
 {
     public const int FormatVersion = 1;
     public const string BehaviorsFolder = "behaviors";
@@ -59,6 +59,7 @@ public static class AiCatalog
             "Flies once to a spot, fast at first and slowing to a stop there, like a grenade or a missile. The spot is the \"Lands at\" point of the summon line that made the unit; without one it is Distance units along the heading facing picks (player, away, random, or empty for the way it already points). Walls do not stop it. The unit points along its flight unless Spin degrees/s tumbles it. Uses: duration (flight time), distance, facing, spinRate."),
         new AiOption("home", "Go back home",
             "Flies to the place where the unit was born and circles there. Uses: speed."),
+        new AiOption("toMarker", "Fly to a marker", AiWorldHelp.ToMarker),
         new AiOption("path", "Follow a path",
             "Flies through the points of \"points\" and starts again, or stops at the last one when loop is off. Each point is [x, y] relative to where the unit was born, or, with frame entry, to where it is and the way it points when the state starts. Uses: points, frame, loop, speed."),
         new AiOption("zigzag", "Zigzag toward the player",
@@ -95,7 +96,7 @@ public static class AiCatalog
     public static readonly string[] AroundPlaces = { "player", "summoner", "summonerSummoner", "leader", "home" };
 
     public static bool IsAroundPlace(string? id) =>
-        AroundPlaces.Contains((id ?? "").Trim(), StringComparer.OrdinalIgnoreCase);
+        AroundPlaces.Contains((id ?? "").Trim(), StringComparer.OrdinalIgnoreCase) || IsMarkerAround(id);
 
     // The built-in flights a state can ask for (the behaviors of the server).
     public static readonly string[] BuiltinFlights = { "chase", "circle", "charge", "turret", "route", "kamikaze", "patrol", "escort", "fixed", "idle", "mine" };
@@ -228,7 +229,15 @@ public static class AiCatalog
             "True when the unit got health back, or gave health to another unit (a repair drone), in the last value seconds."),
         new AiOption("hitInState", "Hit since this state started",
             "True when the unit took damage after this state started. The hit that caused the transition into the state does not count, so a transition back into the same state runs once per new hit (it summons again and the timer starts over)."),
+        new AiOption("damageTaken", "Damage taken at least (0-1)",
+            "True once hits took this share of the unit's maximum health (0.2 = a fifth), counted from when this state started. \"Within the last (s)\" counts only that many seconds instead, and \"From the damage mark\" counts from the last state that marked it. Healing does not take it back, and a hit the shield or a damage multiplier of 0 ignored never counted."),
+        new AiOption("damageTakenPoints", "Damage taken at least (health points)",
+            "The same as \"Damage taken at least (0-1)\", counted in health points of the unit instead of a share of its maximum health."),
         new AiOption("facingTarget", "Facing the player (degrees)", "True when the player is inside this angle in front of the unit."),
+        new AiOption("playerInArc", "Player inside an arc",
+            "True when a player is inside the arc from \"Arc from\" to \"Arc to\", measured in degrees clockwise from the unit's nose (-180 to 180; from above to wraps behind it; 0 and 0 = any side), and not farther than the value (0 = any distance). The shoulder mines of Sneezy wait for a player in such an arc. Use \"not\" for: nobody is in the arc."),
+        new AiOption("playersNear", "Players near (count)",
+            "True when at least \"Players\" players (1 when empty) are within the value (a distance in game units) of the unit. Every live player of the room counts, not only the nearest. Use it for a phase that starts when a crowd comes near. Use \"not\" for: fewer than that many are near."),
         new AiOption("turned", "Pointing where it wanted (degrees)",
             "True when the unit points within this angle of the heading a stay-still state turns to, or of the heading a dash locked when it started. In a state with no heading of its own it is the same as facing the player."),
         new AiOption("summonerInState", "Summoner is in state",
@@ -237,6 +246,22 @@ public static class AiCatalog
             "True while a live unit this unit summoned has its AI in the state named in \"state\" (Jinn changes his gun while his Flame Disc is open). Unit, when set, looks only at that kind. False when none is alive."),
         new AiOption("signaled", "Formation signals",
             "For a piece of a formation: true while the formation tells it the word in \"signal\" (a Signal rule of the Formation tab, usually limited to some states of the formation). Use \"not\" for: the signal stopped."),
+        new AiOption("receive", "Heard a word from another unit", AiWorldHelp.Receive),
+        new AiOption("nearMarker", "Marker closer than (units)", AiWorldHelp.NearMarker),
+        new AiOption("farMarker", "Marker farther than (units)", AiWorldHelp.FarMarker),
+        new AiOption("variableBelow", "Variable is below", AiWorldHelp.VariableBelow),
+        new AiOption("variableAtLeast", "Variable is at least", AiWorldHelp.VariableAtLeast),
+        new AiOption("variableEquals", "Variable equals", AiWorldHelp.VariableEquals),
+        new AiOption("typeNear", "Units of a kind within (units)", AiWorldHelp.TypeNear),
+        new AiOption("allyNear", "Other enemies within (units)", AiWorldHelp.AllyNear),
+        new AiOption("buffedEnemiesNear", "Players with a buff within (units)", AiWorldHelp.BuffedEnemiesNear),
+        new AiOption("nearParent", "Summoner closer than (units)", AiWorldHelp.NearParent),
+        new AiOption("childrenBelow", "Units it summoned: fewer than", AiWorldHelp.ChildrenBelow),
+        new AiOption("childrenAtLeast", "Units it summoned: at least", AiWorldHelp.ChildrenAtLeast),
+        new AiOption("descendantsBelow", "Its summons and theirs: fewer than", AiWorldHelp.DescendantsBelow),
+        new AiOption("descendantsAtLeast", "Its summons and theirs: at least", AiWorldHelp.DescendantsAtLeast),
+        new AiOption("familyBelow", "Whole summon family: fewer than", AiWorldHelp.FamilyBelow),
+        new AiOption("familyAtLeast", "Whole summon family: at least", AiWorldHelp.FamilyAtLeast),
         new AiOption("summonerDead", "Summoner died",
             "For a summoned unit: true once its summoner is dead or gone (a unit that wanders around its summoner goes for the player when the summoner dies). False while the summoner lives, and for a unit nobody summoned. Use \"not\" for: the summoner is still alive."),
         new AiOption("summonsAtMost", "Own summons alive at most",
@@ -263,6 +288,19 @@ public static class AiCatalog
     };
 
     public static bool IsMoveMode(string? id) => MoveModes.Any(o => string.Equals(o.Id, id, StringComparison.Ordinal));
+
+    // Sound groups of the game's own audio bank that its code is known to play (the server's /sound lists the same ones). Any other name of the
+    // bank works too; a name the game does not have plays nothing.
+    public static readonly string[] GameSounds =
+    {
+        "Ui back", "Ui activate selection", "Ui options_open", "Ui options_close",
+        "Inventory Open", "Inventory Close", "Player Drop Item", "Player Swap Item", "Player Equip",
+        "Pickup Lower Tier", "Pickup Current Tier", "Pickup Higher Tier", "Pickup Full",
+        "Out of steam", "No Ammo", "Player Low Health Warning",
+        "Teleport - Rebel City", "Teleport - Another Player",
+        "Stinger Overworld Enter New Area", "Stinger Mission Objective", "New mission pop up appear",
+        "Chat Message", "Chat Speech Bubble"
+    };
 
     public static bool IsConditionType(string? id) => ConditionTypes.Any(o => string.Equals(o.Id, id, StringComparison.Ordinal));
 

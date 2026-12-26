@@ -129,6 +129,7 @@ public static class QuestSettingsFile
                     log("QUEST", "could not create " + FilePath + ": " + e.Message);
                 }
             }
+            SteambirdsShared.QuestFileKeys.Apply(FilePath, log);
             ReloadIfChanged();
         }
     }

@@ -158,7 +158,7 @@ internal sealed partial class AiTab
     private void FillUnits(bool keepState, string? force = null, Func<AiUnitChoice, bool>? find = null)
     {
         string wanted = force ?? choice?.Label ?? lastChoiceLabel;
-        unitGroups = AiUnitOrigins.Build(LauncherPaths.ServerFolder, false, mapChoice);
+        unitGroups = PerfLog.Time("unit groups", () => AiUnitOrigins.Build(LauncherPaths.ServerFolder, false, mapChoice));
         List<AiUnitChoice> list = unitGroups.SelectMany(g => g.AllUnits()).ToList();
         building = true;
         try
@@ -173,8 +173,8 @@ internal sealed partial class AiTab
         AiUnitChoice? pick = find == null ? null : list.FirstOrDefault(find);
         pick ??= wanted.Length > 0 && byLabel.TryGetValue(wanted, out AiUnitChoice? same) ? same : DefaultChoice(list);
         bool sameUnit = pick != null && pick.Label == choice?.Label;
-        unitList.Set(unitGroups, HasAiFile, pick?.Label ?? "", HasPersonalAi);
-        ApplyChoice(pick, keepState && sameUnit);
+        PerfLog.Time("unit list rows", () => unitList.Set(unitGroups, HasAiFile, pick?.Label ?? "", HasPersonalAi));
+        PerfLog.Time("load the first unit", () => ApplyChoice(pick, keepState && sameUnit));
     }
 
     // The first enemy type that has an AI file; without one, a mobile armed unit of middle strength.

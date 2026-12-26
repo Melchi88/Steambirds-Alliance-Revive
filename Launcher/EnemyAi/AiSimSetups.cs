@@ -26,7 +26,7 @@ internal static class AiSimSetups
     public static AiSimSetup Build(AiUnitChoice choice, Func<string, AiBrain?> brainOf)
     {
         AiUnitStats stats = choice.UnitName.Length > 0 && EditorAssets.Current.Units.TryGetValue(choice.UnitName, out GameUnit? unit)
-            ? unit.ToStats()
+            ? choice.WithRules(unit.ToStats())
             : TestPlane();
         string flight = string.IsNullOrWhiteSpace(choice.BuiltInBehavior) ? "chase" : choice.BuiltInBehavior.Trim().ToLowerInvariant();
         return new AiSimSetup

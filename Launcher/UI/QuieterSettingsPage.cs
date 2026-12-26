@@ -40,10 +40,11 @@ internal sealed class QuieterSettingsPage : UserControl
         {
             Dock = DockStyle.Top,
             AutoSize = true,
-            ColumnCount = 2,
+            ColumnCount = 3,
             Margin = new Padding(0, 0, 0, 8)
         };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         status.Dock = DockStyle.Fill;
@@ -51,6 +52,10 @@ internal sealed class QuieterSettingsPage : UserControl
         restore.Anchor = AnchorStyles.Right;
         header.Controls.Add(status, 0, 0);
         header.Controls.Add(restore, 1, 0);
+        HelpButton help = Ui.Help(L.T("% Plugin These are the switches of the **Quieter plugin**, the small mod that runs inside your own game. Everything is on by default.\n% Restart A change applies the next time the game opens. Close the game to change them: the plugin writes its file again when it closes.\n% People They change only **your** game: the host and the other players are not affected.\n[The plugin in the help](#plugin)"),
+            L.T("Quieter options"));
+        help.Anchor = AnchorStyles.Right;
+        header.Controls.Add(help, 2, 0);
 
         // The BepInEx file keeps two sections (Fixes, Logs); the page splits them by what the player gets from each switch.
         // A key a newer plugin adds to a section still shows: "More fixes" and "Logs" take what the other groups did not.
@@ -112,7 +117,7 @@ internal sealed class QuieterSettingsPage : UserControl
 
         string note;
         if (!hasGame)
-            note = L.T("Choose the game folder first. It is set in the Settings tab, and the Game page of this tab links there.");
+            note = L.T("Choose the game folder first. It is set in the Settings tab: the Game card of Servers and game links there.");
         else if (!hasBepInEx)
             note = L.T("BepInEx is not installed in this game folder, so these options have nowhere to be saved. SteambirdsGameFiles.exe installs BepInEx and the plugin.");
         else if (running)

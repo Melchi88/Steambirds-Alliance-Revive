@@ -1079,7 +1079,7 @@
       "note": "When the key is picked up, Guard Dropships (thieftrooperleader) appear at the points of the group 'ambushes' from time to time until the key reaches the altar.",
       "ambush": {
         "type": "thieftrooperleader",
-        "grupo": "ambushes",
+        "group": "ambushes",
         "intervalSeconds": 20
       }
     }

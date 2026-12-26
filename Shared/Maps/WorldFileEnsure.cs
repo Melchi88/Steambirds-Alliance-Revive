@@ -7,7 +7,7 @@ namespace SteambirdsShared;
 // Writes the open-world keys this version adds into an older world.json, once, without touching the host's other values.
 // The launcher's settings pages only show keys the file already has, and the server reads a missing key as its default, so
 // both call this: the sliders and the density field show up, and the file says what the server is using.
-public static class WorldFileEnsure
+public static partial class WorldFileEnsure
 {
     // bossArenaSafeZone: no ordinary enemy group spawns closer than this to the sides of a boss arena. 60 puts the nearest one
     // farther than the wake distance (75) from a pilot in the middle of a 36-unit arena.
@@ -66,8 +66,12 @@ public static class WorldFileEnsure
         NetworkFileKeys.AddMissing(path, ArenaSnippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, EventBossSnippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, NameSnippet, log, "WORLD");
+        NetworkFileKeys.AddMissing(path, ClientInfoFile.WorldSnippet, log, "WORLD");
         InsertDensity(path, log);
         InsertReadyOnly(path, log);
+        InsertHomeLeash(path, log);
+        InsertRules(path, log);
+        InsertTerritories(path, log);
     }
 
     // enemies.density, with its comment, as the first key of the enemies object.
@@ -85,6 +89,14 @@ public static class WorldFileEnsure
             "AI assistant from a description, or converted from the original game). Units with only a generic AI, or with one",
             "generated in batch and not reviewed, stay out. Units a tutorial mission asks for, and a boss you ask for, spawn anyway."
         }, "added enemies.readyOnly (false: every unit spawns)", "the server uses false", log);
+
+    private static void InsertHomeLeash(string path, Action<string, string>? log) =>
+        InsertEnemiesKey(path, "homeLeash", "1", new[]
+        {
+            "Home leash: units the game gives a maximum home distance (90 units, 45 to 60 units out) go back to where they were born when",
+            "a player pulls them farther than that: they show a !, fly home without shooting and get half their health back.",
+            "This multiplies the game's distance: 1 = the game's own (default), 2 = twice as far, 0 = no leash. The open world only."
+        }, "added enemies.homeLeash (1: the game's own distance)", "the server uses 1", log);
 
     // One key of the enemies object, with its comment, as the first one.
     private static void InsertEnemiesKey(string path, string key, string value, string[] comment, string added, string fallback,

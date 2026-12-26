@@ -23,6 +23,8 @@ public static class Nexus
     {
         Nexus.log = log;
         Maps.Get(MapId, log);
+        // The hints and events of the Nexus map file (its "clientInfo") join the game's own hints of the Nexus.
+        MapInfo.RegisterAuthored("Nexus", () => ClientInfoMerge.Of(Map));
     }
 
     public static Maps.Map Map => Maps.Get(MapId, log);

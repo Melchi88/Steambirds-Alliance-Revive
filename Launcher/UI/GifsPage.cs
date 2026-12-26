@@ -46,7 +46,10 @@ internal sealed class GifsPage : UserControl
         ThemedButton folderButton = Ui.Button(L.T("Open the folder"), (_, _) => Ui.OpenFolder(FindForm(), GifLibrary.GameFolder));
         tip.SetToolTip(folderButton, L.F("The folder where the game keeps its GIFs:\n{0}", GifLibrary.GameFolder));
         ThemedButton refreshButton = Ui.Button(L.T("Refresh"), (_, _) => Reload(true));
-        var toolbar = Ui.WrapFlow(folderButton, refreshButton, Ui.Text(L.T("Show:")), typeFilter);
+        HelpButton help = Ui.Help(L.T("% Heart Every time your plane is destroyed, the game saves the last 7 seconds: a **death**.\n% Play The **Capture GIF** key (Options > Controls, in the game) saves a **clip** of what just happened.\n% Plugin Both need the Quieter plugin with **Record GIFs of the game** on ([Quieter options](show:client/quieter)).\n% People On a server of another PC, the host gets a copy of your death clips, and can post them to Discord.\n% Trash **Delete** (or the Delete key) sends the picked GIFs to the Recycle Bin.\n[GIFs in the help](#gifs)"),
+            L.T("GIFs"));
+        help.Margin = new Padding(8, 8, 3, 3);
+        var toolbar = Ui.WrapFlow(folderButton, refreshButton, Ui.Text(L.T("Show:")), typeFilter, help);
         toolbar.Dock = DockStyle.Top;
 
         library = new GifLibraryView(new[] { (L.T("When"), 150), (L.T("Type"), 70), (L.T("Where"), 140), (L.T("Plane"), 170), (L.T("Server"), 150) }, Row);

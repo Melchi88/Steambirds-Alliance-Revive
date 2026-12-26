@@ -9,10 +9,10 @@ internal sealed class DeathsPage : UserControl
 {
     public DeathsPage(LauncherContext context)
     {
-        var clipsTab = new TabPage(L.T("Death clips")) { Padding = new Padding(2, 14, 2, 4) };
+        var clipsTab = HelpIds.Mark(new TabPage(L.T("Death clips")) { Padding = new Padding(2, 14, 2, 4) }, "clips");
         clipsTab.Controls.Add(new DeathClipsPage(context) { Dock = DockStyle.Fill });
 
-        var discordTab = new TabPage(L.T("Discord")) { Padding = new Padding(2, 14, 2, 4) };
+        var discordTab = HelpIds.Mark(new TabPage(L.T("Discord")) { Padding = new Padding(2, 14, 2, 4) }, "discord");
         discordTab.Controls.Add(new DiscordFeedPage(context) { Dock = DockStyle.Fill });
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };

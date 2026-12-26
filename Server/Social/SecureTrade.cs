@@ -155,6 +155,14 @@ public static partial class SecureTrade
             return;
         }
 
+        // Trade tokens of the open world (Social\TradeTokens.cs): a request costs one, they come back over time.
+        if (!TradeTokens.TryTake(myAccount, role, out int waitSeconds))
+        {
+            trades.Remove(trade);
+            Say(server, me, "You have no trade tokens left: wait " + waitSeconds + " second(s) before asking another pilot to trade in the open world.");
+            log("TRADE", "[" + role + "] " + trade.Initiator.Name + " has no trade token (" + waitSeconds + " s to the next)");
+            return;
+        }
         server.SendMessage(WriteRequest(server, trade.Initiator.Name, myRelayId), other, NetDeliveryMethod.ReliableOrdered, 0);
         Say(server, me, "Trade request sent to " + trade.Target.Name + ".");
         log("TRADE", "[" + role + "] " + trade.Initiator.Name + " asked " + trade.Target.Name + " to trade");

@@ -61,9 +61,19 @@
     <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
   </ItemGroup>
 
+  <!-- The daily draw of the store's random sales, shared with the launcher's Store > Sales preview. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Stores\*.cs" LinkBase="Shared\Stores" />
+  </ItemGroup>
+
   <!-- The default AI of Settings > Units, and the leftover unit categories, shared with the launcher. -->
   <ItemGroup>
     <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />
+  </ItemGroup>
+
+  <!-- The messages the shared code writes (checks, simulator log): Msg.T / Msg.F. The server never sets a translator, so its log stays in English. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Text\*.cs" LinkBase="Shared\Text" />
   </ItemGroup>
 
 </Project>

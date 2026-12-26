@@ -39,12 +39,20 @@ Code: `Server\Events\ScheduledEvents.cs` (the runner, the announcements, the `/e
   name, region name or base) or the type of the dungeon (`dungeons`); with both lists empty the bonus is everywhere. It is rebuilt from the
   texts: Sunday Robot Factory, Monday ice dungeon (`DungeonIce`), Tuesday Hospital Area, Wednesday fire dungeon (`DungeonFire`), Thursday
   Egyptian Dig, Friday Noble Estates, Saturday Imperial Palace; all x2.
+- **Superior salvage (0.20.0).** `LootDrops` asks `ScheduledEvents.LootBonusAt` for the place of the dead enemy (the same `zones` and `dungeons` as
+  the XP; the bonuses of every running event that covers it add up: the tiers add, the chances multiply) and the `LootContext` carries the result into
+  `LootTables.DrawDef`. The items of the draw are `lootTierBonus` tiers higher (the draw still tops out at tier 10). A roll that names the place, the
+  catalyst of a zone or of a dungeon in the `extra` tables (`loot_tables\ingredients\`), has its chance multiplied by `materialChanceMultiplier`
+  and gives `materialExtraAmount` more units. The weekday events give 1, 2 and 1; the numbers are the project's, the original server's are in no
+  game file. A bonus that lacks the keys (a file from before 0.20.0) gets those values, and 0 (1 for the multiplier) turns each part off. The
+  server log shows the bonus of a drop (`event salvage: tier +1, materials x2 +1`). *(reviewed 23/12/2026)*
 - **Popup set pieces.** An event boss of the open world may name `requiredEvents` and then only appears while one of them runs
   (`docs/open-world.md`).
-- `progression.json` > `events`: `enabled` (off: no announcement and no bonus; the bounties still read the calendar), `announce` and `bonuses`.
+- `progression.json` > `events`: `enabled` (off: no announcement and no bonus; the bounties still read the calendar), `announce` and `bonuses` (each one:
+  `event`, `zones`, `dungeons`, `xpMultiplier`, `lootTierBonus`, `materialChanceMultiplier` and `materialExtraAmount`).
 
 ## Not done
 
-- **Superior salvage.** The loot of the weekday events is not changed; only the XP.
-- The news (`news` config) are shown by the client with links to the original's site, which is gone.
+- **The news** (`news` config) need nothing: the client lists only the news of the last `daysIntoPastToShowNews` (7) days of the PC's clock and the newest entry
+  of the config is from 13/03/2019, so none shows today and no dead link can appear. *(reviewed 23/12/2026)*
 - Not played in the game yet: the lore text appearing when an event starts, and the bonus XP in each place.

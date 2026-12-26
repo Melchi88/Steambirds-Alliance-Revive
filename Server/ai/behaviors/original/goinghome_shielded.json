@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "goinghome_shielded",
+  "name": "goinghome_shielded",
+  "author": "Steambirds Revive",
+  "madeBy": "original",
+  "description": "The same way home as goinghome, but the unit cannot be hurt on the way. A pack of states converted from the original game's named unit state \"goinghome_shielded\" (config 190510.2231, docs/original-boss-ai.md). An AI lists it in includeStates; the home leash sends the unit to its state \"goinghome\" when it is pulled too far from where it was born. The speeds and turn rates are the original's (minSpeed, maxSpeed and maxTurnRate); the engine's own return home (a unit whose AI has no goinghome state) does the same.",
+  "states": [
+    {
+      "id": "goinghome",
+      "move": { "mode": "toMarker", "marker": "_HOME_", "speed": 1, "topSpeed": 1, "minSpeed": 1, "turnRate": 180 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "emote": "Enemy_Exclamation",
+      "actions": [
+        { "do": "setMarker", "name": "imgoinghome_$" }
+      ],
+      "transitions": [ { "to": "goinghome_2", "when": [ { "type": "timeInState", "value": 1 } ] } ]
+    },
+    {
+      "id": "goinghome_2",
+      "move": { "mode": "toMarker", "marker": "_HOME_", "speed": 1, "topSpeed": 10, "minSpeed": 10, "turnRate": 270 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        {
+          "to": "goinghome_end",
+          "when": [ { "type": "nearMarker", "name": "_HOME_", "value": 1.5 }, { "type": "playerWithin", "value": 25 } ]
+        }
+      ]
+    },
+    {
+      "id": "goinghome_end",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "heal": 0.5,
+      "actions": [ { "do": "removeMarker", "name": "imgoinghome_$" } ],
+      "transitions": [ { "to": "$initial" } ]
+    }
+  ]
+}

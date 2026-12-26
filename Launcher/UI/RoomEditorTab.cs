@@ -11,7 +11,7 @@ namespace SteambirdsLauncher.UI;
 //   New dungeon  the folder of a new dungeon
 // Everything is a page of this tab (the project's rule: workflows are tabs, sub-tabs and drop-downs, not windows). The details of a room are edited in the Map editor tab,
 // in room mode (Editor/RoomDocument.cs); "Back to the Room editor" in its File menu comes back here.
-internal sealed class RoomEditorTab : UserControl
+internal sealed partial class RoomEditorTab : UserControl
 {
     private readonly LauncherContext context;
     private readonly ThemedComboBox dungeonBox;
@@ -77,6 +77,7 @@ internal sealed class RoomEditorTab : UserControl
         Controls.Add(top);
         Padding = new Padding(0, 0, 0, 4);
         FillDungeons("");
+        SetUpHelp();
         // Back from the Map editor (a room was saved there) or from the Server tab: the folders and the rooms are read again.
         VisibleChanged += (_, _) =>
         {

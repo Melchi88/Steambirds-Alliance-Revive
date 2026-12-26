@@ -79,7 +79,7 @@ public static class FloorPieces
             float weight = byId.TryGetValue(pieces[i], out float found) ? found : 1f;
             if (float.IsNaN(weight) || float.IsInfinity(weight) || weight < 0f)
             {
-                problem = "the weight of floor piece " + pieces[i] + " is not a number from 0 up";
+                problem = Msg.F("the weight of floor piece {0} is not a number from 0 up", pieces[i]);
                 return null;
             }
             weights[i] = weight;
@@ -87,7 +87,7 @@ public static class FloorPieces
         }
         if (sum <= 0f)
         {
-            problem = "every floor piece has weight 0, so none could be drawn";
+            problem = Msg.T("every floor piece has weight 0, so none could be drawn");
             return null;
         }
         return weights;

@@ -4,7 +4,7 @@ namespace SteambirdsShared;
 //
 // It appears Distance away from that point along one axis of the map's u/v grid (the same units as the world), flies straight to it
 // and slows down to its own speed as it gets there, so how long it takes does not depend on where the point is. The server flies it
-// (DungeonServer.Units.cs, Enemies.Ai.cs) and the map editor lists the sides.
+// (DungeonServer.Units.cs, Enemies.Flight.cs) and the map editor lists the sides.
 public static class ArriveDirections
 {
     public const float Distance = 100f;

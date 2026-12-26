@@ -78,6 +78,9 @@ public static class L
             Code = chosen;
             Missing.Clear();
         }
+        // The messages of the shared code (Shared\Text\Msg.cs: the AI check, the hints, the room checks, the simulator log) are
+        // translated with the same files.
+        SteambirdsShared.Msg.Translator = T;
     }
 
     // Translation of an English text (the text itself when there is none).

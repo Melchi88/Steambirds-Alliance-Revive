@@ -48,7 +48,10 @@ internal sealed class DeathClipsPage : UserControl
         ThemedButton folderButton = Ui.Button(L.T("Open the folder"), (_, _) => OpenServerFolder());
         tip.SetToolTip(folderButton, L.F("The death-clips folder of this server (a GIF and a .json of details for each death):\n{0}", GifLibrary.ServerFolder));
         ThemedButton refreshButton = Ui.Button(L.T("Refresh"), (_, _) => Reload(true));
-        var toolbar = Ui.WrapFlow(folderButton, refreshButton, Ui.Text(L.T("Player:")), playerFilter);
+        HelpButton help = Ui.Help(L.T("% Heart A GIF for every death of every player: their game saves the last 7 seconds, and from another PC sends a copy here (the `death-clips` folder).\n% Plugin They need the Quieter plugin with **Record GIFs of the game** on. The limits are in `death-clips.json`.\n% Info The deaths of your own game are listed too; delete those on [Client > GIFs](show:client/gifs).\n% Trash **Delete** (or the Delete key) sends GIFs to the Recycle Bin.\n[Deaths in the help](#deaths)"),
+            L.T("Death clips"));
+        help.Margin = new Padding(8, 8, 3, 3);
+        var toolbar = Ui.WrapFlow(folderButton, refreshButton, Ui.Text(L.T("Player:")), playerFilter, help);
         toolbar.Dock = DockStyle.Top;
 
         library = new GifLibraryView(new[] { (L.T("When"), 150), (L.T("Player"), 120), (L.T("Where"), 150), (L.T("Plane"), 140), (L.T("Level"), 50) }, Row);

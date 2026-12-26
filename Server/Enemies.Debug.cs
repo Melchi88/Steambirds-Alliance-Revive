@@ -30,7 +30,12 @@ public static partial class Enemies
             text.Append('\n');
             text.Append(e.Aggro ? "aggro" : "calm");
             if (e.Asleep) text.Append(", asleep");
+            if (e.Frozen) text.Append(", frozen");
             if (e.Invulnerable) text.Append(", invulnerable");
+            // The game's own unit data (Enemies.UnitData.cs).
+            if (e.SpawnShieldUntil > e.SpawnedAt) text.Append(", spawn protection ").Append((e.SpawnShieldUntil - e.SpawnedAt).ToString("0.#", c)).Append(" s");
+            if (e.Regen > 0f) text.Append(", regenerates ").Append(e.Regen.ToString("0.#", c)).Append("/s");
+            if (e.Data is { VisibleToAi: false }) text.Append(", hidden from AI");
             if (e.Group.Length > 0) text.Append("  group ").Append(e.Group);
             text.Append("  guns ").Append(e.Guns.Count).Append("  shots ").Append(e.Shots);
             return text.ToString();

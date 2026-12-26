@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SteambirdsShared;
 
 namespace SteambirdsProcedural;
 
@@ -28,7 +29,7 @@ public static class LayoutVerifier
         {
             foreach (var group in room.Doors.Where(d => d.Connected).GroupBy(d => d.Boundary))
             {
-                if (group.Count() > 1) problems.Add("room " + room.Index + " (" + room.Room.Id + ") has " + group.Count() + " exits on the tile " + group.Key.A + "," + group.Key.B);
+                if (group.Count() > 1) problems.Add(Msg.F("room {0} ({1}) has {2} exits on the tile {3},{4}", room.Index, room.Room.Id, group.Count(), group.Key.A, group.Key.B));
             }
         }
     }
@@ -91,18 +92,18 @@ public static class LayoutVerifier
                     if (tile == other) continue;
                     if (!owners.TryGetValue(tile, out string? ownerA) || !owners.TryGetValue(other, out string? ownerB))
                     {
-                        if (bad++ < 3) problems.Add("free floor in a tile that belongs to nothing at cell " + si + "," + sj);
+                        if (bad++ < 3) problems.Add(Msg.F("free floor in a tile that belongs to nothing at cell {0},{1}", si, sj));
                         continue;
                     }
                     if (ownerA == ownerB) continue;
                     if (!allowed.Contains((ownerA, ownerB)) || (!openings.Contains((si, sj)) && !openings.Contains((ni, nj))))
                     {
-                        if (bad++ < 3) problems.Add("floor of " + ownerA + " runs into floor of " + ownerB + " at cell " + si + "," + sj + " without a door");
+                        if (bad++ < 3) problems.Add(Msg.F("floor of {0} runs into floor of {1} at cell {2},{3} without a door", ownerA, ownerB, si, sj));
                     }
                 }
             }
         }
-        if (bad > 3) problems.Add("... and " + (bad - 3) + " more places where floors meet without a door");
+        if (bad > 3) problems.Add(Msg.F("... and {0} more places where floors meet without a door", (bad - 3)));
     }
 
     private static void CheckSealed(FloorDrawing drawing, List<string> problems)
@@ -115,11 +116,11 @@ public static class LayoutVerifier
                 if (drawing.Get(si, sj) != FloorDrawing.Free) continue;
                 if (!drawing.HasFloor(si - 1, sj) || !drawing.HasFloor(si + 1, sj) || !drawing.HasFloor(si, sj - 1) || !drawing.HasFloor(si, sj + 1))
                 {
-                    if (leaks++ < 3) problems.Add("free floor next to no floor at cell " + si + "," + sj);
+                    if (leaks++ < 3) problems.Add(Msg.F("free floor next to no floor at cell {0},{1}", si, sj));
                 }
             }
         }
-        if (leaks > 3) problems.Add("... and " + (leaks - 3) + " more leaks");
+        if (leaks > 3) problems.Add(Msg.F("... and {0} more leaks", (leaks - 3)));
     }
 
     private static void CheckPieces(LayoutBuilder layout, FloorDrawing drawing, List<string> problems)
@@ -165,26 +166,26 @@ public static class LayoutVerifier
             (int si, int sj) = room.Doors[0].Door.InsideCells().First();
             if (!piece.TryGetValue((si, sj), out int p))
             {
-                problems.Add("room " + room.Index + " has no free floor behind its first door");
+                problems.Add(Msg.F("room {0} has no free floor behind its first door", room.Index));
                 continue;
             }
             int g = Find(room.Index);
             if (pieceOfGroup.TryGetValue(g, out int known) && known != p)
-                problems.Add("room " + room.Index + " is joined to its group but its floor is a separate piece");
+                problems.Add(Msg.F("room {0} is joined to its group but its floor is a separate piece", room.Index));
             pieceOfGroup[g] = p;
             if (groupOfPiece.TryGetValue(p, out int other) && other != g)
-                problems.Add("room " + room.Index + " shares its floor with a room it is not joined to (a leak between touching rooms)");
+                problems.Add(Msg.F("room {0} shares its floor with a room it is not joined to (a leak between touching rooms)", room.Index));
             groupOfPiece[p] = g;
         }
         if (pieces != pieceOfGroup.Count)
-            problems.Add("the layout has " + pieces + " pieces of free floor and " + pieceOfGroup.Count + " groups of rooms");
+            problems.Add(Msg.F("the layout has {0} pieces of free floor and {1} groups of rooms", pieces, pieceOfGroup.Count));
 
         foreach (PlacedConnection c in layout.Connections)
         {
             (int a, int b) = c.From.Door.InsideCells().First();
             (int x, int y) = c.To.Door.InsideCells().First();
             if (!piece.TryGetValue((a, b), out int pa) || !piece.TryGetValue((x, y), out int pb) || pa != pb)
-                problems.Add("connection " + c.Index + " does not join its two doors");
+                problems.Add(Msg.F("connection {0} does not join its two doors", c.Index));
         }
     }
 }

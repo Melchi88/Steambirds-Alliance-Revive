@@ -9,7 +9,7 @@ namespace SteambirdsLauncher.Editor;
 // "Unit types" page: the enemies of the map ("types"). A type is a game unit (template) plus the changes this map makes:
 // behavior, health, weapons, AI, what it summons, what it leaves when it dies... (Boss phases, shields and summons by
 // health are states of an AI file now: the Enemy AI tab.)
-internal sealed class UnitTypesPage : EditorPage
+internal sealed partial class UnitTypesPage : EditorPage
 {
     private readonly CollectionPanel types;
     private readonly JsonForm combatForm;
@@ -132,12 +132,14 @@ internal sealed class UnitTypesPage : EditorPage
         // Formation first. A formation named by id and an AI are not both set: the leader runs the formation's AI.
         yield return new FieldSpec("formation", "Formation", FieldKind.EditableChoice)
         {
+            Placeholder = "(the unit's own formation)",
             Choices = FormationChoices,
             OnChanged = FormationChosen,
             Help = "Empty = the formation of the unit, when it has one: the unit is born with every piece of it, whatever its AI is. \"none\" = the unit comes alone. The id of a file in server\\ai\\formations = that formation, and the leader runs the AI saved on it."
         };
         yield return new FieldSpec(EnemyAiEditors.AiField, "AI (file)", FieldKind.EditableChoice)
         {
+            Placeholder = "(the generic chase AI)",
             Choices = () => EnemyAiEditors.Current?.ApplicableBrainIds(EnemyAiEditors.UnitNamesOf(CurrentType)) ?? Enumerable.Empty<string>(),
             ChoiceLabel = id => UnitLists.AiText(string.Join("|", EnemyAiEditors.UnitNamesOf(CurrentType)), id),
             EnabledWhen = type => NamedFormation(type).Length == 0,
@@ -409,6 +411,7 @@ internal sealed class UnitTypesPage : EditorPage
             Paired = true,
             Help = "The unit is never needed to clear the room, even when it has weapons."
         };
+        foreach (FieldSpec flag in UnitTypeFields.RoleFlags()) yield return flag;
 
         yield return FieldSpec.Header("Health and speed");
         yield return Number("health", "Health", "Starting health. Empty = the health of the game unit.");
@@ -419,9 +422,12 @@ internal sealed class UnitTypesPage : EditorPage
         yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
         yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
 
+        foreach (FieldSpec rule in UnitTypeFields.GameRules()) yield return rule;
+
         yield return FieldSpec.Header("Flying in");
         yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
         {
+            Placeholder = "(appears at its point)",
             Choices = () => SteambirdsShared.ArriveDirections.All,
             AllowEmpty = true,
             PlainIds = true,
@@ -446,12 +452,13 @@ internal sealed class UnitTypesPage : EditorPage
                 Json.Has(data, "maxBulletsPerSecond") ? Json.Num(data, "maxBulletsPerSecond") : null, false)
         };
         yield return Number("shotRange", "Shot range", "How far the unit shoots. Empty = the range of each gun. A state of its AI file may set another.");
+        yield return UnitTypeFields.AimLead();
         yield return Number("contactRadius", "Contact radius", "How close a bomb of the built-in flights (kamikaze, mine) gets before it blows up. An AI file has its own (contact of a state).");
 
         yield return FieldSpec.Header("Attacks another unit");
         yield return new FieldSpec("attacks", "Instead of the players", FieldKind.Asset)
         {
-            Catalog = Context.MapTypeCatalogOnly, AllowEmpty = true,
+            Catalog = Context.MapTypeCatalogOnly, AllowEmpty = true, EmptyText = "(the players)",
             Help = "A unit type of this map this unit goes for. While one is alive it takes the players' place for everything the unit does: its AI chases it, aims at it and blows up on it. Empty = the players."
         };
         yield return new FieldSpec("targetDamage", "Damage to it", FieldKind.Custom)
@@ -465,7 +472,8 @@ internal sealed class UnitTypesPage : EditorPage
 
         yield return FieldSpec.Fold("Escort missions");
         yield return Number("drillFollowDistance", "Drill follows at", "A boss that backs down the tunnel on its route: the drill does not stop for its fight, it follows and only waits when it gets this close behind; the unit moves only while the drill is about that close. Empty = the drill stops for it as usual.");
-        yield return FieldSpec.Fold("Built-in behaviors (escort and patrol)");
+        yield return FieldSpec.Fold("Built-in behaviors (chase, escort and patrol)");
+        foreach (FieldSpec range in UnitTypeFields.BuiltinRanges()) yield return range;
         yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
         yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
         yield return new FieldSpec("target", "Target of the behavior", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone: it shoots the drill to heal it, and when the drill is full it flies to the start of the route and leaves." };
@@ -540,6 +548,8 @@ internal sealed class UnitTypesPage : EditorPage
         {
             Help = "Effect of the client the unit shows from the start (a shield, a detection ring around a mine...). Click it to see a picture of each one. Empty = none."
         };
+        yield return UnitTypeFields.StatusPaint();
+        foreach (FieldSpec wreck in UnitTypeFields.DeathWreck()) yield return wreck;
 
         yield return FieldSpec.Header("Summons");
         yield return new FieldSpec("periodicSummon.type", "Summons", FieldKind.Asset) { Catalog = Context.TypeCatalog, Help = "Unit type this unit keeps summoning while it is alive. Click to pick it from pictures." };

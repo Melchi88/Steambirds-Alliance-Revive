@@ -151,6 +151,10 @@ internal sealed class GameUnit
         VelMax = (float)VelMax,
         Turn = (float)Turn,
         Radius = (float)Radius,
+        // The game's own rules for this unit: what it regenerates and how long it cannot be hurt after it appears.
+        RegenPerSecond = SteambirdsShared.UnitGameCatalog.Find(Name)?.RegenPerSecond ?? 0f,
+        SpawnProtectSeconds = SteambirdsShared.SpawnProtection.Seconds(SteambirdsShared.UnitGameCatalog.Find(Name), null),
+        MaxHomeDistance = SteambirdsShared.UnitGameCatalog.Find(Name) is { HasMaxHomeDistance: true } home ? home.MaxHomeDistance : 0f,
         Guns = Guns.ToList()
     };
 }
@@ -182,6 +186,7 @@ internal sealed partial class EditorAssets
     // Names the game shows for its units and the visual effects of its client (from the game data).
     public static IReadOnlyDictionary<string, string> UnitNames { get; private set; } = new Dictionary<string, string>();
     public static IReadOnlyList<string> EffectNames { get; private set; } = Array.Empty<string>();
+    public static IReadOnlyList<string> InstantEffectNames { get; private set; } = Array.Empty<string>();
 
     // The ground kinds of the game (the open world's biomes, boss zones and dungeon grounds): the "world floor" choices of a map.
     public static IReadOnlyList<GameConfig.WorldTile> WorldTiles { get; private set; } = Array.Empty<GameConfig.WorldTile>();
@@ -229,6 +234,7 @@ internal sealed partial class EditorAssets
     {
         UnitNames = config.UnitNames;
         EffectNames = config.EffectNames;
+        InstantEffectNames = config.InstantEffectNames;
         EngineParticlesKnown = config.Loaded;
         var smoke = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, List<string>> pair in config.EngineParticles) smoke[pair.Key] = pair.Value;

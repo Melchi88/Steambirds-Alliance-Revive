@@ -51,6 +51,7 @@ internal sealed class ScriptStepsPanel : Panel
     {
         yield return new FieldSpec("checkpoint", "Checkpoint", FieldKind.Choice)
         {
+            Placeholder = "(stays where it is)",
             Choices = names.Checkpoints,
             Help = "The plane is taken to this checkpoint when the step runs. Empty = it stays where it is."
         };

@@ -2,27 +2,26 @@ using Lidgren.Network;
 
 // Squads (13500-13505): the group a player flies with in the open world and the dungeons.
 //
-// What is from the game: the messages and what the client does with them (GameClient.ClientSquadJoined / Left / Updated). The client
-// keeps the squad's id, leader and member accounts, and with the squad config showNonSquadPlayersInRadar false (this build) it only draws
-// the players of its squad on the radar and minimap outside the Nexus (IsAccountSquadVisible). Without a squad no other player is on the
-// radar at all, which is what happened before this file. The config also says assignToSquadOnConnect true: a player is put in a squad
-// when they connect.
+// What is from the game: the messages and what the client does with them (GameClient.ClientSquadJoined / Left / Updated /
+// SetPowerLevel). The client keeps the squad's id, leader and member accounts, and with the squad config showNonSquadPlayersInRadar false
+// (this build) it only draws the players of its squad on the radar and minimap outside the Nexus (IsAccountSquadVisible). Without a squad
+// no other player is on the radar at all. The config also says assignToSquadOnConnect true: a player is put in a squad when they connect.
 //   ClientSquadJoined 13502 (id, leader account, the member accounts), ClientSquadLeft 13503 (id), ClientSquadUpdated 13504 (id, change
 //   ADD_MEMBER / SET_LEADER / REMOVE_MEMBER, account), ServerSquadRequestToJoin 13500 (a unit's short id: "join the squad of that
-//   player"), ServerSquadRequestToLeave 13501 (id).
-// What is rebuilt: the original server grouped players by distance (aroundDistanceThreshold 30), by flock and by mission and kept a leader
-// with timers (pickLeaderWhenGroupChanges...). Here every room of the relay (the open world, one dungeon instance) is one squad: the first
-// player in is the leader, the next one in the room joins it, and when the leader goes the next in line takes over. A player can leave the
-// squad (the client's leave button) and ask to join it again.
-// Not sent: ClientSquadSetPowerLevel 13505 (the damage and armor factors that even out planes of different levels in a squad: the client then
-// uses factor 1, nothing is nerfed or lifted).
-public static class Squads
+//   player"), ServerSquadRequestToLeave 13501 (id), ClientSquadSetPowerLevel 13505 (Squads.Power.cs).
+// What is rebuilt (the original server's code is not in the client, only the numbers of the "squad" config): who is grouped
+// (Squads.Grouping.cs: by the game's rule, or one squad for a whole room), who leads, and the power levels (Squads.Power.cs). The host
+// chooses all of it in social.json (docs/social.md, "Squads"). The Nexus and the tutorial have no squads: the radar draws everybody in
+// the Nexus, whatever the squad.
+// A player can leave the squad (the client's leave button) and stays out of the automatic grouping until they ask to join again.
+public static partial class Squads
 {
     public const ushort MsgServerSquadRequestToJoin = 13500;
     public const ushort MsgServerSquadRequestToLeave = 13501;
     public const ushort MsgClientSquadJoined = 13502;
     public const ushort MsgClientSquadLeft = 13503;
     public const ushort MsgClientSquadUpdated = 13504;
+    public const ushort MsgClientSquadSetPowerLevel = 13505;
 
     private const byte AddMember = 0;      // SquadChange
     private const byte SetLeader = 1;
@@ -35,33 +34,56 @@ public static class Squads
         public byte[] Account = new byte[16];
         public string Name = "";
         public string Room = "";
-        public bool InSquad;            // false after "leave squad" (until the player asks to join again)
+        // The open world groups by distance and flocks; a dungeon run is one squad (the mission).
+        public bool OpenWorld;
+        // false after "leave squad": the automatic grouping leaves the player alone until they ask to join again.
+        public bool WantsSquad = true;
+        public Squad? Squad;
+        // When the player came into the squad they are in (seconds, TickCount64): "the longest in the squad" breaks a tie of the leader.
+        public double SquadSince;
+        // The plane XP last seen (Squads.Grouping.cs), for the leader.
+        public int Xp;
+        // The power message the client has (Squads.Power.cs): "" = none, else its text; PowerDirty = send it again whatever it says.
+        public string PowerKey = "";
+        public bool PowerDirty = true;
     }
 
     private sealed class Squad
     {
         public int Id;
+        public string Room = "";
         public byte[]? Leader;
-        public readonly List<long> Order = new List<long>();     // peers in the squad, in the order they came in
+        public readonly List<Member> Members = new List<Member>();
+        public double LeaderPickedAt;
+        // The squad changed since the leader was picked.
+        public bool Changed;
     }
 
     private static readonly object gate = new object();
     private static readonly Dictionary<long, Member> members = new Dictionary<long, Member>();
-    private static readonly Dictionary<string, Squad> squads = new Dictionary<string, Squad>(StringComparer.Ordinal);
+    private static readonly List<Squad> squads = new List<Squad>();
     private static int nextId = 1;
 
-    // A player of the open world or of a dungeon instance (the room of PlayerRelay) joined: they enter their room's squad.
-    public static void Joined(NetServer server, NetConnection connection, string room, byte[] account, string name, Action<string, string> log)
+    private static double Seconds => Environment.TickCount64 / 1000.0;
+
+    // A player of the open world or of a dungeon instance (the room of PlayerRelay) joined: they enter a squad.
+    public static void Joined(NetServer server, NetConnection connection, string room, byte[] account, string name, bool openWorld, Action<string, string> log)
     {
         lock (gate)
         {
             // The same client coming from another server (the world, a dungeon): it leaves the squad it had there first.
-            if (members.TryGetValue(connection.RemoteUniqueIdentifier, out Member? before)) Leave(before, false, log);
-            members[connection.RemoteUniqueIdentifier] = new Member
+            if (members.TryGetValue(connection.RemoteUniqueIdentifier, out Member? before))
             {
-                Server = server, Connection = connection, Account = (byte[])account.Clone(), Name = name, Room = room
+                Detach(before, false, log);
+                members.Remove(connection.RemoteUniqueIdentifier);
+            }
+            if (!SquadRules.Enabled) return;
+            var member = new Member
+            {
+                Server = server, Connection = connection, Account = (byte[])account.Clone(), Name = name, Room = room, OpenWorld = openWorld
             };
-            Enter(members[connection.RemoteUniqueIdentifier], log);
+            members[connection.RemoteUniqueIdentifier] = member;
+            Place(member, log);
         }
     }
 
@@ -73,7 +95,7 @@ public static class Squads
         {
             long peer = connection.RemoteUniqueIdentifier;
             if (!members.TryGetValue(peer, out Member? member) || member.Connection != connection) return;
-            Leave(member, false, log);
+            Detach(member, false, log);
             members.Remove(peer);
         }
     }
@@ -83,48 +105,90 @@ public static class Squads
     {
         if (msgId != MsgServerSquadRequestToJoin && msgId != MsgServerSquadRequestToLeave) return false;
         int value = msg.ReadInt32();
+        Member? member;
+        List<Member> roomMates;
         lock (gate)
         {
-            if (!members.TryGetValue(msg.SenderConnection.RemoteUniqueIdentifier, out Member? member))
+            if (!members.TryGetValue(msg.SenderConnection.RemoteUniqueIdentifier, out member))
             {
                 log("SQUAD", "[" + role + "] " + PlayerSessions.NameOf(msg.SenderConnection) + ": squad request outside a squad room, ignored");
                 return true;
             }
-            if (msgId == MsgServerSquadRequestToJoin)
+            roomMates = members.Values.Where(m => m != member && m.Room == member.Room && m.Squad != null).ToList();
+        }
+
+        if (msgId == MsgServerSquadRequestToJoin)
+        {
+            // The unit is the plane of the player whose squad the client wants to join (its short id: found outside the lock, Game has its own).
+            Member? target = roomMates.FirstOrDefault(m => Game.GetPlaneShortId(m.Connection) == value);
+            lock (gate)
             {
-                // Join the squad of the player whose unit it is: every player of the room is in the same one.
-                if (member.InSquad) Refresh(member);
-                else Enter(member, log);
-                log("SQUAD", "[" + role + "] " + member.Name + " asked to join the squad of unit " + value);
+                if (!members.TryGetValue(member.Connection.RemoteUniqueIdentifier, out Member? still) || still != member) return true;
+                member.WantsSquad = true;
+                Squad? squad = target?.Squad;
+                if (squad != null && member.Squad != squad)
+                {
+                    Detach(member, false, log);
+                    Add(member, squad, log);
+                }
+                else if (member.Squad == null) Place(member, log);
+                else Refresh(member);
             }
-            else
+            log("SQUAD", "[" + role + "] " + member.Name + " asked to join the squad of unit " + value);
+        }
+        else
+        {
+            lock (gate)
             {
-                if (squads.TryGetValue(member.Room, out Squad? squad) && squad.Id == value && member.InSquad) Leave(member, true, log);
-                log("SQUAD", "[" + role + "] " + member.Name + " asked to leave squad " + value);
+                if (member.Squad != null && member.Squad.Id == value)
+                {
+                    member.WantsSquad = false;
+                    Detach(member, true, log);
+                }
             }
+            log("SQUAD", "[" + role + "] " + member.Name + " asked to leave squad " + value);
         }
         return true;
     }
 
-    // ------------------------------------------------------------------ the squad of a room (call inside the lock)
+    // ------------------------------------------------------------------ membership (call inside the lock)
 
-    private static void Enter(Member member, Action<string, string> log)
+    // A player enters their first squad: the one of a pilot of their flock, or of the room when the whole room is one squad, else a new
+    // one (the grouping by distance joins them to the others at the next look, Squads.Grouping.cs).
+    private static void Place(Member member, Action<string, string> log)
     {
-        if (!squads.TryGetValue(member.Room, out Squad? squad))
+        Squad? target = null;
+        if (!SquadRules.GroupByGame || !member.OpenWorld) target = squads.FirstOrDefault(s => s.Room == member.Room);
+        else target = FlockMateSquad(member);
+        Add(member, target ?? NewSquad(member.Room), log);
+    }
+
+    private static Squad NewSquad(string room)
+    {
+        var squad = new Squad { Id = nextId++, Room = room };
+        squads.Add(squad);
+        return squad;
+    }
+
+    private static void Add(Member member, Squad squad, Action<string, string> log)
+    {
+        squad.Members.Add(member);
+        member.Squad = squad;
+        member.SquadSince = Seconds;
+        member.PowerKey = "";
+        member.PowerDirty = true;
+        squad.Changed = true;
+        if (squad.Leader == null)
         {
-            squad = new Squad { Id = nextId++ };
-            squads[member.Room] = squad;
+            squad.Leader = member.Account;
+            squad.LeaderPickedAt = Seconds;
         }
-        long peer = member.Connection.RemoteUniqueIdentifier;
-        if (!squad.Order.Contains(peer)) squad.Order.Add(peer);
-        member.InSquad = true;
-        if (squad.Leader == null) squad.Leader = member.Account;
 
         // The others learn about the newcomer, the newcomer gets the whole squad.
-        foreach (long other in squad.Order)
+        foreach (Member other in squad.Members)
         {
-            if (other == peer || !members.TryGetValue(other, out Member? o)) continue;
-            Send(o, m =>
+            if (other == member) continue;
+            Send(other, m =>
             {
                 m.Write(MsgClientSquadUpdated);
                 m.Write(squad.Id);
@@ -133,31 +197,34 @@ public static class Squads
             });
         }
         Refresh(member);
-        log("SQUAD", "[" + member.Room + "] " + member.Name + " is in squad " + squad.Id + " (" + squad.Order.Count + " player(s))");
+        log("SQUAD", "[" + member.Room + "] " + member.Name + " is in squad " + squad.Id + " (" + squad.Members.Count + " player(s))");
     }
 
     // ClientSquadJoined to one player: the squad as it is now.
     private static void Refresh(Member member)
     {
-        if (!squads.TryGetValue(member.Room, out Squad? squad)) return;
-        List<Member> inSquad = squad.Order.Select(p => members.TryGetValue(p, out Member? m) ? m : null).Where(m => m != null).Select(m => m!).ToList();
+        Squad? squad = member.Squad;
+        if (squad == null) return;
+        member.PowerKey = "";
+        member.PowerDirty = true;                      // the client forgets its power levels when it is told its squad
         Send(member, m =>
         {
             m.Write(MsgClientSquadJoined);
             m.Write(squad.Id);
             InventoryWire.WriteGeneralId(m, squad.Leader ?? member.Account);
-            m.WriteVariableUInt32((uint)inSquad.Count + 1u);        // HashSet serializer: count + 1 (0 = null)
-            foreach (Member p in inSquad) InventoryWire.WriteGeneralId(m, p.Account);
+            m.WriteVariableUInt32((uint)squad.Members.Count + 1u);        // HashSet serializer: count + 1 (0 = null)
+            foreach (Member p in squad.Members) InventoryWire.WriteGeneralId(m, p.Account);
         });
     }
 
     // The player leaves the squad: told themselves (tell = true: they asked, the client clears its squad) and the others.
-    private static void Leave(Member member, bool tell, Action<string, string> log)
+    private static void Detach(Member member, bool tell, Action<string, string> log)
     {
-        if (!member.InSquad || !squads.TryGetValue(member.Room, out Squad? squad)) return;
-        long peer = member.Connection.RemoteUniqueIdentifier;
-        squad.Order.Remove(peer);
-        member.InSquad = false;
+        Squad? squad = member.Squad;
+        if (squad == null) return;
+        squad.Members.Remove(member);
+        member.Squad = null;
+        squad.Changed = true;
         if (tell) Send(member, m =>
         {
             m.Write(MsgClientSquadLeft);
@@ -168,15 +235,12 @@ public static class Squads
         Member? next = null;
         if (leaderLeft)
         {
-            foreach (long p in squad.Order)
-            {
-                if (members.TryGetValue(p, out Member? candidate)) { next = candidate; break; }
-            }
+            next = BestLeader(squad);
             squad.Leader = next?.Account;
+            squad.LeaderPickedAt = Seconds;
         }
-        foreach (long p in squad.Order)
+        foreach (Member other in squad.Members)
         {
-            if (!members.TryGetValue(p, out Member? other)) continue;
             Send(other, m =>
             {
                 m.Write(MsgClientSquadUpdated);
@@ -192,9 +256,36 @@ public static class Squads
                 InventoryWire.WriteGeneralId(m, next.Account);
             });
         }
-        if (squad.Order.Count == 0) squads.Remove(member.Room);
-        log("SQUAD", "[" + member.Room + "] " + member.Name + " left squad " + squad.Id + " (" + squad.Order.Count + " player(s) left)" +
+        if (squad.Members.Count == 0) squads.Remove(squad);
+        log("SQUAD", "[" + member.Room + "] " + member.Name + " left squad " + squad.Id + " (" + squad.Members.Count + " player(s) left)" +
             (next != null ? ", the leader is now " + next.Name : ""));
+    }
+
+    // Who leads: the pilot whose plane has the most XP (squadLeaderByXp), the one who has been in the squad the longest breaking a tie
+    // and deciding when the host turned the XP off.
+    private static Member? BestLeader(Squad squad)
+    {
+        IEnumerable<Member> ordered = SquadRules.LeaderByXp
+            ? squad.Members.OrderByDescending(m => m.Xp).ThenBy(m => m.SquadSince)
+            : squad.Members.OrderBy(m => m.SquadSince);
+        return ordered.FirstOrDefault();
+    }
+
+    // A squad of the same room that has a pilot sharing a flock with this one (the flocks of a pilot fly together).
+    private static Squad? FlockMateSquad(Member member)
+    {
+        if (!SquadRules.FlocksStayTogether || !FlockRules.Enabled) return null;
+        string? mine = PlayerSessions.AccountOf(member.Connection)?.IdText;
+        if (mine == null) return null;
+        List<Flock> flocks = FlockStore.MembershipsOf(mine);
+        if (flocks.Count == 0) return null;
+        foreach (Member other in members.Values)
+        {
+            if (other == member || other.Room != member.Room || other.Squad == null) continue;
+            string? theirs = PlayerSessions.AccountOf(other.Connection)?.IdText;
+            if (theirs != null && flocks.Any(f => f.ActiveMember(theirs) != null)) return other.Squad;
+        }
+        return null;
     }
 
     private static void Send(Member to, Action<NetOutgoingMessage> write)

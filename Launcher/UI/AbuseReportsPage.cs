@@ -34,12 +34,16 @@ internal sealed class AbuseReportsPage : UserControl
 
         copyButton = Ui.Button(L.T("Copy report"), (_, _) => CopySelected());
         tip.SetToolTip(copyButton, L.T("Copies the text of the selected report, to paste it where you keep your notes."));
-        var toolbar = Ui.WrapFlow(
+        HelpButton help = Ui.Help(L.T("% Warning What players send with **Report** in the friend list of the game: cheating, chat or other.\n% Plugin The player needs the Quieter plugin with **Abuse reports go to the host** on; without it the game sends them to its original developer.\n% Folder They are kept in `abuse-reports.txt` in the server folder.\n% Info **(not verified)** = the server could not confirm which player sent it.\n[Abuse reports in the help](#reports)"),
+            L.T("Abuse reports"));
+        help.Margin = new Padding(8, 8, 3, 3);
+        var toolbar = HelpIds.Mark(Ui.WrapFlow(
             Ui.Button(L.T("Open abuse-reports.txt"), (_, _) => OpenFile()),
             Ui.Button(L.T("Open the folder"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.ServerFolder)),
             copyButton,
             Ui.Text(L.T("Kind:")),
-            typeFilter);
+            typeFilter,
+            help), "actions");
         toolbar.Dock = DockStyle.Top;
 
         list = Ui.Grid((L.T("When"), 130), (L.T("Kind"), 90), (L.T("Reported"), 150), (L.T("Reported by"), 260), (L.T("Reason"), 400));
@@ -65,10 +69,10 @@ internal sealed class AbuseReportsPage : UserControl
             placed = true;
             split.SplitterDistance = Math.Clamp((int)(split.Height * 0.55), 160, 520);
         };
-        split.Panel1.Controls.Add(Ui.Framed(list));
+        split.Panel1.Controls.Add(HelpIds.Mark(Ui.Framed(list), "list"));
         Label detailTitle = Ui.Bold(L.T("The selected report"));
         detailTitle.Dock = DockStyle.Top;
-        split.Panel2.Controls.Add(Ui.Framed(detail));
+        split.Panel2.Controls.Add(HelpIds.Mark(Ui.Framed(detail), "report"));
         split.Panel2.Controls.Add(detailTitle);
 
         Controls.Add(split);

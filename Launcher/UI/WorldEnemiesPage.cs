@@ -42,11 +42,13 @@ internal sealed class WorldEnemiesPage : UserControl
     private readonly List<Field> fields;
     private readonly ThemedCheckBox enabledBox;
     private readonly ThemedCheckBox readyBox;
+    private readonly ThemedCheckBox pickBox;
     private readonly ThemedButton saveSettings;
     private readonly ThemedButton undoSettings;
     private readonly Label settingsStatus;
     private bool enabledLoaded = true;
     private bool readyLoaded;
+    private bool pickLoaded = true;
     private bool loadingSettings;
     private readonly ThemedButton resetSettings;
 
@@ -69,6 +71,9 @@ internal sealed class WorldEnemiesPage : UserControl
                 L.T("Distance (units) from every player beyond which an enemy group is removed. It stays at least 30 units above the spawn distance."), 70, 800, 0, 10, 260),
             new Field("wakeRadius", L.T("A sleeping enemy attacks when a player is closer than"),
                 L.T("Enemies are created asleep. They wake up when a player comes this close (units) or when they are hit."), 10, 300, 0, 5, 75),
+            new Field("freezeDistance", L.T("Enemies far from every player freeze when none is closer than (0 = never)"),
+                L.T("An enemy whose whole family (what it summoned, what summoned it, its formation, its group) has no player within this distance (units) stands still and thinks and shoots nothing, until a player comes this close to any of them or something hits it (it stays awake 10 seconds after a hit). The game's own distance is 20. 0 = never freeze: enemies keep running wherever they are. Bosses and the other units the game never deactivates keep running. A sleeping enemy first wakes by the wake distance above; it freezes again when the players are beyond this one."),
+                0, (decimal)SteambirdsShared.AiRoomRules.FreezeMax, 0, 5, (decimal)SteambirdsShared.AiRoomRules.WorldFreezeDefault),
             new Field("viewRadius", L.T("A player sees enemies within (0 = all)"),
                 L.T("A client is only told about the enemies within this distance of its plane, so the radar does not fill with arrows. 0 tells every player about every enemy. Keep it above the wake distance."), 0, 800, 0, 10, 90),
             new Field("maxAlive", L.T("Enemies per player, before density"),
@@ -84,7 +89,21 @@ internal sealed class WorldEnemiesPage : UserControl
             new Field("respawnScale", L.T("Respawn time multiplier"),
                 L.T("A spawn site rests, after its enemies die, the biome's time (from the game) times the enemies it had times this. 0.5 = twice as fast, 2 = twice as slow."), 0.05m, 100, 2, 0.25m, 1),
             new Field("healthMultiplier", L.T("Health multiplier of the enemies"),
-                L.T("Multiplies the health of every enemy and boss the open world creates."), 0.05m, 100, 2, 0.25m, 1)
+                L.T("Multiplies the health of every enemy and boss the open world creates."), 0.05m, 100, 2, 0.25m, 1),
+            new Field("homeLeash", L.T("Home leash (x the game's distance)"),
+                L.T("How far a player can pull the enemies the game gives a leash (90 units, 45 to 60 units out) from where they were born before they turn back: they show a !, fly home without shooting and get half their health back. 1 = the game's own distance, 2 = twice as far, 3 = three times, 0 = no leash. Applies at once."), 0, (decimal)SteambirdsShared.HomeLeashRules.Max, 2, 0.25m, (decimal)SteambirdsShared.HomeLeashRules.Default),
+            new Field("minSpawnDistance", L.T("No new group closer to a player than (units)"),
+                L.T("A spawn site waits while a player is closer than this, so nothing pops in beside the plane. The game's own value is 60. 0 = off. It never goes past 80% of the spawn distance."),
+                0, (decimal)SteambirdsShared.WorldSpawnRules.MinSpawnDistanceMax, 0, 5, (decimal)SteambirdsShared.WorldSpawnRules.MinSpawnDistanceDefault),
+            new Field("questSpawnMinDistance", L.T("A boss or leader the biome keeps comes no closer than (units)"),
+                L.T("The units a biome keeps (its bosses, the Five Star, the trains) are placed at the nearest free spawn site that is at least this far from every player. The game's own value is 30. 0 = off."),
+                0, (decimal)SteambirdsShared.WorldSpawnRules.QuestSpawnMinDistanceMax, 0, 5, (decimal)SteambirdsShared.WorldSpawnRules.QuestSpawnMinDistanceDefault),
+            new Field("bossGapSeconds", L.T("Seconds between the units a biome keeps"),
+                L.T("After one of the units a biome keeps (its bosses, the Five Star, the trains) comes in, the next one waits this long, so several bosses do not appear in one blow. The game's own value is 10. 0 = off."),
+                0, (decimal)SteambirdsShared.WorldSpawnRules.BossGapSecondsMax, 0, 1, (decimal)SteambirdsShared.WorldSpawnRules.BossGapSecondsDefault),
+            new Field("maxGroupsPerCheck", L.T("Most groups made at once (0 = no limit)"),
+                L.T("The most enemy groups the spawn sites make in one check of the world (twice a second). A small number spreads the work out when a fast plane reaches many sites at once. 0 = no limit, like the game."),
+                0, SteambirdsShared.WorldSpawnRules.GroupsPerCheckMax, 0, 1, SteambirdsShared.WorldSpawnRules.GroupsPerCheckDefault)
         };
 
         enabledBox = new ThemedCheckBox { Text = L.T("Enemies in the open world") };
@@ -93,6 +112,10 @@ internal sealed class WorldEnemiesPage : UserControl
         readyBox = new ThemedCheckBox { Text = L.T("Only spawn finished units") };
         readyBox.CheckedChanged += (_, _) => UpdateSettingsButtons();
         tip.SetToolTip(readyBox, L.T("On: only units with an AI or a formation of their own marked finished spawn (made by hand, with an AI assistant from a description, or converted from the original game). Units with only a generic AI, or with one generated in batch and not reviewed, stay out, bosses included. Units a tutorial mission asks for, and a boss you spawn yourself, come anyway. The server log lists what was left out."));
+
+        pickBox = new ThemedCheckBox { Text = L.T("Units that choose their target do it") };
+        pickBox.CheckedChanged += (_, _) => UpdateSettingsButtons();
+        tip.SetToolTip(pickBox, L.T("On: a unit whose AI file says which pilot to go for does it when several pilots are near: the Meowza fights go for the pilot with the most supercharged items equipped, then the highest tiers. Off: every unit goes for the nearest pilot."));
 
         foreach (Field field in fields)
         {
@@ -116,17 +139,25 @@ internal sealed class WorldEnemiesPage : UserControl
             tip.SetToolTip(captured.Box, field.Tip);
         }
 
-        // The switch sits above the groups: it turns every enemy in the open world off.
+        // The switch sits above the groups: it turns every enemy in the open world off. The "?" beside it shows what the
+        // distances below do around a plane.
         enabledBox.Margin = new Padding(4, 4, 4, 8);
-        enabledBox.Dock = DockStyle.Top;
+        HelpButton radiiHelp = Ui.Help(L.T("The open world makes enemies around each pilot. These distances say when.\n{figure:world.radii}\n% Pin **Spawn sites** (the white dots of the map) each make a group when a pilot comes near.\n% Lightning **Density** places more sites and lets each pilot keep more enemies alive; **Per player or group** is the count before it.\n% Shield **Safe zone**: no site this close to where pilots are born.\n% Eye The colored line beside a field is its circle on the map.\n[The open world in the help](#world)"),
+            L.T("Enemies around a plane"));
+        radiiHelp.Margin = new Padding(2, 4, 4, 8);
+        FlowLayoutPanel enabledRow = Ui.Flow(enabledBox, radiiHelp);
+        enabledRow.Dock = DockStyle.Top;
         readyBox.Margin = new Padding(4, 0, 4, 8);
         readyBox.Dock = DockStyle.Top;
+        pickBox.Margin = new Padding(4, 0, 4, 8);
+        pickBox.Dock = DockStyle.Top;
 
         // Distances that draw a circle, then the dots, then the counts that do not draw.
         Card distances = FieldGroup(L.T("On the map"),
             FieldRow(Of("safeZoneRadius"), MapStroke.SafeZone(), L.T("Safe zone")),
             FieldRow(Of("spawnRadius"), MapStroke.Spawn(), L.T("Spawn")),
             FieldRow(Of("wakeRadius"), MapStroke.Wake(), L.T("Wake")),
+            FieldRow(Of("freezeDistance"), MapStroke.Freeze(), L.T("Freeze")),
             FieldRow(Of("viewRadius"), MapStroke.View(), L.T("View")),
             FieldRow(Of("despawnRadius"), MapStroke.Despawn(), L.T("Despawn")));
         Card sites = FieldGroup(L.T("Spawn sites"),
@@ -137,7 +168,13 @@ internal sealed class WorldEnemiesPage : UserControl
             FieldRow(Of("maxAlivePerRegion"), null, L.T("Per region")),
             FieldRow(Of("groupSizeMax"), null, L.T("Group size")),
             FieldRow(Of("respawnScale"), null, L.T("Respawn")),
-            FieldRow(Of("healthMultiplier"), null, L.T("Health")));
+            FieldRow(Of("healthMultiplier"), null, L.T("Health")),
+            FieldRow(Of("homeLeash"), null, L.T("Home leash (x the game's, 0 = off)")));
+        Card pacing = FieldGroup(L.T("Spawn pacing"),
+            FieldRow(Of("minSpawnDistance"), MapStroke.MinSpawn(), L.T("No spawn within (units)")),
+            FieldRow(Of("questSpawnMinDistance"), MapStroke.QuestMin(), L.T("Boss no closer than (units)")),
+            FieldRow(Of("bossGapSeconds"), null, L.T("Between bosses (seconds)")),
+            FieldRow(Of("maxGroupsPerCheck"), null, L.T("Groups per check (0 = all)")));
 
         var groups = new Panel
         {
@@ -148,13 +185,15 @@ internal sealed class WorldEnemiesPage : UserControl
         };
         // Last added is docked first, so Distances stays on top.
         groups.Controls.Add(counts);
+        groups.Controls.Add(pacing);
         groups.Controls.Add(sites);
         groups.Controls.Add(distances);
 
         var settingsBody = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         settingsBody.Controls.Add(groups);
+        settingsBody.Controls.Add(pickBox);
         settingsBody.Controls.Add(readyBox);
-        settingsBody.Controls.Add(enabledBox);
+        settingsBody.Controls.Add(enabledRow);
         settingsBody.Resize += (_, _) =>
         {
             int width = Math.Max(180, settingsBody.ClientSize.Width - (settingsBody.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0) - 8);
@@ -206,6 +245,8 @@ internal sealed class WorldEnemiesPage : UserControl
             enabledBox.Checked = enabledLoaded;
             readyLoaded = values.TryGetValue("readyOnly", out JsoncProperty? ready) && ready.RawValue == "true";
             readyBox.Checked = readyLoaded;
+            pickLoaded = !values.TryGetValue("aiTargetPriority", out JsoncProperty? pick) || pick.RawValue != "false";
+            pickBox.Checked = pickLoaded;
             if (problem != null) Ui.SetStatus(settingsStatus, problem, TextRole.Warn);
             else Ui.SetStatus(settingsStatus, L.T("The server reads world.json by itself. How many enemies each player keeps applies at once. The circles on the map follow these numbers before you save. Spawn sites change on the map when you save."), TextRole.Muted);
         }
@@ -250,7 +291,7 @@ internal sealed class WorldEnemiesPage : UserControl
     // Puts the default value back on the numbers and the switch of the Enemies tab (the "enemies" object of world.json).
     private void ResetSettingsToDefaults()
     {
-        var keys = new HashSet<string>(fields.Where(f => f.Parent == "enemies").Select(f => f.Key), StringComparer.OrdinalIgnoreCase) { "enabled", "readyOnly" };
+        var keys = new HashSet<string>(fields.Where(f => f.Parent == "enemies").Select(f => f.Key), StringComparer.OrdinalIgnoreCase) { "enabled", "readyOnly", "aiTargetPriority" };
         var spawnKeys = new HashSet<string>(fields.Where(f => f.Parent == "spawn").Select(f => f.Key), StringComparer.OrdinalIgnoreCase);
         string? status = ServerDefaultsPrompt.RunKeys(FindForm(), new[]
         {
@@ -262,7 +303,7 @@ internal sealed class WorldEnemiesPage : UserControl
         Ui.SetStatus(settingsStatus, status, TextRole.Good);
     }
 
-    private bool SettingsChanged => enabledBox.Checked != enabledLoaded || readyBox.Checked != readyLoaded || fields.Any(f => f.Box.Value != f.Loaded);
+    private bool SettingsChanged => enabledBox.Checked != enabledLoaded || readyBox.Checked != readyLoaded || pickBox.Checked != pickLoaded || fields.Any(f => f.Box.Value != f.Loaded);
 
     // The map draws these numbers as they are typed, before Save.
     public event Action? DrawnChanged;
@@ -369,6 +410,7 @@ internal sealed class WorldEnemiesPage : UserControl
             }
             if (enabledBox.Checked != enabledLoaded) changes["enabled"] = JsoncFile.FormatBool(enabledBox.Checked);
             if (readyBox.Checked != readyLoaded) changes["readyOnly"] = JsoncFile.FormatBool(readyBox.Checked);
+            if (pickBox.Checked != pickLoaded) changes["aiTargetPriority"] = JsoncFile.FormatBool(pickBox.Checked);
 
             string text = TextFiles.ReadKeepingBom(WorldFile, out bool hasBom);
             string result = JsoncFile.ApplyChangesIn(text, "enemies", changes, out List<string> missing);

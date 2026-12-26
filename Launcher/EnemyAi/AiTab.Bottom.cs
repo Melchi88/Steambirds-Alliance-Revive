@@ -42,7 +42,7 @@ internal sealed partial class AiTab
     private void ShowProblems(List<AiProblem> found)
     {
         if (current == null) found = new List<AiProblem>();
-        issueList.SetIssues(found.Select(p => new IssueList.Issue(p.Error, AiProblemLocator.ShortPlace(p), p.Text, p)));
+        issueList.SetIssues(found.Select(p => new IssueList.Issue(p.Error, AiProblemLocator.ShortPlace(p), p.Display, p)));
         bottom.SetTabText("problems", found.Count == 0 ? L.T("Problems") : L.F("Problems ({0})", found.Count));
         int errors = found.Count(p => p.Error);
         problemsPill.Set(found.Count == 0 ? L.T("No problems") : found.Count == 1 ? L.T("1 problem") : L.F("{0} problems", found.Count),

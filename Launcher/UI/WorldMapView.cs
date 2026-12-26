@@ -537,10 +537,17 @@ internal sealed class WorldMapView : Control
                 using var wakePen = ReachPen(WakeReachLine, 2f, DashStyle.Dash);
                 using var viewPen = ReachPen(ViewReachLine, 1.5f, DashStyle.Dot);
                 using var despawnPen = ReachPen(DespawnReachLine, 1.5f, DashStyle.Dot);
+                using var freezePen = ReachPen(FreezeReachLine, 1.5f, DashStyle.DashDot);
+                using var minSpawnPen = ReachPen(MinSpawnReachLine, 1.5f, DashStyle.Dash);
+                using var questPen = ReachPen(QuestMinReachLine, 1.5f, DashStyle.Dash);
                 Circle(g, rect, where.X, where.Y, settings.DespawnRadius, null, despawnPen);
                 Circle(g, rect, where.X, where.Y, settings.SpawnRadius, spawnFill, spawnPen);
                 Circle(g, rect, where.X, where.Y, settings.WakeRadius, null, wakePen);
                 Circle(g, rect, where.X, where.Y, settings.ViewRadius, null, viewPen);
+                // The small ones last, so they stay on top of the big ones.
+                Circle(g, rect, where.X, where.Y, EffectiveSpawnGap(settings.MinSpawnDistance), null, minSpawnPen);
+                Circle(g, rect, where.X, where.Y, EffectiveSpawnGap(settings.QuestSpawnMinDistance), null, questPen);
+                Circle(g, rect, where.X, where.Y, settings.FreezeDistance, null, freezePen);
             }
         }
         finally
@@ -555,9 +562,15 @@ internal sealed class WorldMapView : Control
     private static readonly Color WakeReachLine = Color.FromArgb(235, 255, 150, 40);
     private static readonly Color ViewReachLine = Color.FromArgb(235, 70, 220, 120);
     private static readonly Color DespawnReachLine = Color.FromArgb(200, 210, 210, 210);
+    private static readonly Color FreezeReachLine = Color.FromArgb(235, 120, 225, 235);
+    private static readonly Color MinSpawnReachLine = Color.FromArgb(235, 190, 140, 255);
+    private static readonly Color QuestMinReachLine = Color.FromArgb(235, 255, 120, 150);
     private static readonly Color SiteInReach = Color.FromArgb(255, 255, 214, 40);
 
     private static Pen ReachPen(Color color, float width, DashStyle dash) => new Pen(color, width) { DashStyle = dash };
+
+    // The server never keeps a distance past 80% of the spawn distance (WorldSpawnRules.Effective), so the circle shows what it really keeps.
+    private float EffectiveSpawnGap(float distance) => distance <= 0f ? 0f : SteambirdsShared.WorldSpawnRules.Effective(distance, Settings.SpawnRadius);
 
     // One row of the legend in the tooltip: a sample of the circle (or of a site dot) and what it means.
     private sealed record ReachLegendRow(string Text, Color Line, float Width, DashStyle Dash, bool Filled, bool Dot);
@@ -579,6 +592,15 @@ internal sealed class WorldMapView : Control
                 ViewReachLine, 1.5f, DashStyle.Dot, false, false));
         rows.Add(new ReachLegendRow(L.F("Despawn ({0}): enemies are removed when every plane is farther", settings.DespawnRadius.ToString("0")),
             DespawnReachLine, 1.5f, DashStyle.Dot, false, false));
+        if (settings.FreezeDistance > 0f)
+            rows.Add(new ReachLegendRow(L.F("Freeze ({0}): an enemy with no plane this close to its group stands still", settings.FreezeDistance.ToString("0")),
+                FreezeReachLine, 1.5f, DashStyle.DashDot, false, false));
+        if (settings.MinSpawnDistance > 0f)
+            rows.Add(new ReachLegendRow(L.F("No new group ({0}): a spawn site waits while a plane is closer", EffectiveSpawnGap(settings.MinSpawnDistance).ToString("0")),
+                MinSpawnReachLine, 1.5f, DashStyle.Dash, false, false));
+        if (settings.QuestSpawnMinDistance > 0f)
+            rows.Add(new ReachLegendRow(L.F("Boss no closer ({0}): the units a biome keeps appear at least this far", EffectiveSpawnGap(settings.QuestSpawnMinDistance).ToString("0")),
+                QuestMinReachLine, 1.5f, DashStyle.Dash, false, false));
         if (Overlays.HasFlag(WorldMapOverlays.Sites) && map?.Sites != null)
             rows.Add(new ReachLegendRow(L.T("Spawn site inside the blue circle"), SiteInReach, 1f, DashStyle.Solid, false, true));
         return rows;

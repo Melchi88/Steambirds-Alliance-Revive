@@ -28,7 +28,7 @@ public static partial class Enemies
         for (int start = 0; start < added2.Count; start += 20)
         {
             List<Enemy> part = added2.Skip(start).Take(20).ToList();
-            NetOutgoingMessage m = inst.Server.CreateMessage();
+            NetOutgoingMessage m = inst.Server.CreateMessage(BatchCapacity(part.Count, SpawnBytesPerUnit));
             m.Write(MsgSpawnUnitsBatch);
             m.WriteVariableUInt32((uint)(part.Count + 1));             // List: count + 1 (0 = null)
             foreach (Enemy enemy in part)
@@ -43,9 +43,11 @@ public static partial class Enemies
                 m.Write((short)0);                                      // artReplacement
                 m.Write(inst.Server.UniqueIdentifier);                // authority = server
                 m.WriteVariableInt32(0);                                // null unitOptions (GenericUnit does not read options)
-                WriteFields(m, enemy, true, enemy.EffectId != 0, enemy.StatusFlags != 0 || enemy.FlagsChanged, null, enemy.EffectId2 != 0);
+                uint look = LookDue(inst, enemy, true);
+                WriteFields(m, enemy, true, enemy.EffectId != 0, enemy.StatusFlags != 0 || enemy.FlagsChanged, null, enemy.EffectId2 != 0, look);
                 if (only == null)
                 {
+                    LookSent(enemy, look);
                     enemy.EffectChanged = false;
                     enemy.Effect2Changed = false;
                     enemy.FlagsChanged = false;
@@ -83,12 +85,18 @@ public static partial class Enemies
         {
             // Turning into another unit: the clients do not know it right now (Enemies.Become.cs).
             if (enemy.HiddenUntil > now) continue;
+            // Frozen units do not move: the clients hear about them twice a second, or at once when something about them changed.
+            if (enemy.Frozen && now - enemy.FrozenSentAt < FrozenUpdateSeconds && !enemy.HealthChanged && !enemy.EffectChanged &&
+                !enemy.Effect2Changed && !enemy.FlagsChanged) continue;
+            if (enemy.Frozen) enemy.FrozenSentAt = now;
             bool withHealth = enemy.HealthChanged || now - enemy.LastHealthSent > 2.0;
             bool withEffect = enemy.EffectChanged;
             // Non-zero flags go out on every update, so a client that missed the change still paints them.
             // A change to 0 goes out once (FlagsChanged), which is what turns the paint off.
             bool withFlags = enemy.FlagsChanged || enemy.StatusFlags != 0;
-            items.Add(new UnitUpdate(enemy, withHealth, withEffect, withFlags, BuildGunSignal(inst, enemy, now), enemy.Effect2Changed));
+            uint look = LookDue(inst, enemy, false);
+            LookSent(enemy, look);
+            items.Add(new UnitUpdate(enemy, withHealth, withEffect, withFlags, BuildGunSignal(inst, enemy, now), enemy.Effect2Changed, look));
             enemy.EffectChanged = false;
             enemy.Effect2Changed = false;
             enemy.FlagsChanged = false;
@@ -113,18 +121,24 @@ public static partial class Enemies
         }
     }
 
-    private readonly record struct UnitUpdate(Enemy Enemy, bool WithHealth, bool WithEffect, bool WithFlags, byte[]? Guns, bool WithEffect2);
+    private readonly record struct UnitUpdate(Enemy Enemy, bool WithHealth, bool WithEffect, bool WithFlags, byte[]? Guns, bool WithEffect2, uint Look = 0);
+
+    // Lidgren grows a message a few bytes at a time, so a batch written by many small writes into a default-sized message is copied again and
+    // again (an update batch of 15 KB took 2.3 ms and 22 MB of allocation, 0.07 ms and 15 KB when sized first; the bytes written are the same).
+    // Bytes per unit are a rounded-up guess of what each kind of batch writes for one unit.
+    private const int UpdateBytesPerUnit = 32, SpawnBytesPerUnit = 80, KillBytesPerUnit = 16;
+    private static int BatchCapacity(int units, int bytesPerUnit) => 32 + Math.Min(units, 4096) * bytesPerUnit;
 
     private static void WriteUpdateBatch(Instance inst, NetConnection? only, List<UnitUpdate> items, double now)
     {
-        NetOutgoingMessage m = inst.Server.CreateMessage();
+        NetOutgoingMessage m = inst.Server.CreateMessage(BatchCapacity(items.Count, UpdateBytesPerUnit));
         m.Write(MsgUpdateUnitsBatch);
         m.WriteVariableUInt32((uint)(items.Count + 1));
         foreach (UnitUpdate item in items)
         {
             m.WriteVariableInt32(item.Enemy.ShortId);
             m.Write((byte)0);
-            WriteFields(m, item.Enemy, item.WithHealth, item.WithEffect, item.WithFlags, item.Guns, item.WithEffect2);
+            WriteFields(m, item.Enemy, item.WithHealth, item.WithEffect, item.WithFlags, item.Guns, item.WithEffect2, item.Look);
         }
         m.Write((float)now);
         Broadcast(inst, m, only);
@@ -137,14 +151,15 @@ public static partial class Enemies
     // guns: FIELDMASK_GUNS (4096), the angle of each turret (Enemies.Guns.cs); null = nothing to say.
     // withEffect2: the second visual effect (EFFECTSTATE2 = 16384, short id), read right after the first one. The client shows both.
     private static void WriteFields(NetBuffer m, Enemy enemy, bool withHealth, bool withEffect = false, bool withFlags = false, byte[]? guns = null,
-        bool withEffect2 = false)
+        bool withEffect2 = false, uint look = 0)
     {
         uint mask = 1u | 2u | 4u | (withHealth ? 8u : 0u) | (withFlags ? 2048u : 0u) | (guns != null ? 4096u : 0u) | (withEffect ? 8192u : 0u) |
-            (withEffect2 ? 16384u : 0u);
+            (withEffect2 ? 16384u : 0u) | look;
         // The velocity has its own direction: the client draws the unit facing Rot and moves it along the velocity.
         float course = enemy.Course ?? enemy.SlideCourse ?? enemy.Rot;
-        float vx = MathF.Sin(course * Rad) * enemy.Vel;
-        float vy = MathF.Cos(course * Rad) * enemy.Vel;
+        // VelScale: a slowed unit tells the clients the speed it really covers (Enemies.Status.cs).
+        float vx = MathF.Sin(course * Rad) * enemy.Vel * enemy.VelScale;
+        float vy = MathF.Cos(course * Rad) * enemy.Vel * enemy.VelScale;
 
         m.WriteVariableUInt32(mask);
         WriteScaled(m, enemy.X, 1024f);
@@ -152,7 +167,9 @@ public static partial class Enemies
         WriteScaled(m, vx, 1024f);
         WriteScaled(m, vy, 1024f);
         WriteScaled(m, NormalizeAngle(enemy.Rot), 32f);
+        if ((look & LookEarly) != 0) WriteLookEarly(m, enemy, look);
         if (withHealth) WriteScaled(m, Math.Clamp(enemy.Health / enemy.MaxHp, 0f, 1f), 512f);
+        if ((look & LookMiddle) != 0) WriteLookMiddle(m, enemy, look);
         if (withFlags) m.WriteVariableUInt32(enemy.StatusFlags);
         if (guns != null)
         {
@@ -161,6 +178,7 @@ public static partial class Enemies
         }
         if (withEffect) m.Write(enemy.EffectId);
         if (withEffect2) m.Write(enemy.EffectId2);
+        if ((look & LookLate) != 0) WriteLookLate(m, enemy, look);
     }
 
     // Enemy shield paint. While ShieldUntil is in the future the bit is on, on top of the type's statusEffect.
@@ -172,14 +190,35 @@ public static partial class Enemies
     {
         foreach (Enemy enemy in inst.Enemies.Values)
         {
-            uint flags = StatusFlagsOf(enemy.Type.StatusEffect);
-            if (enemy.ShieldUntil > now) flags |= FlagShielded;
+            uint flags = enemy.Type.StatusFlagBits();
+            if (enemy.ShieldUntil > now || enemy.SpawnShieldUntil > now) flags |= FlagShielded;
+            // The icons of the status effects that are on (Slow, Burn, Confuse...: Enemies.Status.cs).
+            if (enemy.Status != null) flags |= StatusFlagBits(enemy, now);
             // Engine plume of the state that is running (darkSmoke / darkSmokeSlow). A bit the client does not paint;
             // the plugin plays the particles while it is set (QuieterPlugin\DashTrail.cs).
             if (enemy.Ai != null) flags |= SteambirdsShared.EngineTrails.FlagOf(enemy.Ai.Out.Trail);
             if (flags == enemy.StatusFlags) continue;
             enemy.StatusFlags = flags;
             enemy.FlagsChanged = true;
+        }
+    }
+
+    public sealed partial class EnemyType
+    {
+        // The paint bits of "statusEffect", worked out once per name: SyncStatusFlags asks for every unit on every tick, and the name is
+        // matched as text (a lower-cased copy of it when it has capitals). Worked out again when the name is another string.
+        private string? statusFlagsFor;
+        private uint statusFlags;
+
+        internal uint StatusFlagBits()
+        {
+            string? name = StatusEffect;
+            if (!ReferenceEquals(name, statusFlagsFor))
+            {
+                statusFlags = StatusFlagsOf(name);
+                statusFlagsFor = name;
+            }
+            return statusFlags;
         }
     }
 
@@ -288,6 +327,8 @@ public static partial class Enemies
             {
                 ForgetNear(inst, enemy, enemy.X, enemy.Y);
                 inst.Enemies.Remove(enemy.ShortId);
+                enemy.Summoner?.Summoned?.Remove(enemy);
+                ForgetMarkers(inst, enemy);
                 foreach (HashSet<int> known in inst.Known.Values) known.Remove(enemy.ShortId);
                 if (enemy.Boss) hadBoss = true;
                 // A death (not a unit that only vanished, nor the end of a wreck's death show): what its AI leaves on the spot comes
@@ -304,7 +345,7 @@ public static partial class Enemies
     // The KillUnitsBatch of up to 30 units, to everybody or only to "only".
     private static void SendKills(Instance inst, NetConnection? only, List<Enemy> part, byte reason, byte result, double now)
     {
-        NetOutgoingMessage m = inst.Server.CreateMessage();
+        NetOutgoingMessage m = inst.Server.CreateMessage(BatchCapacity(part.Count, KillBytesPerUnit));
         m.Write(MsgKillUnitsBatch);
         m.WriteVariableUInt32((uint)(part.Count + 1));
         foreach (Enemy enemy in part)

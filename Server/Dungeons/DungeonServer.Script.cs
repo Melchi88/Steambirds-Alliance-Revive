@@ -30,6 +30,11 @@ public static partial class DungeonServer
             foreach (NetConnection member in s.Members.ToList()) Sounds.Play(s.Server, member, name);
         }
 
+        public void AutoTeleport(float wait, float hold)
+        {
+            foreach (NetConnection member in s.Members.ToList()) ClientActions.AutoTeleport(s.Server, member, wait, hold);
+        }
+
         public void LivePlayers(List<(float X, float Y)> into)
         {
             into.Clear();

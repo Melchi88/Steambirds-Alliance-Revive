@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 using static SteambirdsProcedural.ProceduralJson;
 
 namespace SteambirdsProcedural;
@@ -132,22 +133,22 @@ public sealed class RoomFile
         }
         catch (JsonException e)
         {
-            result.Errors.Add("not valid JSON: " + e.Message);
+            result.Errors.Add(Msg.F("not valid JSON: {0}", e.Message));
             return result;
         }
         if (root == null)
         {
-            result.Errors.Add("the file is not a JSON object");
+            result.Errors.Add(Msg.T("the file is not a JSON object"));
             return result;
         }
         if (Text(root["format"]) != ProceduralRules.RoomFormat)
-            result.Errors.Add("\"format\" must be \"" + ProceduralRules.RoomFormat + "\"");
+            result.Errors.Add(Msg.F("\"format\" must be \"{0}\"", ProceduralRules.RoomFormat));
 
         JsonNode? drawingNode = (root["floor"] as JsonObject)?["drawing"];
         if (!(drawingNode is JsonObject drawingObj) || !Number(drawingObj["siStart"], out int siStart) ||
             !Number(drawingObj["sjStart"], out int sjStart) || !(drawingObj["lines"] is JsonArray lineArray))
         {
-            result.Errors.Add("floor.drawing needs siStart, sjStart and lines");
+            result.Errors.Add(Msg.T("floor.drawing needs siStart, sjStart and lines"));
             return result;
         }
         var lines = new List<string>();
@@ -174,13 +175,13 @@ public sealed class RoomFile
         int minA = tiles.Min(t => t.A), maxA = tiles.Max(t => t.A), minB = tiles.Min(t => t.B), maxB = tiles.Max(t => t.B);
         room.TilesA = maxA - minA + 1;
         room.TilesB = maxB - minB + 1;
-        if (room.Weight < 0) result.Errors.Add("\"weight\" cannot be negative");
+        if (room.Weight < 0) result.Errors.Add(Msg.T("\"weight\" cannot be negative"));
 
         CheckSize(room, limits, result);
         CheckClosed(drawing, result);
         CheckConnected(tileSet, drawing, result);
         room.Doors = ReadDoors(root, drawing, tileSet, result);
-        if (room.Doors.Count == 0 && result.Errors.Count == 0) result.Errors.Add("the room has no door (\"doors\")");
+        if (room.Doors.Count == 0 && result.Errors.Count == 0) result.Errors.Add(Msg.T("the room has no door (\"doors\")"));
         RoomContent.Check(root, type, drawing, result);
 
         result.Room = room;
@@ -212,15 +213,15 @@ public sealed class RoomFile
     private static void CheckSize(RoomFile room, RoomLimits limits, RoomParse result)
     {
         if (room.TilesA > limits.MaxRoomTiles || room.TilesB > limits.MaxRoomTiles)
-            result.Errors.Add("the room is " + room.TilesA + " x " + room.TilesB + " tiles; the limit is " + limits.MaxRoomTiles + " x " + limits.MaxRoomTiles);
+            result.Errors.Add(Msg.F("the room is {0} x {1} tiles; the limit is {2} x {3}", room.TilesA, room.TilesB, limits.MaxRoomTiles, limits.MaxRoomTiles));
         // Every tile of the room is part of a block of MinRoomTiles x MinRoomTiles whole tiles: no part is narrower, so no arm
         // of the room is mistaken for a corridor or a dead end.
         var covered = CoveredByBlocks(room.Footprint, limits.MinRoomTiles);
         List<(int A, int B)> narrow = room.Footprint.Where(t => !covered.Contains(t)).ToList();
         if (narrow.Count == room.Footprint.Count)
-            result.Errors.Add("the room is too small: it needs a block of " + limits.MinRoomTiles + " x " + limits.MinRoomTiles + " whole tiles (a narrower room is mistaken for a corridor)");
+            result.Errors.Add(Msg.F("the room is too small: it needs a block of {0} x {1} whole tiles (a narrower room is mistaken for a corridor)", limits.MinRoomTiles, limits.MinRoomTiles));
         else if (narrow.Count > 0)
-            result.Errors.Add("the room is narrower than " + limits.MinRoomTiles + " tiles at " + narrow.Count + " tile(s), for instance " + narrow[0].A + "," + narrow[0].B + ": every part of a room is at least " + limits.MinRoomTiles + " tiles wide (a narrower arm looks like a dead-end corridor)");
+            result.Errors.Add(Msg.F("the room is narrower than {0} tiles at {1} tile(s), for instance {2},{3}: every part of a room is at least {4} tiles wide (a narrower arm looks like a dead-end corridor)", limits.MinRoomTiles, narrow.Count, narrow[0].A, narrow[0].B, limits.MinRoomTiles));
     }
 
     // The tiles that belong to some block of `size` x `size` whole tiles.
@@ -297,10 +298,10 @@ public sealed class RoomFile
             {
                 if (drawing.Get(si, sj) != FloorDrawing.Free) continue;
                 if (drawing.HasFloor(si - 1, sj) && drawing.HasFloor(si + 1, sj) && drawing.HasFloor(si, sj - 1) && drawing.HasFloor(si, sj + 1)) continue;
-                if (reported++ < 3) result.Errors.Add("free floor next to no floor at cell " + si + "," + sj + ": the room has to be closed by wall");
+                if (reported++ < 3) result.Errors.Add(Msg.F("free floor next to no floor at cell {0},{1}: the room has to be closed by wall", si, sj));
             }
         }
-        if (reported > 3) result.Errors.Add("... and " + (reported - 3) + " more open cells");
+        if (reported > 3) result.Errors.Add(Msg.F("... and {0} more open cells", (reported - 3)));
     }
 
     private static void CheckConnected(HashSet<(int A, int B)> tiles, FloorDrawing drawing, RoomParse result)
@@ -320,7 +321,7 @@ public sealed class RoomFile
                 if (tiles.Contains(next) && seen.Add(next)) queue.Enqueue(next);
             }
         }
-        if (seen.Count != tiles.Count) result.Errors.Add("the tiles of the room are not in one piece");
+        if (seen.Count != tiles.Count) result.Errors.Add(Msg.T("the tiles of the room are not in one piece"));
 
         // The free cells too: a pocket the plane cannot reach is a drawing mistake.
         var free = new HashSet<(int, int)>();
@@ -339,7 +340,7 @@ public sealed class RoomFile
         }
         if (start == null)
         {
-            result.Errors.Add("the room has no free floor");
+            result.Errors.Add(Msg.T("the room has no free floor"));
             return;
         }
         cellQueue.Enqueue(start.Value);
@@ -361,7 +362,7 @@ public sealed class RoomFile
                 if (drawing.Get(si, sj) == FloorDrawing.Free) total++;
             }
         }
-        if (free.Count != total) result.Warnings.Add("the free floor is in more than one piece (" + (total - free.Count) + " cells cannot be reached from the first one)");
+        if (free.Count != total) result.Warnings.Add(Msg.F("the free floor is in more than one piece ({0} cells cannot be reached from the first one)", (total - free.Count)));
     }
 
     private static List<RoomDoor> ReadDoors(JsonObject root, FloorDrawing drawing, HashSet<(int A, int B)> tiles, RoomParse result)
@@ -378,56 +379,56 @@ public sealed class RoomFile
             string label = "door " + index;
             if (obj == null)
             {
-                result.Errors.Add(label + " is not an object");
+                result.Errors.Add(Msg.F("{0} is not an object", label));
                 continue;
             }
             string id = Text(obj["id"]);
             if (id.Length > 0) label = "door '" + id + "'";
             else id = "door" + index;
-            if (!ids.Add(id)) result.Errors.Add(label + ": the id is used twice");
+            if (!ids.Add(id)) result.Errors.Add(Msg.F("{0}: the id is used twice", label));
 
             if (!Sides.TryParse(Text(obj["side"]), out Side side))
             {
-                result.Errors.Add(label + ": \"side\" must be \"+u\", \"+v\", \"-u\" or \"-v\"");
+                result.Errors.Add(Msg.F("{0}: \"side\" must be \"+u\", \"+v\", \"-u\" or \"-v\"", label));
                 continue;
             }
             if (!Number(obj["tile"], out int tile))
             {
-                result.Errors.Add(label + ": \"tile\" (the tile along the side) is missing");
+                result.Errors.Add(Msg.F("{0}: \"tile\" (the tile along the side) is missing", label));
                 continue;
             }
             int thickness = 1;
             if (obj["thickness"] != null && !Number(obj["thickness"], out thickness))
             {
-                result.Errors.Add(label + ": \"thickness\" must be a whole number");
+                result.Errors.Add(Msg.F("{0}: \"thickness\" must be a whole number", label));
                 continue;
             }
             if (thickness < 1 || thickness > ProceduralRules.MaxDoorThickness)
             {
-                result.Errors.Add(label + ": \"thickness\" is " + thickness + " (1 to " + ProceduralRules.MaxDoorThickness + " cells of wall)");
+                result.Errors.Add(Msg.F("{0}: \"thickness\" is {1} (1 to {2} cells of wall)", label, thickness, ProceduralRules.MaxDoorThickness));
                 continue;
             }
             string gate = Text(obj["gate"]);
             if (gate.Length == 0) gate = "auto";
             if (gate != "auto" && gate != "none" && gate != "lock")
             {
-                result.Errors.Add(label + ": \"gate\" must be \"auto\", \"none\" or \"lock\"");
+                result.Errors.Add(Msg.F("{0}: \"gate\" must be \"auto\", \"none\" or \"lock\"", label));
                 continue;
             }
 
             if (!ResolveBoundary(tiles, side, tile, out int a, out int b))
             {
-                result.Errors.Add(label + ": there is no tile of the room on the line " + (Sides.AlongU(side) ? "b" : "a") + " = " + tile);
+                result.Errors.Add(Msg.F("{0}: there is no tile of the room on the line {1} = {2}", label, (Sides.AlongU(side) ? "b" : "a"), tile));
                 continue;
             }
             var door = new RoomDoor { Id = id, Side = side, BoundaryA = a, BoundaryB = b, Thickness = thickness, Gate = gate };
             (DoorFault fault, int si, int sj) = door.Check((i, j) => drawing.Get(i, j) == FloorDrawing.Wall, (i, j) => drawing.Get(i, j) == FloorDrawing.Free, used);
             if (fault == DoorFault.OpeningNotWall)
-                result.Errors.Add(label + ": the cell " + si + "," + sj + " of the opening is not wall (draw the wall closed; the door opens when it joins a room)");
+                result.Errors.Add(Msg.F("{0}: the cell {1},{2} of the opening is not wall (draw the wall closed; the door opens when it joins a room)", label, si, sj));
             else if (fault == DoorFault.SharedCells)
-                result.Errors.Add(label + ": it shares cells with another door");
+                result.Errors.Add(Msg.F("{0}: it shares cells with another door", label));
             else if (fault == DoorFault.NoFloorBehind)
-                result.Errors.Add(label + ": there is no free floor behind the wall at cell " + si + "," + sj + " (thickness " + thickness + ")");
+                result.Errors.Add(Msg.F("{0}: there is no free floor behind the wall at cell {1},{2} (thickness {3})", label, si, sj, thickness));
             else
                 doors.Add(door);
         }

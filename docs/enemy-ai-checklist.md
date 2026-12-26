@@ -23,7 +23,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
 | Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
-| Open world: Robot Factory | 18 | 15 | 4 | 3 |
+| Open world: Robot Factory | 18 | 15 | 5 | 3 |
 | Open world: Noble Estates | 15 | 15 | 6 | 0 |
 | Open world: Imperial Palace | 31 | 29 | 11 | 2 |
 | Open world: Event bosses | 7 | 6 | 6 | 0 |
@@ -42,7 +42,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Temple of Bast | 33 | 19 | 3 | 0 |
 | Dungeon: The Elder Arena | 35 | 16 | 1 | 0 |
 | Dungeon: The Dig | 32 | 12 | 12 | 1 |
-| Dungeon: The Great Leader's Command Center | 32 | 17 | 1 | 0 |
+| Dungeon: The Great Leader's Command Center | 32 | 17 | 2 | 0 |
 | Dungeon: The Three Brothers | 16 | 5 | 4 | 0 |
 | Dungeon: The Great Leader's Inner Sanctum | 25 | 16 | 1 | 0 |
 | Dungeon: The Urchin's Sea | 1 | 1 | 0 | 0 |
@@ -52,7 +52,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Player turrets and mines | 41 | 28 | 0 | 0 |
 | Leftover: Event bosses | 68 | 49 | 20 | 0 |
 | Leftover: Daily quests | 86 | 59 | 2 | 0 |
-| Leftover: Special missions | 36 | 4 | 0 | 0 |
+| Leftover: Special missions | 36 | 4 | 1 | 0 |
 | Leftover: Sky bosses | 44 | 12 | 0 | 0 |
 | Leftover: Escort missions | 46 | 1 | 0 | 0 |
 | Leftover: Meowza | 15 | 5 | 0 | 0 |
@@ -62,7 +62,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Chests and loot | 56 | 2 | 0 | 0 |
 | Leftover: Walls and gates | 15 | 6 | 0 | 0 |
 | Leftover: Belts and carts | 98 | 38 | 0 | 0 |
-| Leftover: Traps, mines and lasers | 53 | 24 | 1 | 0 |
+| Leftover: Traps, mines and lasers | 53 | 24 | 2 | 0 |
 | Leftover: Shots and bombs | 26 | 25 | 1 | 0 |
 | Leftover: Spawners and controllers | 30 | 1 | 0 | 0 |
 | Leftover: Markers and beacons | 21 | 0 | 0 | 0 |
@@ -271,7 +271,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Robot Factory
 
-`highlands`, tier 5 - 18 units, 4 of 15 armed units and bosses have an AI.
+`highlands`, tier 5 - 18 units, 5 of 15 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -291,14 +291,14 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `highgnat` - Hammeroid
 - [ ] `hoppertwo` - Ultra Pouncer
 - [ ] `hoppertwoleader` - Mega Pouncer
-- [ ] `robo` - Robot of Unusual Design
+- [x] `robo` - Robot of Unusual Design - AI `orig_190510_robo`
 - [ ] `shmupblimp3` - Cat Droid
 
 **Unarmed units** (3)
 
 - [x] `flakblimp2` - Brother Bomber - AI `flakblimp2_ai` - **part of formation** `robo_bomber`
 - [x] `flakboss` - Robo Bomber - AI `flakboss_ai` - **leads formation** `robo_bomber`
-- [ ] `robomineshield` - Robot of Unusual Design
+- [x] `robomineshield` - Robot of Unusual Design - AI `orig_190510_robomineshield`
 
 ## Open world: Noble Estates
 
@@ -1037,9 +1037,9 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `escort_milestone2`
 - [ ] `escort_milestone3`
 - [x] `escortbomb` - Magnet Bomb - AI `dungeon_rescue_escortbomb`
-- [ ] `escortdungeontreasure` - Abandoned Supplies
-- [ ] `escortdungeontreasure2` - Ancient Supplies
-- [ ] `escortdungeontreasure3` - Legendary Supplies
+- [x] `escortdungeontreasure` - Abandoned Supplies - AI `orig_190510_escortdungeontreasure`
+- [x] `escortdungeontreasure2` - Ancient Supplies - AI `orig_190510_escortdungeontreasure2`
+- [x] `escortdungeontreasure3` - Legendary Supplies - AI `orig_190510_escortdungeontreasure3`
 - [ ] `escortevilorbDEATH`
 - [ ] `escortexit` - Exit
 - [x] `escortgoliathmissile` - AI `orig_190510_escortgoliathmissile`
@@ -1048,13 +1048,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `escortmission_poop`
 - [ ] `escortmissionDEATH` - ALLY: Tunneling Drill
 - [x] `escortturret` - Ancient Turret - AI `dungeon_rescue_escortturret`
-- [x] `escortturretmissile` - Missile - AI `dungeon_rescue_escortturretmissile`
+- [x] `escortturretmissile` - Missile - AI `dungeon_rescue_escortturretmissile`, `orig_190510_escortturretmissile`
 - [ ] `escortturretpillar`
 - [x] `escortturretstrong` - Large Ancient Turret - AI `dungeon_rescue_escortturretstrong`
 
 ## Dungeon: The Great Leader's Command Center
 
-`finalboss` - 32 units, 1 of 17 armed units and bosses have an AI.
+`finalboss` - 32 units, 2 of 17 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -1076,7 +1076,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `meowzalaserD` - Godleader Meowza
 - [ ] `meowzalasergateWE`
 - [ ] `meowzanuke1m1` - Godleader Meowza
-- [ ] `meowzastardog` - Hound of Meowza
+- [x] `meowzastardog` - Hound of Meowza - AI `orig_190510_meowzastardog`
 - [ ] `meowzaturtle` - Acolyte of Meowza
 
 **Walls and scenery** (1)
@@ -1518,22 +1518,22 @@ units in no dungeon and no biome; Settings > Units - 86 units, 2 of 59 armed uni
 - [ ] `DQ_SP_5XHMT_heist_barracks` - Bank Barracks
 - [ ] `DQ_SP_5XHMT_heist_hackconsole` - Lock Console
 - [ ] `DQ_SP_5XHMT_heist_hackdoorchainsignal` - Locked Door
-- [ ] `DQ_SP_5XHMT_heist_treasure` - Coin Cache
+- [x] `DQ_SP_5XHMT_heist_treasure` - Coin Cache - AI `orig_190510_dq_sp_5xhmt_heist_treasure`
 - [ ] `DQ_SP_5XHMT_mine_avalanchesignal` - Avalanche Worm
 - [ ] `DQ_SP_5XHMT_mine_snakemancersnake01neck` - Spark Snake
-- [ ] `DQ_SP_5XHMT_mine_treasure` - Buried Treasure
+- [x] `DQ_SP_5XHMT_mine_treasure` - Buried Treasure - AI `orig_190510_dq_sp_5xhmt_mine_treasure`
 
 </details>
 
 ## Leftover: Special missions
 
-units in no dungeon and no biome; Settings > Units - 36 units, 0 of 4 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 36 units, 1 of 4 armed units and bosses have an AI.
 
 <details><summary><b>Armed units</b> (4)</summary>
 
 - [ ] `SP_5XHMT_arena2entrance_mazerunner` - Minotaur
 - [ ] `SP_5XHMT_arena2entrance_mazerunnerbomb` - Mazer Beam
-- [ ] `SP_5XHMT_fireentrance_flamebatleader` - Converted Prisoner
+- [x] `SP_5XHMT_fireentrance_flamebatleader` - Converted Prisoner - AI `orig_190510_sp_5xhmt_fireentrance_flamebatleader`
 - [ ] `SP_5XHMT_iceentrance_blizzardcore` - Blizzard Generator
 
 </details>
@@ -1563,7 +1563,7 @@ units in no dungeon and no biome; Settings > Units - 36 units, 0 of 4 armed unit
 - [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal3`
 - [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal4`
 - [ ] `SP_5XHMT_iceentrance_treasure` - Treasure
-- [ ] `SP_5XHMT_iceentrance_treasurelocked` - Treasure
+- [x] `SP_5XHMT_iceentrance_treasurelocked` - Treasure - AI `orig_190510_sp_5xhmt_iceentrance_treasurelocked`
 - [ ] `SP_5XHMT_thiefentrance_key` - Vault Key
 - [ ] `SP_5XHMT_thiefentrance_keyspawner1`
 - [ ] `SP_5XHMT_thiefentrance_keyspawner2`
@@ -2043,7 +2043,7 @@ units in no dungeon and no biome; Settings > Units - 98 units, 0 of 38 armed uni
 
 ## Leftover: Traps, mines and lasers
 
-units in no dungeon and no biome; Settings > Units - 53 units, 1 of 24 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 53 units, 2 of 24 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -2064,7 +2064,7 @@ units in no dungeon and no biome; Settings > Units - 53 units, 1 of 24 armed uni
 - [ ] `laserspinner_CW_W`
 - [x] `minelayergrenade` - Waste Bomb - AI `minelayergrenade_ai`
 - [ ] `robomineshieldgrenade`
-- [ ] `robotowerlaser`
+- [x] `robotowerlaser` - AI `robotowerlaser_ai`
 - [ ] `sentinellaser` - Sentinel
 - [ ] `tankmine` - Dogmine
 - [ ] `teslaclonelaser` - Shock Doc

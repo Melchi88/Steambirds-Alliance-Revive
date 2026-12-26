@@ -73,7 +73,7 @@ Rebuild of the Open Beta Rebel City (client 201219.1413): the measurements it wa
 - The project's own `nexus.json` carries the same seven props at the same spots (copied from `nexus_by_ulisesvolador`, note "Flock Hall prop"), without the BackWall pieces of that map's city.
 - In the video (14:29–14:40), the Flock Hall stands at the end of its street, fitted between city buildings: green roofs, towers with vertical windows, a chimney with steam, a building on stilts with a red staircase on the right.
 - The yellow lit door faces the street, with a round tank with an orange lid beside it. It matches the game's art.
-- On an elevated building near the Store there is a helipad with an "H" and lights at the corners.
+- On an elevated building near the Store there is a helipad with an "H" and lights at the corners. The new Nexus has it (done 21/12/2026).
 
 ## Plan coordinates
 (A, B) in units:
@@ -144,9 +144,9 @@ In the original game the Nexus is peaceful, and the client keeps it so by itself
 - **Host switch:** `network.json` `nexusCombat` (default false), Server > Network and multiplayer > Nexus in the launcher. The server reads it again by itself and puts it in `GET /revive/info`.
 - **Client:** Steambirds Quieter 1.33.0 (`QuieterPlugin\NexusCombat.cs`) rewrites the role read of those four methods (Harmony transpiler: `ldfld ConnectedServerRole` becomes `NexusCombat.RoleFor`), which answers the open world instead of the Nexus while the host allows it. The plugin asks `/revive/info` when the player arrives at a Nexus and every 30 seconds there; until it answers, the Nexus stays peaceful. Taxiing, docking, the menus and the music still see the Nexus.
 - **Server:** the shots (`PlayerRelay.PlaneShot`, bullet ends), clouds (`Game.CreateCloud` to the observers) and maneuvers (the plane state in the relayed updates) reach the other players of that Nexus as in the other rooms. With the switch on, a player whose plane spawns in a Nexus with no enemy instance of their own joins the instance of another player of that Nexus (`NexusCombat.ShareEnemies`, `Enemies.AddMember` + `SendStateTo`), so turrets and mines are seen by everybody; a player who arrived while it was off keeps their own until they come back. With it off, `NexusCombat.Blocks` drops a shot relay, a cloud or an ally made in the Nexus. A chat line tells arriving players when it is on.
-- **Not done:** damage between players (the planes of the players are one team everywhere); a player with an older plugin still sees the others but cannot shoot there.
+- The planes of the players are one team everywhere, as in the original game: nobody damages another player, in the Nexus too. A player with an older plugin still
+  sees the others but cannot shoot there.
 
 ## Pending
 
 - Confirm in the game: the runway tips, the city around the Flock Hall, the Nexus collisions and the Mission Transport list (state: `CHECKLIST.md`).
-- Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).

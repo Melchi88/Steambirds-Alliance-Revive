@@ -90,6 +90,8 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
 
     public string PageTitle(int index) => entries.Where(e => !e.IsGroup).ElementAtOrDefault(index)?.Title ?? "";
 
+    public Control? PageControl(int index) => entries.Where(e => !e.IsGroup).ElementAtOrDefault(index)?.Page;
+
     private void SelectEntry(int index)
     {
         if (index == selected || index < 0 || index >= entries.Count || entries[index].IsGroup) return;
@@ -154,6 +156,13 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
 
     private int scrollY;
     private bool draggingBar;
+
+    // How far the list on the left is scrolled. The picture of a help page shows it from the top and then puts it back.
+    public int ScrollOffset
+    {
+        get => scrollY;
+        set => SetScroll(value);
+    }
     private int dragGrabY;
 
     private int ContentHeight

@@ -46,7 +46,7 @@ internal sealed class ProceduralHostPanel : UserControl
         status = Ui.Note("");
 
         var top = Ui.WrapFlow(Ui.Note(L.T("Procedural dungeon:")), dungeonBox, saveButton, restoreButton, reload, roomEditorButton, status,
-            Ui.Help(L.T("The host's side of a procedural dungeon (_dungeonhost.json): the shape of the dungeon, the gates and what the units do. The rooms, the look of the dungeon and the base unit types are the creator's (Room editor tab). A value you do not change keeps its default and is not written. The preview draws a layout from the files as they are saved: save first to see a change."),
+            Ui.Help(L.T("% Folder The host's side of a procedural dungeon (`_dungeonhost.json`): the shape of the dungeon, the gates and what the units do.\n% Info The rooms, the look and the base unit types are the creator's: they are edited in the Room editor tab (under CREATE).\n% Check A value you do not change keeps its default and is not written.\n% Restart The preview draws from the files as saved: **Save** first to see a change."),
                 L.T("Procedural dungeon settings")));
         top.Dock = DockStyle.Top;
         top.Padding = new Padding(0, 0, 0, 6);

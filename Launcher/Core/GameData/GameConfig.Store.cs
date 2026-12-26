@@ -34,6 +34,9 @@ public sealed partial class GameConfig
         public bool Disabled { get; init; }
         public int MaxPerAccount { get; init; }
 
+        // The order a shelf lists its products in (the game's "sort_order", else the place in the config).
+        public int SortOrder { get; init; }
+
         // "store/section" ids that show the product by the game's own rules, and the section the list groups it under.
         public List<string> Shelves { get; } = new List<string>();
         public string Category { get; set; } = "";
@@ -50,6 +53,11 @@ public sealed partial class GameConfig
         public string Type { get; init; } = "";
         public bool Hidden { get; init; }
         public int Products { get; set; }
+
+        // The most products the shelf shows (0 = no limit) and whether it is a sale shelf (it asks for "fillers": a timed list of products).
+        public int MaxProductCount { get; init; }
+        public bool HasFiller { get; init; }
+        public int Limit => MaxProductCount > 0 ? MaxProductCount : 999;
     }
 
     public List<StoreProduct> StoreProducts { get; } = new List<StoreProduct>();
@@ -68,20 +76,52 @@ public sealed partial class GameConfig
         ConfigNode storeTexts = Get("Texts/en-US/store");
         ConfigNode itemTexts = Get("Texts/en-US/item");
 
+        // Plane and plane variant unlocks have no text of their own in the store: the windows of the game draw the plane. Their names
+        // are the plane class and variant names (playerclasses + Texts/planeclasses), so the launcher can name them too.
+        var unlockNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        ConfigNode classTexts = Get("Texts/en-US/planeclasses");
+        foreach (KeyValuePair<string, ConfigNode> pair in Get("playerclasses").Pairs)
+        {
+            string className = classTexts[pair.Key]["name"].AsString("");
+            string classUnlock = pair.Value["unlockItemId"].AsString("");
+            if (classUnlock.Length > 0 && className.Length > 0) unlockNames[classUnlock] = className + " (plane)";
+            foreach (ConfigNode variant in pair.Value["variants"].Items)
+            {
+                string unlockId = variant["unlockItemId"].AsString("");
+                string variantName = classTexts[pair.Key]["variants"][variant["id"].AsString("")]["name"].AsString("");
+                if (unlockId.Length > 0 && variantName.Length > 0) unlockNames[unlockId] = variantName + (className.Length > 0 ? " (" + className + ")" : "");
+            }
+        }
+
+        int order = 0;
         foreach (ConfigNode p in store["products"].Items)
         {
             string id = p["id"].AsString("");
             if (id.Length == 0) continue;
+            order++;
             List<string> items = p["items"].AsStringList();
             string name = storeTexts["product_name_" + id].AsString("");
             if (name.Length == 0 && items.Count > 0) name = itemTexts[items[0]]["name"].AsString("");
+            if (name.Length == 0 && items.Count > 0 && items[0].StartsWith("unlock_", StringComparison.Ordinal) &&
+                unlockNames.TryGetValue(items[0].Substring("unlock_".Length), out string? unlockName)) name = unlockName;
+            if (name.Length == 0)
+            {
+                // A product that unlocks something with no text (the emotes, a plane): named from what it unlocks.
+                foreach (string unlocked in p["unlocks"].AsStringList())
+                {
+                    if (unlockNames.TryGetValue(unlocked, out string? planeName)) name = planeName;
+                    else if (unlocked.StartsWith("emote_", StringComparison.Ordinal)) name = Pretty(unlocked.Substring("emote_".Length)) + " (emote)";
+                    if (name.Length > 0) break;
+                }
+            }
             var product = new StoreProduct
             {
                 Id = id,
                 Name = name.Length > 0 ? name : id,
                 PreRelease = p["preRelease"].AsBool(false),
                 Disabled = p["disabled"].AsBool(false),
-                MaxPerAccount = p["max_per_account"].AsInt(0)
+                MaxPerAccount = p["max_per_account"].AsInt(0),
+                SortOrder = p["sort_order"].AsInt(0) != 0 ? p["sort_order"].AsInt(0) : order
             };
             product.Tags.AddRange(p["tags"].AsStringList());
             // StoreManager.ExtendProductWithDefaults: tags from the first item (the ones the sections look at).
@@ -120,7 +160,9 @@ public sealed partial class GameConfig
                     Id = sectionId,
                     Name = storeTexts["section_name_" + sectionId].AsString(Pretty(sectionId)),
                     Type = sec["type"].AsString("NORMAL"),
-                    Hidden = sec["is_hidden"].AsBool(false)
+                    Hidden = sec["is_hidden"].AsBool(false),
+                    MaxProductCount = sec["max_product_count"].AsInt(0),
+                    HasFiller = sec.Has("filler_selection")
                 };
                 StoreSections.Add(section);
 

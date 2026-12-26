@@ -1,9 +1,17 @@
 using System.Text.Json;
+using SteambirdsShared;
 
 namespace SteambirdsAi;
 
+// One thing the AI check found. Where and Text are English and stay English: the launcher finds the place of a problem in the editor
+// by reading them (Launcher\EnemyAi\AiProblemLocator.cs) and the server writes them in its log. Display is what the launcher shows,
+// in its language (Shared\Text\Msg.cs).
 public sealed class AiProblem
 {
+    private readonly string? template;
+    private readonly object?[]? values;
+
+    // A text that is written as it is (an error read from a file or an exception): Display is the same text.
     public AiProblem(bool error, string where, string text)
     {
         Error = error;
@@ -11,15 +19,30 @@ public sealed class AiProblem
         Text = text;
     }
 
+    private AiProblem(bool error, string where, string template, object?[] values)
+    {
+        Error = error;
+        Where = where;
+        Text = Msg.English(template, values);
+        this.template = template;
+        this.values = values;
+    }
+
+    // A message of the catalog: the English template is the key of the translation, the values go in after it ("unknown move mode \"{0}\"").
+    public static AiProblem Of(bool error, string where, string template, params object?[] values) => new AiProblem(error, where, template, values);
+
     public bool Error { get; }
     public string Where { get; }
     public string Text { get; }
+
+    // The text in the language of the launcher.
+    public string Display => template == null ? Text : Msg.F(template, values!);
 
     public override string ToString() => (Error ? "error " : "warning ") + Where + ": " + Text;
 }
 
 // A state ready to run: its behavior is already resolved (a behavior file or its own values).
-public sealed class AiCompiledState
+public sealed partial class AiCompiledState
 {
     public string Id = "";
     public string BehaviorId = "";
@@ -45,6 +68,20 @@ public sealed class AiCompiledState
     public bool DespawnsSummon(string? unit) =>
         DespawnSummons && (DespawnSummonsUnit.Length == 0 || string.Equals(DespawnSummonsUnit, (unit ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
     public float Heal;
+    // AiStateFile.AdjustHealth (a signed fraction of the maximum health, 0 = none) and SetHealth (a fraction, -1 = not set), applied when
+    // the state starts, SetHealth first.
+    public float AdjustHealth;
+    public float SetHealth = -1f;
+    // AiStateFile.DamageTaken: the share of the damage taken while the state lasts (1 = all of it, 0 = none).
+    public float DamageTaken = 1f;
+    // AiStateFile.FireNow (gun mounts fired once when the state starts), Sound (a game sound played then), MarkDamage (the damage count of
+    // the fromMark conditions starts here) and ThinkTime (seconds between two checks of the ways out, 0 = every moment).
+    public int[] FireNow = Array.Empty<int>();
+    public string Sound = "";
+    public bool MarkDamage;
+    public float ThinkTime;
+    // AiStateFile.GiveBuffs: buffs of the game given to the players near the unit when the state starts.
+    public AiBuffGift[] GiveBuffs = Array.Empty<AiBuffGift>();
     public string Message = "";
     public string Bark = "";
     // The unit that says it (AiStateFile.BarkBy). Empty = the unit itself.
@@ -76,6 +113,8 @@ public sealed class AiCompiledState
     public bool WarningOnCorner;
     // Engine plume while the state lasts (EngineTrails). Empty = none.
     public string Trail = "";
+    // AiStateFile.Look, checked. Null = the plain unit.
+    public AiCompiledLook? Look;
     public bool? Homing;
     public AiCompiledTransition[] Transitions = Array.Empty<AiCompiledTransition>();
 }
@@ -84,10 +123,24 @@ public sealed class AiCompiledTransition
 {
     public int To;
     public AiCondition[] When = Array.Empty<AiCondition>();
+    // A random way out (AiTransition.Options) with two or more states: where it may go, and the running total of their weights (the last
+    // is the sum). Empty = it goes to To. To is the first of them then.
+    public int[] Options = Array.Empty<int>();
+    public float[] Cumulative = Array.Empty<float>();
+
+    // The state this way out goes to now: To, or one of the options by weight (rng is only asked for a random way out).
+    public int Pick(Random rng)
+    {
+        if (Options.Length == 0) return To;
+        float roll = (float)(rng.NextDouble() * Cumulative[Cumulative.Length - 1]);
+        for (int i = 0; i < Options.Length; i++)
+            if (roll < Cumulative[i]) return Options[i];
+        return Options[Options.Length - 1];
+    }
 }
 
 // An AI ready to run (see AiRuntime).
-public sealed class AiBrain
+public sealed partial class AiBrain
 {
     public string Id = "";
     public string Name = "";
@@ -100,6 +153,19 @@ public sealed class AiBrain
     public bool LocksTarget;
     // Some state keeps pace with the drill: the caller must fill AiSense.PaceSpeed.
     public bool NeedsPace;
+    // Some condition counts the damage the unit took (damageTaken, damageTakenPoints): the caller must report every hit
+    // (AiRuntime.RecordDamage). MaxDamageWindow is the longest "seconds" one of them counts back (0 = none counts a window).
+    public bool NeedsDamage;
+    public float MaxDamageWindow;
+    // Some condition counts the players around the unit (playersNear): the caller must fill AiSense.Players when it has more than one.
+    public bool NeedsPlayers;
+    // AiBrainFile.CrowdResistance, steps sorted by players (empty = no ladder): the radius, and from how many players on what share of the damage.
+    public float CrowdRadius = 30f;
+    public int[] CrowdPlayers = Array.Empty<int>();
+    public float[] CrowdShare = Array.Empty<float>();
+    // AiBrainFile.TargetPriority and TargetRadius: which player the unit looks at when several fly in its room, and within how far.
+    public AiTargetPriority TargetPriority;
+    public float TargetRadius;
     // When the unit dies, what it summoned dies KillSummonsAfter seconds later (AiBrainFile.KillSummonsOnDeath).
     public bool KillSummonsOnDeath;
     public float KillSummonsAfter;
@@ -157,7 +223,7 @@ public sealed class AiBrain
 
 // All the AI files of a folder (ai\behaviors and ai\brains). Loading never throws: a file that cannot be read becomes a
 // problem in the list and the others still load.
-public sealed class AiLibrary
+public sealed partial class AiLibrary
 {
     public readonly Dictionary<string, AiBehaviorFile> Behaviors = new Dictionary<string, AiBehaviorFile>(StringComparer.OrdinalIgnoreCase);
     public readonly Dictionary<string, AiBrainFile> BrainFiles = new Dictionary<string, AiBrainFile>(StringComparer.OrdinalIgnoreCase);
@@ -316,8 +382,8 @@ public sealed class AiLibrary
                 CheckFileId(library, path, id, file.Id);
                 if (library.BrainFiles.ContainsKey(id))
                 {
-                    library.Problems.Add(new AiProblem(OriginOf(BrainsPath(folder), path).Length > 0, "brains\\" + Path.GetRelativePath(BrainsPath(folder), path),
-                        "another AI file already has the id \"" + id + "\" (in " + library.BrainOrigins[id] + "): this one is ignored"));
+                    library.Problems.Add(AiProblem.Of(OriginOf(BrainsPath(folder), path).Length > 0, "brains\\" + Path.GetRelativePath(BrainsPath(folder), path),
+                        "another AI file already has the id \"{0}\" (in {1}): this one is ignored", id, library.BrainOrigins[id]));
                     continue;
                 }
                 library.BrainFiles[id] = file;
@@ -337,6 +403,8 @@ public sealed class AiLibrary
             AiBrain? brain = Compile(pair.Key, pair.Value, library.FindBehavior, library.Problems);
             if (brain != null) library.Brains[pair.Key] = brain;
         }
+        foreach (AiBrain brain in library.Brains.Values)
+            CheckWorldNames(brain, library.Brains.Values, library.Problems);
         return library;
     }
 
@@ -362,511 +430,8 @@ public sealed class AiLibrary
     private static void CheckFileId(AiLibrary library, string path, string id, string? inFile)
     {
         if (id.Length == 0)
-            library.Problems.Add(new AiProblem(true, Path.GetFileName(path), "the file name has no letters or digits"));
+            library.Problems.Add(AiProblem.Of(true, Path.GetFileName(path), "the file name has no letters or digits"));
         else if (!string.IsNullOrWhiteSpace(inFile) && !string.Equals(inFile, id, StringComparison.OrdinalIgnoreCase))
-            library.Problems.Add(new AiProblem(false, Path.GetFileName(path), "the \"id\" inside (" + inFile + ") is not the file name: the file name is used"));
-    }
-
-    // ------------------------------------------------------------------ checks and compile
-
-    public static List<AiProblem> CheckBehavior(string id, AiBehaviorFile file)
-    {
-        var problems = new List<AiProblem>();
-        string where = "behavior " + id;
-        CheckMove(problems, where, file.Move);
-        CheckFire(problems, where, file.Fire);
-        return problems;
-    }
-
-    private static AiSummonEntry[] CompileSummons(AiStateFile state, List<AiProblem> problems, string where)
-    {
-        var lines = new List<AiSummonEntry>();
-        if (state.Summons != null && state.Summons.Count > 0)
-        {
-            foreach (AiSummonEntry line in state.Summons)
-            {
-                // A line with no unit summons nothing, unless it fills a piece of the formation ("member:<id>"): the piece names the unit.
-                if (line == null || (string.IsNullOrWhiteSpace(line.Unit) && !AiSummonEntry.IsMemberPlace(line.Place))) continue;
-                lines.Add(NormalizeSummon(line, problems, where));
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(state.Summon))
-        {
-            lines.Add(NormalizeSummon(new AiSummonEntry
-            {
-                Unit = state.Summon!.Trim(),
-                Ai = state.SummonAi ?? "",
-                Role = state.SummonRole ?? "",
-                Place = string.IsNullOrWhiteSpace(state.SummonPlace) ? "behind" : state.SummonPlace!.Trim(),
-                Count = state.SummonCount,
-                Every = state.SummonEvery,
-                Max = state.SummonMax,
-                Distance = state.SummonDistance ?? AiSummonEntry.DefaultDistance,
-                Angle = state.SummonAngle,
-                Facing = state.SummonFacing ?? "",
-                Turn = state.SummonTurn,
-                On = state.SummonOn ?? "",
-                KeepTimer = state.SummonKeepTimer
-            }, problems, where));
-        }
-        return lines.ToArray();
-    }
-
-    // The units left where the unit dies. A line with no unit or with amount 0 leaves nothing; an empty place is "here" (the spot of the
-    // death), and a piece of the formation cannot be filled by a unit that is already dead.
-    private static AiSummonEntry[] CompileDeathSummons(AiBrainFile file, List<AiProblem> problems, string where)
-    {
-        if (file.DeathSummons == null || file.DeathSummons.Count == 0) return Array.Empty<AiSummonEntry>();
-        var lines = new List<AiSummonEntry>();
-        string at = where + ", death summons";
-        foreach (AiDeathSummon line in file.DeathSummons)
-        {
-            if (line == null || string.IsNullOrWhiteSpace(line.Unit)) continue;
-            if (AiSummonEntry.IsMemberPlace(line.Place))
-            {
-                problems.Add(new AiProblem(false, at, "\"" + line.Unit.Trim() + "\" cannot fill a piece of the formation when the unit dies: the line is skipped"));
-                continue;
-            }
-            AiSummonEntry clean = NormalizeSummon(new AiSummonEntry
-            {
-                Unit = line.Unit,
-                Ai = line.Ai ?? "",
-                Place = string.IsNullOrWhiteSpace(line.Place) ? "here" : line.Place,
-                Count = line.Count,
-                Distance = line.Distance,
-                Angle = line.Angle,
-                Facing = line.Facing ?? "",
-                Turn = line.Turn
-            }, problems, at);
-            if (clean.Count > 0) lines.Add(clean);
-        }
-        return lines.ToArray();
-    }
-
-    private static AiSummonEntry NormalizeSummon(AiSummonEntry line, List<AiProblem> problems, string where)
-    {
-        // 0 summons nothing. A missing count stays 1 (the property default); only an explicit 0 is skipped.
-        int count = line.Count < 0 ? 0 : line.Count;
-        if (count > 30)
-        {
-            problems.Add(new AiProblem(false, where, "summons at most 30 units at a time: 30 are used"));
-            count = 30;
-        }
-        float every = Math.Max(0f, line.Every);
-        if (every > 0f && every < 0.1f) every = 0.1f;
-        string to = (line.To ?? "").Trim().ToLowerInvariant();
-        if (to.Length > 0 && !to.StartsWith("point:", StringComparison.Ordinal))
-        {
-            problems.Add(new AiProblem(false, where, "\"to\" is a formation point (point:formation/id), not \"" + to + "\": it is not read"));
-            to = "";
-        }
-        return new AiSummonEntry
-        {
-            Id = line.Id ?? "",
-            Unit = (line.Unit ?? "").Trim(),
-            Ai = (line.Ai ?? "").Trim(),
-            Role = (line.Role ?? "").Trim(),
-            Place = string.IsNullOrWhiteSpace(line.Place) ? "behind" : line.Place.Trim().ToLowerInvariant(),
-            To = to,
-            Count = count,
-            Every = every,
-            Max = Math.Max(0, line.Max),
-            Distance = AiSummonEntry.LineDistance(line.Place, line.Distance),
-            Angle = line.Angle,
-            Relative = line.Relative,
-            ArcFrom = Math.Clamp(line.ArcFrom, -180f, 180f),
-            ArcTo = Math.Clamp(line.ArcTo, -180f, 180f),
-            Within = Math.Max(0f, line.Within),
-            Facing = CleanFacing(line.Facing, problems, where),
-            Turn = line.Turn,
-            Gap = Math.Clamp(line.Gap, 0f, 180f),
-            On = CleanSummonOn(line.On, problems, where),
-            KeepTimer = line.KeepTimer,
-            Timer = (line.Timer ?? "").Trim(),
-            Delay = CleanDelay(line, problems, where),
-            AfterGone = CleanAfterGone(line, every, problems, where)
-        };
-    }
-
-    private static bool CleanAfterGone(AiSummonEntry line, float every, List<AiProblem> problems, string where)
-    {
-        if (!line.AfterGone) return false;
-        if (AiSummonEntry.IsCorner(line.On))
-        {
-            problems.Add(new AiProblem(false, where, "a corner summon has no timer: \"afterGone\" is not read"));
-            return false;
-        }
-        if (every <= 0f)
-        {
-            problems.Add(new AiProblem(false, where, "\"afterGone\" needs \"every\" above 0: it is not read"));
-            return false;
-        }
-        return true;
-    }
-
-    private static float CleanDelay(AiSummonEntry line, List<AiProblem> problems, string where)
-    {
-        if (line.Delay < 0f)
-        {
-            problems.Add(new AiProblem(false, where, "a summon delay below 0 is read as 0 (at once)"));
-            return 0f;
-        }
-        if (line.Delay > 0f && AiSummonEntry.IsCorner(line.On))
-        {
-            problems.Add(new AiProblem(false, where, "a corner summon has no delay: it is not read"));
-            return 0f;
-        }
-        return line.Delay;
-    }
-
-    // Empty is the unit's own default; same, away, toward and map are the headings of AiSummonEntry.FacingRot.
-    private static string CleanFacing(string? facing, List<AiProblem> problems, string where)
-    {
-        string text = (facing ?? "").Trim().ToLowerInvariant();
-        if (text.Length == 0 || text == "default") return "";
-        if (AiSummonEntry.IsFacing(text)) return text;
-        problems.Add(new AiProblem(false, where, "unknown summon facing \"" + text + "\": the units keep their own heading"));
-        return "";
-    }
-
-    // Empty and "timer" are the state's clock. "corner" waits for a steps move to finish a straight step.
-    private static string CleanSummonOn(string? on, List<AiProblem> problems, string where)
-    {
-        string text = (on ?? "").Trim().ToLowerInvariant();
-        if (text.Length == 0 || text == "timer" || text == "start") return "";
-        if (text == "corner") return "corner";
-        problems.Add(new AiProblem(false, where, "unknown summon timing \"" + text + "\": the line uses the timer"));
-        return "";
-    }
-
-    private static void CheckMove(List<AiProblem> problems, string where, AiMove? move)
-    {
-        if (move == null) return;
-        if (!AiCatalog.IsMoveMode(move.Mode))
-            problems.Add(new AiProblem(true, where, "unknown move mode \"" + move.Mode + "\""));
-        if (move.Speed < 0f) problems.Add(new AiProblem(false, where, "negative speed"));
-        if ((string.Equals(move.Mode, "orbit", StringComparison.Ordinal) || string.Equals(move.Mode, "orbitLeader", StringComparison.Ordinal)) && move.Distance <= 0f)
-            problems.Add(new AiProblem(false, where, "orbit with distance 0 or less"));
-        if (string.Equals(move.Mode, "builtin", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(move.Builtin) &&
-            !AiCatalog.BuiltinFlights.Contains((move.Builtin ?? "").Trim().ToLowerInvariant()))
-            problems.Add(new AiProblem(true, where, "unknown built-in flight \"" + move.Builtin + "\""));
-        if (string.Equals(move.Mode, "steps", StringComparison.Ordinal))
-        {
-            if (move.Distance <= 0f) problems.Add(new AiProblem(false, where, "steps with distance 0 or less"));
-            string shape = (move.Shape ?? "").Trim();
-            if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
-                problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
-        }
-        bool locked = move.Lock && move.Mode == "orbit" && (move.Around ?? "").Trim() is not ("" or "player");
-        if ((move.Revolve != 0f || move.CloseSeconds != 0f || move.CloseRate != 0f || move.RevolveTo != 0f) && !locked)
-            problems.Add(new AiProblem(false, where, "revolve, revolveTo, closeSeconds and closeRate are only read by an orbit with lock around the summoner, the leader or home"));
-        if (move.CloseRate < 0f || move.RevolveTo < 0f) problems.Add(new AiProblem(false, where, "negative closeRate or revolveTo: 0 is used"));
-        if (move.CloseRate > 0f && move.CloseSeconds > 0f) problems.Add(new AiProblem(false, where, "closeRate and closeSeconds together: closeRate is used"));
-        if (move.RevolveTo > 0f && (move.Revolve <= 0f || (move.CloseRate <= 0f && move.CloseSeconds <= 0f)))
-            problems.Add(new AiProblem(false, where, "revolveTo needs revolve, and closeRate or closeSeconds, above 0"));
-        if (move.Revolve < 0f) problems.Add(new AiProblem(false, where, "negative revolve: 0 is used, spin gives the side"));
-        if (move.CloseSeconds < 0f) problems.Add(new AiProblem(false, where, "negative closeSeconds: 0 is used"));
-        if (move.Steady && (!move.Lock || move.Mode != "orbit" || (move.CloseSeconds <= 0f && move.CloseRate <= 0f)))
-            problems.Add(new AiProblem(false, where, "steady is only read by an orbit with lock and closeSeconds or closeRate above 0"));
-        if (move.Arc != 0f && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
-            problems.Add(new AiProblem(false, where, "arc is only read by an orbit with lock around the summoner, the leader or home"));
-        if (move.Arc < 0f || move.Arc >= 360f) problems.Add(new AiProblem(false, where, "arc below 0 or of 360 and more: the whole circle is used"));
-        if (move.ArriveSeconds < 0f) problems.Add(new AiProblem(false, where, "negative arriveSeconds: 0 is used"));
-        if (move.ArriveSeconds > 0f && move.Mode != "path") problems.Add(new AiProblem(false, where, "arriveSeconds is only read by a path"));
-        if (move.Absolute && move.Mode == "orbit" && !locked)
-            problems.Add(new AiProblem(false, where, "absolute on an orbit is only read with lock around the summoner, its summoner, the leader or home"));
-        if (move.Accel < 0f) problems.Add(new AiProblem(false, where, "negative accel: the usual rule is used"));
-        if (!string.IsNullOrWhiteSpace(move.Frame))
-        {
-            if (!AiCatalog.IsPathFrame(move.Frame))
-                problems.Add(new AiProblem(true, where, "unknown path \"frame\" \"" + move.Frame + "\": the points are relative to where the unit was born"));
-            else if (move.Mode != "path")
-                problems.Add(new AiProblem(false, where, "frame is only read by a path"));
-        }
-        if (string.Equals(move.Mode, "course", StringComparison.Ordinal) && !AiCatalog.IsCourseSide(move.Side))
-            problems.Add(new AiProblem(true, where, "unknown \"side\" \"" + move.Side + "\""));
-        string around = (move.Around ?? "").Trim();
-        if (around.Length > 0 && !AiCatalog.IsAroundPlace(around) &&
-            (string.Equals(move.Mode, "orbit", StringComparison.Ordinal) || string.Equals(move.Mode, "wander", StringComparison.Ordinal)))
-            problems.Add(new AiProblem(false, where, "unknown \"around\" \"" + around + "\": " +
-                (string.Equals(move.Mode, "wander", StringComparison.Ordinal) ? "the unit wanders around home" : "the circle is around the player")));
-        if (move.SpeedMult <= 0f) problems.Add(new AiProblem(false, where, "speedMult 0 or less"));
-        if (move.WaveAngle < 0f || move.WaveAngle > 80f)
-            problems.Add(new AiProblem(false, where, "waveAngle goes from 0 to 80 degrees: " + (move.WaveAngle < 0f ? "0 (no sway)" : "80") + " is used"));
-        if (move.WaveAngle > 0.5f && move.WavePeriod < 0.5f)
-            problems.Add(new AiProblem(false, where, "wavePeriod is shorter than 0.5 seconds: 0.5 is used"));
-        if (string.Equals(move.Mode, "arc", StringComparison.Ordinal) && move.Curve <= 0f)
-            problems.Add(new AiProblem(false, where, "arc with curve 0 or less flies straight"));
-        if (string.Equals(move.Mode, "toss", StringComparison.Ordinal) && move.Duration <= 0f)
-            problems.Add(new AiProblem(false, where, "toss with duration 0 or less: it is at its spot at once"));
-        string facing = (move.Facing ?? "").Trim();
-        if (facing.Length > 0 && !AiCatalog.IsHoldFacing(facing))
-            problems.Add(new AiProblem(true, where, "unknown hold facing \"" + facing + "\""));
-    }
-
-    private static void CheckFire(List<AiProblem> problems, string where, AiFire? fire)
-    {
-        if (fire == null) return;
-        if (fire.RateMult < 0f) problems.Add(new AiProblem(false, where, "negative fire rate multiplier"));
-        if (fire.TracerGuns is { Count: > 0 } && fire.TracerGuns.Any(g => g < 0))
-            problems.Add(new AiProblem(false, where, "fire.tracerGuns has a negative gun number"));
-        if (fire.HarmlessGuns is { Count: > 0 } && fire.HarmlessGuns.Any(g => g < 0))
-            problems.Add(new AiProblem(false, where, "fire.harmlessGuns has a negative gun number"));
-        if (fire.Burst < 0) problems.Add(new AiProblem(false, where, "negative fire.burst"));
-        if (fire.Burst <= 0 && fire.BurstGuns is { Count: > 0 })
-            problems.Add(new AiProblem(false, where, "fire.burstGuns is not read without a fire.burst"));
-        if (fire.TurnSeconds < 0f) problems.Add(new AiProblem(false, where, "negative turnSeconds of the weapons: 0 (the whole burst) is used"));
-    }
-
-    // Checks a brain and turns it into something that runs. Returns null when it cannot work (no states, no valid first state).
-    public static AiBrain? Compile(string id, AiBrainFile file, Func<string, AiBehaviorFile?> behaviors, List<AiProblem>? problems = null)
-    {
-        problems ??= new List<AiProblem>();
-        string where = "brain " + id;
-        List<AiStateFile> states = (file.States ?? new List<AiStateFile>()).Where(s => s != null).ToList();
-        if (states.Count == 0)
-        {
-            problems.Add(new AiProblem(true, where, "has no states"));
-            return null;
-        }
-
-        var ids = new HashSet<string>(AiCatalog.StateIdComparer);
-        foreach (AiStateFile state in states)
-        {
-            if (string.IsNullOrWhiteSpace(state.Id)) problems.Add(new AiProblem(true, where, "a state has no id"));
-            else if (!ids.Add(state.Id.Trim())) problems.Add(new AiProblem(true, where, "two states are called \"" + state.Id + "\" (case is ignored)"));
-        }
-
-        // Behaviors embedded in the file: only this AI's states see them, and they win over a behavior file with the same id.
-        var embedded = new Dictionary<string, AiBehaviorFile>(StringComparer.OrdinalIgnoreCase);
-        foreach (AiBehaviorFile own in (file.Behaviors ?? new List<AiBehaviorFile>()).Where(b => b != null))
-        {
-            string ownId = AiCatalog.CleanId(own.Id ?? "");
-            if (ownId.Length == 0) problems.Add(new AiProblem(true, where, "an embedded behavior has no id"));
-            else if (behaviors(ownId) != null)
-                problems.Add(new AiProblem(true, where, "the embedded behavior \"" + ownId + "\" has the id of a file of the behaviors folder: name it \"" + id + "_<name>\""));
-            else if (!embedded.TryAdd(ownId, own)) problems.Add(new AiProblem(true, where, "two embedded behaviors are called \"" + ownId + "\""));
-            else problems.AddRange(CheckBehavior(id + "/" + ownId, own));
-        }
-        Func<string, AiBehaviorFile?> sharedBehaviors = behaviors;
-        behaviors = name => embedded.TryGetValue(AiCatalog.CleanId(name), out AiBehaviorFile? hit) ? hit : sharedBehaviors(name);
-
-        var brain = new AiBrain
-        {
-            Id = id,
-            Name = string.IsNullOrWhiteSpace(file.Name) ? id : file.Name,
-            Formation = (file.Formation ?? "").Trim(),
-            KillSummonsOnDeath = file.KillSummonsOnDeath,
-            KillSummonsAfter = Math.Max(0f, file.KillSummonsAfter),
-            KillSummonsAfterMax = Math.Max(0f, file.KillSummonsAfterMax),
-            ComesAlone = file.ComesAlone,
-            DeathSummons = CompileDeathSummons(file, problems, where),
-            DeathGuns = AiDeathGuns.Clean(file.DeathGuns),
-            DeathBark = (file.DeathBark ?? "").Trim(),
-            DeathBarkPortrait = (file.DeathBarkPortrait ?? "").Trim(),
-            ExplodeOnDespawn = file.ExplodeOnDespawn,
-            HomeLimit = float.IsFinite(file.HomeLimit) ? Math.Max(0f, file.HomeLimit) : 0f,
-            FirstShotDelay = file.FirstShotDelay.HasValue ? Math.Max(0f, file.FirstShotDelay.Value) : null,
-            DurationSeconds = Math.Max(0f, file.DurationSeconds),
-            LoopEffect = (file.LoopEffect ?? "").Trim(),
-            LoopEffectEvery = file.LoopEffectEvery is > 0f ? Math.Max(0.1f, file.LoopEffectEvery.Value) : 1f,
-            LoopEffectX = file.LoopEffectX,
-            LoopEffectY = file.LoopEffectY,
-            ExcludeFromRoomClear = file.ExcludeFromRoomClear
-        };
-        if (file.KillSummonsAfter < 0f) problems.Add(new AiProblem(false, where, "killSummonsAfter is negative: 0 (at once) is used"));
-        if (file.KillSummonsAfterMax != 0f && file.KillSummonsAfterMax < Math.Max(0f, file.KillSummonsAfter))
-            problems.Add(new AiProblem(false, where, "killSummonsAfterMax is under killSummonsAfter: every summon dies after killSummonsAfter"));
-        if (file.FirstShotDelay < 0f) problems.Add(new AiProblem(false, where, "firstShotDelay is negative: 0 (at once) is used"));
-        if (file.DurationSeconds < 0f) problems.Add(new AiProblem(false, where, "durationSeconds is negative: 0 (the unit lives on) is used"));
-        if (file.LoopEffectEvery is <= 0f) problems.Add(new AiProblem(false, where, "loopEffectEvery is not above 0: 1 second is used"));
-        if (file.DeathGuns != null && file.DeathGuns.Any(g => g < 0)) problems.Add(new AiProblem(false, where, "deathGuns has a negative gun number: it is skipped"));
-        if (brain.DeathBarkPortrait.Length > 0 && brain.DeathBark.Length == 0) problems.Add(new AiProblem(false, where, "deathBarkPortrait without a deathBark shows nothing"));
-        brain.States = new AiCompiledState[states.Count];
-        for (int i = 0; i < states.Count; i++)
-        {
-            AiStateFile s = states[i];
-            string stateWhere = where + ", state " + s.Id;
-            var run = new AiCompiledState
-            {
-                Id = s.Id ?? "",
-                BehaviorId = s.Behavior ?? "",
-                SelfDestruct = s.SelfDestruct,
-                BlastKills = (s.BlastKills ?? "").Trim(),
-                BlastRadius = Math.Max(0f, s.BlastRadius),
-                NoDeathGuns = s.NoDeathGuns,
-                LockTarget = s.LockTarget,
-                Despawn = s.Despawn,
-                DespawnSummons = s.DespawnSummons,
-                DespawnSummonsUnit = s.DespawnSummons ? (s.DespawnSummonsUnit ?? "").Trim() : "",
-                Heal = Math.Clamp(s.Heal, 0f, 1f),
-                Message = s.Message ?? "",
-                Bark = s.Bark ?? "",
-                BarkBy = (s.BarkBy ?? "").Trim(),
-                Emote = AiCatalog.EmoteId(s.Emote),
-                Summons = CompileSummons(s, problems, stateWhere),
-                SummonType = "",
-                SummonCount = 1,
-                SummonEvery = 0f,
-                SummonMax = 0,
-                Shield = s.Shield,
-                ShieldSeconds = Math.Max(0f, s.ShieldSeconds),
-                ShieldEffect = (s.ShieldEffect ?? "").Trim(),
-                Becomes = (s.Becomes ?? "").Trim(),
-                BecomesAi = (s.BecomesAi ?? "").Trim(),
-                BecomesState = (s.BecomesState ?? "").Trim(),
-                Effect = (s.Effect ?? "").Trim(),
-                Effect2 = (s.Effect2 ?? "").Trim(),
-                ClearEffect = s.ClearEffect,
-                Warning = (s.Warning ?? "").Trim(),
-                WarningEvery = s.WarningEvery <= 0f ? 0f : Math.Max(0.1f, s.WarningEvery),
-                WarningOnCorner = AiSummonEntry.IsCorner(s.WarningOn),
-                Trail = SteambirdsShared.EngineTrails.Canonical(s.Trail ?? ""),
-                Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
-                    : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null
-            };
-            if (s.Heal < 0f || s.Heal > 1f)
-                problems.Add(new AiProblem(false, stateWhere, "heal is a fraction of the maximum health, from 0 to 1: " + run.Heal.ToString(System.Globalization.CultureInfo.InvariantCulture) + " is used"));
-            if ((s.Trail ?? "").Trim().Length > 0 && run.Trail.Length == 0)
-                problems.Add(new AiProblem(false, stateWhere, "trail \"" + (s.Trail ?? "").Trim() + "\" is not an engine plume (darkSmoke or darkSmokeSlow): nothing is played"));
-            if (!AiCatalog.IsWarningTime(s.WarningOn))
-                problems.Add(new AiProblem(false, stateWhere, "warningOn \"" + (s.WarningOn ?? "").Trim() + "\" is neither empty nor corner: the warning plays on its timer"));
-            if (run.BarkBy.Length > 0 && run.Bark.Length == 0)
-                problems.Add(new AiProblem(false, stateWhere, "barkBy without a bark says nothing"));
-            if (run.NoDeathGuns && !run.SelfDestruct)
-                problems.Add(new AiProblem(false, stateWhere, "noDeathGuns is only read in a state that blows the unit up (selfDestruct)"));
-            if (run.BlastKills.Length > 0 && !run.SelfDestruct)
-                problems.Add(new AiProblem(false, stateWhere, "blastKills is only read in a state that blows the unit up (selfDestruct)"));
-            else if (run.BlastKills.Length > 0 && run.BlastRadius <= 0f)
-                problems.Add(new AiProblem(false, stateWhere, "blastKills without a blastRadius destroys nothing"));
-            if (run.Emote.Length > 0 && AiCatalog.Emote(run.Emote) == null)
-                problems.Add(new AiProblem(false, stateWhere, "emote \"" + run.Emote + "\" is not an icon of the list: the game shows nothing unless it has a quick chat with that id"));
-            if (run.Summons.Length > 0)
-            {
-                run.SummonType = run.Summons[0].Unit;
-                run.SummonCount = run.Summons[0].Count;
-                run.SummonEvery = run.Summons[0].Every;
-                run.SummonMax = run.Summons[0].Max;
-            }
-
-            AiMove? move = s.Move;
-            AiFire? fire = s.Fire;
-            AiContact? contact = s.Contact;
-            if (!string.IsNullOrWhiteSpace(s.Behavior))
-            {
-                AiBehaviorFile? behavior = behaviors(s.Behavior!);
-                if (behavior == null)
-                    problems.Add(new AiProblem(true, stateWhere, "uses the behavior \"" + s.Behavior + "\", which does not exist"));
-                else
-                {
-                    move = behavior.Move;
-                    fire = behavior.Fire;
-                    contact = behavior.Contact;
-                    CheckMove(problems, stateWhere + " (behavior " + s.Behavior + ")", move);
-                }
-            }
-            else
-            {
-                CheckMove(problems, stateWhere, move);
-            }
-            CheckFire(problems, stateWhere, fire);
-
-            run.Move = move ?? new AiMove { Mode = "hold" };
-            if (!AiCatalog.IsMoveMode(run.Move.Mode)) run.Move = new AiMove { Mode = "hold" };
-            run.Fire = fire ?? new AiFire();
-            run.Contact = contact ?? new AiContact();
-            brain.States[i] = run;
-        }
-
-        for (int i = 0; i < states.Count; i++)
-        {
-            AiStateFile s = states[i];
-            var list = new List<AiCompiledTransition>();
-            foreach (AiTransition t in s.Transitions ?? new List<AiTransition>())
-            {
-                if (t == null) continue;
-                int to = brain.IndexOf(t.To ?? "");
-                if (to < 0)
-                {
-                    problems.Add(new AiProblem(true, where + ", state " + s.Id, "a transition goes to \"" + t.To + "\", which is not a state"));
-                    continue;
-                }
-                var conditions = new List<AiCondition>();
-                foreach (AiCondition c in t.When ?? new List<AiCondition>())
-                {
-                    if (c == null) continue;
-                    if (!AiCatalog.IsConditionType(c.Type))
-                    {
-                        problems.Add(new AiProblem(true, where + ", state " + s.Id, "unknown condition \"" + c.Type + "\""));
-                        continue;
-                    }
-                    if (c.Max.HasValue && c.Max.Value < c.Value)
-                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition " + c.Type + ": max is smaller than value"));
-                    if (c.Type == "signaled" && (c.Signal ?? "").Trim().Length == 0)
-                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition signaled: no signal is named, so it is never true"));
-                    if (c.Type == "summonInState" && (c.State ?? "").Trim().Length == 0)
-                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition summonInState: no state is named, so it is never true"));
-                    if (c.Type == "visited" && brain.IndexOf((c.State ?? "").Trim()) < 0)
-                        problems.Add(new AiProblem(true, where + ", state " + s.Id,
-                            "condition visited: \"" + c.State + "\" is not a state of this AI, so it is never true"));
-                    if (c.Type == "siblingWithin" && c.Value <= 0f)
-                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition siblingWithin: the distance is 0, so it is never true"));
-                    conditions.Add(c);
-                }
-                list.Add(new AiCompiledTransition { To = to, When = conditions.ToArray() });
-            }
-            brain.States[i].Transitions = list.ToArray();
-        }
-
-        brain.NeedsSummonCount = brain.States.Any(st => st.Summons.Length > 0 || st.Transitions.Any(tr => tr.When.Any(c => c.Type == "summonsAtMost")));
-        brain.LocksTarget = brain.States.Any(st => st.LockTarget);
-        brain.NeedsPace = brain.States.Any(st => st.Move.KeepPace);
-        // despawnSummonsUnit names a unit no line of this AI summons: nothing would ever vanish (a typo, or a unit renamed). A piece of the
-        // formation (member:) may be that unit, so a member line keeps it quiet.
-        bool memberLines = brain.States.Any(st => st.Summons.Any(l => AiSummonEntry.IsMemberPlace(l.Place)));
-        foreach (AiCompiledState st in brain.States)
-        {
-            if (!st.DespawnSummons || st.DespawnSummonsUnit.Length == 0 || memberLines) continue;
-            if (!brain.States.Any(other => other.Summons.Any(l => st.DespawnsSummon(l.Unit))))
-                problems.Add(new AiProblem(false, where + ", state " + st.Id,
-                    "despawnSummonsUnit \"" + st.DespawnSummonsUnit + "\" is not a unit this AI summons: nothing vanishes"));
-        }
-        brain.Initial = brain.IndexOf(file.Initial ?? "");
-        if (brain.Initial < 0)
-        {
-            problems.Add(new AiProblem(!string.IsNullOrWhiteSpace(file.Initial), where,
-                string.IsNullOrWhiteSpace(file.Initial)
-                    ? "has no initial state: the first one is used"
-                    : "the initial state \"" + file.Initial + "\" does not exist: the first one is used"));
-            brain.Initial = 0;
-        }
-
-        string downed = (file.DownedState ?? "").Trim();
-        if (downed.Length > 0)
-        {
-            brain.Downed = brain.IndexOf(downed);
-            if (brain.Downed < 0) problems.Add(new AiProblem(true, where, "downedState \"" + downed + "\" is not a state: the unit dies"));
-            else if (!brain.States[brain.Downed].Shield)
-                problems.Add(new AiProblem(false, where, "the downedState \"" + downed + "\" has no shield: the next hit kills the unit"));
-        }
-
-        // States nobody reaches.
-        var reached = new HashSet<int> { brain.Initial };
-        var queue = new Queue<int>();
-        queue.Enqueue(brain.Initial);
-        if (brain.Downed >= 0 && reached.Add(brain.Downed)) queue.Enqueue(brain.Downed);
-        while (queue.Count > 0)
-        {
-            int at = queue.Dequeue();
-            foreach (AiCompiledTransition t in brain.States[at].Transitions)
-                if (reached.Add(t.To)) queue.Enqueue(t.To);
-        }
-        for (int i = 0; i < brain.States.Length; i++)
-        {
-            if (!reached.Contains(i))
-                problems.Add(new AiProblem(false, where, "the state \"" + brain.States[i].Id + "\" can never be reached"));
-        }
-
-        return brain;
+            library.Problems.Add(AiProblem.Of(false, Path.GetFileName(path), "the \"id\" inside ({0}) is not the file name: the file name is used", inFile));
     }
 }

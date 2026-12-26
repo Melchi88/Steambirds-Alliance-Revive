@@ -301,7 +301,10 @@ public static class TutorialCampaign
         }
         QuestDef? def = QuestCatalog.Get(questId);
         if (def == null || def.Goals.Count == 0 || def.Goals[0].Units.Count == 0) return;
-        int target = Enemies.NearestOfTemplate(connection, def.Goals[0].Units[0], x, y, EncounterRange, out _, out _);
+        // The game's own distance for an encounter with that unit (its questEncounterDistance, else the larger of its camera radius and the
+        // global minimum); the old fixed range is only for a unit the game data does not know.
+        float range = UnitData.QuestEncounterDistance(def.Goals[0].Units[0], EncounterRange);
+        int target = Enemies.NearestOfTemplate(connection, def.Goals[0].Units[0], x, y, range, out _, out _);
         if (target == 0) return;
         lock (gate) heard.Add((peer, questId));
         if (QuestDialogues.Show(server, connection, questId, EncounterEvent, target))

@@ -395,6 +395,8 @@ public static class PlayerRelay
         lock (Gate)
         {
             if (!members.TryGetValue(peer, out Member? sender)) return 0;
+            // The game's chat speed limit (Social\ChatRateLimit.cs): a line over it is dropped and the sender is told.
+            if (!ChatRateLimit.Allow(peer, quickChatId, sender.Name, log, () => WorldObjects.SendChat(sender.Server, sender.Connection, ChatRateLimit.WarningText))) return 0;
             if (text.Length > MaxChatLength) text = text.Substring(0, MaxChatLength);
             if (string.IsNullOrWhiteSpace(text) && quickChatId == 0) return 0;
 
@@ -404,10 +406,15 @@ public static class PlayerRelay
             Accounts.Account? senderAccount = Accounts.FindById(PlayerData.ToBase64Url(sender.Account));
             if (senderAccount != null) SocialHandler.DefaultFlock(senderAccount, out flockId, out flockName);
 
+            // world.json chatDistance (the game's localChatDistance): in the open world a line only reaches the pilots within that many units.
+            // 0 = the whole world. A pilot with no plane in the world has no place to measure from and hears everything.
+            float reach = sender.Room == WorldServer.RelayRoom && sender.RelayId != 0 ? WorldSettingsFile.Current.ChatDistance : 0f;
+
             int delivered = 0;
             foreach (Member observer in members.Values)
             {
                 if (observer == sender || observer.Room != sender.Room || observer.Connection.Status != NetConnectionStatus.Connected) continue;
+                if (reach > 0f && observer.RelayId != 0 && !SteambirdsShared.WorldTerritoryRules.ChatReaches(observer.X - sender.X, observer.Y - sender.Y, reach)) continue;
 
                 NetOutgoingMessage m = observer.Server.CreateMessage();
                 m.Write(MsgProximityChat);

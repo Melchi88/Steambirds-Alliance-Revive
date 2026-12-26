@@ -87,6 +87,9 @@ public static partial class Program
         var release = new SteambirdsShared.ReleaseContent.Changes();
         List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory(), AppContext.BaseDirectory, release);
         SteambirdsShared.DefaultUnitAi.UseFolder(Directory.GetCurrentDirectory());
+        // Crowd resistance of the units (Settings > Units): read from the same file, a formula typed by hand with a mistake is reported.
+        SteambirdsShared.UnitResistance.UseFolder(Directory.GetCurrentDirectory());
+        SteambirdsShared.UnitResistance.Warn = message => Log("ENEMY", "[enemy] " + message);
         if (dataRoot != null) Log("DATA", "data folder: " + dataRoot);
         if (created.Count > 0)
             Log("SETTINGS", "created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));
@@ -182,6 +185,7 @@ public static partial class Program
         DeathClips.Start(Log);
         SocialHandler.SwitchToNexus = (server, connection, reason, nexus) => SendToNexus(server, connection, reason, nexus);
         SocialHandler.SwitchToWorld = (server, connection, reason) => SendToWorld(server, connection, reason);
+        SocialHandler.SwitchToDungeon = (server, connection, type, reason) => SendToDungeon(server, connection, type, reason);
 
         // Combat Sim (CombatSim\): the Nexus menu's join, then a fifth UDP server for the arena.
         if (!MapTest.Active)

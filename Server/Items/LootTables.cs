@@ -37,6 +37,13 @@ public sealed class LootContext
     public string Unit = "";              // templateName of the enemy
     public int Tier;
     public bool Boss;
+
+    // The scheduled event's "superior salvage" (ScheduledEvents.LootBonusAt): the items of this draw are TierBonus tiers higher (the
+    // draw still tops out at tier 10), and for the rolls that name the place (the catalyst of a zone or of a dungeon, in the "extra"
+    // tables) the chance is multiplied by MaterialChance and MaterialExtra more units come with each drop.
+    public int TierBonus;
+    public float MaterialChance = 1f;
+    public int MaterialExtra;
 }
 
 // InstantLoot: rewards delivered right away, without a bag.
@@ -693,7 +700,9 @@ public static class LootTables
         if (def.Sets.Count == 0) return;
         if (def.Conditions != null && !Satisfied(def.Conditions, ctx, false)) return;
 
-        LootSetDef? set = PickWeighted(def.Sets);
+        // A roll that names a zone or a dungeon is the place's own material: a running event can make it likelier and bigger.
+        bool ofThePlace = (ctx.MaterialChance != 1f || ctx.MaterialExtra > 0) && NamesThePlace(def.Conditions);
+        LootSetDef? set = PickWeighted(def.Sets, ofThePlace ? ctx.MaterialChance : 1f);
         if (set == null || set.Items == null) return;
 
         bool usable = false;
@@ -715,7 +724,7 @@ public static class LootTables
                 if (!item.Instant.IsEmpty) { drawn.Instants.Add(item.Instant); any = true; }
                 continue;
             }
-            string? id = PickItem(item, baseTier - 1, usable, ensure, ctx);
+            string? id = PickItem(item, Math.Max(0, baseTier - 1) + ctx.TierBonus, usable, ensure, ctx);
             if (!string.IsNullOrEmpty(id) && !CanBeDrawn(id))
             {
                 SkipUndrawable(id, source);
@@ -725,6 +734,7 @@ public static class LootTables
             {
                 drawn.Items.Add(id);
                 any = true;
+                if (ofThePlace && ctx.MaterialExtra > 0) AddExtraUnits(id, ctx.MaterialExtra, drawn);
             }
         }
         if (any) drawn.Sources.Add(source);
@@ -750,9 +760,75 @@ public static class LootTables
         log("LOOT", source + ": item '" + id + "' has no art in the game (the client cannot draw its bag): it is not dropped");
     }
 
-    // RandomPlus.PickRandomWeighted.
-    private static LootSetDef? PickWeighted(List<LootSetDef> sets)
+    // The pickup bag of an ingredient: "<ingredient>_x<N>_ingpickup" (the game has N = 1, 3, 5 and 10 for the catalysts).
+    private static readonly System.Text.RegularExpressions.Regex IngredientPickup =
+        new System.Text.RegularExpressions.Regex("^(?<base>.+)_x(?<n>[0-9]+)_ingpickup$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // True when one of the conditions (or of their "and" / "or" lists) names a world region or a dungeon terrain: the roll counts in one place.
+    private static bool NamesThePlace(List<LootConditionDef>? conditions)
     {
+        if (conditions == null) return false;
+        foreach (LootConditionDef c in conditions)
+        {
+            if (c.Region.Length > 0 || c.Dungeon.Length > 0) return true;
+            if (NamesThePlace(c.And) || NamesThePlace(c.Or)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsMaterialSet(LootSetDef set)
+    {
+        return set.Items != null && set.Items.Any(i => i.Id.Length > 0 && IngredientPickup.IsMatch(i.Id));
+    }
+
+    // The sets of a roll with the chance of its material sets multiplied: the share of the draw the materials take goes from p to
+    // min(1, p x multiplier) and the other sets (the "nothing" ones) take the rest. A roll that is only materials or only the rest is left alone.
+    private static List<LootSetDef> WithMaterialChance(List<LootSetDef> sets, float multiplier)
+    {
+        double total = sets.Sum(s => Math.Max(0f, s.Weight));
+        double material = sets.Where(IsMaterialSet).Sum(s => Math.Max(0f, s.Weight));
+        double rest = total - material;
+        if (total <= 0 || material <= 0 || rest <= 0) return sets;
+        double p = Math.Min(1.0, material / total * multiplier);
+        double materialScale = p >= 1.0 ? 1.0 : p * rest / ((1.0 - p) * material);
+        double restScale = p >= 1.0 ? 0.0 : 1.0;
+        var result = new List<LootSetDef>(sets.Count);
+        foreach (LootSetDef s in sets)
+        {
+            double scale = IsMaterialSet(s) ? materialScale : restScale;
+            result.Add(new LootSetDef
+            {
+                Weight = (float)(Math.Max(0f, s.Weight) * scale),
+                Items = s.Items,
+                UsableChance = s.UsableChance,
+                EnsureUsableSlots = s.EnsureUsableSlots
+            });
+        }
+        return result;
+    }
+
+    // One more drop of the same material: "extra" units as bags of the amounts the game has (10, 5, 3 and 1).
+    private static void AddExtraUnits(string pickupId, int extra, DrawnLoot drawn)
+    {
+        System.Text.RegularExpressions.Match m = IngredientPickup.Match(pickupId);
+        if (!m.Success) return;
+        string baseId = m.Groups["base"].Value;
+        foreach (int amount in new[] { 10, 5, 3, 1 })
+        {
+            string id = baseId + "_x" + amount + "_ingpickup";
+            if (ItemCatalog.Loaded && ItemCatalog.Get(id) == null) continue;
+            while (extra >= amount)
+            {
+                drawn.Items.Add(id);
+                extra -= amount;
+            }
+        }
+    }
+
+    // RandomPlus.PickRandomWeighted.
+    private static LootSetDef? PickWeighted(List<LootSetDef> sets, float materialChance = 1f)
+    {
+        if (Math.Abs(materialChance - 1f) > 0.0001f) sets = WithMaterialChance(sets, materialChance);
         double total = sets.Sum(s => Math.Max(0f, s.Weight));
         if (total <= 0) return null;
         double roll = Random.Shared.NextDouble() * total;

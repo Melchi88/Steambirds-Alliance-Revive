@@ -188,6 +188,9 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     public string SelectedKey => current?.Key ?? "";
 
+    // The page on screen (a lazy page holds the real one inside it).
+    public Control? CurrentPage => current?.Page;
+
     // The next (1) or previous (-1) main tab, as Ctrl+Tab does. The game controller uses it for LB and RB.
     public void SelectRelative(int step)
     {

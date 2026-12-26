@@ -5,6 +5,10 @@
 {
   "questsEnabled": true,
 
+  // The tutorial chain (missions tut_01 to tut_05, docs\tutorial-campaign.md). The original opened the Pub's quests and the
+  // bounties only after the fifth mission. true = like the original; false = they open after the first one.
+  "campaignLocksPub": false,
+
   // Quest files of the configBinary the Pub offers from.
   "pubQuestFiles": ["quests_basic", "quests_bosses", "quests_daily"],
 

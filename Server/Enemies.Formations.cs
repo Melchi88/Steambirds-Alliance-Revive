@@ -20,9 +20,17 @@ public static partial class Enemies
         public double BornAt;
         public double PlacedAt;
         public bool Frozen;
+        // When its leader froze far from the pilots (-1 = it has not): the clock of the formation stops until it wakes (Enemies.Freeze.cs).
+        public double FrozenAt = -1;
         public float AnchorX, AnchorY, AnchorRot;
         // AnchorRot at the last placing: how fast the leader turns, for the velocity of a ring held to it.
         public float PlacedRot;
+        // What UpdateFormation builds every tick for the link rules (the pieces as the rules see them, who is who, how many of each role, the
+        // orders they give). Kept here and cleared each time, so a formation that only stands in its place allocates nothing at 20 Hz.
+        public readonly List<FormationActor> Actors = new List<FormationActor>();
+        public readonly Dictionary<string, Enemy> ById = new Dictionary<string, Enemy>(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, int> RoleCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public readonly List<FormationOrder> Orders = new List<FormationOrder>();
     }
 
     // Every unit that has a formation gets it here, the first time it is shown (SendSpawns), whatever made it: a world site or
@@ -172,7 +180,7 @@ public static partial class Enemies
         {
             part.Formation = state;
             part.PartIndex = slot.Glued ? glued++ : -1;
-            part.Summoner = leader;
+            SetSummoner(part, leader);
             part.MadeByOther = true;
             part.FromBoss |= leader.FromBoss || leader.IsBoss;
             part.Leader = leader;
@@ -204,14 +212,30 @@ public static partial class Enemies
 
     private static void UpdateFormations(Instance inst, double now)
     {
-        HashSet<FormationState>? states = null;
+        HashSet<FormationState> states = inst.FormationScratch;
+        states.Clear();
         foreach (Enemy enemy in inst.Enemies.Values)
         {
-            if (enemy.Formation != null) (states ??= new HashSet<FormationState>()).Add(enemy.Formation);
+            if (enemy.Formation != null) states.Add(enemy.Formation);
         }
-        if (states == null) return;
+        if (states.Count == 0) return;
 
-        foreach (FormationState f in states) UpdateFormation(inst, f, now);
+        foreach (FormationState f in states)
+        {
+            // Far from every pilot: the pieces stand where they are and the formation's clock stops, then goes on from there when it wakes.
+            if (FormationIsFrozen(inst, f))
+            {
+                if (f.FrozenAt < 0) f.FrozenAt = now;
+                continue;
+            }
+            if (f.FrozenAt >= 0)
+            {
+                f.BornAt += now - f.FrozenAt;
+                f.PlacedAt = 0;
+                f.FrozenAt = -1;
+            }
+            UpdateFormation(inst, f, now);
+        }
     }
 
     // One formation: the links (shields, heals, kills) and the place of its glued pieces. Also called when the formation is
@@ -234,18 +258,27 @@ public static partial class Enemies
             f.AnchorRot = f.Leader.Rot;
         }
 
-        var actors = new List<FormationActor>
-        {
-            new FormationActor
-            {
-                Id = "leader", IsLeader = true, Alive = leaderAlive,
-                HealthFraction = f.Leader.MaxHp > 0f ? f.Leader.Health / f.Leader.MaxHp : 1f,
-                ShieldSuppressed = f.Leader.ShieldSuppressed,
-                AiState = f.Leader.Ai is { Brain.States.Length: > 0 } brain ? brain.State.Id : ""
-            }
-        };
-        var byId = new Dictionary<string, Enemy>(StringComparer.OrdinalIgnoreCase) { ["leader"] = f.Leader };
-        var roleCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        // The pieces as the link rules see them: the leader first, then every piece in the order they joined. The objects are the formation's own,
+        // refilled each tick (every field is set, so nothing of the last tick stays).
+        List<FormationActor> actors = f.Actors;
+        while (actors.Count < f.Parts.Count + 1) actors.Add(new FormationActor());
+        if (actors.Count > f.Parts.Count + 1) actors.RemoveRange(f.Parts.Count + 1, actors.Count - f.Parts.Count - 1);
+        FormationActor head = actors[0];
+        head.Id = "leader";
+        head.Role = "";
+        head.RoleOrder = 0;
+        head.Alive = leaderAlive;
+        head.IsLeader = true;
+        head.HealthFraction = f.Leader.MaxHp > 0f ? f.Leader.Health / f.Leader.MaxHp : 1f;
+        head.ShieldSuppressed = f.Leader.ShieldSuppressed;
+        head.AiState = f.Leader.Ai is { Brain.States.Length: > 0 } brain ? brain.State.Id : "";
+        head.ChainIndex = -1;
+        Dictionary<string, Enemy> byId = f.ById;
+        byId.Clear();
+        byId["leader"] = f.Leader;
+        Dictionary<string, int> roleCount = f.RoleCount;
+        roleCount.Clear();
+        int at = 1;
         foreach (Enemy part in f.Parts)
         {
             bool alive = inst.Enemies.ContainsKey(part.ShortId);
@@ -253,20 +286,25 @@ public static partial class Enemies
             roleCount.TryGetValue(role, out int n);
             if (alive) roleCount[role] = n + 1;
             byId[part.FormationMemberId] = part;
-            actors.Add(new FormationActor
-            {
-                Id = part.FormationMemberId, Role = role, RoleOrder = n, Alive = alive,
-                HealthFraction = alive && part.MaxHp > 0f ? part.Health / part.MaxHp : 0f,
-                ShieldSuppressed = part.ShieldSuppressed,
-                ChainIndex = part.FormationSlot?.ChainIndex ?? -1
-            });
+            FormationActor actor = actors[at++];
+            actor.Id = part.FormationMemberId;
+            actor.Role = role;
+            actor.RoleOrder = n;
+            actor.Alive = alive;
+            actor.IsLeader = false;
+            actor.HealthFraction = alive && part.MaxHp > 0f ? part.Health / part.MaxHp : 0f;
+            actor.ShieldSuppressed = part.ShieldSuppressed;
+            actor.AiState = "";
+            actor.ChainIndex = part.FormationSlot?.ChainIndex ?? -1;
         }
 
         double age = Math.Max(0, NowFor(inst) - f.BornAt);
         f.Clock.Step(f.Def, age);
-        var orders = new List<FormationOrder>();
+        List<FormationOrder> orders = f.Orders;
+        orders.Clear();
         FormationRules.Evaluate(f.Def, actors, f.SeenAlive, f.Fired, orders, f.Clock.StateId);
-        var kill = new List<Enemy>();
+        // Only a formation that kills something this tick makes the list.
+        List<Enemy>? kill = null;
         // What the formation tells each piece is what this tick's links say, no more.
         f.Leader.Signals.Clear();
         foreach (Enemy part in f.Parts) part.Signals.Clear();
@@ -290,17 +328,20 @@ public static partial class Enemies
             {
                 float wait = order.Wait(Random.Shared.NextDouble());
                 if (wait > 0f) f.Dying.TryAdd(who, now + wait);
-                else kill.Add(who);
+                else (kill ??= new List<Enemy>()).Add(who);
             }
             if (order.Shield) ShieldLook(who, now, order.Effect);
         }
         PlaceParts(f, inst, now);
-        foreach (KeyValuePair<Enemy, double> pair in f.Dying.Where(p => now >= p.Value).ToList())
+        if (f.Dying.Count > 0)
         {
-            f.Dying.Remove(pair.Key);
-            if (inst.Enemies.TryGetValue(pair.Key.ShortId, out Enemy? still) && ReferenceEquals(still, pair.Key)) kill.Add(still);
+            foreach (KeyValuePair<Enemy, double> pair in f.Dying.Where(p => now >= p.Value).ToList())
+            {
+                f.Dying.Remove(pair.Key);
+                if (inst.Enemies.TryGetValue(pair.Key.ShortId, out Enemy? still) && ReferenceEquals(still, pair.Key)) (kill ??= new List<Enemy>()).Add(still);
+            }
         }
-        if (kill.Count == 0) return;
+        if (kill == null) return;
         foreach (Enemy who in kill)
         {
             ClearShield(who);
@@ -313,7 +354,15 @@ public static partial class Enemies
     {
         Enemy leader = f.Leader;
         FormationFile def = f.Def;
-        bool anyChain = f.Parts.Any(p => p.FormationSlot != null && p.FormationSlot.Kind == "chain");
+        bool anyChain = false;
+        foreach (Enemy piece in f.Parts)
+        {
+            if (piece.FormationSlot != null && piece.FormationSlot.Kind == "chain")
+            {
+                anyChain = true;
+                break;
+            }
+        }
         if (anyChain && !f.Frozen)
         {
             (float X, float Y) last = f.Trail.Count > 0 ? f.Trail[^1] : (leader.X + 1000f, leader.Y);
@@ -426,7 +475,7 @@ public static partial class Enemies
             fresh.Group = leader.Group;
             fresh.Area = leader.Area;
             fresh.FreeRoam |= leader.FreeRoam;
-            fresh.Summoner = leader;
+            SetSummoner(fresh, leader);
             fresh.MadeByOther = true;
             fresh.FromBoss |= leader.FromBoss || leader.IsBoss;
             fresh.Leader = leader;

@@ -29,6 +29,10 @@ public sealed class ServerNetworkSettings
     // Players at the same time in each Nexus (0 = no limit besides "maxPlayers"). Only matters with more than one Nexus.
     public int MaxPlayersPerNexus { get; set; }
 
+    // Friends (Network\NexusRooms.cs): how many players over the limit of a Nexus may still come in by Join Server on a friend or a flockmate
+    // who is in it. -1 = always (the game's own rule, the default), 0 = the limit is firm, a number = that many over. Several Nexus only.
+    public int NexusFriendJoinExtra { get; set; } = SteambirdsShared.FriendJoinRule.Always;
+
     // Nexus combat (Network\NexusCombat.cs): true = in the Nexus the players shoot and use every skill (secondary weapon, maneuvers,
     // clouds, turrets and mines) and the other players of that Nexus see it. false = the original game: the Nexus is peaceful.
     // The game of whoever shoots needs Steambirds Quieter 1.33.0 (the client itself refuses those actions in the Nexus). Read again
@@ -115,6 +119,9 @@ public static class ServerNetworkSettingsFile
     private static Action<string, string> log = (_, _) => { };
 
     public static string FilePath => Path.Combine(Directory.GetCurrentDirectory(), FileName);
+
+    // Names this run of the server in GET /revive/info and in the answers to the router port test (Shared\Network\PortProbe.cs).
+    public static string InstanceId { get; } = Guid.NewGuid().ToString("N").Substring(0, 16);
 
     // Ports of this run (Start fills them).
     public static NetworkPorts Ports { get; private set; } = new NetworkPorts();
@@ -318,6 +325,7 @@ public static class ServerNetworkSettingsFile
             read.WelcomeMessage ??= "";
             if (read.MaxPlayers < 1) read.MaxPlayers = 1;
             if (read.MaxPlayersPerNexus < 0) read.MaxPlayersPerNexus = 0;
+            read.NexusFriendJoinExtra = SteambirdsShared.FriendJoinRule.Clamp(read.NexusFriendJoinExtra);
 
             bool portsChanged = !atStart && (read.HttpPort != Ports.Http || read.NexusPort != Ports.Nexus ||
                                              read.NexusCount != Ports.NexusCount || (read.NexusCount > 1 && read.ExtraNexusPort != Ports.ExtraNexus) ||

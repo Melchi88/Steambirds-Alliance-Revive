@@ -27,7 +27,7 @@ internal sealed partial class AiTab
 
     private void OnEdited()
     {
-        if (current == null) return;
+        if (current == null || restoring) return;
         if (store.IsProtected(current))
         {
             // A generic AI is never changed: the edit is moved to a new AI made for the unit once the field that raised it is done.
@@ -37,9 +37,67 @@ internal sealed partial class AiTab
             else DivertToCopy();
             return;
         }
+        history.Edited(current);
         current.Dirty = true;
         UpdateHeader();
         Simulate(false);
+    }
+
+    // ------------------------------------------------------------------ undo and redo
+
+    // The files whose history the open file's Undo and Redo go through: the file itself and the behavior files its states use.
+    private IEnumerable<AiDoc> HistoryDocs()
+    {
+        if (current == null || current.LoadError != null) yield break;
+        yield return current;
+        if (current.Kind != AiKind.Brain) yield break;
+        foreach (string id in AiPackage.UsedBehaviors(current.Root))
+        {
+            AiDoc? behavior = store.Find(AiKind.Behavior, id);
+            if (behavior != null && behavior.LoadError == null) yield return behavior;
+        }
+    }
+
+    // The file the next Undo (or Redo) acts on: the open one, or a behavior file its states changed, whichever was changed last.
+    // A generic AI is never edited, so it has nothing to undo.
+    private AiDoc? HistoryTarget(bool undo)
+    {
+        if (current == null || current.LoadError != null || store.IsProtected(current)) return null;
+        AiDoc? best = null;
+        DateTime bestStamp = DateTime.MinValue;
+        foreach (AiDoc doc in HistoryDocs())
+        {
+            if (!(undo ? history.CanUndo(doc) : history.CanRedo(doc))) continue;
+            DateTime stamp = undo ? history.UndoStamp(doc) : history.RedoStamp(doc);
+            if (best == null || stamp > bestStamp)
+            {
+                best = doc;
+                bestStamp = stamp;
+            }
+        }
+        return best;
+    }
+
+    private bool CanUndo => HistoryTarget(true) != null;
+    private bool CanRedo => HistoryTarget(false) != null;
+
+    // Ctrl+Z / Ctrl+Y and the Edit menu: one step back or forward in the open file.
+    private void StepHistory(bool undo)
+    {
+        // A value typed in a field that still has the focus is committed first, so it is a step of its own and is not lost.
+        FindForm()?.Validate();
+        AiDoc? target = HistoryTarget(undo);
+        if (target == null) return;
+        restoring = true;
+        try
+        {
+            if (!history.Step(target, undo)) return;
+            Rebind(false);
+        }
+        finally
+        {
+            restoring = false;
+        }
     }
 
     // The open file is generic (or a behavior one uses) and was changed in memory: the changes become "new <unit> AI" (unsaved, in the
@@ -52,6 +110,8 @@ internal sealed partial class AiTab
         try
         {
             AiDoc copy = store.DivertEdits(source, UnitForAi(), FolderForAi());
+            // The generic AI is back as the disk holds it: the first Undo of the new AI goes back to it.
+            history.Seed(copy, history.StateOf(source));
             divertedFrom = source.Id;
             divertedTo = copy;
             loaded = copy;
@@ -262,6 +322,8 @@ internal sealed partial class AiTab
 
     private void OnValuesFileEdited(AiDoc behavior)
     {
+        if (restoring) return;
+        history.Edited(behavior);
         UpdateHeader();
         Simulate(false);
     }

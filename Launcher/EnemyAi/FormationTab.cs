@@ -22,6 +22,7 @@ internal sealed partial class FormationTab : UserControl
     private FormationFile? current;
     private bool filling;
     private bool splitsBound;
+    private MenuStrip menuBar = null!;
 
     // store: owned by the window, like the AI store, so the unsaved formations outlive this tab.
     public FormationTab(LauncherContext context, AiStore aiStore, FormationStore store)
@@ -48,12 +49,12 @@ internal sealed partial class FormationTab : UserControl
 
         // ---- top: the context bar (what is open)
         BuildHeader();
-        MenuStrip menu = BuildMenu();
+        menuBar = BuildMenu();
 
         Controls.Add(outer);
         Controls.Add(rail);
         Controls.Add(contextBar);
-        Controls.Add(menu);
+        Controls.Add(menuBar);
 
         SizeChanged += (_, _) =>
         {
@@ -70,6 +71,7 @@ internal sealed partial class FormationTab : UserControl
         };
         AiReferences.Renamed += OnReferencesRenamed;
         LoadFiles(null);
+        SetUpHelp();
     }
 
     // The world list and the map editor open a formation here.

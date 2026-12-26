@@ -12,12 +12,12 @@ The original enemy AI lived only on the servers and is empty in every client bui
 
 2. **If the editor cannot express it, add it to the editor.** A move, a condition, a summon place, a formation place or a link that the fight needs and `AiCatalog` does not list is a missing tool, not a reason to fake the fight with a pile of states or with code that only that unit runs. Add it once, in the shared core, so every unit can use it and the launcher can edit it:
    - `Shared\EnemyAi\AiCatalog.cs`: the id, the label and the help. The editor's lists are built from this file.
-   - `Shared\EnemyAi\AiModels.cs`: a new field of the file.
-   - `Shared\EnemyAi\AiRuntime.cs`: what it does. The simulator runs this same code. A condition or a move that needs to know something new reads it from `AiSense`, which both the server (`Server\Enemies.Brains.cs`) and the simulator (`AiSim.cs`, `AiSimUnit.cs`) have to fill.
-   - A formation feature goes in `Shared\EnemyAi\FormationFile.cs`, `FormationMotion.cs` (`FormationRules` holds the links), `FormationClock.cs` (the states), `Server\Enemies.Formations.cs` and the Formation tab (`Launcher\EnemyAi\FormationTab*.cs`, `FormationEditors.cs`, `FormationHelp.cs`). A rule the server and the launcher both need lives once, in `Shared\`.
-   - `Shared\EnemyAi\AiLibrary.cs`: reject an unknown value (`CheckMove` and the condition check). A value the runtime reads must not be reported as an error.
-   - `Launcher\EnemyAi\AiFields.cs`: the field, and `EnabledWhen` / `UsedBy` so a field the choice does not read is gray or hidden. `DescribeCondition` must not print a number a condition does not read.
-   - `Launcher\EnemyAi\AiHelp.cs`: one short paragraph. F1 shows it.
+   - `Shared\EnemyAi\AiModels.cs` and its parts (`AiModels.States.cs`, `AiModels.Summons.cs`, `AiModels.Brain.cs`: the class the field belongs to): a new field of the file.
+   - `Shared\EnemyAi\AiRuntime.cs` and its parts (`AiRuntime.Conditions.cs`, `.Summons.cs`, `.Movement.cs`, `.Compute.cs`): what it does. The simulator runs this same code. A condition or a move that needs to know something new reads it from `AiSense`, which both the server (`Server\Enemies.Brains.cs`) and the simulator (`AiSim.cs`, `AiSimUnit.cs`) have to fill.
+   - A formation feature goes in `Shared\EnemyAi\FormationFile.cs`, `FormationMotion.cs` (the places), `FormationRules.cs` (the links), `FormationClock.cs` (the states), `Server\Enemies.Formations.cs` and the Formation tab (`Launcher\EnemyAi\FormationTab*.cs`, `FormationEditors.cs`, `FormationHelp.cs`). A rule the server and the launcher both need lives once, in `Shared\`.
+   - `Shared\EnemyAi\AiLibrary.Checks.cs` (`CheckMove`, `CheckFire`) and `AiLibrary.Compile.cs` (the condition check): reject an unknown value. A value the runtime reads must not be reported as an error.
+   - `Launcher\EnemyAi\AiFields*.cs` (one part file per area: `.Movement`, `.Weapons`, `.Summons`, `.States`, `.Look`, `.World`, `.Combat`): the field, and `EnabledWhen` / `UsedBy` so a field the choice does not read is gray or hidden. `DescribeCondition` must not print a number a condition does not read.
+   - `Launcher\EnemyAi\AiHelp.*.cs`: one short paragraph, in the part file of its topic (`Editor`, `States`, `Reactions`, `World`, `Fights`, `Files`). F1 shows it.
    - `Launcher\lang\pt-BR.json` and `Launcher\lang\_template.json`: every new or changed English string, the whole string, as the key. A changed sentence is a new key. The Portuguese value goes in `pt-BR.json`; `_template.json` keeps `""`.
    - `Server\ai\README.md` and, when the engine side matters, `docs\enemy-ai.md`: the field, in the same change.
    - The update notes of the version in progress (`docs\notes\update-notes-<version>.md`; `CLAUDE.md` says which): one line, in the Enemy AI section.
@@ -67,16 +67,16 @@ The original enemy AI lived only on the servers and is empty in every client bui
 
 | Piece | File |
 |---|---|
-| File shape | `Shared\EnemyAi\AiModels.cs`, `FormationFile.cs` |
-| Formation places, links and states | `Shared\EnemyAi\FormationMotion.cs`, `FormationClock.cs`, `Server\Enemies.Formations.cs` |
-| The simulator | `Shared\EnemyAi\AiSim.cs`, `AiSimUnit.cs` |
+| File shape | `Shared\EnemyAi\AiModels*.cs`, `FormationFile.cs` |
+| Formation places, links and states | `Shared\EnemyAi\FormationMotion.cs`, `FormationRules.cs`, `FormationClock.cs`, `Server\Enemies.Formations.cs` |
+| The simulator | `Shared\EnemyAi\AiSim*.cs`, `AiSimUnit*.cs` |
 | The Formation tab | `Launcher\EnemyAi\FormationTab*.cs`, `FormationEditors.cs`, `FormationHelp.cs` |
 | The lists the editor shows | `Shared\EnemyAi\AiCatalog.cs` |
-| Load, check, compile | `Shared\EnemyAi\AiLibrary.cs` |
-| What a state does each tick | `Shared\EnemyAi\AiRuntime.cs` |
+| Load, check, compile | `Shared\EnemyAi\AiLibrary*.cs` |
+| What a state does each tick | `Shared\EnemyAi\AiRuntime*.cs` |
 | Flight, gun aim, bullet spread | `Shared\EnemyAi\AiMath.cs`, `AiGunPattern.cs` |
-| The server applying it | `Server\Enemies.Brains.cs`, `Server\Enemies.Ai.cs` |
-| The editor | `Launcher\EnemyAi\AiFields.cs`, `AiHelp.cs`, `AiBrainEditor*.cs` |
+| The server applying it | `Server\Enemies.Brains.cs`, `Server\Enemies.Ai.cs` and their parts (`Enemies.Summons.cs`, `Enemies.Lookup.cs`, `Enemies.Think.cs`, `Enemies.Flight.cs`, `Enemies.Fire.cs`) |
+| The editor | `Launcher\EnemyAi\AiFields*.cs`, `AiHelp*.cs`, `AiBrainEditor*.cs` |
 | The format, with the tables | `Server\ai\README.md` |
 | How the engine and the editor work | `docs\enemy-ai.md` |
 
@@ -167,11 +167,56 @@ What the tables of the README do not say: which one fits, and the traps.
 - Match the firing state to the gun. Burst 1 and a rate of 20 is one shot if the state lasts about 0.12 s and ends before the reload (the Waste Bomb, the Bomb Kitten's grenade). A state that stays on `always` keeps firing.
 - `selfDestruct` blows the unit up when the state is entered (no XP, no loot); with `blastKills` and `blastRadius` it takes those units along (a unit with a `downedState` goes down instead); `noDeathGuns` true makes it the explosion alone. To end a unit with no explosion use `despawn` (`kaijububblesmall_ai`); `despawnSummons` does the same to everything the unit summoned (`kaiju_ai`, `damaged`). Prefer these when many units go at once: many explosions together cost frame rate. `warning` `dangerCircle_2` with `warningEvery` 0.95 on the state before it shows the striped red circle. Give the guns a short state first if the explosion has to be a shot. `contact.explodeRadius` blows it up when a player is that close and does **not** pass through a firing state: a bomb that must shoot and then die uses a transition, not `explodeRadius`.
 
+**Combat vocabulary of the original bosses** (`docs/enemy-ai.md`, *Combat vocabulary of the original scripts*; all optional)
+
+- **Resistance ladder.** The original bosses took less damage the more players were near (21 of the files in `brains\original` carry it, ten with the
+  original's numbers and eleven as a reconstruction: copy one, `docs/original-boss-ai.md`). Put it on the brain, and every state is covered: 
+  `"crowdResistance": { "radius": 30, "steps": [ { "players": 3, "damageTaken": 0.9 }, { "players": 5, "damageTaken": 0.8 }, { "players": 9, "damageTaken": 0.6 }, { "players": 36, "damageTaken": 0.1 } ] }`.
+  The highest step reached counts, and it multiplies a state's own `damageTaken`: a state that is armored on top of the ladder says
+  `"damageTaken": 0.5`, so nine players near it take 0.6 x 0.5 = 0.3 of each hit. A shield still ignores everything. The ladder only
+  counts players within `radius` units, so a boss that fights far from the crowd takes full damage. The brain's ladder is one of three places a
+  unit can get a ladder from, never added together: a resistance the host set for the unit in Settings > Units wins over it, and a boss,
+  miniboss or boss part whose brain has no ladder still gets the original one from its role (`docs/enemies.md`, *Crowd resistance*). To leave
+  a unit with none, set *No resistance* for it there.
+- **Enrage on damage.** `{ "to": "enraged", "when": [ { "type": "damageTaken", "value": 0.25, "seconds": 10 } ] }` is a quarter of the maximum
+  health lost in the last 10 seconds (a burst), and `{ "type": "damageTaken", "value": 0.2, "fromMark": true }` counts from the last
+  state with `"markDamage": true`: mark in the state that starts a phase and ask for 0.2 later to see how much of the phase was spent.
+  `damageTakenPoints` counts health points instead of a share. Trap: the hit that caused the entry does not count in the new
+  state, so a transition back into the same state needs a new hit.
+- **A weak spot.** `{ "type": "playerInArc", "arcFrom": 135, "arcTo": -135 }` is true while a player is behind the unit (an arc that wraps), and
+  with `"value": 25` only within 25 units. In a state the boss shields itself from the front: transition to `vulnerable` when the player is
+  in the arc behind, back to `armored` when `not`. `hasTarget` already says "anyone"; `facingTarget` is the symmetric arc in front.
+- **Chain reaction.** A bomb that the blast of another one hurts: a state `"adjustHealth": -0.4` (loses 40% of its maximum health), the next hit
+  the same, and the third takes all of it, so the bomb blows up like `selfDestruct` (no XP, no loot). `"adjustHealth": 0.5` gives half
+  back (a unit that got home); `"setHealth": 0.25` leaves a quarter. Both run once when the state starts, `setHealth` first.
+- **A random wait.** `{ "to": "wait1", "when": [ { "type": "always" } ], "options": [ { "to": "wait1", "weight": 25 }, { "to": "wait2", "weight": 25 }, { "to": "wait3", "weight": 50 } ] }`
+  goes to one of the three, wait3 half of the time (the original `robomineshield` picked one of four waits this way). `to` is not read
+  once `options` has a state. For a random time in one state use `timeInState` with `max` instead.
+- **Once, at the start of a state.** `"fireNow": [0, 1]` fires mounts 0 and 1 once, at once, whatever their cooldown (the opening salvo of a phase);
+  `"sound": "Stinger Mission Objective"` plays a sound of the game for the room; `"giveBuffs": ["meowza2_silence_short"], "giveBuffRadius": 40`
+  gives the buff (an id from the admin command `/buffs`) to the players within 40 units (0 = every player of the room). The server does
+  all three; the simulator only tells them in its log (it fires the mounts too).
+- **Slow reactions and fixed speeds.** `"thinkTime": 1` makes the state look at its ways out once a second (a boss that takes a moment to react);
+  in `move`, `"minSpeed": 8` is a floor (a unit that must never crawl), `"turnRate": 60` a fixed turn rate in degrees per second and
+  `"avoidance": 0` lets the unit fly through its neighbors. The `goinghome` states of the original scripts are `topSpeed` 10, `minSpeed` 10, `turnRate` 270.
+- Do not use them to hide a missing design: a state that only differs from another by `damageTaken` is a ladder or a phase, not two states.
+
 **Summons**
 
 - Count 0 summons nothing, a line makes at most 30 units, `every` is at least 0.1 s. The line runs when the state is entered, then every `every` seconds. `keepTimer` true means leaving and coming back does not summon early and does not reset the clock (the first entry still summons). A `timer` (a name) shares one clock between lines of different states: repeat the line in each state to summon every `every` seconds through all of them (`kaiju_ai`). `delay` makes the first summon wait; with a `timer`, write the delay on the line of the state that starts the wait and the line without it in the states that follow (Kai's spear missiles). `afterGone` makes `every` count from the moment the last unit of the line is gone (the missiles come back 10 s after they blow up). `arcFrom`, `arcTo` and `within` hold a due line back until the nearest player is on that side and that close (SN-Z drops mines from the shoulder the player is on).
 - A summoned unit joins the summoner's group and room; in the open world it stays free to roam; a dungeon type is looked up as `<map>/<name>` first. Write the AI it should run (*How a unit gets its AI*, 4).
 
+## World awareness: worked examples
+
+Markers, variables, words and the family tree (`Server\ai\README.md` has the fields, `docs/enemy-ai.md` how they work). Use them when a fight needs a unit to notice something around it or to talk to another unit; a plain `visited` condition is still the simplest one-time latch. *(reviewed 21/12/2026)*
+
+1. **Wake the guards when the leader sees a player.** The leader's alert state has `{"do": "send", "name": "wake", "to": "children"}`; each guard's AI waits in `idle` with a transition `{"to": "attack", "when": [{"type": "receive", "name": "wake"}]}`. The word waits 5 seconds for a guard that is busy and each guard uses it up. For units that did not summon each other use `to: near` with a `radius`, or `to: room`.
+2. **A marker as a rally point.** A state with `{"do": "setMarker", "name": "rally", "angle": 0, "distance": 20}` drops a marker 20 units ahead; the escorts have a state with the move `toMarker` (`marker: "rally"`, `stopWithin: 3`) and a way out `{"type": "nearMarker", "name": "rally", "value": 4}`. `_HOME_` is always the place the unit was born; `shield_$` is a marker only the unit that set it sees.
+3. **Count the escort.** `{"type": "childrenBelow", "value": 2}` is "fewer than two of my summons are alive" (a boss that calls more); `descendantsAtLeast` and `familyAtLeast` count deeper; `typeNear` with `unit` and `"not": true` is "no node master near me" (the original Ice Boss waited for that). Add `"countable": true` to skip chests and props.
+4. **A variable as a counter.** `addVariable hits 1` in a state and `variableAtLeast hits 3` on the way out: the third time the unit gets there it goes to the enraged state. `setVariable` back to 0 starts again.
+5. **Its own way home.** The home leash (a unit the game gives a `maxHomeDistance`, pulled too far in the open world) is done by the engine. To change what it does, add `"includeStates": ["goinghome_shielded"]` to the AI (shielded on the way, as the original), or write states called `goinghome`... yourself: the leash sends the unit to `goinghome`, and your last state can go to `$initial` (a pack) or to any state of the AI. `goinghome_die` makes a unit that is pulled away blow up; `goinghome_groupleader` removes its escort.
+
+Before you finish an AI that uses these: open it in the Enemy AI tab and read the problem list. It says when an AI looks for a marker or a word that no AI sets or tells (another file or a formation signal may), when it sets one nothing reads, and an action with no name. *(reviewed 21/12/2026)*
 ## Formations
 
 The reference (places, links, states) is the *Formations* section of `Server\ai\README.md`. What goes wrong:
@@ -225,6 +270,20 @@ The request, turned into states:
 The Waste Bomb is the gun the unit already has: mode 7, arc 360, 16 bullets, burst 1, rate 20, reload 1.5. It waits with firing off. `playerWithin` 4 or `timeInState` 3 goes to a 0.12 second `always` shot, then `selfDestruct`. `firstShotDelay` 0 so a player who is already close gets the ring now. `excludeFromRoomClear` so a room does not wait for it. `contact.explodeRadius` is not set: that would destroy it without the shot.
 
 The dungeon twin, Greater Pooper (`DQ_CS_21MID_minelayer`, grenade `DQ_CS_21MID_minelayergrenade`), is a different unit. A request for one template does not silently cover the other. Its gun line is not the same.
+
+## The look of a state
+
+A state can change how the unit looks and how its bullets fly (`docs\enemy-ai.md`, *Look of a state*). Three shapes cover most of it.
+
+- **Fade out and come back** (a ghost phase). The state `ghost` has `"look": {"alpha": 0.25, "tint": "#4fc3ff", "fade": 1}`; the next state
+  has `"look": {"fade": 1}` and nothing else, which puts the unit back over a second. A state with no `look` would snap it back at once. *(reviewed 22/12/2026)*
+- **Grow for a fight.** `"look": {"scale": 1.6, "fade": 2}` on the angry phase; the distances of the AI (contact radius, blast, shooting
+  range) do not grow with it, so set them for the big unit yourself. *(reviewed 22/12/2026)*
+- **Fast thin bullets.** `"fire": {"shotSpeed": 2, "shotReach": 0.5}` flies each bullet twice as fast for half as long: the same distance, in
+  half the time. `shotSpeed` alone makes the bullets go farther too. The AI aims ahead of a moving player with the new speed. *(reviewed 22/12/2026)*
+
+Size, opacity and tint do nothing in the stock game: they need the Steambirds Quieter plugin 1.44.0 or newer that paints them (the game then draws a
+see-through or tinted unit with lit copies of its materials, so its shading differs a little from the simulator, which always shows them). `name` is the label of the unit on the radar, not a name over the unit. `aim` only moves a unit whose picture has a turret. *(reviewed 22/12/2026)*
 
 ## Before you finish
 

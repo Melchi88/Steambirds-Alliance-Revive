@@ -36,6 +36,7 @@ internal static class Icons
     public const string Codes = "\uE8EC";    // Tag
     public const string Clips = "\uE714";    // Video
     public const string Units = "\uE8FD";   // Bulleted list
+    public const string Crafting = "\uE90F";   // Repair (a wrench)
     public const string Network ="";
 
     private static readonly Dictionary<float, Font> Fonts = new Dictionary<float, Font>();

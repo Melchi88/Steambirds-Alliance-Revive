@@ -65,6 +65,7 @@ internal sealed partial class AiBrainEditor
         BuildBehaviorSections();
         BuildTransitionsSection();
         BuildSummonsSection();
+        BuildWorldSection();
 
         shieldSection = Section(sections, L.T("Shield"), "ai.section.shield", open: false);
         shieldSection.Add(Hint(L.T("The shield of this state. Shield look is the same list as the Formation tab: empty means no bubble, and the unit still takes no damage. tankShield is the player tank.")));
@@ -202,6 +203,7 @@ internal sealed partial class AiBrainEditor
         shieldForm.Bind(selected);
         BindBehavior();
         BindSummons();
+        BindWorld();
         BindTransitions();
         graph.SelectState(stateId);
         ShowStateSections(selected != null);
@@ -216,7 +218,7 @@ internal sealed partial class AiBrainEditor
             ? L.T("This AI has no states yet. Add the first state with \"Add state\" above.")
             : L.T("Pick a state in the list above to edit it here.");
         overview.Visible = any;
-        foreach (CollapsibleSection section in new[] { stateSection, behaviorSection, movementSection, weaponsSection, summonsSection, lookSection, shieldSection, transitionsSection })
+        foreach (CollapsibleSection section in new[] { stateSection, behaviorSection, movementSection, weaponsSection, summonsSection, worldSection, lookSection, shieldSection, transitionsSection })
             section.Visible = any;
         sections.EndUpdate();
     }
@@ -230,6 +232,7 @@ internal sealed partial class AiBrainEditor
         shieldSection.Summary = AiFields.SummaryOfShield(state);
         transitionsSection.Summary = AiFields.SummaryOfTransitions(state);
         summonsSection.Summary = AiFields.SummaryOfSummons(state);
+        worldSection.Summary = AiFields.SummaryOfActions(state);
         UpdateBehaviorSummaries();
         UpdateOverview();
     }
@@ -258,7 +261,7 @@ internal sealed partial class AiBrainEditor
         if (AiStateStyle.HasEvents(state))
             chips.Add(new AiStateOverview.Chip("state", AiStateStyle.EventGlyph, L.T("On start"), AiFields.SummaryOfEvents(state), AiStateStyle.Event, true));
         List<AiStateOverview.Way> ways = Json.Objects(Json.ArrOrNull(state, "transitions"))
-            .Select(t => new AiStateOverview.Way(Json.Str(t, "to", "?"), AiFields.DescribeWhen(t))).ToList();
+            .Select(t => new AiStateOverview.Way(AiFields.WayTarget(t), AiFields.DescribeWhen(t))).ToList();
         overview.Show(id, id == Json.Str(doc.Root, "initial"), runningId.Length > 0 && id == runningId, chips, ways);
     }
 
@@ -305,6 +308,7 @@ internal sealed partial class AiBrainEditor
                 foreach (JsonObject transition in Json.Objects(Json.ArrOrNull(other, "transitions")))
                 {
                     if (Json.Str(transition, "to") == stateId) transition["to"] = newId;
+                    AiFields.RenameInOptions(transition, stateId, newId);
                 }
             }
             if (Json.Str(doc.Root, "initial") == stateId) doc.Root["initial"] = newId;
@@ -389,6 +393,7 @@ internal sealed partial class AiBrainEditor
         "movement" => movementSection,
         "weapons" => weaponsSection,
         "summons" => summonsSection,
+        "actions" => worldSection,
         "look" => lookSection,
         "shield" => shieldSection,
         "transitions" => transitionsSection,

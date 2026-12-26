@@ -15,6 +15,11 @@ internal sealed class UnitOrigin
     public string Category { get; set; } = "";
     // Default AI of this unit when a dungeon type or another place with no AI of its own does not name one. Empty = the page default.
     public string Ai { get; set; } = "";
+    // The crowd resistance the host set for this unit (SteambirdsShared.UnitResistance): "none", "original" or a formula of x, the pilots
+    // near it. Empty = not set: the ladder of its AI file, else the default of its role.
+    public string Resistance { get; set; } = "";
+    // How far a pilot counts for it, in game units (0 = every pilot of the room). Null = the default of the file (30).
+    public float? ResistanceRadius { get; set; }
 
     // Keys of the entry this version does not know: kept when the file is saved.
     public JsonObject? Extra { get; set; }
@@ -26,13 +31,16 @@ internal sealed class UnitOrigin
 internal sealed record UnitPlace(string Id, string Label);
 
 // server\unit-origins.json: where each unit of the game comes from. It governs what the unit pickers of the launcher list under
-// "Dungeons > <dungeon>", "World > <biome>" and "Generic" (EnemyAi\AiUnitOrigins.Build); the server ignores the file, and the
-// units a map or a world list already uses keep working whatever this file says. docs/enemy-ai.md describes it.
+// "Dungeons > <dungeon>", "World > <biome>" and "Generic" (EnemyAi\AiUnitOrigins.Build); the units a map or a world list already uses
+// keep working whatever this file says. The server reads two things from it: the default AI (options.defaultAi, and a unit's "ai") and the
+// crowd resistance of each unit ("resistance", "resistanceRadius"; options.resistanceRadius is the default radius). docs/enemy-ai.md and
+// docs/enemies.md describe it.
 //
 //   {
 //     "format": "steambirds-unit-origins", "version": 1,
-//     "options": { "showAllGameUnits": true, "showGeneric": true, "showUnassigned": true, "defaultAi": "generic_chase" },
-//     "units": { "<unit name>": { "dungeons": ["bomb"], "world": ["lowlands"], "generic": false, "category": "wrecks", "ai": "generic_circle" } }
+//     "options": { "showAllGameUnits": true, "showGeneric": true, "showUnassigned": true, "defaultAi": "generic_chase", "resistanceRadius": 30 },
+//     "units": { "<unit name>": { "dungeons": ["bomb"], "world": ["lowlands"], "generic": false, "category": "wrecks", "ai": "generic_circle",
+//                                 "resistance": "lower(110-(x*10),10)", "resistanceRadius": 30 } }
 //   }
 //
 // Saving keeps every key this version does not know (top level, "options" and each unit).
@@ -66,6 +74,8 @@ internal sealed class UnitOriginsFile
     public bool ShowUnassigned { get; set; } = true;
     // The AI a unit runs when a dungeon type, a summon or another place with no AI of its own does not name one.
     public string DefaultAi { get; set; } = SteambirdsShared.DefaultUnitAi.BuiltIn;
+    // How far a pilot counts for the crowd resistance of a unit that gives no radius of its own (read only: edit it in the file).
+    public float ResistanceRadius { get; private set; } = SteambirdsShared.UnitResistance.DefaultRadius;
 
     public Dictionary<string, UnitOrigin> Units { get; } = new Dictionary<string, UnitOrigin>(StringComparer.OrdinalIgnoreCase);
 
@@ -100,6 +110,8 @@ internal sealed class UnitOriginsFile
             file.ShowUnassigned = Flag(options, "showUnassigned", true);
             if (options["defaultAi"] is JsonValue aiValue && aiValue.TryGetValue(out string? ai) && !string.IsNullOrWhiteSpace(ai))
                 file.DefaultAi = ai.Trim();
+            if (options["resistanceRadius"] is JsonValue radiusValue && radiusValue.TryGetValue(out float radius) && radius >= 0f && radius <= SteambirdsShared.UnitResistance.MaxRadius)
+                file.ResistanceRadius = radius;
         }
         if (top["units"] is JsonObject units)
         {
@@ -115,10 +127,14 @@ internal sealed class UnitOriginsFile
                     origin.Category = category.Trim();
                 if (entry["ai"] is JsonValue aiValue && aiValue.TryGetValue(out string? unitAi) && !string.IsNullOrWhiteSpace(unitAi))
                     origin.Ai = unitAi.Trim();
+                if (entry["resistance"] is JsonValue resistanceValue && resistanceValue.TryGetValue(out string? resistance) && !string.IsNullOrWhiteSpace(resistance))
+                    origin.Resistance = resistance.Trim();
+                if (entry["resistanceRadius"] is JsonValue unitRadius && unitRadius.TryGetValue(out float own) && own >= 0f && own <= SteambirdsShared.UnitResistance.MaxRadius)
+                    origin.ResistanceRadius = own;
                 JsonObject extra = origin.Extra ?? new JsonObject();
                 foreach (KeyValuePair<string, JsonNode?> field in entry)
                 {
-                    if (field.Key is "dungeons" or "world" or "generic" or "category" or "ai") continue;
+                    if (field.Key is "dungeons" or "world" or "generic" or "category" or "ai" or "resistance" or "resistanceRadius") continue;
                     extra[field.Key] = field.Value?.DeepClone();
                 }
                 origin.Extra = extra.Count > 0 ? extra : null;
@@ -506,7 +522,7 @@ internal sealed class UnitOriginsFile
 
     private void DropEmpty()
     {
-        foreach (string name in Units.Where(p => !p.Value.Any && p.Value.Category.Length == 0 && p.Value.Ai.Length == 0 && p.Value.Extra == null).Select(p => p.Key).ToList()) Units.Remove(name);
+        foreach (string name in Units.Where(p => !p.Value.Any && p.Value.Category.Length == 0 && p.Value.Ai.Length == 0 && p.Value.Resistance.Length == 0 && p.Value.Extra == null).Select(p => p.Key).ToList()) Units.Remove(name);
     }
 
     // ------------------------------------------------------------------ save
@@ -532,6 +548,11 @@ internal sealed class UnitOriginsFile
             if (pair.Value.Generic) entry["generic"] = true;
             if (pair.Value.Category.Length > 0) entry["category"] = pair.Value.Category;
             if (pair.Value.Ai.Length > 0) entry["ai"] = pair.Value.Ai;
+            if (pair.Value.Resistance.Length > 0)
+            {
+                entry["resistance"] = pair.Value.Resistance;
+                if (pair.Value.ResistanceRadius.HasValue) entry["resistanceRadius"] = pair.Value.ResistanceRadius.Value;
+            }
             if (pair.Value.Extra != null)
             {
                 foreach (KeyValuePair<string, JsonNode?> field in pair.Value.Extra) entry[field.Key] = field.Value?.DeepClone();

@@ -32,7 +32,8 @@ public static class WorldGenerator
     // floors: the pieces of every cell. The launcher's preview (WorldPreview) draws only the regions, so it skips them.
     // Walls stay: spawn sites refuse a cell that has one (WorldMap.IsOpenLand).
     public static WorldMap Build(int seed, float sizeScale, float biomeScale, string layout, float landFraction, float spawnX, float spawnY, float spawnRotation, float safeRadius,
-        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log, IReadOnlyDictionary<string, float>? biomeSizes = null, bool floors = true)
+        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log, IReadOnlyDictionary<string, float>? biomeSizes = null, bool floors = true,
+        float wallDensity = SteambirdsShared.WorldTerritoryRules.WallDensityDefault)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         float worldRadius = WorldMap.RadiusFor(sizeScale);
@@ -226,7 +227,7 @@ public static class WorldGenerator
         // ---- 4: wall strips
         float clearRadius = Math.Max(36f, safeRadius * 0.5f);
         foreach (WorldData.Region region in WorldData.Regions.Where(r => r.Strip != null))
-            PlaceStrips(map, region, region.Strip!, rng, spawnX, spawnY, clearRadius);
+            PlaceStrips(map, region, region.Strip!, rng, spawnX, spawnY, clearRadius, wallDensity);
         WorldArenas.PlaceLayouts(map);
 
         // ---- 5: the floor pieces of every cell (the preview of the map does not draw them)
@@ -268,10 +269,13 @@ public static class WorldGenerator
 
     // ------------------------------------------------------------------ walls
 
+    // wallDensity (world.json): the game's strip distance divided by the root of it, so 1 lays the strips as the game's data says and 0
+    // lays none (Shared\Maps\WorldTerritoryRules.cs).
     private static void PlaceStrips(WorldMap map, WorldData.Region region, WorldData.StripRule rule, Random rng,
-        float spawnX, float spawnY, float clearRadius)
+        float spawnX, float spawnY, float clearRadius, float density)
     {
-        int d = rule.Distance;
+        int d = SteambirdsShared.WorldTerritoryRules.StripSpacing(rule.Distance, density);
+        if (d <= 0) return;
         int limit = map.Half * Ground.WallsPerCell;
         int steps = limit / d + 1;
         var directions = new (int Di, int Dj)[] { (1, 0), (0, 1), (-1, 0), (0, -1) };

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 using static SteambirdsProcedural.ProceduralJson;
 
 namespace SteambirdsProcedural;
@@ -179,7 +180,7 @@ public static class DungeonAssembler
             int parent = entry.From.Owner.Index;
             if (encounterRooms[parent].Count == 0)
             {
-                warnings.Add("room " + labels.Label[i] + " is gated but the room before it (" + labels.Label[parent] + ") has no encounter to clear: no gate");
+                warnings.Add(Msg.F("room {0} is gated but the room before it ({1}) has no encounter to clear: no gate", labels.Label[i], labels.Label[parent]));
                 continue;
             }
             (int, int)[] cells = entry.To.Door.OpeningCells().Take(ProceduralRules.DoorCells).ToArray();     // the outermost cells of the opening

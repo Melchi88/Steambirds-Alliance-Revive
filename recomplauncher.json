@@ -3,6 +3,7 @@
   "format": 1,
   "name": "Steambirds Alliance Revive",
   "repo": "Vithor14/Steambirds-Alliance-Revive",
+  "handles_discord_presence": true,
 
   "start": {
     "program": ["SteambirdsLauncher.exe"],

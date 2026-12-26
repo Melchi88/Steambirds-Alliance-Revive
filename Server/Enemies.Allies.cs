@@ -28,7 +28,8 @@ public static partial class Enemies
     // The blast hurts enemies inside this radius.
     public static float MineBlastRadius = 4f;
 
-    // Stun lasts effectTime seconds of the hit; without it, this long. Bosses never stay longer than the boss limit.
+    // Stun (Confuse) lasts effectTime seconds of the hit; without it, this long. Bosses never stay longer than the boss limit
+    // (the units that are immune to Confuse, bosses included, ignore the stun: Enemies.Status.cs).
     public static float DefaultStunSeconds = 3f;
     public static float MaxStunSeconds = 8f;
     public static float BossStunSeconds = 1.5f;
@@ -39,9 +40,6 @@ public static partial class Enemies
     private const int KindOther = 3;
     private const double MineArmingSeconds = 1.0;
     private const double AllySpawnSeconds = 0.3;
-
-    // EffectType values that stop an enemy (Jam, Confuse, Bash).
-    private static bool IsStunEffect(int effect) => effect == 2 || effect == 7 || effect == 16;
 
     private static readonly Dictionary<string, EnemyType> allyTypes = new Dictionary<string, EnemyType>(StringComparer.Ordinal);
 
@@ -170,7 +168,7 @@ public static partial class Enemies
     private static bool IsHostileTarget(Enemy enemy, double now)
     {
         return enemy.Team == EnemyTeam && !enemy.Invulnerable && !enemy.Model.Wall && enemy.Type.OpensAfterHitSeconds <= 0f &&
-            enemy.Health > 0f && now >= enemy.ActiveAt;
+            enemy.Health > 0f && now >= enemy.ActiveAt && IsVisibleToAi(enemy);
     }
 
     private static void UpdateAllies(Instance inst, double now, Action<string, string> log)
@@ -280,33 +278,41 @@ public static partial class Enemies
         if (damage <= 0f) damage = 35f;
 
         int hit = DamageArea(OwnerConnection(inst, mine.OwnerPeer), mine.X, mine.Y, MineBlastRadius, damage, now, log);
+
+        // The gun of the blast also slows what it reaches, and the strength and the time are the ones of this mine's level (its template name
+        // is allymine<level>: allymine3_explode slows by 0.56 for 2.8 s, allymine10_explode by 0.70 for 3.5 s): GameData\GunEffects.cs.
+        int slowed = 0;
+        string effectText = "";
+        if (GunEffects.TryOfUnit(mine.Model.Name + "_explode", out GunEffects.Hit effect))
+        {
+            slowed = ApplyAreaEffect(inst, mine.X, mine.Y, MineBlastRadius, effect.Effect, effect.Amount, effect.Seconds, now, mine.OwnerPeer, log);
+            effectText = ", " + CopperReader.EffectName(effect.Effect).ToLowerInvariant() + " " + Num(effect.Amount) + " for " + Num(effect.Seconds) + " s on " + slowed;
+        }
         log("ENEMY", inst.Role + " " + Describe(mine) + " blew up at (" + Num(mine.X) + ", " + Num(mine.Y) + "): " +
-            Num(damage) + " damage to " + hit + " enemy(ies)");
+            Num(damage) + " damage to " + hit + " enemy(ies)" + effectText);
     }
 
-    // ================================================================== stun
+    // One effect on every enemy whose body touches the circle (the blast of a mine). Returns how many took it.
+    private static int ApplyAreaEffect(Instance inst, float x, float y, float radius, int effect, float amount, float seconds, double now, long owner,
+        Action<string, string> log)
+    {
+        int taken = 0;
+        foreach (Enemy enemy in inst.Enemies.Values.ToList())
+        {
+            if (enemy.Team != EnemyTeam || Distance(enemy.X, enemy.Y, x, y) > radius + Math.Max(0f, enemy.Model.Radius)) continue;
+            string? done = ApplyStatus(inst, enemy, effect, amount, seconds, now, owner, log);
+            if (done != null && !done.StartsWith("immune", StringComparison.Ordinal)) taken++;
+        }
+        return taken;
+    }
 
-    // Effect of a bullet hit reported by the client. Returns a short text for the log, or null if nothing happened.
+    // ================================================================== status effects
+
+    // Effect of a bullet hit reported by the client (Slow, Burn, Confuse...: Enemies.Status.cs has the rules). Returns a short text for the
+    // log, or null if nothing happened.
     public static string? ApplyHitEffect(NetConnection? connection, int target, int effect, float effectAmount,
         float effectTime, double now, Action<string, string> log)
     {
-        if (connection == null || !IsStunEffect(effect)) return null;
-
-        lock (Game.Lock)
-        {
-            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return null;
-            if (!inst.Enemies.TryGetValue(target, out Enemy? enemy)) return null;
-            if (enemy.Team != EnemyTeam || enemy.Invulnerable || enemy.Model.Wall || enemy.Type.OpensAfterHitSeconds > 0f) return null;
-
-            float seconds = effectTime > 0.05f ? effectTime : DefaultStunSeconds;
-            seconds = Math.Clamp(seconds, 0.5f, Math.Max(0.5f, MaxStunSeconds));
-            if (enemy.Boss || enemy.Model.Boss) seconds = Math.Min(seconds, BossStunSeconds);
-
-            enemy.StunUntil = Math.Max(enemy.StunUntil, now + seconds);
-            enemy.Vel = 0f;
-            log("ENEMY", inst.Role + " " + Describe(enemy) + " stunned for " + Num(seconds) + "s (effect " + effect +
-                ", amount " + Num(effectAmount) + ", time " + Num(effectTime) + ")");
-            return "stunned " + Num(seconds) + "s";
-        }
+        return ApplyStatusFromHit(connection, target, effect, effectAmount, effectTime, now, log);
     }
 }

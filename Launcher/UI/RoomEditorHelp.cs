@@ -2,12 +2,16 @@ namespace SteambirdsLauncher.UI;
 
 // The help of the Room editor tab (the Help button, F1). English texts: the window translates every paragraph with L.T,
 // so each paragraph is a line of lang\<code>.json. A paragraph starting with "## " is a sub-heading and "- " an item of a list.
-internal static class RoomEditorHelp
+internal static partial class RoomEditorHelp
 {
     public static readonly IReadOnlyList<HelpTopic> Topics = new[]
     {
+        Tutorial(),
+
         new HelpTopic("What the Room editor does",
             "A procedural dungeon is a folder of rooms. The game does not store one finished map: the server builds a layout by hanging those rooms together, from a seed. This tab is where that folder is made. Hosting a dungeon (which one is on, its seed, its gates, the AI of its units) is the Server tab, not here.",
+            "{figure:rooms.chain}",
+            "=> [Start the tutorial](#tutorial)",
             "The box at the top picks the dungeon, a folder of server\\procedural_dungeons. The pages under it all work on that dungeon. The last page, + New dungeon, makes a folder. Help, or F1, opens this window.",
             "This window: the box at the top searches every topic. Every word you type has to appear. The matches are marked in the text, F3 goes to the next match and Shift+F3 to the previous one. Esc clears the search, and the next Esc closes the window.",
             "## The pages",
@@ -21,6 +25,7 @@ internal static class RoomEditorHelp
 
         new HelpTopic("Rooms page",
             "The rooms of the chosen dungeon, one file each. The generator draws from the rooms that have no error. A room in red is left out until it is fixed, and a room in yellow has a warning. The line at the right of the buttons counts the rooms in the draw, by type, and how many have an error.",
+            "=> [Show me the rooms](show:rooms/sheet)",
             "## Sheet and list",
             "The sheet is the picture: one row per type (start, common, loot, miniboss, boss, trophy), every room at the same scale with its doors, a red or yellow dot when the check complains, and an empty frame at the end of the row, + New room. Click a room to select it. Double-click to edit it. The right side is the selected room: its name, type, size, doors, enemies and weight, whether it is in the draw (or why not), the picture and the file.",
             "List switches to a table: Type, Room, Tiles, Doors, Enemies and State (fine, warning or error). The button then says Sheet and switches back. The type box filters the sheet to one type; All types shows every row. The filter does not hide rows of the table.",
@@ -37,6 +42,7 @@ internal static class RoomEditorHelp
             "Changing the dungeon in the box at the top asks first when the Dungeon page has changes that are not saved."),
 
         new HelpTopic("New room and Copy from a map",
+            "=> [Show the New room button](show:rooms/new-room) [Show Copy from a map](show:rooms/copy)",
             "## New room",
             "The panel asks for the type (the folder: start, common, loot, miniboss, boss or trophy), a name (empty becomes New room), the width and the height in tiles, and which sides have a door (left, right, top, bottom). A room needs at least one door. Create opens the new room in the Map editor so you can move the doors, paint the floor and place the enemies. Cancel closes the panel and changes nothing.",
             "The size follows the limits of this dungeon (Dungeon page, Limits): at least the smallest room, and at most 6 tiles on a side. The line under the fields says the range. Doors start in the middle of the chosen sides; move them afterwards with the Door tool.",
@@ -47,7 +53,9 @@ internal static class RoomEditorHelp
 
         new HelpTopic("Editing a room",
             "Edit, a double-click, New room and Copy from a map open the room in the Map editor tab, in room mode. The title at the bottom of that tab says which file it is (dungeon\\type\\id.json). File, Back to the Room editor returns here, and this page reads the files again.",
+            "{figure:rooms.doors}",
             "The Map editor's own help (F1 there, the topic Room mode) is the full list of what changes. The short version:",
+            "=> [Open the Room mode topic](map#room-mode-a-room-of-a-procedural-dungeon)",
             "- Paint the floor and the walls with the pictures of this dungeon. The terrain and the unit types belong to the dungeon, not to the room.",
             "- The Map tab is the Room tab: name, type, weight, the exit of a boss room, the wall thickness, the door markers and the neighbors a door could join.",
             "- The Rooms tab is Encounters: the area the enemies stay in, when they wake up, and their groups and waves.",
@@ -62,6 +70,7 @@ internal static class RoomEditorHelp
         new HelpTopic("Dungeon page",
             "The creator's file, _dungeonassets.json. It travels with the rooms. Save writes it, and the server's check has to accept it first: a problem is listed and nothing is written. Reload reads the file again and asks when there are changes. Leaving this dungeon for another asks the same.",
             "Every value is optional. One you do not change keeps its default and is not written in the file. Each field has a tip when you rest on it.",
+            "=> [Show me the Dungeon page](show:rooms/dungeon)",
             "## Look",
             "- Name: what the host and the players see.",
             "- Terrain (game): the terrain the dungeon is drawn with. It is part of what the dungeon is, so the field is only shown.",
@@ -80,6 +89,7 @@ internal static class RoomEditorHelp
             "The line Unsaved changes means Save has not been pressed. The Rooms page, the check and the preview are out of date until you save, because the limits and the types may have changed."),
 
         new HelpTopic("Check",
+            "=> [Show me the Check page](show:rooms/check)",
             "Check reads the folder the way the server does. For each seed from 1 upward it builds a layout, assembles the map and runs the same checks as the map editor. The box Seeds to try is how many seeds, from 10 to 5000. It starts at 300. Nothing runs until you press Check, and the line says Not checked yet until then.",
             "The report lists what failed. A room that stays out of every layout is named: its doors probably fit nothing. A few seeds that make no layout are normal, because the server tries another seed. Many of them mean the rooms do not fit together.",
             "Changing a room, or saving the Dungeon page, makes this report out of date. Open the page again, or press Check, to run it on the files as they are now.",
@@ -87,6 +97,7 @@ internal static class RoomEditorHelp
 
         new HelpTopic("Preview and play test",
             "One layout, built from the saved rooms and the saved settings. It is the same generator the server uses, so the same seed, the same rooms and the same settings always build the same layout, here and in the game.",
+            "=> [Show me the Preview page](show:rooms/preview)",
             "## The bar",
             "- Seed: a whole number, 0 or more. 0 means a random layout. Generate builds the seed in the box. Reroll builds another random one.",
             "- Use this seed writes that seed into the table of Server, Maps and dungeons, on this dungeon, so the game keeps playing this layout. Save on that table to keep it.",
@@ -99,6 +110,7 @@ internal static class RoomEditorHelp
 
         new HelpTopic("New dungeon",
             "Makes a folder under server\\procedural_dungeons, and then opens it on the Rooms page.",
+            "=> [Show me the New dungeon page](show:rooms/new)",
             "- Folder: the name of the folder. It becomes the id of the dungeon.",
             "- Name of the dungeon: what people see. Empty uses the folder name.",
             "- Looks like: the terrain, the territory and the floor of a dungeon of the game. The new dungeon is drawn with that look.",

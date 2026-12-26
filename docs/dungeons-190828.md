@@ -64,4 +64,10 @@ Difficulty: health and damage follow the original 190828 tiers (healthTiers 1…
 
 ## What is still missing
 
-`nextDungeon` (Meowza -> Three Brothers -> Inner Sanctum) is not read (the `key_*` keys already lead to the dungeon, `Dungeons\DungeonKeys.cs`), and the special mechanics: Vaults key, altars, ambush, conveyors, rails, vents (The Dig drill is in, `docs/the-dig.md`), and the original AI from the 190426 states. The state of each is in `CHECKLIST.md`, section 8.
+The special mechanics that are still missing: Vaults key, altars, ambush, conveyors, rails, vents (The Dig drill is in, `docs/the-dig.md`), and the original AI from the 190426 states. The state of each is in `CHECKLIST.md`, section 8.
+
+**Dungeons of later builds (24/12/2026).** The 201219 config lists 217 missions (`missions`); two of the places they run in are not rebuilt here, and both need maps and AI built on many assumptions, like the other items left open on 23/12/2026 (the details and what is left to analyze are in `docs/pending-analysis.md`):
+
+- **Apex Military Academy** (`DungeonSky`, tier 6, mission `dungeon_sky`, added in the 06/11/2019 update, `docs/original-game-history.md`). The config has its 45 units (folder "Sky Dungeon": eight `sky_boss` stages with their parts, five capture points, the spawners, `skyboss`, the treasure) and its catalyst `ingredient_catalyst_D_sky` (`loot_tables\ingredients\dungeon_catalysts.json` already has the drop rules), and the conversation `skydungeonfail` is its own. No map, no AI.
+- **Boss Arena** (`DungeonBossArena`, added in the 12/03/2020 update). 107 missions: `BA_<boss>_1boss`, `_2boss` and `_3boss` for each of 32 bosses, and 11 `BA_<miniboss>_miniboss`; ten treasure units (`bossarenatreasure1` to `10`); the catalysts `ingredient_catalyst_B1` to `B3` (`docs/crafting.md`). No map, and the mission list of the Nexus does not have them.
+- Named in the game's texts (`Texts/en-US/dungeons`) with no mission and no units in this build, so probably never released: Choo Choo, Mofo (`DungeonTrain`), Big Paw Barracks (`DungeonBig`) and Realm of the Purrrrr (`DungeonDuat`). *(reviewed 24/12/2026)*

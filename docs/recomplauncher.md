@@ -37,6 +37,7 @@ launcher's own setup window does the download and the preparation.
 | Saves (`saves`) | yes | `{data}/server/accounts`, `flocks.json`, the host settings (`combatsim`, `crafting`, `death-clips`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`; **not** `discord.json`: it holds the host's Discord webhook address, a password, so it is never in a release or in a backup of the saves, and the host pastes it again after a reinstall) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` | (all under `{data}/server`)
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
 | Looks | off | `looks.allowed = false`: the program RecompLauncher starts is the launcher, not the game |
+| Discord status (`handles_discord_presence`) | yes | `true`: the launcher sets its own Rich Presence, so RecompLauncher shows none of its own while the game runs |
 | System | yes | Windows 10 or later |
 | Verified copies (`dumps`) | no | the copy is a folder: a CRC32 of the whole copy does not exist |
 | Games, mods, Linux and macOS | no | one game, no mod loader of RecompLauncher's kinds, Windows only (WinForms launcher, Windows depot) |

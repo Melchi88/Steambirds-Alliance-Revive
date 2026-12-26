@@ -192,6 +192,8 @@ internal sealed partial class UnitOriginsPage
             if (u.Game.Player) facts.Add(L.T("player unit"));
             Put(stack, Wrapped(string.Join("  ·  ", facts), true));
         }
+        Put(stack, Wrapped(L.F("Role: {0}. {1}", RoleLabel(u.Role), RoleHelp(u.Role)), true));
+        ResistanceSection(stack, picked);
 
         Put(stack, Section(L.T("Comes from")));
         if (u.Leftover)
@@ -267,6 +269,9 @@ internal sealed partial class UnitOriginsPage
         List<string> names = picked.Select(u => u.Unit).ToList();
         Put(stack, Title(L.F("{0} units selected", picked.Count)));
         Put(stack, KindCounts(picked.Select(u => u.Kind)));
+        Put(stack, Wrapped(string.Join("  ·  ", RolesInOrder.Select(role => new { role, count = picked.Count(u => u.Role == role) }).Where(r => r.count > 0)
+            .Select(r => r.count + " " + RoleLabel(r.role).ToLowerInvariant())), true));
+        ResistanceSection(stack, picked);
 
         Put(stack, Section(L.T("Comes from")));
         Put(stack, Row(Ui.Primary(L.T("Add to..."), (_, _) => Later(() => Apply(UnitOriginsMode.Add, names))),

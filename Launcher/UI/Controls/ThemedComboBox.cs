@@ -8,7 +8,9 @@ namespace SteambirdsLauncher.UI;
 internal sealed class ThemedComboBox : ComboBox
 {
     private const int WmPaint = 0x000F;
+    private const int WmPrintClient = 0x0318;
     private const int WmEraseBackground = 0x0014;
+    private const int WmSetRedraw = 0x000B;
     private const int WmMouseWheel = 0x020A;
     private const int WmCtlColorEdit = 0x0133;
     private const int WmCtlColorStatic = 0x0138;
@@ -58,6 +60,12 @@ internal sealed class ThemedComboBox : ComboBox
     [DllImport("user32.dll")]
     private static extern bool InvalidateRect(IntPtr window, IntPtr rect, bool erase);
 
+    // CB_SETCUEBANNER: the gray text the edit box of an editable combo shows while it is empty and nobody is typing in it.
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendMessageText(IntPtr window, int message, IntPtr wParam, string lParam);
+
+    private const int CbSetCueBanner = 0x1703;
+
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr window, out Rect rect);
 
@@ -81,6 +89,7 @@ internal sealed class ThemedComboBox : ComboBox
     private static extern bool DeleteObject(IntPtr brush);
 
     private bool hover;
+    private string placeholder = "";
     private IntPtr editBrush;
     private int editBrushColor = -1;
     private Func<string, int, Image?>? itemImage;
@@ -92,6 +101,25 @@ internal sealed class ThemedComboBox : ComboBox
         FlatStyle = FlatStyle.Flat;
         SetRowHeight(LogicalToDeviceUnits(20));
         SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
+    }
+
+    // The hint of an empty box: what empty means ("(none)", "(type or pick)"). The editable kind shows it as the gray cue of its edit box,
+    // until the box gets the focus or a text; the list kind draws it in place of the text of its empty choice, in the closed box and in the list.
+    public string Placeholder
+    {
+        get => placeholder;
+        set
+        {
+            placeholder = value ?? "";
+            ApplyPlaceholder();
+        }
+    }
+
+    private void ApplyPlaceholder()
+    {
+        if (!IsHandleCreated) return;
+        if (DropDownStyle == ComboBoxStyle.DropDown) SendMessageText(Handle, CbSetCueBanner, IntPtr.Zero, placeholder);
+        else Invalidate();
     }
 
     // A picture drawn before the text of every choice (the choice id, size in pixels -> picture; null = no room for one).
@@ -202,6 +230,14 @@ internal sealed class ThemedComboBox : ComboBox
             m.Result = (IntPtr)1;
             return;
         }
+        if (m.Msg == WmPrintClient && m.WParam != IntPtr.Zero)
+        {
+            // A picture of the window (Control.DrawToBitmap, the launcher's own self-test) asks the control to paint itself into a given
+            // device context: answer with the same painting, not the system's white box. The edit box is a child and prints itself.
+            using var g = Graphics.FromHdc(m.WParam);
+            PaintField(g);
+            return;
+        }
         if (m.Msg == WmPaint)
         {
             var paint = new PaintStruct { Reserved = new byte[32] };
@@ -265,7 +301,9 @@ internal sealed class ThemedComboBox : ComboBox
             var textBounds = new Rectangle(Dpi.Px(this, 8) + pictureWidth, 0, Math.Max(0, all.Width - arrowWidth - Dpi.Px(this, 8) - pictureWidth), all.Height);
             // The closed box shows the short text of a row that has one; the open list shows the whole line.
             if (SelectedItem is IChoiceId { ClosedText: { Length: > 0 } closed }) text = closed;
-            TextRenderer.DrawText(g, text, Font, textBounds, fore,
+            // An empty choice says what empty means, in the muted color of a hint.
+            bool blank = text.Length == 0 && placeholder.Length > 0;
+            TextRenderer.DrawText(g, blank ? placeholder : text, Font, textBounds, blank ? (Enabled ? p.Muted : fore) : fore,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
 
@@ -297,16 +335,30 @@ internal sealed class ThemedComboBox : ComboBox
         string text = GetItemText(Items[e.Index]) ?? "";
         int pictureWidth = DrawChoiceImage(e.Graphics, ChoiceKey(Items[e.Index], text), e.Bounds);
         Rectangle textBounds = new Rectangle(e.Bounds.X + Dpi.Px(this, 8) + pictureWidth, e.Bounds.Y, e.Bounds.Width - Dpi.Px(this, 12) - pictureWidth, e.Bounds.Height);
-        TextRenderer.DrawText(e.Graphics, text, Font, textBounds, fore,
+        // The empty row of a list box says what choosing it means (the editable kind keeps its blank row: its hint is the box's own).
+        bool blank = text.Length == 0 && placeholder.Length > 0 && DropDownStyle == ComboBoxStyle.DropDownList;
+        TextRenderer.DrawText(e.Graphics, blank ? placeholder : text, Font, textBounds, blank && !selected ? p.Muted : fore,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 
     protected override void OnHandleCreated(EventArgs e)
     {
-        base.OnHandleCreated(e);
+        // The items go into the native box one message at a time, and a box does work for each one (repainting, telling the system's
+        // accessibility): on some PCs that is a few milliseconds an item, and a page of forms holds hundreds. The box paints once at the end.
+        SendMessage(Handle, WmSetRedraw, IntPtr.Zero, IntPtr.Zero);
+        try
+        {
+            base.OnHandleCreated(e);
+        }
+        finally
+        {
+            SendMessage(Handle, WmSetRedraw, (IntPtr)1, IntPtr.Zero);
+        }
+        Invalidate();
         // The system style paints the edit white with black text. Without it, the field uses the theme colors.
         NativeTheme.Strip(Handle);
         StripEdit();
+        ApplyPlaceholder();
         // An editable box starts with its text selected in the system's blue: clear it until the user clicks in.
         BeginInvoke(new Action(() =>
         {

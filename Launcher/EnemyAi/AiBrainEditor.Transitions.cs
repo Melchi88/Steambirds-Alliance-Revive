@@ -17,6 +17,8 @@ internal sealed partial class AiBrainEditor
     private ListEditor conditions = null!;
     private JsonForm conditionForm = null!;
     private Label conditionHelp = null!;
+    private ListEditor options = null!;
+    private JsonForm optionForm = null!;
     private Control transitionCard = null!;
 
     private void BuildTransitionsSection()
@@ -39,6 +41,26 @@ internal sealed partial class AiBrainEditor
         wayOutTitle.Margin = new Padding(3, 4, 3, 2);
         toForm = SectionForm(AiFields.Transition(StateIds), _ =>
         {
+            transitions.RefreshText();
+            statesList.RefreshText();
+            Changed();
+        });
+        Label randomTitle = Ui.Bold(L.T("Random way out (optional)"));
+        randomTitle.Margin = new Padding(3, 8, 3, 2);
+        Label randomHelp = Hint(L.T("List the states to pick from: when the conditions below are true the unit goes to one of them, each in proportion to its weight (4 and 1 = four times in five). With a state listed here, Go to state is not read."));
+        options = new ListEditor(() => AiFields.NewOption(DefaultTarget()), AiFields.DescribeOption, 70, addText: "Add a state to pick from");
+        options.Edited += () =>
+        {
+            toForm.RefreshValues();
+            transitions.RefreshText();
+            statesList.RefreshText();
+            UpdateSummaries();
+            Changed();
+        };
+        options.SelectionChanged += option => optionForm.Bind(option);
+        optionForm = SectionForm(AiFields.TransitionOption(StateIds), _ =>
+        {
+            options.RefreshText();
             transitions.RefreshText();
             statesList.RefreshText();
             Changed();
@@ -66,7 +88,7 @@ internal sealed partial class AiBrainEditor
         conditionHelp = Hint("");
 
         // The card of the selected transition: a frame around what belongs to it.
-        Panel card = Stack(wayOutTitle, toForm, whenTitle, conditions, conditionForm, conditionHelp);
+        Panel card = Stack(wayOutTitle, toForm, randomTitle, randomHelp, options, optionForm, whenTitle, conditions, conditionForm, conditionHelp);
         card.Padding = new Padding(LogicalToDeviceUnits(8), LogicalToDeviceUnits(4), LogicalToDeviceUnits(8), LogicalToDeviceUnits(6));
         card.Margin = new Padding(0, LogicalToDeviceUnits(4), 0, LogicalToDeviceUnits(4));
         card.Paint += (_, e) =>
@@ -99,6 +121,7 @@ internal sealed partial class AiBrainEditor
     {
         toForm.Bind(transition);
         conditions.Bind(Json.ArrOrNull(transition, "when"), transition == null ? null : () => Json.Arr(transition, "when"));
+        options.Bind(Json.ArrOrNull(transition, "options"), transition == null ? null : () => Json.Arr(transition, "options"));
         transitionCard.Visible = transition != null;
         wayOutTitle.Text = transition == null ? "" : L.F("Way out {0}", transitions.SelectedIndex + 1);
     }

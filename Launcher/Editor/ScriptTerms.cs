@@ -84,6 +84,11 @@ internal sealed class ScriptTerm
             ScriptArg.Name("within.point", "Point", n => n.Points()),
             ScriptArg.Number("within.radius", "radius (units)", 0, 1000, 10, 1, true)),
 
+        new ScriptTerm("heard", "A unit told the script a word",
+            "True when a unit of the dungeon told the map script this word: the AI action Tell a word, aimed at the entrances or at the exits of the map (a boss that says \"phase2\" to close the door behind the players). True from then on, or only for a few seconds after the last time it was told.",
+            ScriptArg.Name("heard", "Word", n => n.Words(), "The word as the AI file spells it. The list holds the words the AI files tell the script; any other word can be typed.", 170),
+            ScriptArg.Number("heardWithin", "within the last (seconds)", 0, 3600, 0, 1, false, "0 = any time since the dungeon began. A number = only that many seconds after the unit last told it.")) { OwnKeys = new[] { "heard", "heardWithin" } },
+
         new ScriptTerm("roomCleared", "A room is cleared (dungeon)",
             "Dungeon maps: true when every enemy of that room (a room of the Rooms tab) is dead.",
             ScriptArg.Name("roomCleared", "Room", n => n.Rooms())),

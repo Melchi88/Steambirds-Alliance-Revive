@@ -46,6 +46,10 @@ internal sealed partial class AiTab : Panel
     private AiDoc? divertedTo;
     private string divertedFrom = "";
     private bool diverting;
+    // Undo and Redo of the open file (and of the behavior files its states change); restoring = a step is being put back, so what the
+    // editors say while they show it again is not an edit.
+    private readonly AiHistory history = new AiHistory();
+    private bool restoring;
 
     public AiTab(LauncherContext context, AiStore store)
     {
@@ -54,25 +58,26 @@ internal sealed partial class AiTab : Panel
         store.FirstSave = AskFirstSave;
         Dock = DockStyle.Fill;
 
-        if (EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);
+        if (EditorAssets.Current.Folder.Length == 0) PerfLog.Time("game assets", () => EditorAssets.Load(context.GameFolder));
 
         // ---- left: the units and the enemy types (folds to a rail)
-        Control left = BuildLeft();
+        Control left = PerfLog.Time("units list", BuildLeft);
 
         // ---- middle: the editors, or what to do when there is nothing to edit
-        brainEditor = new AiBrainEditor(store) { Visible = false };
-        behaviorEditor = new AiBehaviorEditor(store) { Visible = false };
+        brainEditor = PerfLog.Time("brain editor", () => new AiBrainEditor(store) { Visible = false });
+        behaviorEditor = PerfLog.Time("behavior editor", () => new AiBehaviorEditor(store) { Visible = false });
         brainEditor.Edited += OnEdited;
         brainEditor.ValuesFileEdited += OnValuesFileEdited;
         brainEditor.OpenBehaviorFile += OpenBehaviorFile;
         behaviorEditor.Edited += OnEdited;
+        brainEditor.BeforeValuesFileEdit += history.Track;
         var middle = new Panel { Dock = DockStyle.Fill };
         middle.Controls.Add(brainEditor);
         middle.Controls.Add(behaviorEditor);
         middle.Controls.Add(BuildEmpty());
 
         // ---- right: the simulator
-        simView = new AiSimView(context);
+        simView = PerfLog.Time("simulator view", () => new AiSimView(context));
         simView.RunningStateChanged += id => brainEditor.SetRunningState(id);
         simView.SummonResolver = ResolveSummon;
         simView.BrainResolver = BrainOf;
@@ -91,15 +96,16 @@ internal sealed partial class AiTab : Panel
         outer.Panel1.Controls.Add(left);
         outer.Panel2.Controls.Add(inner);
         // ---- bottom, under the editor and the simulator: the problems of the open file, the log of the test, the routes of the state
-        outer.Panel2.Controls.Add(BuildBottom());
+        outer.Panel2.Controls.Add(PerfLog.Time("problems and log", BuildBottom));
 
         // ---- top: the context bar (what is open) and the notice under it
-        BuildHeader();
-        menu = BuildMenu();
+        PerfLog.Time("header", BuildHeader);
+        menu = PerfLog.Time("menu", BuildMenu);
 
         Controls.Add(outer);
         Controls.Add(rail);
         Controls.Add(notice);
+        Controls.Add(unitInfo.Bar);
         Controls.Add(contextBar);
         Controls.Add(menu);
 
@@ -110,7 +116,8 @@ internal sealed partial class AiTab : Panel
             BindSplits();
             UpdateLeft();
         };
-        FillUnits(false);
+        PerfLog.Time("fill the unit list", () => FillUnits(false));
+        SetUpHelp();
     }
 
     // The map editor's "Load unit in the AI editor": the unit type goes into the simulator with its game unit, its speed, fire
@@ -239,6 +246,8 @@ internal sealed partial class AiTab : Panel
     // reloading the unit.
     private void OnStoreChanged()
     {
+        // A file that was saved is what the disk holds: Undo back to it makes it clean again.
+        foreach (AiDoc saved in HistoryDocs().Where(d => !d.Dirty && !d.IsNew)) history.Saved(saved);
         unitList.Set(unitGroups, HasAiFile, choice?.Label ?? "", HasPersonalAi);
         if (typesPanel.Visible) typesPanel.Reload();
         UpdateHeader();
@@ -281,6 +290,8 @@ internal sealed partial class AiTab : Panel
         current = loaded ?? own;
         picked = current;
         bool editable = current != null && current.LoadError == null;
+        // The file as it is shown now is where its history goes on from (a file read from the disk again starts a new one).
+        foreach (AiDoc shown in HistoryDocs()) history.Track(shown);
         brainEditor.Visible = editable && current!.Kind == AiKind.Brain;
         behaviorEditor.Visible = editable && current!.Kind == AiKind.Behavior;
         if (editable)

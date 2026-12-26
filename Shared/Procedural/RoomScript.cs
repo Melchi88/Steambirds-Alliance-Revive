@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 
 namespace SteambirdsProcedural;
 
@@ -32,12 +33,12 @@ internal static class RoomScript
     {
         if (root["script"] is not JsonObject script)
         {
-            if (root["script"] != null) result.Errors.Add("\"script\" must be an object");
+            if (root["script"] != null) result.Errors.Add(Msg.T("\"script\" must be an object"));
             return;
         }
         foreach (string key in ForbiddenTop)
         {
-            if (script[key] != null) result.Errors.Add("script: \"" + key + "\" belongs to the whole map and is not allowed in a room");
+            if (script[key] != null) result.Errors.Add(Msg.F("script: \"{0}\" belongs to the whole map and is not allowed in a room", key));
         }
 
         var points = KeysOf(root, "points");
@@ -65,28 +66,28 @@ internal static class RoomScript
         foreach (JsonNode? node in script["rules"] as JsonArray ?? new JsonArray())
         {
             string id = Text((node as JsonObject)?["id"]);
-            if (id.Length == 0) result.Errors.Add("script: a rule has no \"id\"");
-            else if (!NameRewriter.IsLocalName(id)) result.Errors.Add("script: the rule id '" + id + "' must not hold ':', '+' or '/'");
-            else if (!rules.Add(id)) result.Errors.Add("script: two rules have the id '" + id + "'");
+            if (id.Length == 0) result.Errors.Add(Msg.T("script: a rule has no \"id\""));
+            else if (!NameRewriter.IsLocalName(id)) result.Errors.Add(Msg.F("script: the rule id '{0}' must not hold ':', '+' or '/'", id));
+            else if (!rules.Add(id)) result.Errors.Add(Msg.F("script: two rules have the id '{0}'", id));
         }
         foreach (JsonNode? node in script["spawns"] as JsonArray ?? new JsonArray())
         {
             if (node is not JsonObject spawn) continue;
             string where = "spawn '" + (Text(spawn["name"]).Length > 0 ? Text(spawn["name"]) : Text(spawn["type"])) + "'";
-            if (Text(spawn["type"]).Length == 0) result.Errors.Add("script: " + where + " has no \"type\"");
+            if (Text(spawn["type"]).Length == 0) result.Errors.Add(Msg.F("script: {0} has no \"type\"", where));
             foreach ((string key, HashSet<string> set) in new[] { ("name", spawnNames), ("group", groups), ("id", aliases) })
             {
                 string name = Text(spawn[key]);
                 if (name.Length == 0) continue;
-                if (!NameRewriter.IsLocalName(name)) result.Errors.Add("script: " + where + ": \"" + key + "\" '" + name + "' must not hold ':', '+' or '/'");
-                else if (key == "name" && !set.Add(name)) result.Errors.Add("script: two spawns are named '" + name + "'");
+                if (!NameRewriter.IsLocalName(name)) result.Errors.Add(Msg.F("script: {0}: \"{1}\" '{2}' must not hold ':', '+' or '/'", where, key, name));
+                else if (key == "name" && !set.Add(name)) result.Errors.Add(Msg.F("script: two spawns are named '{0}'", name));
                 else set.Add(name);
             }
             string when = Text(spawn["when"]);
             if (when.Length > 0 && !when.Equals("start", StringComparison.OrdinalIgnoreCase) && !when.Equals("manual", StringComparison.OrdinalIgnoreCase))
-                result.Errors.Add("script: " + where + ": \"when\" must be \"start\" or \"manual\"");
+                result.Errors.Add(Msg.F("script: {0}: \"when\" must be \"start\" or \"manual\"", where));
             int places = (Text(spawn["point"]).Length > 0 ? 1 : 0) + (Text(spawn["points"]).Length > 0 ? 1 : 0) + (spawn["ellipse"] != null ? 1 : 0);
-            if (places != 1) result.Errors.Add("script: " + where + ": use exactly one of \"point\", \"points\" and \"ellipse\"");
+            if (places != 1) result.Errors.Add(Msg.F("script: {0}: use exactly one of \"point\", \"points\" and \"ellipse\"", where));
         }
 
         string Fail(Kind kind, string value, string where)
@@ -109,20 +110,20 @@ internal static class RoomScript
             if (known) return value;
             string what = kind switch
             {
-                Kind.Point => "there is no point '" + value + "' in the room",
-                Kind.PointGroup => "there is no group of points '" + value + "' in the room",
-                Kind.Area => "there is no area '" + value + "' in the room",
-                Kind.Gate => "there is no gate '" + value + "' in the room",
-                Kind.EncounterRoom => "there is no room '" + value + "' in the \"encounters\" of the room",
-                Kind.Rule => "there is no rule '" + value + "' in the script",
-                Kind.SpawnName => "there is no spawn named '" + value + "' in the script",
-                Kind.Group => "no spawn makes the group '" + value + "'",
-                Kind.Alias => "no spawn has the id '" + value + "'",
-                Kind.AliasOrGroup => "nothing is called '" + value + "' (an \"id\" or a \"group\" of a spawn)",
-                Kind.Line => "a room has no lines",
-                _ => "this is not allowed in a room"
+                Kind.Point => Msg.F("there is no point '{0}' in the room", value),
+                Kind.PointGroup => Msg.F("there is no group of points '{0}' in the room", value),
+                Kind.Area => Msg.F("there is no area '{0}' in the room", value),
+                Kind.Gate => Msg.F("there is no gate '{0}' in the room", value),
+                Kind.EncounterRoom => Msg.F("there is no room '{0}' in the \"encounters\" of the room", value),
+                Kind.Rule => Msg.F("there is no rule '{0}' in the script", value),
+                Kind.SpawnName => Msg.F("there is no spawn named '{0}' in the script", value),
+                Kind.Group => Msg.F("no spawn makes the group '{0}'", value),
+                Kind.Alias => Msg.F("no spawn has the id '{0}'", value),
+                Kind.AliasOrGroup => Msg.F("nothing is called '{0}' (an \"id\" or a \"group\" of a spawn)", value),
+                Kind.Line => Msg.T("a room has no lines"),
+                _ => Msg.T("this is not allowed in a room")
             };
-            result.Errors.Add("script: " + where + ": " + what);
+            result.Errors.Add(Msg.F("script: {0}: {1}", where, what));
             return value;
         }
 
@@ -284,11 +285,11 @@ internal static class RoomScript
         if (a["stage"] != null) r(Kind.Stage, Text(a["stage"]), where);
         if (result == null) return;     // only the check below
         if (Text(a["say"]).Length > 0 && Text(a["by"]).Length == 0 && Text(a["byGate"]).Length == 0)
-            result.Errors.Add("script: " + where + ": a \"say\" needs \"by\" (a unit \"id\" or a \"group\" of the room): the default speaker does not exist in a dungeon");
+            result.Errors.Add(Msg.F("script: {0}: a \"say\" needs \"by\" (a unit \"id\" or a \"group\" of the room): the default speaker does not exist in a dungeon", where));
         if (Text(a["guide"]).Length > 0 && Text(a["who"]).Length == 0)
-            result.Errors.Add("script: " + where + ": a \"guide\" needs \"who\" (a unit \"id\" or a \"group\" of the room)");
+            result.Errors.Add(Msg.F("script: {0}: a \"guide\" needs \"who\" (a unit \"id\" or a \"group\" of the room)", where));
         if (Text(a["portal"]).Length > 0 && !bossRoom)
-            result.Errors.Add("script: " + where + ": the \"portal\" action (the exit carrier) is only for the boss room");
+            result.Errors.Add(Msg.F("script: {0}: the \"portal\" action (the exit carrier) is only for the boss room", where));
     }
 
     // ------------------------------------------------------------------ small helpers

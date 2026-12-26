@@ -45,7 +45,7 @@ public static partial class WorldServer
 
     // ------------------------------------------------------------------ state
 
-    private sealed class Session
+    private sealed partial class Session
     {
         public NetServer Server = null!;
         public readonly List<NetConnection> Members = new List<NetConnection>();
@@ -135,6 +135,9 @@ public static partial class WorldServer
         // The boss counter of the world's HUD and island mission is the guards of Meowza left, not the bosses alive.
         Enemies.SetBossCounter(Role, () => GuardCounts(null).Remaining);
         WorldSettingsFile.Start(log);
+        // The hints and events of world.json ("clientInfo") join the game's own hints of the open world terrain.
+        MapInfo.RegisterAuthored(Terrain, () =>
+            WorldSettingsFile.Current.ClientInfo is { IsEmpty: false } info ? new ClientInfoMerge.Source(info, "world.json", null) : null);
         WorldLive.WriteInactive(log);
         WorldData.Load(log);
         WorldSettings s = WorldSettingsFile.Current;
@@ -221,7 +224,7 @@ public static partial class WorldServer
                 return;
             }
             int max = WorldSettingsFile.Current.MaxPlayers;
-            if (s.Members.Count > max)
+            if (WorldFullFor(connection, s.Members.Count, max))
             {
                 WorldObjects.SendChat(server, connection, "The open world is full (" + max + " players). Going back to the Nexus.");
                 s.Returns[connection.RemoteUniqueIdentifier] = now + 3.0;
@@ -448,7 +451,7 @@ public static partial class WorldServer
             // The enemy lists first: the boss arenas go to the bosses each zone keeps.
             WorldEnemyPools.Build(settings.Enemies.Skip, log);
             s.Map = WorldGenerator.Build(s.Seed, settings.SizeScale, settings.BiomeScale, settings.Layout, settings.LandFraction, settings.Spawn.X, settings.Spawn.Y, settings.Spawn.Rotation,
-                settings.Spawn.SafeZoneRadius, WorldArenas.Requests(settings), settings.BossArenaMinDistance, log, settings.BiomeSizes);
+                settings.Spawn.SafeZoneRadius, WorldArenas.Requests(settings), settings.BossArenaMinDistance, log, settings.BiomeSizes, wallDensity: settings.WallDensity);
             BuildSites(s, settings);
             WorldLive.WriteMap(s.Map, settings.Spawn.X, settings.Spawn.Y, s.Sites.Select(site => (site.X, site.Y, site.Region.Name, site.Arena.Length > 0)).ToList(),
                 settings.Spawn.SafeZoneRadius, SteambirdsShared.WorldEnemyDensity.SpacingTiles(settings.Enemies.SiteSpacingTiles, settings.Enemies.Density), log);
@@ -512,6 +515,7 @@ public static partial class WorldServer
         string name = ShownName();
         WorldObjects.SendWorldPortal(server, connection, nexusPortalId, x, y, settings.NexusPortal.Rot, worldEndpoint, worldHostId,
             name, gameVersion, Terrain, settings.MaxPlayers, now);
+        PortalCounts.Track(server, connection, nexusPortalId, true, "");
         log("WORLD", "[nexus] portal of the open world (" + nexusPortalId + ", " + name + ") at u " + settings.NexusPortal.U + ", v " + settings.NexusPortal.V);
         return true;
     }

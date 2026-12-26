@@ -53,6 +53,8 @@ internal sealed class AiStore
     public AiStore(string folder)
     {
         Folder = folder;
+        // The unit pickers keep the AI files they read until something changes (UnitLists).
+        Changed += UnitLists.Forget;
     }
 
     public string Folder { get; }

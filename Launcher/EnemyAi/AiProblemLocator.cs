@@ -4,7 +4,7 @@ using SteambirdsLauncher.Core;
 namespace SteambirdsLauncher.EnemyAi;
 
 // Where a problem of the AI check is in the editor: which state and which section. It reads the place and the text the shared
-// check writes (Shared\EnemyAi\AiLibrary.cs: "brain <id>, state <s>", "brain <id>, death summons", "behavior <id>"...), so the
+// check writes (Shared\EnemyAi\AiLibrary*.cs: "brain <id>, state <s>", "brain <id>, death summons", "behavior <id>"...), so the
 // shared core does not change; a problem it cannot place opens nothing.
 internal static class AiProblemLocator
 {
@@ -56,11 +56,16 @@ internal static class AiProblemLocator
     private static string StateSection(string text)
     {
         if (text.StartsWith("a transition goes to", StringComparison.Ordinal) || text.StartsWith("unknown condition", StringComparison.Ordinal) ||
-            text.StartsWith("condition ", StringComparison.Ordinal))
+            text.StartsWith("condition ", StringComparison.Ordinal) || text.StartsWith("a random way out", StringComparison.Ordinal) ||
+            text.StartsWith("the random way out", StringComparison.Ordinal) || text.StartsWith("a transition has", StringComparison.Ordinal))
             return "transitions";
+        // The combat fields of the state form (docs\enemy-ai.md): health, damage, guns fired at once, buffs, reaction time.
+        foreach (string key in new[] { "adjustHealth", "setHealth", "damageTaken", "fireNow", "thinkTime", "giveBuff" })
+            if (text.StartsWith(key, StringComparison.Ordinal)) return "state";
+        if (AiFields.WorldProblemSection(text) is { } worldSection) return worldSection;
         if (text.StartsWith("uses the behavior", StringComparison.Ordinal)) return "behavior";
         if (text.Contains("summon", StringComparison.Ordinal)) return "summons";
-        if (text.StartsWith("emote", StringComparison.Ordinal) || text.StartsWith("barkBy", StringComparison.Ordinal)) return "look";
+        if (text.StartsWith("emote", StringComparison.Ordinal) || text.StartsWith("barkBy", StringComparison.Ordinal) || text.StartsWith("look.", StringComparison.Ordinal)) return "look";
         return MoveOrFire(text);
     }
 

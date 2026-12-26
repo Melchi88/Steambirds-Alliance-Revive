@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.EnemyAi;
 
@@ -31,6 +32,32 @@ internal sealed class AiUnitChoice
     public int DamageMultiple { get; init; } = 1;
     public float AimLead { get; init; }
     public bool FreeAim { get; init; }
+    // What the type says instead of the game's own rules for its unit (regeneration, seen by the AI, never freezes, counts as a kill,
+    // immunities) and the seconds of spawn protection. Null = the game's values.
+    public UnitRuleOverrides? Rules { get; init; }
+    public float? SpawnProtectSeconds { get; init; }
+
+    // The stats of the game unit with what the type says over them: what the simulator flies, as the server does (Enemies.ApplyUnitData).
+    public SteambirdsAi.AiUnitStats WithRules(SteambirdsAi.AiUnitStats stats)
+    {
+        UnitGameData? data = UnitGameCatalog.Find(stats.Name);
+        if (data != null && Rules != null) data = Rules.Apply(data);
+        stats.RegenPerSecond = data?.RegenPerSecond ?? stats.RegenPerSecond;
+        if (SpawnProtectSeconds.HasValue) stats.SpawnProtectSeconds = SpawnProtection.Seconds(data, SpawnProtectSeconds);
+        return stats;
+    }
+
+    // What a type's JSON overrides of the game's unit rules say (null when it sets none).
+    public static UnitRuleOverrides? RulesOf(JsonObject type)
+    {
+        var rules = new UnitRuleOverrides();
+        if (Json.Has(type, "healthRegenRate")) rules.HealthRegenRate = (float)Json.Num(type, "healthRegenRate");
+        if (type["visibleToAi"] is JsonValue seen && seen.TryGetValue(out bool visible)) rules.VisibleToAi = visible;
+        if (type["staysActive"] is JsonValue active && active.TryGetValue(out bool stays)) rules.StaysActive = stays;
+        if (type["countsAsKill"] is JsonValue counts && counts.TryGetValue(out bool kill)) rules.CountsAsKill = kill;
+        if (type["effectImmunities"] is JsonArray) rules.EffectImmunities = Json.Strings(type["effectImmunities"]).Where(n => !n.Equals("none", StringComparison.OrdinalIgnoreCase)).ToList();
+        return rules.Any ? rules : null;
+    }
 
     // The folder of server\ai\brains where a new AI made for this unit goes ("dungeons/arena", "world"); set by the unit picker's groups.
     public string AiFolder { get; set; } = "";
@@ -126,7 +153,9 @@ internal static class AiUnits
             FireRateMult = Positive(type, "fireRateMultiplier"),
             DamageMultiple = (int)Math.Clamp(Json.Num(type, "damageMultiple"), 1, 10),
             AimLead = (float)Math.Max(0.0, Json.Num(type, "aimLead")),
-            FreeAim = Json.Bool(type, "freeAim")
+            FreeAim = Json.Bool(type, "freeAim"),
+            Rules = AiUnitChoice.RulesOf(type),
+            SpawnProtectSeconds = Json.Has(type, "spawnInvulnerabilitySeconds") ? (float)Json.Num(type, "spawnInvulnerabilitySeconds") : null
         };
     }
 

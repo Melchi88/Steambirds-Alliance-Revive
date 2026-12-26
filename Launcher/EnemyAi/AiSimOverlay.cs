@@ -1,4 +1,7 @@
 using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using SteambirdsAi;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.UI;
@@ -25,7 +28,8 @@ internal static class AiSimOverlay
     // color so a label or a legend line stays readable (the orange of the first way out comes close to the light palette's Warn).
     private static Color TextColor(Color color) => Theme.Dark ? color : Theme.Blend(color, Theme.P.Text, 0.4f);
 
-    // One condition of one transition of the current state.
+    // One condition of one transition of the current state. Type and Not are what is drawn on the map (a negated distance or health is drawn
+    // as its opposite); the words, the tick and the "now" read the condition as the file has it (Source).
     private sealed class Exit
     {
         public int Transition;
@@ -34,12 +38,10 @@ internal static class AiSimOverlay
         public string Type = "";
         public bool Not;
         public float Value;
-        public float Max;
-        public string Unit = "";
-        public string Signal = "";
         public bool Drawn;
         public bool IsTrue;
         public Color Color;
+        public AiCondition? Source; // null for the "always" of a transition with no conditions
     }
 
     // ------------------------------------------------------------------ the exits of the state
@@ -58,7 +60,7 @@ internal static class AiSimOverlay
         for (int t = 0; t < state.Transitions.Length; t++)
         {
             AiCompiledTransition tr = state.Transitions[t];
-            string target = tr.To >= 0 && tr.To < brain.States.Length ? brain.States[tr.To].Id : "?";
+            string target = TargetName(brain, tr);
             Color color = TransitionColors[t % TransitionColors.Length];
             if (tr.When.Length == 0)
             {
@@ -70,10 +72,8 @@ internal static class AiSimOverlay
                 AiCondition cond = tr.When[c];
                 var exit = new Exit
                 {
-                    Transition = t, Condition = c, Target = target, Type = cond.Type, Not = cond.Not, Unit = cond.Unit ?? "",
-                    Signal = cond.Signal ?? "",
-                    Value = cond.Type == "timeInState" ? sim.RolledValue(t, c) : cond.Value,
-                    Max = cond.Max ?? 0f, Color = color
+                    Transition = t, Condition = c, Target = target, Type = cond.Type, Not = cond.Not,
+                    Value = sim.RolledValue(t, c), Color = color, Source = cond, IsTrue = sim.Holds(t, c)
                 };
                 // "not within" is "beyond" and so on: drawn as the thing it really is.
                 if (exit.Not)
@@ -92,7 +92,6 @@ internal static class AiSimOverlay
                         exit.Not = false;
                     }
                 }
-                exit.IsTrue = Evaluate(sim, exit);
                 // "not facing" is drawn too: the area outside the cone (a negated distance or health has its opposite type, a negated icon is still an icon).
                 bool drawable = IsDrawable(exit.Type) && (!exit.Not || IsIcon(exit.Type) || exit.Type == "facingTarget");
                 if (drawable && drawn < MaxDrawn)
@@ -117,45 +116,28 @@ internal static class AiSimOverlay
         return type is "playerWithin" or "playerBeyond" or "healthBelow" or "healthAbove" or "timeInState" or "facingTarget" or "recentlyHit" or "hasTarget" or "summonsAtMost" or "chance";
     }
 
-    // What can be known from the simulation alone (a chance is never "true" here).
-    private static bool Evaluate(AiSim sim, Exit e)
+    // Where a way out goes: the state, or "a 75%, b 25%" for a random one (as the editor's lists write it).
+    private static string TargetName(AiBrain brain, AiCompiledTransition tr)
     {
-        bool has = sim.PlayerVisible && sim.PlayerAlive;
-        float dist = AiMath.Distance(sim.X, sim.Y, sim.PlayerX, sim.PlayerY);
-        float health = sim.MaxHealth > 0f ? sim.Health / sim.MaxHealth : 0f;
-        bool result;
-        switch (e.Type)
-        {
-            case "always": result = true; break;
-            case "playerWithin": result = has && dist <= e.Value; break;
-            case "playerBeyond": result = has && dist > e.Value; break;
-            case "healthBelow": result = health <= e.Value; break;
-            case "healthAbove": result = health >= e.Value; break;
-            case "timeInState": result = sim.StateTime >= e.Value; break;
-            case "hasTarget": result = has; break;
-            case "summonsAtMost": result = sim.MinionsAlive <= e.Value; break;
-            case "signaled": result = sim.Signaled(e.Signal); break;
-            case "siblingsAtMost": result = sim.Siblings(e.Unit) <= e.Value; break;
-            case "legsDone": result = sim.LegsDone >= e.Value; break;
-            case "facingTarget":
-                result = has && Math.Abs(AiMath.AngleDifference(sim.Rot, AiMath.Heading(sim.X, sim.Y, sim.PlayerX, sim.PlayerY))) <= e.Value;
-                break;
-            default: return false;
-        }
-        return e.Not ? !result : result;
+        string Id(int state) => state >= 0 && state < brain.States.Length ? brain.States[state].Id : "?";
+        if (tr.Options.Length == 0) return Id(tr.To);
+        float sum = tr.Cumulative[tr.Cumulative.Length - 1];
+        return string.Join(", ", tr.Options.Select((state, i) => Id(state) + " " +
+            ((tr.Cumulative[i] - (i > 0 ? tr.Cumulative[i - 1] : 0f)) * 100f / sum).ToString("0.##", CultureInfo.InvariantCulture) + "%"));
     }
 
     // Where the simulation is now against the value of a condition: " (now 18)", "" for the ones with nothing to measure.
     private static string Now(AiSim sim, Exit e)
     {
+        if (e.Source is not { } c) return "";
         bool has = sim.PlayerVisible && sim.PlayerAlive;
-        string? now = e.Type switch
+        string? now = c.Type switch
         {
             "playerWithin" or "playerBeyond" => has ? AiMath.Distance(sim.X, sim.Y, sim.PlayerX, sim.PlayerY).ToString("0") : null,
             "healthBelow" or "healthAbove" => sim.MaxHealth > 0f ? (sim.Health / sim.MaxHealth * 100f).ToString("0") + "%" : null,
             "timeInState" => sim.StateTime.ToString("0.0") + "s",
-            "summonsAtMost" => sim.MinionsAlive.ToString(),
-            "siblingsAtMost" => sim.Siblings(e.Unit).ToString(),
+            "summonsAtMost" => sim.SummonsAlive(c.Unit ?? "", c.Role ?? "").ToString(),
+            "siblingsAtMost" => sim.Siblings((c.Unit ?? "").Trim()).ToString(),
             "legsDone" => sim.LegsDone.ToString(),
             "facingTarget" => has ? MathF.Abs(AiMath.AngleDifference(sim.Rot, AiMath.Heading(sim.X, sim.Y, sim.PlayerX, sim.PlayerY))).ToString("0") + "°" : null,
             _ => null
@@ -163,10 +145,13 @@ internal static class AiSimOverlay
         return now == null ? "" : " (" + L.F("now {0}", now) + ")";
     }
 
+    // The condition in words, as the file has it: a negated one is not turned into its opposite, which would not be the same thing with
+    // no player in sight or exactly on the value.
     private static string Describe(Exit e)
     {
+        if (e.Source is not { } c) return L.T("always");
         string v = e.Value.ToString("0.##");
-        string text = e.Type switch
+        string text = c.Type switch
         {
             "always" => L.T("always"),
             "playerWithin" => L.F("player closer than {0}", v),
@@ -178,18 +163,28 @@ internal static class AiSimOverlay
             "recentlyHealed" => L.F("healed in the last {0}s", v),
             "facingTarget" => L.F("facing the player (within {0} degrees)", v),
             "hasTarget" => L.T("has a player"),
-            "signaled" => L.F("signaled \"{0}\"", e.Signal),
-            "summonsAtMost" => L.F("summons alive at most {0}", v),
-            "siblingsAtMost" => L.F("other summons alive at most {0}", v),
-            "siblingWithin" => L.F("another summon closer than {0}", v),
+            "signaled" => L.F("signaled \"{0}\"", c.Signal ?? ""),
+            "summonsAtMost" => L.F("summons alive at most {0}", v) + AiFields.SummonFilter(c.Type, c.Unit, c.Role),
+            "siblingsAtMost" => L.F("other summons alive at most {0}", v) + AiFields.SummonFilter(c.Type, c.Unit, c.Role),
+            "siblingWithin" => L.F("another summon closer than {0}", v) + AiFields.SummonFilter(c.Type, c.Unit, c.Role),
             "legsDone" => L.F("dashes done at least {0}", v),
             "outsideArena" => L.F("at least {0} past the arena edge", v),
             "summonerWithin" => L.F("within {0} of its summoner", v),
             "summonerBeyond" => L.F("farther than {0} from its summoner", v),
             "chance" => L.F("chance {0} per second", v),
-            _ => e.Type + " " + v
+            _ => EditorWords(c)
         };
-        return e.Not ? L.T("not") + " " + text : text;
+        if (!c.Not) return text;
+        // Negated as the arrows of the graph write it, but "has a player" has words of its own.
+        return c.Type == "hasTarget" ? L.T("has no player") : L.T("not") + " (" + text + ")";
+    }
+
+    // The kinds with no words of their own here take those of the editor's list of ways out. Its "not" is left off: Describe adds it.
+    private static string EditorWords(AiCondition source)
+    {
+        if (JsonSerializer.SerializeToNode(source, AiJson.Options) is not JsonObject condition) return source.Type;
+        condition.Remove("not");
+        return AiFields.DescribeCondition(condition);
     }
 
     // ------------------------------------------------------------------ drawn on the map
@@ -337,7 +332,13 @@ internal static class AiSimOverlay
             lines.Add((L.F("to {0}: {1}", first.Target, conditions), TextColor(first.Color), all));
         }
         if (groups.Count > MaxLegendLines) lines.Add((L.F("and {0} more way(s) out", groups.Count - MaxLegendLines), p.Muted, false));
-        if (hidden > 0) lines.Add((L.T("Only the first conditions are drawn on the map; the list above has all of them."), p.Muted, false));
+        // The list has all of them only while every way out fits in it.
+        if (hidden > 0)
+        {
+            string note = groups.Count > MaxLegendLines ? L.T("Only the first conditions are drawn on the map.")
+                : L.T("Only the first conditions are drawn on the map; the list above has all of them.");
+            lines.Add((note, p.Muted, false));
+        }
         DrawLines(g, lines, font, p, canvas, bottom);
     }
 

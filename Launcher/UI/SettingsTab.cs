@@ -382,6 +382,13 @@ internal sealed class SettingsTab : UserControl
         tabs.SetIcon(unitsPage, Icons.Units);
     }
 
+    // Selects the Units page (a "Show me" of its help). Nothing when CREATE was not opened.
+    public void ShowUnits()
+    {
+        if (context.CreateLoaded) ShowCreatorPages();
+        if (unitsPage != null) tabs.SelectedTab = unitsPage;
+    }
+
     protected override bool ProcessCmdKey(ref Message message, Keys keyData)
     {
         // F1 on the tab strip, while Units is the page: the page itself handles F1 when a control inside it has the focus.

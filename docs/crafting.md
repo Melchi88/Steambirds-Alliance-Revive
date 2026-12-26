@@ -137,6 +137,14 @@ The boss gems for the trails come from `loot_tables\meowzadb\`. For testing, `/i
 The server rereads it when it changes. An output whose id is not an item (or ingredient) of the game is left out, with a line in
 the log.
 
+**Launcher (0.20.0): Server > Crafting** (`UI\Crafting\CraftingPage.cs`, `CraftingOutputForm.cs`, model `Core\CraftingRules.cs`, recipes read by
+`Core\GameData\GameConfig.Crafting.cs`). One row for each of the 398 recipes: a tick turns it on or off, then its name, category, cost (the game's own, read only; a `*` marks a cost
+that can be paid in parts, the nanites) and what it makes, in green when `crafting.json` says it, in gray when the server finds it from the recipe's name and in red when there is
+nothing (the Workshop leaves such a recipe out). The filters (search, category, only recipes with rules) and the buttons turn every recipe shown on or off, set what the
+selected recipe makes (an item, an ingredient or a currency, with the item catalog's names to pick from) or take its output rule back to automatic. The page rewrites only
+`craftingEnabled`, `disabledRecipes` and `outputs` and keeps the comments of the file, moving the comments of a recipe whose rule goes to the next one. It watches the file: when it changes
+outside the launcher the page warns that saving writes over it, and *Undo changes* reads the file again. *(reviewed 23/12/2026)*
+
 ## Testing in the game
 
 1. Start the server: the log shows `[CRAFT] 398 crafting recipe(s) in the game ..., 398 with an output`.
@@ -154,6 +162,5 @@ the log.
 
 - The original drop rates of copper and catalysts and the bounties' steel amounts (all reconstructed), and Boss Arena
   missions (the real source of the `B` catalysts).
-- A launcher screen for `crafting.json` (the file is edited by hand for now).
 - Old saves: the original migration of old crafting items and recipe progress (`obsoleteMigrateTo`) only matters for accounts
   of the original game; this server never had them.

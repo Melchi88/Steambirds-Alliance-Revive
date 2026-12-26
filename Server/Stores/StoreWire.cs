@@ -23,8 +23,8 @@ public static class StoreWire
         {
             buf.Write(shelf.StoreId);                                // StoreShelveSerializer.Write
             buf.Write(shelf.SectionId);
-            buf.Write("");                                           // active_filler: none
-            buf.Write(0);                                            // filler_end_timestamp: no timer
+            buf.Write(shelf.ActiveFiller);                           // active_filler: the sale ("" = none)
+            buf.Write(shelf.FillerEnd);                              // filler_end_timestamp: unix seconds, the client counts down to it (0 = no timer)
             buf.Write(shelf.Items.Count);
             foreach (ShelfItem item in shelf.Items)
             {

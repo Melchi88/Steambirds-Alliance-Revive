@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.43.0";
+    internal const string Version = "1.45.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -24,6 +24,7 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> filterChat;
     private ConfigEntry<bool> storageRightClickMove;
     private ConfigEntry<bool> storageScrapKey;
+    private ConfigEntry<bool> unitLook;
     private ConfigEntry<KeyCode> saleStallKey;
 
     // 1.33.0: shots and skills in the Nexus, when the host allows them (network.json nexusCombat): the client's own Nexus checks in
@@ -49,6 +50,10 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.45.0: the squads' nerf of the stronger pilots follows the host (SquadNerf.cs): the game's own switch squad.shouldNerfByTier is false
+    // in this client build, so the damage half of the power levels the server sends (Server\Social\Squads.Power.cs) never lowered anyone.
+    // 1.44.0: an enemy shows the look its AI state asks for: size, opacity and tint (EntityLook.cs, UnitLookMath.cs). The game reads those
+    // fields and drops them; the art's shaders are opaque, so a look puts the game's own see-through materials on the unit while it lasts.
     // 1.43.0: the game announces the plugin to the server when it joins (PluginAnnounce.cs): a server with the experimental
     // planes lets in only games that have it.
     // 1.42.1: StorageShortcuts no longer stops Awake on UGUIStorage.Init (two methods share that name), so the island mission,
@@ -102,7 +107,7 @@ public class QuieterPlugin : BaseUnityPlugin
         passwordLoginWithoutSteam = Config.Bind("Fixes", "PasswordLoginWithoutSteam", true,
             "When Steam is not running, the game shows its username and password screen instead of a Steam ticket. Off: the game keeps trying Steam and cannot log in without it.");
         playerRadarAnyDistance = Config.Bind("Fixes", "PlayerRadarAnyDistance", true,
-            "Every other player of the room shows as a marker on the ring around your plane, at any distance and with no limit on how many. The server puts the players of a room in one squad, which is what makes the game mark them. Off: the game's own distance cutoff and cap, which hide almost everyone in the open world.");
+            "Every other player of your squad shows as a marker on the ring around your plane, at any distance and with no limit on how many. The server puts the players in squads (the host's choice: everybody of the room, or the game's own grouping by distance and flock), and the game only marks the pilots of your squad. Off: the game's own distance cutoff and cap, which hide almost everyone in the open world.");
         islandMission = Config.Bind("Fixes", "IslandMission", true,
             "Shows the open world's island mission (free the zone, kill the bosses guarding Meowza, take down Meowza), which this game build turns off in its config (completelyDisableIslandQuests). Off: the game's own setting, no mission.");
         abuseReportsToHost = Config.Bind("Fixes", "AbuseReportsToHost", true,
@@ -115,6 +120,8 @@ public class QuieterPlugin : BaseUnityPlugin
             "While the storage window is open, right-click an item and it moves to the other inventory (the plane or the storage), into the first free slot. The menu entry that moves it stays. Off: a right-click there does nothing.");
         storageScrapKey = Config.Bind("Fixes", "StorageScrapKey", true,
             "While the storage window is open, the inventory scrap key recycles junk in the storage instead of the plane cargo, by the same rules. Favorites, soulbound items, specs, elementals, crafted items, tier 10 items and anything that is not equipment stay. Off: that key keeps recycling the plane cargo.");
+        unitLook = Config.Bind("Fixes", "UnitLook", true,
+            "Draws the size, opacity and tint that the server's enemy AI asks for (the look of a state). A bigger or smaller unit scales its picture; a see-through or tinted one wears the game's own see-through materials while the look lasts, and gets its own back afterwards. Off: the game's own drawing, which reads those fields and shows nothing.");
         saleStallKey = Config.Bind("Fixes", "SaleStallKey", KeyCode.F6,
             "Key that opens and closes your sale stall (the game's own stall code is there but nothing calls it). The server shows the stall to the other pilots and lets the ones at it trade with you. None: no key (the chat command /stall still works).");
 
@@ -158,9 +165,16 @@ public class QuieterPlugin : BaseUnityPlugin
         StallHotkey.Apply(harmony, Logger, saleStallKey.Value);
         // No switch of its own: the host decides (GET /revive/info "nexusCombat"), and off it changes nothing.
         NexusCombat.Apply(harmony, Logger);
+        // Same for the squads' nerf (GET /revive/info "squadNerf"): a switch of the game's own config, set while the host says so.
+        SquadNerf.Configure(Logger);
         // An AI state's engine plume (darkSmoke). Off, the server's flag bit does nothing and the dash has no trail.
         DashTrail.Apply(harmony, Logger);
         EngineSparks.Apply(harmony, Logger);
+        // The look of an enemy's AI state (size, opacity, tint). Off, the game reads those fields of the server and shows nothing.
+        if (unitLook.Value)
+            EntityLook.Apply(harmony, Logger);
+        else
+            Logger.LogInfo("Unit look off: enemies are drawn as the game draws them.");
 
         // Without the music fix the game's own mixer throws every frame while the config or the terrain is missing.
         bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);
@@ -211,6 +225,7 @@ public class QuieterPlugin : BaseUnityPlugin
         GifRecorder.Tick();
         GifClips.Tick();
         NexusCombat.Tick();
+        SquadNerf.Tick();
     }
 
     // The game's SteambirdsAudioMixer picks the track every frame and throws while the config or the terrain is missing. Returning

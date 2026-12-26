@@ -270,6 +270,8 @@ public static partial class Enemies
         // Shielded from the first instant when its first AI state asks for it (see HoldSpawnShield).
         HoldSpawnShield(enemy, now);
         if (enemy.ShieldUntil > now) enemy.StatusFlags |= FlagShielded;
+        // The game's own unit data: spawn protection, launch pod, regeneration (Enemies.UnitData.cs).
+        ApplyUnitData(enemy, now, now);
 
         inst.Enemies[enemy.ShortId] = enemy;
         RememberNear(inst, enemy);

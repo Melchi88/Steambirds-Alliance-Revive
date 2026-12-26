@@ -2,7 +2,7 @@ using Lidgren.Network;
 
 // The Dig: the tunneling drill (docs/the-dig.md, phase 1).
 //
-// The drill is a unit of the map with "behavior": "drill" (Enemies.Ai.cs flies it at its top speed to the point this file gives
+// The drill is a unit of the map with "behavior": "drill" (Enemies.Think.cs and Enemies.Flight.cs fly it at its top speed to the point this file gives
 // it, or holds it still). The route it follows is the type's "route" (the path in the map's "routes"). Every tick this file:
 //   - waits until a pilot is close to it (and a few seconds have passed), then starts it;
 //   - stops it in front of a closed gate on the route. A gate that falls together is waited out until it opens.

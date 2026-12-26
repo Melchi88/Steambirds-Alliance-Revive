@@ -51,7 +51,24 @@ public static class DungeonKeys
             why = "no link to the dungeon server";
             return "consumable_item_error_no_effect";
         }
+        // The dungeon must be able to start: a map file that is not there would make it fail after the key is spent
+        // (the game's rewardItemsBackIfDungeonSpawningFailed: a key is never spent for a dungeon that cannot open).
+        if (!entry.Procedural && !File.Exists(Maps.FilePath(entry.Map)))
+        {
+            why = entry.Label + " has no map file (" + Maps.FilePath(entry.Map) + ")";
+            return "consumable_item_error_no_effect";
+        }
         return null;
+    }
+
+    // CheckTarget for an item used next to a unit (the Pain Idol): also the game's rule on where a portal may open and the duplicate rule
+    // (DungeonServer.CheckCarrierHere).
+    public static string? CheckCarrier(NetConnection connection, string template, string dungeonType, out string why)
+    {
+        string? error = CheckTarget(dungeonType, out why);
+        if (error != null) return error;
+        DungeonCatalog.Entry? entry = DungeonCatalog.Find(dungeonType);
+        return entry == null ? null : DungeonServer.CheckCarrierHere(connection, template, entry, out why);
     }
 
     // The key was spent: the drop ship comes up under the player.

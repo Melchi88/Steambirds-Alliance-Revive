@@ -43,6 +43,7 @@ public static partial class Tutorial
         {
             string dungeon = version;
             MapInfo.RegisterMap(dungeon, original => BuildMapInfo(dungeon, original));
+            MapInfo.RegisterAuthored(dungeon, () => { lock (Game.Lock) return ClientInfoMerge.Of(MapForSession(dungeon)); });
             if (dungeon == DungeonName) continue;
             try
             {

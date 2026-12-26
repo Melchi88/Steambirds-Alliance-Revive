@@ -9,16 +9,7 @@ public static class Sounds
 {
     public const ushort MsgClientPlayAudio = 7335;
 
-    public static readonly string[] Known =
-    {
-        "Ui back", "Ui activate selection", "Ui options_open", "Ui options_close",
-        "Inventory Open", "Inventory Close", "Player Drop Item", "Player Swap Item", "Player Equip",
-        "Pickup Lower Tier", "Pickup Current Tier", "Pickup Higher Tier", "Pickup Full",
-        "Out of steam", "No Ammo", "Player Low Health Warning",
-        "Teleport - Rebel City", "Teleport - Another Player",
-        "Stinger Overworld Enter New Area", "Stinger Mission Objective", "New mission pop up appear",
-        "Chat Message", "Chat Speech Bubble"
-    };
+    public static readonly string[] Known = SteambirdsAi.AiCatalog.GameSounds;
 
     public static void Play(NetServer server, NetConnection connection, string name)
     {

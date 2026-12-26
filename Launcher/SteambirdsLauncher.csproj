@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SteambirdsLauncher</AssemblyName>
     <RootNamespace>SteambirdsLauncher</RootNamespace>
-    <Version>0.19.1</Version>
+    <Version>0.20.0</Version>
     <Product>Steambirds Alliance Revive Launcher</Product>
     <Company>Steambirds Alliance Revive community</Company>
     <Description>Launcher for the community revival of Steambirds Alliance</Description>
@@ -99,6 +99,11 @@
     <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
   </ItemGroup>
 
+  <!-- The daily draw of the store's random sales, shared with the server (the Store > Sales preview shows what it will pick). -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Stores\*.cs" LinkBase="Shared\Stores" />
+  </ItemGroup>
+
   <!-- How a shot is drawn (Enemy AI simulator): the columns and picture names of the export of the game files, shared with the plugin. -->
   <ItemGroup>
     <Compile Include="..\Shared\Bullets\*.cs" LinkBase="Shared\Bullets" />
@@ -112,6 +117,11 @@
   <!-- The default AI of Settings > Units, and the leftover unit categories, shared with the server. -->
   <ItemGroup>
     <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />
+  </ItemGroup>
+
+  <!-- The messages the shared code writes (checks, simulator log): Msg.T / Msg.F, translated through L.T by the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Text\*.cs" LinkBase="Shared\Text" />
   </ItemGroup>
 
 </Project>

@@ -51,6 +51,8 @@ public sealed partial class MapScriptRunner
             if (!near) return false;
         }
 
+        if (c.Heard.Length > 0 && !Enemies.ScriptHeard(host.Connection, c.Heard, now, c.HeardWithin)) return false;
+
         if (c.RoomCleared.Length > 0 && !host.RoomCleared(c.RoomCleared)) return false;
         if (c.TypeDead.Length > 0 && !host.TypeDead(c.TypeDead)) return false;
 
@@ -131,6 +133,10 @@ public sealed partial class MapScriptRunner
         else if (a.Portal.Length > 0)
         {
             host.ExitPortal(a.Portal, a.AutoExitSeconds, time);
+        }
+        else if (a.AutoTeleport.HasValue)
+        {
+            host.AutoTeleport(a.AutoTeleport.Value, a.Hold > 0f ? a.Hold : 3f);
         }
         else if (a.Log.Length > 0)
         {

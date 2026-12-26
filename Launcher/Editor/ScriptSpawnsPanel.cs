@@ -242,6 +242,7 @@ internal sealed class ScriptSpawnsPanel : Panel
         yield return FieldSpec.Header("Behavior");
         yield return new FieldSpec("area", "Area", FieldKind.Choice)
         {
+            Placeholder = "(the unit type's AI decides)",
             Choices = names.Areas,
             Help = "The area the unit's AI flies in (an area of the Objects tab). Empty = the AI of the unit type decides."
         };
@@ -257,6 +258,7 @@ internal sealed class ScriptSpawnsPanel : Panel
         };
         yield return new FieldSpec("invulnerable", "Invulnerable", FieldKind.Choice)
         {
+            Placeholder = "(what the unit type says)",
             Choices = () => new[] { "yes", "no" },
             ChoiceLabel = id => id == "yes" ? L.T("Yes") : L.T("No"),
             Reader = spawn => spawn["invulnerable"] == null ? "" : Json.Bool(spawn, "invulnerable") ? "yes" : "no",

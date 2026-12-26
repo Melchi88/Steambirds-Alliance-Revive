@@ -4,7 +4,7 @@ namespace SteambirdsShared;
 
 // The units of an open-world group that are not enemies of their own but pieces of another unit's formation: the train's cars, the
 // snake's segments, the small Disinfectors. A unit with a formation always comes whole, with its pieces, so a spawn never makes them
-// loose beside it. The server uses this to build a group (Server\World\WorldServer.Sites.cs) and to weigh it by frequency, the launcher
+// loose beside it. The server uses this to build a group (Server\World\WorldServer.Spawning.cs) and to weigh it by frequency, the launcher
 // to leave them out of Server > Open world > Enemies of each biome, so the two cannot disagree.
 public static class WorldFormationPieces
 {

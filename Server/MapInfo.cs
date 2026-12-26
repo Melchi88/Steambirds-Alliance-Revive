@@ -91,15 +91,44 @@ public static class MapInfo
         lock (gate) builders[terrain] = build;
     }
 
+    // What the author of a place wrote for its client (the "clientInfo" section of a map or of world.json, ClientInfoMerge). It is asked
+    // every time a player joins, so an edited file is used at once; null = nothing authored. It goes after the original info and after the
+    // builder of the terrain (RegisterMap), unless its mode is "replace": then the original info is left out.
+    private static readonly Dictionary<string, Func<ClientInfoMerge.Source?>> authored =
+        new Dictionary<string, Func<ClientInfoMerge.Source?>>(StringComparer.OrdinalIgnoreCase);
+
+    public static void RegisterAuthored(string terrain, Func<ClientInfoMerge.Source?> source)
+    {
+        lock (gate) authored[terrain] = source;
+    }
+
     // Writes the whole message. Returns the size of the ClientMapInfo in bytes, or -1 if there is nothing
     // for that terrain (then nothing is written).
     public static int WriteMessage(NetBuffer buf, string terrain, Action<string, string> log)
     {
         byte[]? data = Get(terrain, log);
         Func<MapInfoData?, MapInfoData>? build;
-        lock (gate) builders.TryGetValue(terrain, out build);
+        Func<ClientInfoMerge.Source?>? authoredOf;
+        lock (gate)
+        {
+            builders.TryGetValue(terrain, out build);
+            authored.TryGetValue(terrain, out authoredOf);
+        }
 
-        if (build == null)
+        ClientInfoMerge.Source? mine = null;
+        if (authoredOf != null)
+        {
+            try
+            {
+                mine = authoredOf();
+            }
+            catch (Exception e)
+            {
+                log("MAPINFO", "the clientInfo of '" + terrain + "' could not be read (" + e.GetType().Name + ": " + e.Message + "): left out");
+            }
+        }
+
+        if (build == null && mine == null)
         {
             if (data == null) return -1;
             buf.Write(MsgClientSetClientMapInfo);
@@ -108,7 +137,9 @@ public static class MapInfo
         }
 
         MapInfoData? original = null;
-        if (data != null)
+        // mode "replace": nothing of the terrain's original info is sent (an empty one, not null: a builder treats null as "use the default").
+        if (mine != null && mine.Info.Replaces) original = new MapInfoData();
+        else if (data != null)
         {
             try
             {
@@ -121,7 +152,8 @@ public static class MapInfo
             }
         }
 
-        MapInfoData final = build(original);
+        MapInfoData final = build != null ? build(original) : original ?? new MapInfoData();
+        if (mine != null) ClientInfoMerge.AddTo(final, mine, (tag, text) => log(tag, text));
         buf.Write(MsgClientSetClientMapInfo);
         long before = buf.LengthBits;
         Write(buf, final);

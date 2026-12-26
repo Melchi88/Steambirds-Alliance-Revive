@@ -21,7 +21,7 @@ public interface IGameConfigNode
 }
 
 // What the game's own config says about every gun mount of every unit: how far apart the bullets of one shot are, how a sprinkler turns,
-// which mount each one is synchronized to and where its bullets leave from. The plugin's units_config.txt has the rest (reach, damage, burst...), and its mounts are in
+// which mount each one is synchronized to, where its bullets leave from and what each bullet is and does (GunBulletRules). The plugin's units_config.txt has the rest (reach, damage, burst...), and its mounts are in
 // the same order as the "gunMounts" list of the unit's config (checked against all 2342 mounts of build 201219), so a mount is found by
 // the unit and its index. Reading the config directly means the patterns are right without exporting the game files again.
 //
@@ -41,7 +41,8 @@ public sealed class GunConfigCatalog
     }
 
     // unitFiles: the nodes of the unit config files ("Units/..."). globalGunList: the "gunlist" file, with the gun types every unit may use.
-    public static GunConfigCatalog Read(IEnumerable<IGameConfigNode> unitFiles, IGameConfigNode? globalGunList)
+    // namedEffects: the "namedEffects" file, for a gun type that names its effect instead of giving the numbers (none does in build 201219).
+    public static GunConfigCatalog Read(IEnumerable<IGameConfigNode> unitFiles, IGameConfigNode? globalGunList, IGameConfigNode? namedEffects = null)
     {
         var catalog = new GunConfigCatalog();
         var globalTypes = new Dictionary<string, IGameConfigNode>(StringComparer.Ordinal);
@@ -93,7 +94,8 @@ public sealed class GunConfigCatalog
                     SyncOffset = mount.Number("syncOffset"),
                     MultiOffsetX = side.X,
                     MultiOffsetY = side.Y,
-                    FlashOffset = mount.Number("flashOffset")
+                    FlashOffset = mount.Number("flashOffset"),
+                    Bullet = GunBulletRules.Read(mount, type, namedEffects)
                 };
             }
             // Two files with the same template name (a test copy): the last one read wins, like the client's own loading.

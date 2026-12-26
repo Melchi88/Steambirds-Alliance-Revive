@@ -91,6 +91,11 @@ internal sealed class ScriptVerb
             ScriptArg.Name("portal", "Point", n => n.Points()),
             ScriptArg.Number("autoExitSeconds", "leave after (seconds)", 0, 3600, 0, 1, false, "The server takes the players out after this many seconds. 0 = they dock by themselves.")),
 
+        new ScriptVerb("autoTeleport", "Teleport the pilots after a countdown",
+            "The game's client counts down in the chat and then presses its own teleport key for every pilot: it flies them to the target of the quest pointer (or the squad leader). It does nothing where the map's Hints tab turns the teleport to a player off, or when the pilot is already at the target.",
+            ScriptArg.Number("autoTeleport", "countdown (seconds)", 0, 600, 5, 1, true, "Seconds the client counts down in the chat before it teleports."),
+            ScriptArg.Number("hold", "keep trying for (seconds)", 0, 60, 3, 1, false, "How long the client keeps the teleport key down after the countdown. 0 = 3 seconds.")),
+
         new ScriptVerb("log", "Write in the server log",
             "A line in the server log (for testing a script).",
             ScriptArg.Text("log", "Text", "", 300))

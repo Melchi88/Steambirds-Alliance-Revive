@@ -44,7 +44,7 @@ internal static class ServerDefaultsPrompt
         }
 
         int total = plan.Sum(p => p.Keys.Count);
-        var names = plan.SelectMany(p => p.Keys).Select(SettingLabels.Title).Distinct().ToList();
+        var names = plan.SelectMany(p => p.Keys.Select(key => SettingLabels.Title(key, p.Target.FileName))).Distinct().ToList();
         string list = string.Join(", ", names.Take(10)) + (names.Count > 10 ? L.F(" and {0} more", names.Count - 10) : "");
         string question = L.F("Put the default value back on {0} setting(s) of this page?", total) + "\n\n" + list + "\n\n" +
                           L.F("A copy of {0} is kept in server\\_backup.", string.Join(", ", plan.Select(p => p.Target.FileName).Distinct())) +

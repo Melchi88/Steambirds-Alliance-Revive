@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 
 namespace SteambirdsAi;
 
@@ -50,21 +51,21 @@ public static class AiPackage
     public static Contents Read(string text, string fallbackId)
     {
         JsonNode? node = JsonNode.Parse(text, null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-        if (node is not JsonObject root) throw new JsonException("the file is not a JSON object");
+        if (node is not JsonObject root) throw new JsonException(Msg.T("the file is not a JSON object"));
 
         var contents = new Contents { Name = Text(root, "name") };
         if (Text(root, "kind") == AiCatalog.PackageKind)
         {
             AddAll(root["brains"] as JsonObject, contents.Brains);
             AddAll(root["behaviors"] as JsonObject, contents.Behaviors);
-            if (contents.IsEmpty) throw new JsonException("the package has no AI inside");
+            if (contents.IsEmpty) throw new JsonException(Msg.T("the package has no AI inside"));
             return contents;
         }
 
         string id = AiCatalog.CleanId(Text(root, "id").Length > 0 ? Text(root, "id") : fallbackId);
         if (root["states"] is JsonArray) contents.Brains.Add((id, root));
         else if (root["move"] != null || root["fire"] != null || root["contact"] != null) contents.Behaviors.Add((id, root));
-        else throw new JsonException("this does not look like an AI file (no \"states\", no \"move\")");
+        else throw new JsonException(Msg.T("this does not look like an AI file (no \"states\", no \"move\")"));
         return contents;
     }
 

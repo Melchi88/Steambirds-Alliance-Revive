@@ -25,6 +25,8 @@ internal sealed partial class AiTab
     private StatusPill problemsPill = null!;
     private ThemedButton saveButton = null!;
     private NoticeStrip notice = null!;
+    // What the game's own data says about the unit (spawn protection, regeneration...): read only, under the context bar.
+    private UnitInfoStrip unitInfo = null!;
 
     private void BuildHeader()
     {
@@ -98,6 +100,7 @@ internal sealed partial class AiTab
 
         notice = new NoticeStrip();
         notice.LinkClicked += SaveCurrent;
+        unitInfo = new UnitInfoStrip(context.ToolTip);
     }
 
     // A part of the bar that does not break when the bar wraps.
@@ -132,6 +135,7 @@ internal sealed partial class AiTab
         SetText(smokeLabel, smoke);
         smokeLabel.Visible = smoke.Length > 0;
 
+        unitInfo.SetUnit(choice?.UnitName, choice?.Rules, choice?.SpawnProtectSeconds);
         aiPicker.Enabled = choice != null;
         SetText(aiPicker, (current != null ? current.Id : L.T("(none)")) + "  ▾");
         (string status, TextRole role, string sentence) = UnitStatus(own);

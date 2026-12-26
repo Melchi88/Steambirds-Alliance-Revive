@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SteambirdsShared;
 
 namespace SteambirdsAi;
 
@@ -497,7 +498,7 @@ public sealed class FormationLibrary
                 string id = AiCatalog.CleanId(Path.GetFileNameWithoutExtension(path));
                 if (library.ById.ContainsKey(id))
                 {
-                    library.Problems.Add(path + ": another formation already has the id \"" + id + "\"");
+                    library.Problems.Add(Msg.F("{0}: another formation already has the id \"{1}\"", path, id));
                     continue;
                 }
                 try
@@ -507,15 +508,14 @@ public sealed class FormationLibrary
                     // The file name is the id, and the only name: an id or a name written inside the file that says otherwise is ignored
                     // (a file renamed by hand keeps working, under its file name).
                     if (!string.IsNullOrWhiteSpace(file.Id) && !string.Equals(file.Id.Trim(), id, StringComparison.Ordinal))
-                        library.Problems.Add(Path.GetFileName(path) + ": the id written inside (\"" + file.Id + "\") is ignored, the file name is the id (\"" + id + "\")");
+                        library.Problems.Add(Msg.F("{0}: the id written inside (\"{1}\") is ignored, the file name is the id (\"{2}\")", Path.GetFileName(path), file.Id, id));
                     file.Id = id;
                     file.Name = id;
                     file.SourcePath = path;
                     file.Origin = AiLibrary.OriginOf(dir, path);
                     library.Add(file);
                     foreach ((int link, string name, string hint) in file.UnknownLinkPieces())
-                        library.Problems.Add(Path.GetFileName(path) + ": link " + (link + 1) + " names the piece \"" + name + "\", which this formation does not have" +
-                            (hint.Length > 0 ? " (its pieces are " + hint + "...)" : "") + ": the link never fires");
+                        library.Problems.Add(Msg.F("{0}: link {1} names the piece \"{2}\", which this formation does not have{3}: the link never fires", Path.GetFileName(path), (link + 1), name, (hint.Length > 0 ? " " + Msg.F("(its pieces are {0}...)", hint) : "")));
                 }
                 catch (Exception e) when (e is JsonException || e is IOException)
                 {

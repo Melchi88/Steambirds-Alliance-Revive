@@ -45,15 +45,15 @@ The project mixes eras on purpose in a few places: speed engines are patched bac
 - **Death rule.** `global.usePermadeath` is `true` in every old build (190426, 190609, 190709, 190828, 190911) and `false` in
   201219, which also has `deathUpgradeReduction` 0.5, `defaultItemConditionDegradation` 1 and `itemConditionDegradationTable`
   `{0: 2, -4: 1, -5: 0}`. The client only declares these fields (`GlobalConfig`), so they were rules of the original server. This
-  matches the guide's softer permadeath of 06/11/2019. The server's `"permadeath": true` is the launch rule; the final build's rule
-  is not built (`docs/progression.md`).
+  matches the guide's softer permadeath of 06/11/2019. The server's `"permadeath": true` is the launch rule and `false`, the default of a new install since 0.20.0, is the
+  final build's rule with its wear and upgrade loss as options (`docs/progression.md`, *The death rule*). *(reviewed 23/12/2026)*
 - **Squads.** The 201219 `squad` config has the leader rules (`pickLeaderWhenGroupChanges`, `aroundDistanceThreshold` 30,
   `durationLeaderWithoutOthersToDemote` 20), the camera zoom (`clientDefaultZoomInDistance` 30, `clientZoomInMod` 0.99 down to
   `clientZoomInModEnd` 0.98 over `clientZoomInModDistance` 50: only 1 to 2% in this build) and the power curves of the low-level buff
   (`damagePowerCurve`, `armorPowerCurve` and their `DiffToInc` / `DiffToNerf` graphs, message `13505`). The terrains of the boss fights
   (`DungeonBossArena`, `DungeonArena1`, `DungeonArena2`, `Dungeon3Brothers`, `DungeonFinalBoss`, `DungeonFinalBoss2`,
   `DungeonOrbitroid`) set `squadClientZoomInDistance` 1000. The data does not say how the leader was picked; the guide says the
-  player with the most XP. What the project does: `docs/quests.md` (Squads).
+  player with the most XP. What the project does: `docs/social.md` (Squads).
 - **Meowza once an hour.** The game's `missions` data lists `dungeon_finalboss_01` / `_02` with no times: the original server
   scheduled the missions. Not rebuilt (`docs/quests.md`, Carrier missions).
 - **Where weapons dropped** (guide): tier 0 is a new plane's gear; tiers 1 to 8 came from island enemies and minibosses; tiers 9

@@ -107,7 +107,12 @@ public static partial class InventoryHandler
         // Account of the player of this connection (also when called outside a message of the player).
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
         bool planeGone = Accounts.GetPlane(characterId) == null;
-        if (!planeGone) return lostNames; // permadeath off: the plane comes back with everything it had
+        if (!planeGone)
+        {
+            // Permadeath off: the plane comes back with its items. What the crash costs it is progression.json's choice (InventoryHandler.Crash.cs).
+            CrashWear(server, connection, role, characterId);
+            return lostNames;
+        }
         ItemSettings settings = ItemSettingsFile.Current;
         List<string> remainingPlanes = Accounts.Planes().Select(a => a.CharacterId).ToList();
 

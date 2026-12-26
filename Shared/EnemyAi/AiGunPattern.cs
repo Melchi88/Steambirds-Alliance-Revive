@@ -31,6 +31,10 @@ public sealed class GunPattern
     public float MultiOffsetY;
     public float FlashOffset;
 
+    // What each bullet of the mount is and does (scatter, speed and life per bullet, turn, piercing, effect...). Only the game's config has
+    // it (GunConfigCatalog); null = it was not read.
+    public GunBulletRules? Bullet;
+
     public const int FirstColumn = 21;
     public const int ColumnCount = 5;
 

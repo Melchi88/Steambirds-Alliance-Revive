@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using SteambirdsShared;
 
 namespace SteambirdsProcedural;
 
@@ -70,14 +71,13 @@ public sealed class FloorDrawing
         error = "";
         if (lines.Count == 0)
         {
-            error = "the drawing has no lines";
+            error = Msg.T("the drawing has no lines");
             return false;
         }
         int width = lines[0].Length;
         if (((siStart | sjStart | width | lines.Count) & 3) != 0)
         {
-            error = "the drawing is not aligned to tiles (siStart " + siStart + ", sjStart " + sjStart + ", " + width + " x " + lines.Count +
-                " cells: all four must be multiples of 4)";
+            error = Msg.F("the drawing is not aligned to tiles (siStart {0}, sjStart {1}, {2} x {3} cells: all four must be multiples of 4)", siStart, sjStart, width, lines.Count);
             return false;
         }
         var result = new FloorDrawing(siStart, sjStart, width, lines.Count);
@@ -86,7 +86,7 @@ public sealed class FloorDrawing
             string line = lines[r];
             if (line.Length != width)
             {
-                error = "line " + (r + 1) + " of the drawing has " + line.Length + " cells and the first one " + width;
+                error = Msg.F("line {0} of the drawing has {1} cells and the first one {2}", (r + 1), line.Length, width);
                 return false;
             }
             int j = lines.Count - 1 - r;
@@ -95,7 +95,7 @@ public sealed class FloorDrawing
                 char c = line[i];
                 if (c != Free && c != Wall && c != NoFloor)
                 {
-                    error = "line " + (r + 1) + " of the drawing has the character '" + c + "' (use '.', '#' or '-')";
+                    error = Msg.F("line {0} of the drawing has the character '{1}' (use '.', '#' or '-')", (r + 1), c);
                     return false;
                 }
                 result.cells[i, j] = c;

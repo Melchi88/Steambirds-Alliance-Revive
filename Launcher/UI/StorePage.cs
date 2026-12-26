@@ -31,6 +31,7 @@ internal sealed class StorePage : UserControl
     private CheckBox preRelease = null!;
     private StoreProductsView? productsView;
     private StoreShelvesView? shelvesView;
+    private StoreSalesView? salesView;
 
     public StorePage(LauncherContext context)
     {
@@ -82,6 +83,7 @@ internal sealed class StorePage : UserControl
         body.Controls.Clear();
         productsView = null;
         shelvesView = null;
+        salesView = null;
         dirty = false;
         warnedExternal = false;
 
@@ -127,19 +129,30 @@ internal sealed class StorePage : UserControl
 
         var generalPage = new TabPage(L.T("General")) { Padding = new Padding(8) };
         generalPage.Controls.Add(BuildGeneral());
-        tabs.TabPages.Add(generalPage);
+        tabs.TabPages.Add(HelpIds.Mark(generalPage, "general"));
+
+        // The "Buy currency" window (on by default; a reconstruction: stores.json currencyPackages).
+        var packagesPage = new TabPage(L.T("Currency packages")) { Padding = new Padding(8) };
+        packagesPage.Controls.Add(new CurrencyPackagesView(rules, tip, MarkDirty) { Dock = DockStyle.Fill });
+        tabs.TabPages.Add(HelpIds.Mark(packagesPage, "packages"));
 
         if (data.HasStore)
         {
+            // The Sales shelf: off, a random pick every day, or the host's own list (Store > Sales).
+            salesView = new StoreSalesView(data, rules, tip, MarkDirty) { Dock = DockStyle.Fill };
+            var salesPage = new TabPage(L.T("Sales")) { Padding = new Padding(6) };
+            salesPage.Controls.Add(salesView);
+            tabs.TabPages.Add(HelpIds.Mark(salesPage, "sales"));
+
             productsView = new StoreProductsView(data, rules, tip, MarkDirty) { Dock = DockStyle.Fill };
             var productsPage = new TabPage(L.T("Prices and products")) { Padding = new Padding(6) };
             productsPage.Controls.Add(productsView);
-            tabs.TabPages.Add(productsPage);
+            tabs.TabPages.Add(HelpIds.Mark(productsPage, "products"));
 
             shelvesView = new StoreShelvesView(data, rules, tip, MarkDirty) { Dock = DockStyle.Fill };
             var shelvesPage = new TabPage(L.T("Shelves")) { Padding = new Padding(6) };
             shelvesPage.Controls.Add(shelvesView);
-            tabs.TabPages.Add(shelvesPage);
+            tabs.TabPages.Add(HelpIds.Mark(shelvesPage, "shelves"));
         }
         else
         {
@@ -188,13 +201,15 @@ internal sealed class StorePage : UserControl
         var table = Ui.Table(2);
         table.Dock = DockStyle.Top;
         Ui.AddRow(table, purchases);
-        Ui.AddRow(table, Ui.Text(L.T("How prices are charged:")), priceMode);
+        HelpButton moneyHelp = Ui.Help(L.T("## Where the money comes from\n% Star **Gold** was bought with real money on Steam in the original. Here it comes from the host: the currency packages (the Buy currency window, on and free by default), [redeem codes](#codes), the [account editor](#accounts) or `/currency gold 5000` in the game chat.\n% Shield **Iron** is still paid for pilot XP when a plane is retired or destroyed: 1 iron for every 10 (small amounts pay nothing).\n## How prices are charged\n% Check **The account pays** with its own gold and iron.\n% Heart **Free**: every product costs 0 and the game shows 100% off.\n> Prices can only go down: the game draws them from its own config, so the discount (0 to 100%) is the only dial. [Prices and products](show:server/store.products) sets it product by product.\n[The store in the help](#store)"),
+            L.T("Money and prices"));
+        Ui.AddRow(table, Ui.Text(L.T("How prices are charged:")), Ui.Flow(priceMode, moneyHelp));
         Ui.AddRow(table, Ui.Text(L.T("Discount on every price (%):")), discount);
         Ui.AddRow(table, preRelease);
         table.SetColumnSpan(purchases, 2);
         table.SetColumnSpan(preRelease, 2);
 
-        Label help = Ui.Wrapping(L.T("Gold used to be bought with real money on Steam and iron came from pilot XP; neither exists here. With \"the account pays\", the host gives money in the Accounts tab (starting money of new accounts, or the money of an account that already exists) or with /currency gold 5000 in the game chat. With \"free\" nothing is charged and the game shows 100% off.\n\nPrices cannot go up: the game draws them from its own config, so the discount (0 to 100%) is the only dial. The Prices and products tab sets it for each product or for many at once, and shows what the player pays."), 760, gray: true);
+        Label help = Ui.Wrapping(L.T("Gold now comes from the host (currency packages, codes, the account editor) and iron is still paid for pilot XP. Prices can only go down. The \"?\" beside \"How prices are charged\" explains more."), 760, gray: true);
         help.Dock = DockStyle.Top;
         var panel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         panel.Controls.Add(help);
@@ -213,6 +228,7 @@ internal sealed class StorePage : UserControl
         rules.ShowPreRelease = preRelease.Checked;
         discount.Enabled = !rules.Free;
         productsView?.RefreshRules();
+        salesView?.RefreshRules();
         MarkDirty();
     }
 

@@ -37,14 +37,15 @@ internal static class AiStateStyle
     {
         return Json.Str(state, "message").Length > 0 || Json.Str(state, "bark").Length > 0 || Json.Str(state, "emote").Length > 0 ||
                Json.Bool(state, "selfDestruct") || Json.Bool(state, "despawn") || Json.Bool(state, "despawnSummons") || Json.Num(state, "heal") > 0 ||
-               Json.Str(state, "becomes").Length > 0;
+               Json.Str(state, "becomes").Length > 0 || AiFields.CombatSummary(state).Any();
     }
 
     public static bool HasSummons(JsonObject state) =>
         AiFields.SummaryOfSummons(state) != L.T("none");
 
     public static bool HasLook(JsonObject state) =>
-        Json.Str(state, "effect").Length > 0 || Json.Str(state, "homing").Length > 0 || Json.Str(state, "trail").Length > 0;
+        Json.Str(state, "effect").Length > 0 || Json.Str(state, "homing").Length > 0 || Json.Str(state, "trail").Length > 0 ||
+        AiFields.VisualSummary(state).Any();
 
     public static bool Shoots(JsonObject? values) => values == null || Json.Bool(Json.ObjOrNull(values, "fire"), "enabled", true);
 }

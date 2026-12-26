@@ -8,8 +8,10 @@
 // (UnitConfig.PostDeserialize). The client does the same on its own copy of the unit (UnitScript.GetElementSusceptibility); the server
 // needs it too because the server keeps the health of its enemies.
 //
-// Not read here: the "...Secondary" tables (a unit that is burning takes more water damage...) and the susceptibility stat mods of
-// buffs and items, which only matter for a unit that carries those effects.
+// The "...Secondary" tables (BurnSecondary, WaterSecondary, LightningSecondary, PoisonSecondary: a unit that is burning takes more water
+// damage, a wet one more lightning...) are read by TrySecondary for the status effect that is on the unit (Enemies.Status.cs). The game
+// looks the table up as the effect's name + "Secondary", so Slow has none (IceSecondary is never asked for). Not read here: the
+// susceptibility stat mods of buffs and items, which only matter for a unit that carries those effects.
 public static class ElementSusceptibility
 {
     private static readonly object gate = new object();
@@ -20,8 +22,25 @@ public static class ElementSusceptibility
     private static Dictionary<string, Dictionary<string, float>> units =
         new Dictionary<string, Dictionary<string, float>>(StringComparer.Ordinal);
 
+    // Number of the status effect that is on the unit -> element name -> multiplier, from the "<Effect>Secondary" tables.
+    private static Dictionary<int, Dictionary<string, float>> secondaries = new Dictionary<int, Dictionary<string, float>>();
+
     // How many units name at least one element (for the log and the notes).
     public static int UnitsWithTables { get; private set; }
+
+    // True when the status effect that is on the unit (an EffectType number) has a "...Secondary" table; then "factor" is what that table
+    // says for the element (1 when it does not name it). The client uses the table of the first effect that has one and stops there.
+    public static bool TrySecondary(int activeEffect, int element, out float factor)
+    {
+        factor = 1f;
+        Ensure();
+        lock (gate)
+        {
+            if (!secondaries.TryGetValue(activeEffect, out Dictionary<string, float>? table)) return false;
+            if (table.TryGetValue(CopperReader.EffectName(element), out float value)) factor = value;
+            return true;
+        }
+    }
 
     // The multiplier that the elemental damage of this effect (the game's EffectType number) gets against the unit with this
     // template name. 1 when the game data is not loaded or the unit is not in it (a test unit made by the server).
@@ -80,7 +99,15 @@ public static class ElementSusceptibility
             }
         }
 
+        // The tables a status effect brings ("BurnSecondary" for Burn): effect numbers 1 to 20, asked for by name as the client does.
+        var secondary = new Dictionary<int, Dictionary<string, float>>();
+        for (int effect = 1; effect <= 20; effect++)
+        {
+            if (named.TryGetValue(CopperReader.EffectName(effect) + "Secondary", out Dictionary<string, float>? table)) secondary[effect] = table;
+        }
+
         units = built;
+        secondaries = secondary;
         UnitsWithTables = withTables;
     }
 }

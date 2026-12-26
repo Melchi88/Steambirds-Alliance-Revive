@@ -65,7 +65,7 @@ internal sealed class CarrierSettingsPanel : UserControl
         undoButton = Ui.Button(L.T("Undo changes"), (_, _) => Reload());
         status = Ui.Note("");
         FlowLayoutPanel toolbar = Ui.WrapFlow(saveButton, undoButton, status,
-            Ui.Help(L.T("Dungeon carriers of the open world (world.json). The server reads the file by itself. On a timer: a carrier of a random open dungeon appears every few minutes. Dropped by enemies: each enemy a player shoots down has a small chance to open a carrier of a dungeon whose tier is close to the tier of the biome where it fell. The same dungeon never has two carriers. Pilots who have not finished the tutorial missions also roll, with a higher chance, for the dungeons of the missions they miss. Which dungeons exist, which are on and their map files are in the Maps tab."),
+            Ui.Help(L.T("A carrier is a dungeon portal that appears in the open world (world.json, read again by itself).\n% Clock **On a timer**: every few minutes, a carrier of a random open dungeon.\n% Star **Dropped by enemies**: each enemy a player shoots down has a small chance to open one, for a dungeon whose tier is near the tier of the biome where it fell.\n% Info The same dungeon never has two carriers. Pilots who have not finished the tutorial missions also roll, with a higher chance, for the dungeons of the missions they miss.\n> Which dungeons exist and are on: [the table of maps](show:server/maps.list)."),
                 L.T("Open world carriers")));
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(0, 0, 0, 6);

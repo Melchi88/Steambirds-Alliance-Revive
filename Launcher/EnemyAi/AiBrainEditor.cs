@@ -63,8 +63,8 @@ internal sealed partial class AiBrainEditor : Panel
 
         statesPage = new Panel { Dock = DockStyle.Fill };
         wholePage = new Panel { Dock = DockStyle.Fill, Visible = false };
-        BuildStatesPage();
-        BuildWholePage();
+        PerfLog.Time("states page", BuildStatesPage);
+        PerfLog.Time("whole AI page", BuildWholePage);
 
         Controls.Add(statesPage);
         Controls.Add(wholePage);
@@ -83,6 +83,9 @@ internal sealed partial class AiBrainEditor : Panel
 
     // The values of a behavior file were changed from a state that acts like it: that file is unsaved now.
     public event Action<AiDoc>? ValuesFileEdited;
+
+    // Just before such a change is written into the behavior file (the tab keeps the file as it was, for Undo).
+    public event Action<AiDoc>? BeforeValuesFileEdit;
 
     // "Open the file": the editor should show that behavior file.
     public event Action<AiDoc>? OpenBehaviorFile;
@@ -142,9 +145,9 @@ internal sealed partial class AiBrainEditor : Panel
     }
 
     // A form of a section: as tall as its fields, with the label column of the editor.
-    private static JsonForm SectionForm(IEnumerable<FieldSpec> fields, Action<FieldSpec> afterChange)
+    private static JsonForm SectionForm(IEnumerable<FieldSpec> fields, Action<FieldSpec> afterChange, Action? beforeChange = null)
     {
-        var form = new JsonForm(fields, () => { }, afterChange);
+        var form = new JsonForm(fields, beforeChange ?? (() => { }), afterChange);
         form.FitToContent();
         form.MinimumLabelWidth = LabelWidth;
         return form;

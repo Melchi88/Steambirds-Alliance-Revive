@@ -55,7 +55,7 @@ internal sealed class MapSettingsPage : EditorPage
         Form(entranceSection, SpawnFields());
         exitSection = Section("Exit and ending", "map.section.exit", true);
         Form(exitSection, ExitFields());
-        CollapsibleSection next = Section("Next dungeon (not available yet)", "map.section.next", false);
+        CollapsibleSection next = Section("Next dungeon", "map.section.next", false);
         Form(next, NextFields());
         dungeonSections.AddRange(new[] { dungeonSection, exitSection, next });
         notesSection = Section("Notes", "map.section.notes", false);
@@ -160,6 +160,7 @@ internal sealed class MapSettingsPage : EditorPage
     {
         yield return new FieldSpec("exit.point", "Exit point", FieldKind.EditableChoice)
         {
+            Placeholder = "(the point named portal)",
             Choices = Context.PointNames,
             Help = "Point where the exit carrier appears. Default: the point named \"portal\"."
         };
@@ -172,9 +173,22 @@ internal sealed class MapSettingsPage : EditorPage
 
     private IEnumerable<FieldSpec> NextFields()
     {
-        yield return new FieldSpec("nextDungeon.map", "Map", FieldKind.EditableChoice) { Choices = Context.MapIds, Disabled = true, Help = "Map the players go to after this dungeon. Not available yet: the server does not use it." };
-        yield return new FieldSpec("nextDungeon.point", "Point", FieldKind.Text) { Disabled = true, Help = "Point of the next map where the players appear. Not available yet: the server does not use it." };
-        yield return new FieldSpec("nextDungeon.when", "When", FieldKind.Text) { Disabled = true, Help = "Condition that sends the players to the next map. Not available yet: the server does not use it." };
+        yield return new FieldSpec("nextDungeon.map", "Next map", FieldKind.EditableChoice)
+        {
+            Choices = Context.MapIds,
+            Help = "Map the players go on to when this dungeon is done (Meowza's Throne, then The Three Brothers, then the Inner Sanctum). A dungeon of the server's list has to play that map and be open. The host can turn the carrier off (Server > Maps and dungeons)."
+        };
+        yield return new FieldSpec("nextDungeon.point", "Carrier point", FieldKind.EditableChoice)
+        {
+            Placeholder = "(the exit point)",
+            Choices = Context.PointNames,
+            Help = "Point of THIS map where the carrier to the next dungeon appears, beside the exit carrier. Default: the exit point, with the carrier a tile and a half aside."
+        };
+        yield return new FieldSpec("nextDungeon.when", "Carrier opens when", FieldKind.Condition)
+        {
+            Condition = Context.EndConditions,
+            Help = "What opens the carrier to the next dungeon: a room is cleared, a unit type dies or a quest is done. With several conditions all of them must be true. Empty = when the exit opens."
+        };
     }
 
     private static IEnumerable<FieldSpec> NoteFields()

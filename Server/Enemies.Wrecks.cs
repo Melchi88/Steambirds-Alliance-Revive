@@ -92,12 +92,22 @@ public static partial class Enemies
         }
     }
 
+    // (A loop and not a lambda inside SendDueEffects: a lambda that captures the unit makes the compiler allocate its closure for every unit.)
+    private static bool KnownToAnyMember(Instance inst, Enemy enemy)
+    {
+        foreach (NetConnection member in inst.Members)
+        {
+            if (IsKnownTo(inst, member, enemy)) return true;
+        }
+        return false;
+    }
+
     private static void SendDueEffects(Instance inst, double now)
     {
         foreach (Enemy enemy in inst.Enemies.Values)
         {
             if (enemy.PendingEffects == null || enemy.PendingEffects.Count == 0) continue;
-            bool known = inst.Members.Any(m => IsKnownTo(inst, m, enemy));
+            bool known = KnownToAnyMember(inst, enemy);
             for (int i = enemy.PendingEffects.Count - 1; i >= 0; i--)
             {
                 (double at, string effect) = enemy.PendingEffects[i];

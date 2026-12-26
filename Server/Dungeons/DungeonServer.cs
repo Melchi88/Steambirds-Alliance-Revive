@@ -207,6 +207,8 @@ public static partial class DungeonServer
         public double NextTick;
         public double StartedAt;
         public int ExitPortal;
+        // The chain carrier to the next dungeon was made, or its time passed without one (DungeonServer.Units.cs, CreateChainPortal).
+        public bool ChainPortalMade;
         // Server clock of the automatic exit to the Nexus, 0 when none is scheduled (a carrier out of a unit leaves then).
         public double AutoExitAt;
         // Carriers out of a unit (DungeonServer.UnitCarriers.cs): short id -> the dungeon type they lead to.
@@ -259,6 +261,10 @@ public static partial class DungeonServer
         {
             pendingByAccount.TryGetValue(accountKey, out string? wanted);
             pendingByAccount.Remove(accountKey);
+            // Join Server on a friend or a flockmate in a run: that run, over its limit and past its window as far as friendJoinExtra allows.
+            Session? friendRun = TakeFriendJoin(accountKey, out string friendWhy);
+            if (friendRun != null) wanted = friendRun.Entry.Type;
+            else if (friendWhy.Length > 0) log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " could not join the friend: " + friendWhy);
             DungeonCatalog.Entry entry = DungeonCatalog.Find(wanted) ?? DungeonCatalog.FirstOpen() ?? DungeonCatalog.All().FirstOrDefault() ??
                 new DungeonCatalog.Entry { Type = "DungeonSneezy", Map = "dungeon_sneezy", Name = "Iron Lair" };
             if (wanted == null)
@@ -266,11 +272,12 @@ public static partial class DungeonServer
 
             RegisterMapInfos();
 
-            // Same dungeon already running with players in it: join it (a finished one is about to close, so it is not joined).
-            Session? running = sessions.Values.Distinct().FirstOrDefault(x =>
-                x.Server == server && x.Map != null && !x.Finished && !x.Left &&
-                string.Equals(x.Entry.Type, entry.Type, StringComparison.OrdinalIgnoreCase) &&
-                x.Members.Any(c => c.Status == NetConnectionStatus.Connected));
+            // Same dungeon already running with players in it: join it (a finished one is about to close, so it is not joined). A run that
+            // is full or past its join window (dungeons.json maxPlayers, joinWindowSeconds) takes nobody: a new run starts instead.
+            string passedOver = "";
+            Session? running = friendRun ?? JoinableRun(server, entry, now, out _, out passedOver);
+            if (friendRun != null) log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " joins a friend in " + entry.Label + " (" + friendRun.Id + ")");
+            else if (running == null && passedOver.Length > 0) log("DUNGEON", "[dungeon] " + passedOver + ": a new run starts for " + PlayerSessions.NameOf(connection));
             if (running != null)
             {
                 running.Members.Add(connection);
@@ -467,6 +474,21 @@ public static partial class DungeonServer
             // Empty: the instance is discarded (the next entry starts the dungeon from scratch).
             log("DUNGEON", "[dungeon] " + s.Entry.Label + " is empty and was reset: " + s.Rooms.Count(r => r.Cleared) + "/" + s.Rooms.Count +
                 " room(s) cleared, " + s.Kills + " enemy(ies) killed" + (s.Finished ? ", dungeon completed" : ""));
+        }
+    }
+
+    // The tier of the dungeon this player is in: the "tier" of the map's values, else the game's own table of the dungeon (Texts/dungeons).
+    // 0 when the connection has no run. The squads' power levels follow it (Social\Squads.Power.cs).
+    public static int TierOf(NetConnection? connection)
+    {
+        if (connection == null) return 0;
+        lock (Game.Lock)
+        {
+            if (!sessions.TryGetValue(connection.RemoteUniqueIdentifier, out Session? s)) return 0;
+            float tier = 0f;
+            if (s.Data?.File.Values != null) s.Data.File.Values.TryGetValue("tier", out tier);
+            if (tier <= 0f && ConfigBinary.Loaded) tier = ConfigBinary.Get(SteambirdsShared.CarrierDropRules.DungeonTextsFile)[s.Entry.Type]["tier"].AsInt(0);
+            return (int)Math.Round(Math.Max(0f, tier));
         }
     }
 

@@ -159,15 +159,39 @@ public static class ScheduledEvents
     // the enemy died (the open world looks the zone up there, a dungeon uses its type).
     public static float XpMultiplier(string role, NetConnection connection, float x, float y)
     {
+        float multiplier = 1f;
+        foreach (EventBonus bonus in BonusesAt(role, connection, x, y)) multiplier *= bonus.XpMultiplier;
+        return multiplier;
+    }
+
+    // The "superior salvage" of the running events at this place: the item tier added to the loot rolled there, the multiplier of the chance
+    // of the place's catalysts and the units added to each of their drops (LootTables). None = tier 0, x1, 0 units.
+    public static (int TierBonus, float MaterialChance, int MaterialExtra) LootBonusAt(string role, NetConnection connection, float x, float y)
+    {
+        int tier = 0;
+        float chance = 1f;
+        int extra = 0;
+        foreach (EventBonus bonus in BonusesAt(role, connection, x, y))
+        {
+            tier += bonus.LootTierBonus;
+            chance *= bonus.MaterialChanceMultiplier;
+            extra += bonus.MaterialExtraAmount;
+        }
+        return (Math.Min(tier, 5), Math.Clamp(chance, 0f, 100f), Math.Min(extra, 20));
+    }
+
+    // The bonuses of the events that run now and cover this place: the zone of the open world under (x, y), or the type of the dungeon.
+    private static List<EventBonus> BonusesAt(string role, NetConnection connection, float x, float y)
+    {
+        var found = new List<EventBonus>();
         EventSettings settings = ProgressionSettingsFile.Current.Events;
-        if (!settings.Enabled || settings.Bonuses.Count == 0) return 1f;
+        if (!settings.Enabled || settings.Bonuses.Count == 0) return found;
         Dictionary<string, (DateTime Start, DateTime End)> running = Running();
-        if (running.Count == 0) return 1f;
+        if (running.Count == 0) return found;
 
         string? dungeonType = role.Equals(DungeonServer.Role, StringComparison.OrdinalIgnoreCase) ? DungeonServer.TypeOf(connection) : null;
         WorldData.Region? region = role.Equals(WorldServer.Role, StringComparison.OrdinalIgnoreCase) ? WorldServer.RegionAt(connection, x, y) : null;
 
-        float multiplier = 1f;
         foreach (EventBonus bonus in settings.Bonuses)
         {
             if (!running.ContainsKey(bonus.Event)) continue;
@@ -176,9 +200,9 @@ public static class ScheduledEvents
                 z.Equals(region.ZoneName, StringComparison.OrdinalIgnoreCase) || z.Equals(region.Name, StringComparison.OrdinalIgnoreCase) ||
                 z.Equals(region.Base, StringComparison.OrdinalIgnoreCase));
             bool inDungeon = dungeonType != null && bonus.Dungeons.Any(d => d.Equals(dungeonType, StringComparison.OrdinalIgnoreCase));
-            if (everywhere || inZone || inDungeon) multiplier *= bonus.XpMultiplier;
+            if (everywhere || inZone || inDungeon) found.Add(bonus);
         }
-        return multiplier;
+        return found;
     }
 
     // ------------------------------------------------------------------ /events

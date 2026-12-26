@@ -193,7 +193,7 @@ public static class ItemActions
             }
             else if (e.Kind == "dungeonkey")
             {
-                string? error = e.Unit.Length > 0 ? DungeonKeys.CheckTarget(e.Id, out why) : DungeonKeys.Check(connection, role, e.Id, out why);
+                string? error = e.Unit.Length > 0 ? DungeonKeys.CheckCarrier(connection, e.Unit, e.Id, out why) : DungeonKeys.Check(connection, role, e.Id, out why);
                 if (error != null) return error;
             }
             else if (e.Kind == "deco" && Game.GetPlaneCharacterId(connection) == null)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using SteambirdsShared;
 
 namespace SteambirdsProcedural;
 
@@ -50,7 +51,7 @@ public sealed class DungeonGenerator
         var watch = Stopwatch.StartNew();
 
         List<string> problems = folder.Check();
-        if (problems.Count > 0) return Fail(report, watch, "the folder cannot generate: " + string.Join("; ", problems));
+        if (problems.Count > 0) return Fail(report, watch, Msg.F("the folder cannot generate: {0}", string.Join("; ", problems)));
 
         var rng = new ProceduralRng(seed);
         Side? heading = PickHeading(rng);
@@ -71,10 +72,10 @@ public sealed class DungeonGenerator
                 }
                 lastWhy = why;
             }
-            if (run.Aborted) return Fail(report, watch, "no layout within " + g.MaxTrials + " trials and " + g.MaxMillis + " ms");
+            if (run.Aborted) return Fail(report, watch, Msg.F("no layout within {0} trials and {1} ms", g.MaxTrials, g.MaxMillis));
         }
-        if (lastWhy.Length > 0) return Fail(report, watch, "no layout after " + (g.MaxRestarts + 1) + " tries: " + lastWhy);
-        return Fail(report, watch, "no layout after " + (g.MaxRestarts + 1) + " tries (the rooms do not fit together within " + g.MaxExtentTiles + " tiles)");
+        if (lastWhy.Length > 0) return Fail(report, watch, Msg.F("no layout after {0} tries: {1}", (g.MaxRestarts + 1), lastWhy));
+        return Fail(report, watch, Msg.F("no layout after {0} tries (the rooms do not fit together within {1} tiles)", (g.MaxRestarts + 1), g.MaxExtentTiles));
     }
 
     // The side the route is steered towards: fixed by the settings, or picked by the seed. null = not steered.
@@ -338,7 +339,7 @@ public sealed class DungeonGenerator
             var chain = new Chain { IsRoute = false, BranchAt = boss, Only = FinalTrophyCandidates(run) };
             if (chain.Only.Count == 0 || !PlaceChain(run, chain, run.Layout.Rooms[boss], new List<RoomType> { RoomType.Trophy }, 0))
             {
-                why = run.Aborted ? "out of time" : "the trophy room behind the boss did not fit";
+                why = run.Aborted ? Msg.T("out of time") : Msg.T("the trophy room behind the boss did not fit");
                 return false;
             }
             carried[boss] = 1;
@@ -356,7 +357,7 @@ public sealed class DungeonGenerator
                 int before = run.Rng.NextInt(g.LootBranchLength.Min, g.LootBranchLength.Max);
                 if (!TryLoot(run, carried, before, out string reason))
                 {
-                    why = run.Aborted ? "out of time" : "loot room " + (k + 1) + " of " + planned + " did not fit: " + reason;
+                    why = run.Aborted ? Msg.T("out of time") : Msg.F("loot room {0} of {1} did not fit: {2}", k + 1, planned, reason);
                     return false;
                 }
             }
@@ -377,11 +378,11 @@ public sealed class DungeonGenerator
             run.Rng.Shuffle(anywhere);
             if (types.Count == 0) continue;
             if (!TryBranch(run, anywhere, carried, types, out string reason))
-                run.Report.Warnings.Add("branch " + (b + 1) + " of " + wanted + (trophy ? " (trophy)" : "") + " did not fit: " + reason);
+                run.Report.Warnings.Add(Msg.F("branch {0} of {1}{2} did not fit: {3}", (b + 1), wanted, (trophy ? " " + Msg.T("(trophy)") : ""), reason));
         }
         if (run.Aborted)
         {
-            why = "out of time";
+            why = Msg.T("out of time");
             return false;
         }
         run.Report.Branches = run.Roles.Count(r => r.BranchStep == 1);
@@ -408,12 +409,12 @@ public sealed class DungeonGenerator
                 }
                 if (run.Aborted)
                 {
-                    why = "out of time";
+                    why = Msg.T("out of time");
                     return false;
                 }
             }
         }
-        why = parents.Count == 0 ? "no route room that can carry a branch has a free door" : "no space next to the " + parents.Count + " route rooms that could carry it";
+        why = parents.Count == 0 ? Msg.T("no route room that can carry a branch has a free door") : Msg.F("no space next to the {0} route rooms that could carry it", parents.Count);
         return false;
     }
 
@@ -465,11 +466,11 @@ public sealed class DungeonGenerator
             }
             if (run.Aborted)
             {
-                why = "out of time";
+                why = Msg.T("out of time");
                 return false;
             }
         }
-        why = tries == 0 ? "no route room that can carry a branch has a free door" : "no space next to the " + tries + " route rooms tried";
+        why = tries == 0 ? Msg.T("no route room that can carry a branch has a free door") : Msg.F("no space next to the {0} route rooms tried", tries);
         return false;
     }
 
@@ -646,7 +647,7 @@ public sealed class DungeonGenerator
         LayoutBuilder layout = run.Layout;
         FloorDrawing drawing = layout.Assemble();
         List<string> problems = LayoutVerifier.Check(layout, drawing);
-        if (problems.Count > 0) return Fail(run.Report, watch, "the layout failed its own check: " + string.Join("; ", problems));
+        if (problems.Count > 0) return Fail(run.Report, watch, Msg.F("the layout failed its own check: {0}", string.Join("; ", problems)));
 
         GeneratorReport report = run.Report;
         report.Millis = watch.Elapsed.TotalMilliseconds;

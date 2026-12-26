@@ -50,16 +50,19 @@ public static partial class DungeonServer
     {
         lock (Game.Lock)
         {
-            if (!sessions.TryGetValue(connection.RemoteUniqueIdentifier, out Session? s) || s.Map == null) return "not in a dungeon";
-            if (!Game.GetPlane(connection.RemoteUniqueIdentifier, out float px, out float py, out _, out _)) return "no plane";
+            // The item is already spent here: when no carrier comes out of it, it goes back (rewardItemsBackIfDungeonSpawningFailed).
+            if (!sessions.TryGetValue(connection.RemoteUniqueIdentifier, out Session? s) || s.Map == null) { ItemRefund.Ask(connection); return "not in a dungeon"; }
+            if (!Game.GetPlane(connection.RemoteUniqueIdentifier, out float px, out float py, out _, out _)) { ItemRefund.Ask(connection); return "no plane"; }
             int unit = Enemies.NearestOfTemplate(s.Connection, template, px, py, NearUnitRadius, out float x, out float y);
-            if (unit == 0) return template + " was already gone";
+            if (unit == 0) { ItemRefund.Ask(connection); return template + " was already gone"; }
 
             string label = UnitLabel(s, template);
             double now = lastUpdate;
             if (s.Units.TryGetValue(unit, out Tracked? tracked)) tracked.Removed = true;   // taken by the item, not a kill
             Enemies.RemoveUnit(s.Connection, unit, true, now);
-            Chat(s, PlayerSessions.NameOf(connection) + " used the " + itemName + ": the " + label + " opens, a carrier to " + target.Label + " is coming.");
+            float stay = DungeonCatalog.PortalOpenSeconds;
+            Chat(s, PlayerSessions.NameOf(connection) + " used the " + itemName + ": the " + label + " opens, a carrier to " + target.Label + " is coming" +
+                (stay > 0f ? " and stays open for " + stay.ToString("0", Inv) + " seconds." : "."));
             Schedule(s, now + PortalDelay, "carrier to " + target.Label, time => SendUnitCarrier(s, x, y, target, time));
             logger("DUNGEON", "[dungeon] " + itemName + " used at " + template + " " + unit + " (" + Maps.Num(x) + ", " + Maps.Num(y) + ") in " +
                 s.Entry.Label + ": carrier to " + target.Label + " in " + PortalDelay.ToString("0.#", Inv) + " s");
@@ -78,28 +81,33 @@ public static partial class DungeonServer
             type = found;
         }
         DungeonCatalog.Entry? entry = DungeonCatalog.Find(type);
-        return entry != null && entry.IsOpen(DateTime.Now, out _) ? entry : null;
+        return entry != null && CarrierStillOpen(shortId) && entry.IsOpen(DateTime.Now, out _) ? entry : null;
     }
 
     private static void SendUnitCarrier(Session s, float x, float y, DungeonCatalog.Entry target, double now)
     {
         if (s.Left) return;
         int id = WorldObjects.NewShortId();
-        // The carrier leaves with the dungeon's automatic exit (the countdown shows it); without one it stays.
-        bool timed = s.AutoExitAt > now;
+        // The carrier stays portalOpenSeconds of dungeons.json (the game's dungeonPortalStayOpenForSeconds), and no longer than the dungeon's
+        // automatic exit (the countdown shows it); with neither it stays.
+        double ends = CarrierEndsAt(s, now);
+        bool timed = ends > now;
+        int capacity = DungeonCatalog.MaxPlayersOf(target);
         foreach (NetConnection member in Connected(s))
         {
             if (timed)
                 WorldObjects.SendTimedDungeonPortal(s.Server, member, id, x, y, 0f, DungeonCatalog.Endpoint, DungeonCatalog.HostId,
-                    target.Label, gameVersion, target.Type, DungeonCatalog.MaxPlayers, now, s.AutoExitAt);
+                    target.Label, gameVersion, target.Type, capacity, now, ends);
             else
                 WorldObjects.SendDungeonPortal(s.Server, member, id, x, y, 0f, DungeonCatalog.Endpoint, DungeonCatalog.HostId,
-                    target.Label, gameVersion, target.Type, DungeonCatalog.MaxPlayers, now);
+                    target.Label, gameVersion, target.Type, capacity, now);
+            PortalCounts.Track(s.Server, member, id, false, target.Type, timed ? ends : 0);
         }
         s.UnitCarriers[id] = target.Type;
         s.Objects.Add((id, x, y));
+        RememberCarrier(s, id, target.Type, x, y, now, timed ? ends : 0);
         logger("DUNGEON", "[dungeon] carrier " + id + " to " + target.Label + " at (" + Maps.Num(x) + ", " + Maps.Num(y) + ")" +
-            (timed ? ", leaves in " + (s.AutoExitAt - now).ToString("0", Inv) + " s" : ""));
+            (timed ? ", leaves in " + (ends - now).ToString("0", Inv) + " s" : ""));
     }
 
     // The name of the unit in this map ("Mysterious Spiky Box"), else its template.

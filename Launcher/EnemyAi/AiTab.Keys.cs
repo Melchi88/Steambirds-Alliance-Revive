@@ -94,6 +94,9 @@ internal sealed partial class AiTab
     private void FillEditMenu(ToolStripItemCollection items)
     {
         items.Clear();
+        items.Add(MenuItem(L.T("Undo"), () => StepHistory(true), "Ctrl+Z", CanUndo));
+        items.Add(MenuItem(L.T("Redo"), () => StepHistory(false), "Ctrl+Y", CanRedo));
+        items.Add(new ToolStripSeparator());
         items.Add(MenuItem(L.T("Copy id"), CopyId, "Ctrl+Shift+C", HasPicked));
         items.Add(MenuItem(L.T("Duplicate"), DuplicateCurrent, null, PickedReadable));
         items.Add(MenuItem(L.T("Rename..."), RenameCurrent, "F2", HasPicked && !PickedLocked));
@@ -174,6 +177,15 @@ internal sealed partial class AiTab
         HelpWindow.ShowFor(FindForm() ?? (IWin32Window)this, "ai", L.T("Help: Enemy AI editor"), AiHelp.Topics, topic);
     }
 
+    // The focus is in a text box that is not one of the fields of the editors: Ctrl+Z is its own.
+    private bool TextBoxKeepsUndo()
+    {
+        Control? focused = FindForm()?.ActiveControl;
+        while (focused is ContainerControl container && container.ActiveControl != null) focused = container.ActiveControl;
+        if (focused is not TextBoxBase && focused is not ComboBox) return false;
+        return !brainEditor.Contains(focused) && !behaviorEditor.Contains(focused);
+    }
+
     protected override bool ProcessCmdKey(ref Message message, Keys keyData)
     {
         switch (keyData)
@@ -201,6 +213,16 @@ internal sealed partial class AiTab
                 return true;
             case Keys.Control | Keys.J:
                 bottom.Open = !bottom.Open;
+                return true;
+            case Keys.Control | Keys.Z:
+                // A text box outside the editors (the search of the units) keeps its own undo; everywhere else it is the file's.
+                if (TextBoxKeepsUndo()) break;
+                StepHistory(true);
+                return true;
+            case Keys.Control | Keys.Y:
+            case Keys.Control | Keys.Shift | Keys.Z:
+                if (TextBoxKeepsUndo()) break;
+                StepHistory(false);
                 return true;
             case Keys.F2:
                 // F2 renames what has the focus: the state in the list or the graph, else the open file.

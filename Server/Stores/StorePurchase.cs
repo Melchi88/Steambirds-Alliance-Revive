@@ -72,6 +72,11 @@ public static class StorePurchase
         ShelfItem? onShelf = StoreShelves.Find(storeId, sectionId, productId);
         if (onShelf == null) return Refuse(StoreRefusal.Unknown, "'" + productId + "' is not on the shelf " + storeId + "/" + sectionId, name);
 
+        // A section the game hides below a pilot rank (min_pilot_level: the keys at rank 20) is closed to a pilot under it.
+        int neededRank = StoreRules.PilotLevelNeeded(storeId, productId);
+        if (neededRank > 0 && Accounts.Pilot().Level < neededRank)
+            return Refuse(StoreRefusal.Unknown, "needs pilot rank " + neededRank + " (this pilot is rank " + Accounts.Pilot().Level + ")", name);
+
         StoreRefusal limit = StoreRules.GameLimit(product);
         if (limit != StoreRefusal.None) return Refuse(limit, "the account already has the most of this product the game allows", name);
 

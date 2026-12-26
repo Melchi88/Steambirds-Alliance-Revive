@@ -46,7 +46,7 @@ public static class WorldPreview
 
             WorldMap map = WorldGenerator.Build(settings.Seed, settings.SizeScale, settings.BiomeScale, settings.Layout, settings.LandFraction,
                 settings.Spawn.X, settings.Spawn.Y, settings.Spawn.Rotation, settings.Spawn.SafeZoneRadius,
-                WorldArenas.Requests(settings), settings.BossArenaMinDistance, log, settings.BiomeSizes, floors: false);
+                WorldArenas.Requests(settings), settings.BossArenaMinDistance, log, settings.BiomeSizes, floors: false, wallDensity: settings.WallDensity);
             var sites = WorldServer.PictureSites(map, settings.Seed, settings)
                 .Select(site => (site.X, site.Y, site.Region.Name, site.Arena.Length > 0))
                 .ToList();

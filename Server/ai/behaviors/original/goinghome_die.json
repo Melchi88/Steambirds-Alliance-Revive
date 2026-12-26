@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "goinghome_die",
+  "name": "goinghome_die",
+  "author": "Steambirds Revive",
+  "madeBy": "original",
+  "description": "A unit pulled too far from home that has nowhere to go: it blows itself up (no XP, no loot). A pack of states converted from the original game's named unit state \"goinghome_die\" (config 190510.2231, docs/original-boss-ai.md). An AI lists it in includeStates; the home leash sends the unit to its state \"goinghome\".",
+  "states": [
+    {
+      "id": "goinghome",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "selfDestruct": true
+    }
+  ]
+}

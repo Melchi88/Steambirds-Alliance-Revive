@@ -187,74 +187,17 @@ internal sealed class StoreShelvesView : UserControl
             Ui.ShowInfo(FindForm(), L.T("Select a section first."));
             return;
         }
-        using var picker = new ProductPicker(data);
-        if (picker.ShowDialog(FindForm()) != DialogResult.OK || picker.Chosen.Count == 0) return;
         DataGridViewCell cell = sections.CurrentRow.Cells[column];
         List<string> current = Split(cell.Value);
+        var section = (GameConfig.StoreSection)sections.CurrentRow.Tag!;
+        string heading = column == ColInclude
+            ? L.F("Products to add to {0}", section.Id)
+            : L.F("Products to keep out of {0}", section.Id);
+        using var picker = new StoreProductPickerForm(data, rules, heading, L.T("Add {0} product(s)"),
+            p => current.Contains(p.Id) ? L.T("On the list") : "");
+        if (picker.ShowDialog(FindForm()) != DialogResult.OK || picker.Chosen.Count == 0) return;
         foreach (string id in picker.Chosen)
             if (!current.Contains(id)) current.Add(id);
         cell.Value = string.Join(", ", current);   // CellValueChanged saves it in the rules
-    }
-
-    // Small window with the game's products: search, tick or select, OK.
-    private sealed class ProductPicker : Form
-    {
-        private readonly GameConfig data;
-        private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, SelectionMode = SelectionMode.MultiExtended, IntegralHeight = false };
-        private readonly TextBox search = new ThemedTextBox { Dock = DockStyle.Top, PlaceholderText = L.T("Search name, id or tag") };
-
-        public List<string> Chosen { get; } = new List<string>();
-
-        public ProductPicker(GameConfig data)
-        {
-            this.data = data;
-            Text = L.T("Pick products");
-            StartPosition = FormStartPosition.CenterParent;
-            Size = new Size(520, 560);
-            MinimumSize = new Size(380, 360);
-            ShowInTaskbar = false;
-
-            Label help = Ui.Wrapping(L.T("Select one or more products (Ctrl or Shift) and press Add."), 480, gray: true);
-            help.Dock = DockStyle.Top;
-            var ok = Ui.Button(L.T("Add"), (_, _) => Accept());
-            ok.DialogResult = DialogResult.None;
-            var cancel = Ui.Button(L.T("Cancel"));
-            cancel.DialogResult = DialogResult.Cancel;
-            var buttons = Ui.Flow(ok, cancel);
-            buttons.Dock = DockStyle.Bottom;
-
-            Controls.Add(list);
-            Controls.Add(search);
-            Controls.Add(help);
-            Controls.Add(buttons);
-            AcceptButton = ok;
-            CancelButton = cancel;
-            search.TextChanged += (_, _) => Fill();
-            list.DoubleClick += (_, _) => Accept();
-            Fill();
-        }
-
-        private void Fill()
-        {
-            string text = search.Text.Trim();
-            list.BeginUpdate();
-            list.Items.Clear();
-            foreach (GameConfig.StoreProduct product in data.StoreProducts)
-            {
-                if (text.Length > 0 && !product.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) &&
-                    !product.Id.Contains(text, StringComparison.OrdinalIgnoreCase) &&
-                    !product.Tags.Any(t => t.Contains(text, StringComparison.OrdinalIgnoreCase))) continue;
-                list.Items.Add(product);
-            }
-            list.EndUpdate();
-        }
-
-        private void Accept()
-        {
-            foreach (object item in list.SelectedItems)
-                if (item is GameConfig.StoreProduct product) Chosen.Add(product.Id);
-            DialogResult = DialogResult.OK;
-            Close();
-        }
     }
 }

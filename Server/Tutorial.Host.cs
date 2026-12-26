@@ -24,6 +24,8 @@ public static partial class Tutorial
 
         public void PlaySound(string name) => Sounds.Play(sess.Server, sess.Connection, name);
 
+        public void AutoTeleport(float wait, float hold) => ClientActions.AutoTeleport(sess.Server, sess.Connection, wait, hold);
+
         public void LivePlayers(List<(float X, float Y)> into)
         {
             into.Clear();

@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 // first of its folder, see BossChoicesFor; the open world creates a boss only when the host asks, WorldServer.Requests.cs).
 //
 // Reconstruction: how many of each, where and when was decided by the original server (named_spawn_rules, empty in every
-// client build); here a spawn site picks a family of its region at random (WorldServer.Sites.cs).
+// client build); here a spawn site picks a family of its region at random (WorldServer.Spawning.cs).
 //
 // These are the defaults. The host changes them per region in world-enemies.json (WorldEnemyLists.cs, edited by the launcher):
 // For() answers with the host's list when the region has one, and the game's otherwise.

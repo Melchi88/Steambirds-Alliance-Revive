@@ -191,6 +191,7 @@ public static partial class Enemies
         enemy.ActiveAt = enemy.HiddenUntil + 0.3;
         HoldSpawnShield(enemy, now);
         if (enemy.ShieldUntil > now) enemy.StatusFlags |= FlagShielded;
+        ApplyUnitData(enemy, now, enemy.HiddenUntil);
 
         SendBossCount(inst);
         log?.Invoke("ENEMY", inst.Role + " " + before + " became " + Describe(enemy) + (enemy.Ai != null ? " (AI " + enemy.Ai.Brain.Id + ")" : ""));

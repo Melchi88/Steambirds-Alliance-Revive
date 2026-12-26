@@ -34,6 +34,26 @@ public static class StoreRules
         }
     }
 
+    // The lowest pilot rank that lets an account buy this product: the sections of the store that put it on a shelf and their
+    // min_pilot_level (the game hides a section from a pilot below it, so the server refuses the purchase too). The lowest of the
+    // sections that hold it counts, because one with no minimum is a way in. 0 = no rank needed. Call inside the account scope.
+    public static int PilotLevelNeeded(string storeId, string productId)
+    {
+        StoreDef? store = StoreCatalog.Store(storeId);
+        if (store == null) return 0;
+        int needed = -1;
+        foreach (Shelf shelf in StoreShelves.Build(storeId))
+        {
+            if (!shelf.Items.Any(i => i.Product.Id == productId)) continue;
+            StoreSectionDef? section = store.Sections.FirstOrDefault(s => s.Id == shelf.SectionId);
+            // The sale shelf shows what the other sections sell: it is no way around their rank (a key on sale still needs rank 20).
+            if (section != null && section.HasFillerSelection) continue;
+            int level = Math.Max(0, section?.MinPilotLevel ?? 0);
+            needed = needed < 0 ? level : Math.Min(needed, level);
+        }
+        return Math.Max(0, needed);
+    }
+
     // What the product gives: the host's "items" in stores.json, or the game's own list.
     public static List<string> ItemsOf(StoreProductDef product)
     {

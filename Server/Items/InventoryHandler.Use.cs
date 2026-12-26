@@ -74,8 +74,10 @@ public static partial class InventoryHandler
 
         Send(server, connection, m => InventoryWire.WriteRpcConsumeResult(m, rpc, audit, delete));
         if (after != null) Send(server, connection, m => InventoryWire.WriteClientUpdateInventoryItem(m, characterId, after));
+        ItemRefund.Take(connection);   // a request left by another way of using an item is not this one's
         string result = ItemActions.Apply(server, connection, role, effects);
         log("INVENTORY", tag + " consumed " + item.DefId + (delete ? "" : " (left " + after?.Uses + " uso(s))") + (result.Length > 0 ? ": " + result : ""));
+        if (ItemRefund.Take(connection)) GiveBack(server, connection, role, characterId, pos, item);   // its dungeon did not open (ItemRefund.cs)
     }
 
     // ------------------------------------------------------------------ pickup

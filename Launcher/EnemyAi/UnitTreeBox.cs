@@ -84,19 +84,37 @@ internal static class UnitLists
         return list;
     }
 
-    // The AIs that fit this unit or type id: made for it first, then the generic ones.
+    // The AI files and the formation files, read once and read again when one of them changed. The pickers ask for them for every field
+    // they fill (about a hundred times when an AI opens), and listing the folders for each ask was the slowest part of opening it. A file
+    // saved through the launcher is seen at once (Forget); one changed from outside is seen within a second and a half.
+    private const long RecheckMilliseconds = 1500;
     private static AiLibrary? brains;
-    private static string brainsSignature = "";
+    private static List<FormationFile>? formationFiles;
+    private static string filesSignature = "";
+    private static long filesCheckedAt;
+    private static bool filesStale = true;
 
+    // The next question lists the folders again (the AI store and the formation store call it after they write, move or delete a file).
+    public static void Forget() => filesStale = true;
+
+    private static void CheckFiles()
+    {
+        long now = Environment.TickCount64;
+        if (!filesStale && now - filesCheckedAt < RecheckMilliseconds) return;
+        string signature = AiLibrary.Signature(LauncherPaths.AiFolder);
+        filesStale = false;
+        filesCheckedAt = now;
+        if (signature == filesSignature && brains != null) return;
+        filesSignature = signature;
+        brains = null;
+        formationFiles = null;
+    }
+
+    // The AIs that fit this unit or type id: made for it first, then the generic ones.
     private static AiLibrary Brains()
     {
-        string signature = AiLibrary.Signature(LauncherPaths.AiFolder);
-        if (brains == null || signature != brainsSignature)
-        {
-            brains = AiLibrary.Load(LauncherPaths.AiFolder);
-            brainsSignature = signature;
-        }
-        return brains;
+        CheckFiles();
+        return brains ??= AiLibrary.Load(LauncherPaths.AiFolder);
     }
 
     public static List<(string Id, bool Specific)> Applicable(string unitOrType)
@@ -158,6 +176,31 @@ internal static class UnitLists
 
     public static string AiId(ComboBox box) => box.SelectedItem is AiRow row ? row.Id : "";
 
+    // The "template" of every enemy type of enemies.json (the game units it may be, split by |), read again when the file changes.
+    private static string enemiesStamp = "";
+    private static Dictionary<string, string> enemyTemplates = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private static string TemplateOf(string token)
+    {
+        string path = Path.Combine(LauncherPaths.ServerFolder, "enemies.json");
+        if (!File.Exists(path)) return "";
+        var info = new FileInfo(path);
+        string stamp = path + "|" + info.LastWriteTimeUtc.Ticks + "|" + info.Length;
+        if (stamp != enemiesStamp)
+        {
+            var found = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (System.Text.Json.Nodes.JsonNode.Parse(TextFiles.ReadShared(path)) is System.Text.Json.Nodes.JsonObject root &&
+                root["types"] is System.Text.Json.Nodes.JsonObject types)
+            {
+                foreach (KeyValuePair<string, System.Text.Json.Nodes.JsonNode?> pair in types)
+                    if (pair.Value is System.Text.Json.Nodes.JsonObject type) found[pair.Key] = Json.Str(type, "template");
+            }
+            enemyTemplates = found;
+            enemiesStamp = stamp;
+        }
+        return enemyTemplates.TryGetValue(token, out string? template) ? template : "";
+    }
+
     private static List<string> NamesOf(string unitOrType)
     {
         var names = new List<string>();
@@ -172,12 +215,7 @@ internal static class UnitLists
         Add(token);
         try
         {
-            string enemies = Path.Combine(LauncherPaths.ServerFolder, "enemies.json");
-            if (File.Exists(enemies) && System.Text.Json.Nodes.JsonNode.Parse(TextFiles.ReadShared(enemies)) is System.Text.Json.Nodes.JsonObject root &&
-                root["types"] is System.Text.Json.Nodes.JsonObject types && types[token] is System.Text.Json.Nodes.JsonObject type)
-            {
-                foreach (string option in Json.Str(type, "template").Split('|')) Add(option);
-            }
+            foreach (string option in TemplateOf(token).Split('|')) Add(option);
         }
         catch (Exception e) when (e is System.Text.Json.JsonException || e is IOException)
         {
@@ -197,7 +235,8 @@ internal static class UnitLists
     {
         try
         {
-            return FormationLibrary.Load(LauncherPaths.AiFolder).ById.Values.OrderBy(file => file.Id, StringComparer.OrdinalIgnoreCase).ToList();
+            CheckFiles();
+            return formationFiles ??= FormationLibrary.Load(LauncherPaths.AiFolder).ById.Values.OrderBy(file => file.Id, StringComparer.OrdinalIgnoreCase).ToList();
         }
         catch (IOException)
         {

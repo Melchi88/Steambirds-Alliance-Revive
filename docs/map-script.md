@@ -67,6 +67,7 @@ Every field that is set must be true (AND). `any` is an OR of conditions, `all` 
 | `awake` | somebody in the group is awake (or nobody is waiting) |
 | `within` `{point, radius}` | a live player is within `radius` units of the point |
 | `roomCleared`, `typeDead` | dungeon maps: a room of `encounters` is cleared / a type of `types` has died |
+| `heard`, `heardWithin` | a unit told the script this word: an enemy AI action `send` aimed at `entrances` or `exits` (`Enemies.ScriptHeard`). True from then on, or only for `heardWithin` seconds after the last time (0 = any time since the dungeon began). The word is spelled as the AI file spells it, without case. A boss that tells `phase2` can close a door or call a wave: `{ "heard": "phase2" }` |
 
 ### Actions
 
@@ -86,7 +87,11 @@ One verb per action. Any action may have `delay` (seconds), `if` (a condition, c
 | `spawn` | makes the units of a `manual` spawn |
 | `remove` (+ `explode`) | removes a group (explode = it blows up, otherwise it disappears) |
 | `portal` (+ `autoExitSeconds`) | the exit carrier to the Nexus at a point; the server takes the player there after the time |
+| `autoTeleport` (+ `hold`) | the client counts `autoTeleport` seconds down in the chat and then presses its own teleport key for every player of the session for `hold` seconds (default 3): it flies them to the target of the quest pointer, or the squad leader (`ClientTriggerAction` 12005, action 7; `Server\ClientActions.cs`). The client's own rules apply: nothing happens where the map's `clientInfo` turns `localTeleportOff` on, or when the pilot is too near the target |
 | `log` | a line in the server log |
+
+The `autoTeleport` action is the one place a script talks to the client's input: the countdown text is the game's (`auto_teleport_prepare`, `auto_teleport_step`, `auto_teleport_start`), so it
+is shown in the player's own language. Use it after a `guide` or a quest pointer that points at the next place, for a pilot who does not follow. *(reviewed 21/12/2026)*
 
 ## Steps (`/step N` in the tutorial)
 

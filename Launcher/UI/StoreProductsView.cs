@@ -28,17 +28,25 @@ internal sealed class StoreProductsView : UserControl
     private readonly TextBox search;
     private readonly ComboBox category;
     private readonly CheckBox onlyRules;
-    private readonly NumberBox bulkDiscount;
-    private readonly NumberBox bulkStock;
-    private readonly NumberBox bulkMax;
+    private readonly ThemedComboBox bulkField;
+    private readonly NumberBox bulkValue;
+    private readonly ThemedButton bulkApply;
+    private readonly ThemedButton bulkReset;
+    private readonly ToolTip tip;
     private readonly Label count;
     private bool updating;
+
+    // What the bulk bar can change, in the order of its drop-down.
+    private const int FieldDiscount = 0;
+    private const int FieldStock = 1;
+    private const int FieldMax = 2;
 
     public StoreProductsView(GameConfig data, StoreRules rules, ToolTip tip, Action changed)
     {
         this.data = data;
         this.rules = rules;
         this.changed = changed;
+        this.tip = tip;
 
         search = new ThemedTextBox { Width = 180, PlaceholderText = L.T("Search name, id or tag"), Margin = new Padding(3, 4, 3, 3) };
         search.TextChanged += (_, _) => ApplyFilter();
@@ -54,26 +62,21 @@ internal sealed class StoreProductsView : UserControl
         var filterRow = Ui.WrapFlow(Ui.Text(L.T("Show:")), search, category, onlyRules, count);
         filterRow.Dock = DockStyle.Top;
 
-        bulkDiscount = Number(100, 0);
-        bulkStock = Number(1_000_000, 0);
-        bulkMax = Number(1000, 0);
+        // One bar for the products the filter shows: pick what to change, type the value, apply (or put it back to the default).
+        bulkField = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, Margin = new Padding(3, 4, 3, 3) };
+        bulkField.Items.Add(L.T("Discount %"));
+        bulkField.Items.Add(L.T("Stock"));
+        bulkField.Items.Add(L.T("Max per account"));
+        bulkField.SelectedIndex = FieldDiscount;
+        bulkValue = Number(100, 0);
+        bulkApply = Ui.Primary("", (_, _) => BulkApply());
+        bulkReset = Ui.Button("", (_, _) => BulkReset());
+        bulkField.SelectedIndexChanged += (_, _) => UpdateBulk();
         var bulkRow = Ui.WrapFlow(
-            Ui.Text(L.T("For the products shown:")),
-            Ui.Text(L.T("discount %")), bulkDiscount,
-            Ui.Button(L.T("Apply"), (_, _) => BulkDiscount(bulkDiscount.Value)),
-            Ui.Button(L.T("Use the global discount"), (_, _) => BulkDiscount(null)),
-            Ui.Text(L.T("stock")), bulkStock,
-            Ui.Button(L.T("Apply"), (_, _) => BulkStock((int)bulkStock.Value)),
-            Ui.Button(L.T("No limit"), (_, _) => BulkStock(0)),
-            Ui.Text(L.T("max per account")), bulkMax,
-            Ui.Button(L.T("Apply"), (_, _) => BulkMax((int)bulkMax.Value)),
-            Ui.Button(L.T("Game's limit"), (_, _) => BulkMax(0)),
+            Ui.Text(L.T("For the products shown, set")), bulkField, Ui.Text(L.T("to")), bulkValue, bulkApply, bulkReset,
             Ui.Button(L.T("Sell all"), (_, _) => BulkSold(true)),
             Ui.Button(L.T("Stop selling all"), (_, _) => BulkSold(false)));
         bulkRow.Dock = DockStyle.Top;
-        tip.SetToolTip(bulkDiscount, L.T("Percent taken off the price (0-100). The game shows it as \"x% off\"."));
-        tip.SetToolTip(bulkStock, L.T("Units the whole server can sell (0 = no limit). \"/store restock\" in the game chat refills it."));
-        tip.SetToolTip(bulkMax, L.T("Times each account can buy the product (0 = the game's own limit, if it has one)."));
 
         Label help = Ui.Wrapping(L.T("Prices are in the game's own config and the game window draws them itself, so a price can only go down: use the discount (0 to 100%, 100 = free). The columns \"now\" show what the player pays after the global discount of the General tab (or the discount of the product). A range like 750 … 3750 is an escalating price: each unit the account owns makes the next one cost more. Gold, Iron and Category come from the game and cannot be edited."), 1000, gray: true);
         help.Dock = DockStyle.Top;
@@ -113,6 +116,42 @@ internal sealed class StoreProductsView : UserControl
         Controls.Add(bulkRow);
         Controls.Add(filterRow);
         Rebuild();
+        UpdateBulk();
+    }
+
+    // The bar follows the field it changes: the largest value, the hint, the label of the reset button and how many products it reaches.
+    private void UpdateBulk()
+    {
+        int field = bulkField.SelectedIndex;
+        bulkValue.Maximum = field == FieldDiscount ? 100 : field == FieldStock ? 1_000_000 : 1000;
+        tip.SetToolTip(bulkValue, field switch
+        {
+            FieldDiscount => L.T("Percent taken off the price (0-100). The game shows it as \"x% off\"."),
+            FieldStock => L.T("Units the whole server can sell (0 = no limit). \"/store restock\" in the game chat refills it."),
+            _ => L.T("Times each account can buy the product (0 = the game's own limit, if it has one).")
+        });
+        bulkReset.Text = field switch { FieldDiscount => L.T("Use the global discount"), FieldStock => L.T("No limit"), _ => L.T("Game's limit") };
+        bulkApply.Text = L.F("Apply to the {0} products shown", Shown().Count());
+    }
+
+    private void BulkApply()
+    {
+        switch (bulkField.SelectedIndex)
+        {
+            case FieldDiscount: BulkDiscount(bulkValue.Value); break;
+            case FieldStock: BulkStock((int)bulkValue.Value); break;
+            default: BulkMax((int)bulkValue.Value); break;
+        }
+    }
+
+    private void BulkReset()
+    {
+        switch (bulkField.SelectedIndex)
+        {
+            case FieldDiscount: BulkDiscount(null); break;
+            case FieldStock: BulkStock(0); break;
+            default: BulkMax(0); break;
+        }
     }
 
     private static NumberBox Number(int max, int value) => new NumberBox
@@ -272,6 +311,7 @@ internal sealed class StoreProductsView : UserControl
             if (visible) shown++;
         }
         count.Text = L.F("{0} of {1} products", shown, grid.Rows.Count);
+        UpdateBulk();
     }
 
     private IEnumerable<DataGridViewRow> Shown() => grid.Rows.Cast<DataGridViewRow>().Where(r => r.Visible).ToList();

@@ -66,14 +66,16 @@ internal sealed class SettingsPage : UserControl
 
     private sealed class Tile
     {
-        public Tile(Control control, string search, SettingsSection section, bool fullWidth)
+        public Tile(Control control, string search, SettingsSection section, bool fullWidth, string key)
         {
             Control = control;
             Search = search;
             Section = section;
             FullWidth = fullWidth;
+            Key = key;
         }
 
+        public string Key { get; }
         public Control Control { get; }
         public string Search { get; }
         public SettingsSection Section { get; }
@@ -94,6 +96,10 @@ internal sealed class SettingsPage : UserControl
     private readonly List<Tile> tiles = new List<Tile>();
     private readonly List<(SectionHeader Header, SettingsSection Section)> headers = new List<(SectionHeader, SettingsSection)>();
     private readonly List<Label> notes = new List<Label>();
+    // Settings that are hidden while a rule says so (HideWhen), and what the last look at them decided (so a timer does not redo the layout).
+    private readonly List<(string Key, Func<SettingValues, bool> Hidden)> hideRules = new List<(string, Func<SettingValues, bool>)>();
+    private SettingValues? settingValues;
+    private string lastVisibility = "";
     private readonly HashSet<string> reportedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private string headerFile = "";
     private readonly Dictionary<string, DateTime> loadedStamps = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -156,11 +162,15 @@ internal sealed class SettingsPage : UserControl
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         watchTimer.Tick += (_, _) =>
         {
-            if (Visible) CheckExternalChanges();
+            if (!Visible) return;
+            CheckExternalChanges();
+            if (hideRules.Count > 0) ApplyFilter();      // a rule can read another file, which another page may have saved
         };
         VisibleChanged += (_, _) =>
         {
-            if (Visible) CheckExternalChanges();
+            if (!Visible) return;
+            CheckExternalChanges();
+            if (hideRules.Count > 0) ApplyFilter();
         };
         watchTimer.Start();
 
@@ -168,6 +178,24 @@ internal sealed class SettingsPage : UserControl
     }
 
     public bool HasUnsavedChanges => editors.Any(e => e.IsChanged);
+
+    // Hides the tile of `key` while the rule says so: a setting that changes nothing under the other settings (what a crash costs a plane
+    // is not shown while a plane that falls is lost for good). The rule is looked at again after every edit and reload, and every
+    // few seconds, because it may read another file (SettingValues). The value in the file is not touched.
+    public SettingsPage HideWhen(string key, Func<SettingValues, bool> hidden)
+    {
+        hideRules.Add((key, hidden));
+        lastVisibility = "";
+        ApplyFilter();
+        return this;
+    }
+
+    private string? OnScreen(string key, string fileName)
+    {
+        SettingEditor? editor = editors.FirstOrDefault(e => e.Key.Equals(key, StringComparison.OrdinalIgnoreCase) &&
+                                                            e.Section.FileName.Equals(fileName, StringComparison.OrdinalIgnoreCase));
+        return editor?.CurrentRaw("\n").Trim();
+    }
 
     // A field on this page changed and has not been saved. The world map draws the edge from these values.
     public event Action? Edited;
@@ -183,6 +211,19 @@ internal sealed class SettingsPage : UserControl
         if (editor == null) return false;
         raw = editor.CurrentRaw("\n").Trim();
         return true;
+    }
+
+    // Something about the page that is not a setting (Network and multiplayer: how players join), above the settings and scrolling
+    // with them, so it can never push them out of a small window. Hidden while the filter is used: what was found is then at the top.
+    public void AddAbove(Control control)
+    {
+        control.Dock = DockStyle.Top;
+        control.TabIndex = 0;
+        flow.TabIndex = 1;
+        flow.Padding = new Padding(0, LogicalToDeviceUnits(6), 0, flow.Padding.Bottom);
+        // The last control added docks first: on top.
+        scroller.Controls.Add(control);
+        filterBox.TextChanged += (_, _) => control.Visible = filterBox.Text.Trim().Length == 0;
     }
 
     // Extra button in the toolbar, before the status text (for example a shortcut to a folder the settings point to).
@@ -216,6 +257,7 @@ internal sealed class SettingsPage : UserControl
             flow.Controls.Clear();
             editors.Clear();
             tiles.Clear();
+            lastVisibility = "";
             headers.Clear();
             notes.Clear();
             reportedFiles.Clear();
@@ -267,7 +309,7 @@ internal sealed class SettingsPage : UserControl
         catch (Exception e)
         {
             if (!reportedFiles.Add(section.FilePath)) DropHeader(header, previousFile);
-            else AddNote(L.F("Could not read {0}: {1}. Fix the file (Settings tab, Files) and click Undo changes to read it again.", section.FileName, e.Message));
+            else AddNote(L.F("Could not read {0}: {1}. Fix the file (Settings tab, Folders and files) and click Undo changes to read it again.", section.FileName, e.Message));
             return;
         }
 
@@ -280,6 +322,7 @@ internal sealed class SettingsPage : UserControl
             {
                 if (loading) return;
                 UpdateButtons();
+                if (hideRules.Count > 0) ApplyFilter();
                 Edited?.Invoke();
             };
             editors.Add(editor);
@@ -305,8 +348,8 @@ internal sealed class SettingsPage : UserControl
     // One setting: its name (and a "?" with the note), and the field under it.
     private void AddTile(SettingEditor editor)
     {
-        string titleText = SettingLabels.Title(editor.Key);
-        string description = SettingLabels.Description(editor.Key, editor.Property.Comment);
+        string titleText = SettingLabels.Title(editor.Key, editor.Section.FileName);
+        string description = SettingLabels.Description(editor.Key, editor.Property.Comment, editor.Section.FileName);
 
         var card = new Card
         {
@@ -358,6 +401,7 @@ internal sealed class SettingsPage : UserControl
         {
             HelpButton help = Ui.Help(description, titleText);
             help.Margin = new Padding(6, 0, 0, 4);
+            help.Badges = () => SettingBadges.For(editor);
             layout.Controls.Add(help, 1, 0);
         }
 
@@ -367,9 +411,10 @@ internal sealed class SettingsPage : UserControl
         layout.SetColumnSpan(field, 2);
         card.Controls.Add(layout);
 
-        flow.Controls.Add(card);
-        string search = (titleText + " " + editor.Key + " " + description).ToLowerInvariant();
-        tiles.Add(new Tile(card, search, editor.Section, editor.FullWidth));
+        flow.Controls.Add(HelpIds.Mark(card, editor.Key));
+        string words = string.Join(" ", description.Split('\n').Select(HelpMarkup.Strip));
+        string search = (titleText + " " + editor.Key + " " + words).ToLowerInvariant();
+        tiles.Add(new Tile(card, search, editor.Section, editor.FullWidth, editor.Key));
     }
 
     private void AddNote(string text)
@@ -401,14 +446,30 @@ internal sealed class SettingsPage : UserControl
         flow.ResumeLayout(true);
     }
 
-    // Shows only the tiles whose name, key or note has the typed text.
+    // Shows only the tiles whose name, key or note has the typed text, and not the ones a rule hides (HideWhen).
     private void ApplyFilter()
     {
         string wanted = filterBox.Text.Trim().ToLowerInvariant();
+        SettingValues? values = null;
+        if (hideRules.Count > 0) values = settingValues ??= new SettingValues(OnScreen);
+        var visible = new bool[tiles.Count];
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            Tile tile = tiles[i];
+            bool hidden = values != null && hideRules.Any(r => r.Key.Equals(tile.Key, StringComparison.OrdinalIgnoreCase) && r.Hidden(values));
+            visible[i] = !hidden && (wanted.Length == 0 || tile.Search.Contains(wanted));
+        }
+        string snapshot = wanted + "|" + new string(visible.Select(v => v ? '1' : '0').ToArray());
+        if (snapshot == lastVisibility) return;
+        lastVisibility = snapshot;
+
         flow.SuspendLayout();
-        foreach (Tile tile in tiles) tile.Control.Visible = wanted.Length == 0 || tile.Search.Contains(wanted);
+        for (int i = 0; i < tiles.Count; i++) tiles[i].Control.Visible = visible[i];
         foreach ((SectionHeader header, SettingsSection section) in headers)
-            header.Visible = wanted.Length == 0 || tiles.Any(t => t.Control.Visible && t.Section == section);
+        {
+            bool hasTiles = tiles.Any(t => t.Section == section);
+            header.Visible = hasTiles ? Enumerable.Range(0, tiles.Count).Any(i => visible[i] && tiles[i].Section == section) : wanted.Length == 0;
+        }
         flow.ResumeLayout(true);
     }
 
@@ -557,7 +618,7 @@ internal sealed class SettingEditor
             if (custom != null) return custom;
         }
 
-        string title = SettingLabels.Title(property.Key);
+        string title = SettingLabels.Title(property.Key, section.FileName);
         switch (property.Kind)
         {
             case JsoncKind.Bool:
@@ -592,7 +653,7 @@ internal sealed class SettingEditor
                     Anchor = AnchorStyles.Left
                 };
                 number.Value = Math.Clamp(original, number.Minimum, number.Maximum);
-                var editor = new SettingEditor(section, property, number,
+                var editor = new SettingEditor(section, property, SettingValueNote.Wrap(number, property.Key),
                     _ => JsoncFile.FormatNumber(number.Value, asDecimal),
                     () => number.Value != original,
                     () => null);
@@ -604,10 +665,26 @@ internal sealed class SettingEditor
             {
                 string original = JsoncFile.ReadStringValue(property.RawValue) ?? "";
                 string[]? choices = SettingLabels.For(property.Key).Choices;
+                if (choices != null && SettingChoiceLabels.Has(property.Key, choices))
+                {
+                    // A short text for each word of the file. A value typed into the file by hand that the list does not know stays as the last line.
+                    var pick = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+                    var lines = choices.Select(c => new SettingChoiceLabels.Item(c, SettingChoiceLabels.Label(property.Key, c) ?? c)).ToList();
+                    if (!lines.Any(i => i.Value == original)) lines.Add(new SettingChoiceLabels.Item(original, original));
+                    pick.Items.AddRange(lines.Cast<object>().ToArray());
+                    pick.SelectedItem = lines.First(i => i.Value == original);
+                    string Chosen() => (pick.SelectedItem as SettingChoiceLabels.Item)?.Value ?? original;
+                    var picked = new SettingEditor(section, property, pick,
+                        _ => JsoncFile.FormatString(Chosen()),
+                        () => Chosen() != original,
+                        () => null);
+                    pick.SelectedIndexChanged += (_, _) => picked.NotifyChanged();
+                    return picked;
+                }
                 Control input;
                 if (choices != null)
                 {
-                    var combo = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill };
+                    var combo = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Placeholder = L.T("(type or pick)") };
                     combo.Items.AddRange(choices.Cast<object>().ToArray());
                     combo.Text = original;
                     input = combo;

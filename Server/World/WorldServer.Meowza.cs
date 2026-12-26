@@ -44,13 +44,14 @@ public static partial class WorldServer
                 if (!bosses.Contains(unit)) continue;
                 if (!Finished(region.Name, unit)) continue;   // it never spawns, so it cannot guard anything
                 Enemies.UnitSummary? info = Enemies.FindUnit(unit);
-                if (info == null || info.Tier < settings.MeowzaGuardMinTier) continue;
+                if (info == null || !IsGuardUnit(info, settings)) continue;
                 s.GuardsLeft[KeepKey(region.Name, unit)] = count;
                 names.Add(unit + (count > 1 ? " x" + count : "") + " (" + region.Name + ", tier " + info.Tier + ")");
             }
         }
         s.GuardsInitial = s.GuardsLeft.Values.Sum();
-        log("WORLD", "[world] island mission: " + s.GuardsInitial + " boss(es) of tier " + settings.MeowzaGuardMinTier + "+ guard Meowza" +
+        log("WORLD", "[world] island mission: " + s.GuardsInitial + " boss(es) " +
+            (settings.MeowzaGuardLevel > 0 ? "of the game's island for level " + settings.MeowzaGuardLevel : "of tier " + settings.MeowzaGuardMinTier + "+") + " guard Meowza" +
             (names.Count > 0 ? ": " + string.Join(", ", names) : ""));
     }
 

@@ -16,6 +16,9 @@ public sealed class LocalNetwork
     public IPAddress Mask { get; init; } = IPAddress.None;
     public int PrefixLength { get; init; }
 
+    // Router of the network (null when it has none, like a host-only adapter).
+    public IPAddress? Gateway { get; init; }
+
     // Directed broadcast of the network (192.168.0.255 for 192.168.0.10/24).
     public IPAddress Broadcast
     {
@@ -68,6 +71,8 @@ public static class LocalNetworks
             {
                 if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                 (string kind, bool vpn) = Classify(nic);
+                IPAddress? gateway = nic.GetIPProperties().GatewayAddresses.Select(g => g.Address)
+                    .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
                 foreach (UnicastIPAddressInformation info in nic.GetIPProperties().UnicastAddresses)
                 {
                     if (info.Address.AddressFamily != AddressFamily.InterNetwork || IPAddress.IsLoopback(info.Address)) continue;
@@ -91,7 +96,8 @@ public static class LocalNetworks
                         IsVpn = vpn,
                         Address = info.Address,
                         Mask = LocalNetwork.FromUInt(mask),
-                        PrefixLength = prefix
+                        PrefixLength = prefix,
+                        Gateway = gateway
                     });
                 }
             }

@@ -166,7 +166,8 @@ internal sealed class ScriptBinder
             DropDownStyle = ComboBoxStyle.DropDown,
             Width = arg.Width,
             Margin = new Padding(2, 2, 2, 2),
-            DropDownWidth = 300
+            DropDownWidth = 300,
+            Placeholder = L.T("(type or pick)")
         };
         string current = Current(target, arg.Path);
         FillNames(combo, arg, current);

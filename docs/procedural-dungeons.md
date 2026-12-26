@@ -133,7 +133,7 @@ A drop-down at the top picks the dungeon (a folder of `server\procedural_dungeon
 
 *Edit...*, a double-click, *New room* and *Copy from a map* of the Rooms page open the room in the **Map editor** tab, in *room mode*: the editor that makes
 maps edits the room, so it has everything the Map editor has (floor and wall painting, decoration, buildings, enemies and their groups, areas, points, routes,
-gates, the script as text, undo and redo, the pictures of the game). Dragging a room `.json` onto the launcher opens it here when the path is `procedural_dungeons/<dungeon>/<type>/<id>.json`; Save writes it into this server's folder and does not delete the file that was dropped. `File > Back to the Room editor` goes back to the Rooms page, which reads the files again.
+gates, the Script tab, undo and redo, the pictures of the game). Dragging a room `.json` onto the launcher opens it here when the path is `procedural_dungeons/<dungeon>/<type>/<id>.json`; Save writes it into this server's folder and does not delete the file that was dropped. `File > Back to the Room editor` goes back to the Rooms page, which reads the files again.
 
 How a room becomes a document (`Editor\RoomDocument.cs`): the room is opened as a map-format tree. Its own content is the same sections a map has, and what the
 dungeon decides is put in to be drawn: the terrain and the territory (the textures of the floor and the walls), the floor art (`drawingPieces` and its frequencies, `pieceWeights`) and the unit
@@ -167,6 +167,6 @@ in `saves`, and the release script warns when a host file is missing there.
 
 ## Not done
 
-The room editor does not draw inner walls (a room that has them keeps its drawing), and waves, gates and scripts are edited as text (*Edit as text...*), not drawn.
-Rooms with several encounters are edited with the mouse only on their first one. The room is edited in the Map editor tab, so the limits of that editor apply: a wave or a script is drawn only as far as the
-Map editor draws it (the rest is text). Nothing here has been played in the game yet.
+Nothing the room editor lacks is known. A room is edited in the Map editor tab (room mode), which draws inner walls with the Walls tool, puts enemies in any encounter of the room
+(the Unit tool's *Room* box lists all of them) and has the Encounters tab with its waves, the gate tools and the Script tab; what no form draws is edited in *Edit the file text*.
+Nothing here has been played in the game yet. *(reviewed 23/12/2026)*

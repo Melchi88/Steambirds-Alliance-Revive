@@ -13,8 +13,9 @@ internal sealed class WorldPage : UserControl
         SteambirdsShared.WorldFileEnsure.Apply(LauncherPaths.ServerFile("world.json"), null);
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.Add(TabOf(L.T("Map"), new WorldMapPage(context)));
-        tabs.TabPages.Add(TabOf(L.T("Enemies of each biome"), new WorldBiomeEnemiesPage(context)));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Map"), new WorldMapPage(context)), "map"));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Enemies of each biome"), new WorldBiomeEnemiesPage(context)), "biomes"));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Hints and events"), new WorldClientInfoPage(context)), "hints"));
         Controls.Add(tabs);
     }
 

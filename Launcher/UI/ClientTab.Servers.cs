@@ -47,17 +47,21 @@ internal sealed partial class ClientTab
         tip.SetToolTip(autoSearch, L.T("Searches the local network and the VPNs (Radmin, Hamachi...) when the launcher opens and every minute while this tab is open."));
         searchStatus = new EllipsisLabel { Dock = DockStyle.Fill, Margin = new Padding(10, 6, 3, 3) };
         Ui.SetRole(searchStatus, TextRole.Muted);
-        HelpButton serversHelp = Ui.Help(L.T("This PC, the community server and the servers of the local network and of VPNs like Radmin and Hamachi show up here by themselves. A server that is not found is joined with Connect by IP: type the IP of the server PC and, when it is not 6443, the login port after a colon. The dot of a row is green when the server answers, yellow when it is full or runs another game build and gray when it is offline. Click a row to choose it, double-click to play there."),
+        HelpButton serversHelp = Ui.Help(L.T("% Home **This PC** (your own server) and **the community server** are always listed. Servers of your local network and of VPNs such as Radmin VPN and Hamachi show up by themselves (**Search by itself**, or **Search again**).\n% Link A server that is not found is added with **Connect by IP**: the IP of the server PC, plus `:port` when it is not 6443. It stays in the list; **Remove from list** takes it away.\n## The dot of each row\n% Check **Green**: the server answers.\n% Warning **Yellow**: full, made for another build of the game, or your own server starting or stopping.\n% Cross **Gray**: offline, or not checked yet.\n> Click a row to choose where **PLAY** takes you (it turns bold); double-click to play there at once. **Status** also names the players online.\n{figure:client.find}\n[Finding a server in the help](#servers)"),
             L.T("Servers"));
         serversHelp.Anchor = AnchorStyles.Right;
 
-        var toolbar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, RowCount = 1, Padding = new Padding(0, 0, 0, 8), Margin = Padding.Empty };
+        var toolbar = HelpIds.Mark(new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, RowCount = 1, Padding = new Padding(0, 0, 0, 8), Margin = Padding.Empty }, "search");
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         toolbar.Controls.Add(Ui.Flow(searchButton, autoSearch), 0, 0);
         toolbar.Controls.Add(searchStatus, 1, 0);
-        toolbar.Controls.Add(serversHelp, 2, 0);
+        ThemedButton helpButton = Ui.Quiet(L.T("Help (F1)"), (_, _) => ShowHelp("tutorial"));
+        tip.SetToolTip(helpButton, L.T("The guide to the Client tab: playing on a server, step by step. F1 opens the page of what is on screen."));
+        FlowLayoutPanel helpRow = Ui.Flow(helpButton, serversHelp);
+        helpRow.Anchor = AnchorStyles.Right;
+        toolbar.Controls.Add(helpRow, 2, 0);
 
         // ---- footer: Connect by IP on the left, Remove from list on the right.
         ipBox = new ThemedTextBox { Width = 210, PlaceholderText = L.T("e.g. 26.10.20.30 or 26.10.20.30:6443"), Margin = new Padding(3, 4, 3, 3) };
@@ -73,7 +77,7 @@ internal sealed partial class ClientTab
         tip.SetToolTip(ipBox, L.T("IP of the server PC (local network, Radmin, Hamachi or internet) and, when it is not 6443, the login port of the server."));
         tip.SetToolTip(forgetButton, L.T("Removes the chosen typed server. The community server comes back with Connect by IP."));
 
-        var footer = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, RowCount = 1, Padding = new Padding(0, 8, 0, 0), Margin = Padding.Empty };
+        var footer = HelpIds.Mark(new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, RowCount = 1, Padding = new Padding(0, 8, 0, 0), Margin = Padding.Empty }, "ip");
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         FlowLayoutPanel connect = Ui.Flow(Ui.Note(L.T("Connect by IP:")), ipBox, connectButton);
@@ -81,8 +85,8 @@ internal sealed partial class ClientTab
         footer.Controls.Add(connect, 0, 0);
         footer.Controls.Add(forgetButton, 1, 0);
 
-        var card = new Card { Title = L.T("Servers"), Dock = DockStyle.Fill };
-        card.Controls.Add(Ui.Framed(servers));
+        var card = HelpIds.Mark(new Card { Title = L.T("Servers"), Dock = DockStyle.Fill }, "list");
+        card.Controls.Add(HelpIds.Mark(Ui.Framed(servers), "rows"));
         card.Controls.Add(footer);
         card.Controls.Add(toolbar);
         return card;
@@ -354,7 +358,7 @@ internal sealed partial class ClientTab
     }
 
     private static string ConnectionHints() =>
-        L.T("Check that:\n• the server is running on the other PC and accepts players of other PCs (Server tab > Network and multiplayer);\n• both PCs are on the same network or VPN (Radmin, Hamachi) and the VPN is connected;\n• the Windows Firewall of the server PC allows the server (Server tab > Network and multiplayer > Allow in the Windows Firewall);\n• on the internet, the router of the server forwards the ports (TCP 6443 and UDP 1111 to 1114 by default).");
+        L.T("Check that:\n• the server is running on the other PC and accepts players of other PCs (Server tab > Network and multiplayer);\n• both PCs are on the same network or VPN (Radmin, Hamachi) and the VPN is connected;\n• the Windows Firewall of the server PC allows the server (Server tab > Network and multiplayer > Allow in the Windows Firewall);\n• on the internet, the router of the server forwards the ports (TCP 6443 and UDP 1111 to 1115 by default, and from 1121 for extra Nexus).");
 
     private void DisposeServerList()
     {

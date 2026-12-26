@@ -75,6 +75,19 @@ public static class LanDiscovery
             try
             {
                 if (data.Length > 200) continue;
+
+                // The router port test of the launcher also asks this port (Shared\Network\PortProbe.cs).
+                string? probe = SteambirdsShared.PortProbe.Answer(SteambirdsShared.PortProbe.TextOf(data), ServerNetworkSettingsFile.InstanceId);
+                if (probe != null)
+                {
+                    if (ServerNetworkSettingsFile.OpenToOtherPcs || PlayerSessions.IsThisPc(PlayerSessions.Normalize(from.Address)))
+                    {
+                        byte[] reply = SteambirdsShared.PortProbe.Datagram(probe);
+                        socket.Send(reply, reply.Length, from);
+                    }
+                    continue;
+                }
+
                 string text = Encoding.UTF8.GetString(data);
                 if (!text.StartsWith(RequestPrefix, StringComparison.Ordinal)) continue;
                 string nonce = text.Length > RequestPrefix.Length ? text.Substring(RequestPrefix.Length).Trim() : "";

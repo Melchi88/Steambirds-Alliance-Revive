@@ -32,6 +32,36 @@ public static class ServerDefaults
 
     public static bool Has(string fileName) => TextOf(fileName) != null;
 
+    // The default text of one key of a file, or null when the default file does not have it.
+    public static string? RawDefault(string fileName, string key)
+    {
+        string? text = TextOf(fileName);
+        if (text == null) return null;
+        try
+        {
+            return JsoncFile.ReadTopLevel(text).FirstOrDefault(p => p.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.RawValue;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    // Whether two values written in JSON are the same (1 and 1.0 are, whatever the layout).
+    public static bool SameJson(string a, string b)
+    {
+        try
+        {
+            using JsonDocument left = JsonDocument.Parse(a, JsoncFile.ParseOptions);
+            using JsonDocument right = JsonDocument.Parse(b, JsoncFile.ParseOptions);
+            return Same(left.RootElement, right.RootElement);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     // The keys of a file (or of one object inside it, objectKey) that the include test accepts and whose value is not the default.
     // A key the host's file lacks is already the default (the server uses its built-in value), so it is not listed.
     public static List<string> Differing(string fileName, Func<string, bool> include, string? objectKey = null)

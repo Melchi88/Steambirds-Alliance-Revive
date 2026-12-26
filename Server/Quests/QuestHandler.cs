@@ -46,6 +46,9 @@ public static class QuestHandler
                 SendPub(server, msg.SenderConnection, role, msgId == CraftingWire.MsgServerEnterQuestGiver);
                 return true;
             }
+            case QuestGoalSources.MsgServerRequestQuestGoalSourceInfo:
+                QuestGoalSources.Answer(server, msg.SenderConnection, role, msg);
+                return true;
             case CraftingWire.MsgServerRequestQuestRewards:
             {
                 long start = msg.Position;

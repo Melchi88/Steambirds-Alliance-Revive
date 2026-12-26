@@ -88,7 +88,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         {
             if (!fillingRegion) ShowRegion();
         };
-        bossBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 160 };
+        bossBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 160, Placeholder = L.T("(type or pick)") };
         bossBox.SelectedIndexChanged += (_, _) => BossEdited();
         bossBox.Leave += (_, _) => BossEdited();
         bossBox.KeyDown += (_, e) =>

@@ -219,7 +219,11 @@ internal sealed class ViewAidsPanel : Control
 
     private void Choice(string[] options, string[] help, int x, int y, Func<int> get, Action<int> set, Func<bool>? live)
     {
-        var choice = new SegmentedSwitch(options.Select(L.T).ToArray()) { Tips = help.Select(L.T).ToArray() };
+        // The options are words ("Off") or plain numbers (grid sizes, the heavy line every n tiles); a number has nothing to translate.
+        var choice = new SegmentedSwitch(options.Select(o => double.TryParse(o, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _) ? o : L.T(o)).ToArray())
+        {
+            Tips = help.Select(L.T).ToArray()
+        };
         choice.Location = new Point(S(x), S(y));
         choice.SelectedIndexChanged += () =>
         {

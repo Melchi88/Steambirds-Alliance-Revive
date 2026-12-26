@@ -61,6 +61,11 @@ public static class LootDrops
         ctx.Boss = boss;
         if (role == DungeonServer.Role) ctx.Dungeon = DungeonServer.TerrainOf(connection) ?? "";
         if (role == WorldServer.Role) ctx.Region = WorldServer.RegionNameAt(connection, x, y) ?? "";
+        // The weekday event of the place (docs/scheduled-events.md): "superior salvage".
+        (int tierBonus, float materialChance, int materialExtra) = ScheduledEvents.LootBonusAt(role, connection, x, y);
+        ctx.TierBonus = tierBonus;
+        ctx.MaterialChance = materialChance;
+        ctx.MaterialExtra = materialExtra;
         DrawnLoot drawn = LootTables.RollForKill(templateName, tier, boss, ctx, settings);
         if (bossMinion && settings.BossMinionLoot != ItemSettings.BossMinionLootAll)
         {
@@ -85,7 +90,10 @@ public static class LootDrops
 
         log("LOOT", "[" + role + "] " + templateName + " (tier " + tier + (boss ? ", boss" : bossMinion ? ", summon or formation piece" : "") + ") dropped " +
             (count > 0 ? count + " bag(s): " + string.Join(", ", drawn.Items) : "no bag") +
-            (drawn.Instants.Count > 0 ? " + " + string.Join("; ", drawn.Instants) : "") + " | " + string.Join(", ", drawn.Sources.Distinct()));
+            (drawn.Instants.Count > 0 ? " + " + string.Join("; ", drawn.Instants) : "") + " | " + string.Join(", ", drawn.Sources.Distinct()) +
+            (tierBonus > 0 || materialExtra > 0 || materialChance != 1f
+                ? " | event salvage: tier +" + tierBonus + ", materials x" + materialChance.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " +" + materialExtra
+                : ""));
     }
 
     private static bool IsPack(string defId)

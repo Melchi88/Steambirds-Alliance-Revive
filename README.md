@@ -128,6 +128,7 @@ Made by the community. Thank you to everyone who made it possible:
   AI options.
 - **Ulisesvolador**: the default Nexus (a recreation of Rebel City) and the *Steambirds Alliance Fan Guide*.
 - **Yebin**: the arena of The Urchin's Sea and the Godleader Meowza fights.
+- **Zacharias Xenakis** ([@Xarishark](https://github.com/Xarishark)): no second Discord status under RecompLauncher.
 - **[meowzaDB](https://meowzadb.com/database/)**: the drop rates of the bosses and minibosses.
 - **The fan wikis** (wiki.steambirds.com and Fandom): how the dungeons and bosses worked.
 - **Spry Fox**, who made Steambirds Alliance.

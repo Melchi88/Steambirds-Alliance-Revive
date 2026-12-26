@@ -54,11 +54,11 @@ The original islands were separate servers. The client does not store their name
   `"original"` layout give every cell of land a zone, see below.)
 - Canyon floor (`canyonFloor`) takes the cell between two regions of different `closeCanyonGroup` (the cell of the higher tile ID),
   so every island except the beach has a one-cell canyon ring. Cliff pieces appear where the `continuityGroup` changes.
-- Walls: strips of 3-unit sub-cells inside each region that has `wallPlacement: strip`; none within 36 units of the spawn point.
+- Walls: strips of 3-unit sub-cells inside each region that has `wallPlacement: strip`; none within 36 units of the spawn point. `wallDensity` of `world.json` (1 = the game's spacing, 0 = none) sets how many strips there are.
 - The floor pieces are chosen with a seeded generator per cell, so the same seed gives the same world.
 - The weighted pick of the pieces and the scatter roll live in `World\WorldFloorLook.cs`, which a map that is not the open world can use too (`floor.worldTile` in the map file, `docs/map-format.md`: an arena or a dungeon with the ground of a biome or a boss zone). The world generator calls the same functions, in the same order, so a seed always gives the same world.
 
-## Enemies (`WorldEnemyPools`, `WorldServer.Sites.cs`)
+## Enemies (`WorldEnemyPools`, `WorldServer.Sites.cs`, `.Minimums.cs`, `.Spawning.cs`)
 
 - The game's units are filed by region: `Units/01 - Beach`, `11/12/13` lowlands, `21/22/23` midlands, `31/32/33` highlands, `41`
   mountains, `51` highmountains. The first digit is the band and the second the variant (`lowlands2` -> `12`). `GRP<n>_x` +
@@ -104,6 +104,7 @@ with arrows. The original server did not do that: the client's own PVS code (`PV
 - `viewRadius` 0 turns it off (everybody gets everything, as before). It is read every tick, so editing `world.json` applies at once.
   Dungeons and the tutorial do not ask for it and keep sending everything. It is a reconstruction: the value of `networkCutoff` is in the
   game's config but not read here.
+- **Per unit (`networkUpdateCutoff`).** The game's `networkCutoff` is 21, and each unit adds a radius of its own (`EntityDescriptor.visibleRadius`; 0.1 for an entity, and 66 unit types set `networkUpdateCutoff`, which `UnitScript` copies into it). 999 or 9999 means known from anywhere (the Meowza 2 parts, the Orbitroid, `kaiju3B`, `raijin3B`, the hallway turrets, the capture points and spawners of the Military Academy, the Combat Sim master); 15 to 100 is a short reach (the bullet belts, the lasers, the invisible wave makers, the temple towers). Neither number is read: the world uses `viewRadius` for every unit, the dungeons filter by room (`enemyView`), and the event bosses that must be seen from afar have `eventBossAlwaysVisible`. *(reviewed 24/12/2026)*
 
 ## Tests
 
@@ -147,6 +148,11 @@ false: placed like the timer's) and stays `lifetimeSeconds`. No dungeon ever has
 With the game's tiers, City Ruins (0) only opens the Forward Base of a new pilot, biomes of tier 2 to 5 open the low dungeons,
 6 the middle ones and the Imperial Palace (8) the tier 10 ones. Reconstruction: the hosted game's rule is not in the client.
 
+**Live counts on the portals** (0.20.0, `Server\Network\PortalCounts.cs`): the portal of the open world in the Nexus and every dungeon portal (the Nexus's, the carriers of the world and the
+ones a dungeon unit makes) show "(players/capacity)" and follow it: the loop that owns a count publishes it (the world's players, the players of the running instance of each dungeon type) and the
+loop that sent the portal sends `ClientReceivePortalUpdate` (35053) to its players when the number changed. The client closes the doors of a full portal, so a dungeon portal is full when its
+instance has `maxPlayers` players (`dungeons.json`). *(reviewed 21/12/2026)*
+
 ## Rings layout (the default)
 
 `world.json` > `layout` is `"rings"` by default (`WorldRings.cs`). The world is concentric rings, and the tier goes up from the center
@@ -188,12 +194,12 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
 
 **From the game:**
 
-- `territories` > `Basic` lists 19 hidden regions next to the twelve zones. Each has `minElevation`/`maxElevation` 1000, so the
+- `territories` > `Basic` lists 20 hidden regions next to the twelve zones. Each has `minElevation`/`maxElevation` 1000, so the
   elevation bands never pick it, plus `sortOrder -1`, `secondsPerStandardEnemyIn10x10 0` and `maxBossEnemies 0`. Eleven of them
   belong to the world bosses: `ufoboss` (Ambassador, `ufo`), `solarisboss` (Ra Generator, `solarissun`), `sprinklesboss`
   (Noble Politician), `notraboss`, `hypnotistboss` (Lobbyist), `pharaohboss`, `teslahqboss`, `gargantuaboss`, `crawlerboss`,
   `clockboss` and `tankboss`. These are also the 800-unit entries of `islandQuestEnemies`. The others (`nobleboss`,
-  `industrialboss`, `militaryboss`, `egyptianboss`, `fireboss`, `iceboss`, `thiefboss`, `highlandsboss`) look like dungeon boss rooms; `egyptianboss` is the arena of the event bosses Kai, Jinn and Rei (Event bosses, below).
+  `industrialboss`, `militaryboss`, `egyptianboss`, `fireboss`, `iceboss`, `thiefboss`, `highlandsboss`, `dungeon_3`) look like dungeon boss rooms; `egyptianboss` is the arena of the event bosses Kai, Jinn and Rei (Event bosses, below).
 - Each has its own `territoryTiles` entry (IDs 46 to 56): its own `continuityGroup`, so the client draws cliffs all around it,
   and `closeCanyonGroup` `_any_`, so it has no canyon ring. It also has its own floor set in `ground_assets.txt`
   (`<boss>_center`, `_cliff_inside`, `_cliff_outside`, `_cliff_side`), walls, scatter pieces (`solarisboss_decor_01`,
@@ -330,8 +336,8 @@ changes the active quest.
 - A group with someone's target is not taken away when every player is far from it.
 - The island pointer goes away for everyone when no guard is left. `meowzaGuidance: false` turns off the island pointer,
   `questGuidance: false` the Pub quest one.
-- Only the open world sends it: dungeons hide the rooms a player is not in, and the game's `fallbackGuidanceTargets`
-  (`portal_<terrain>`, pointing at a dungeon's carrier) are not used yet.
+- Only the open world sends it: dungeons hide the rooms a player is not in. The game's `fallbackGuidanceTargets` `portal_<terrain>` (an arrow
+  to a dungeon's carrier) is used in the Rebel City only (`docs/quests.md`, *Quest pointer in the Rebel City*). *(reviewed 23/12/2026)*
 
 ## Original zones layout
 
@@ -360,6 +366,15 @@ Area is not labeled in it, so it sits in the unlabeled corner. Imperial Palace i
 same picture shrunk to the inner 86% of the land radius and the land outside that, all the way around, is `highmountains`. The
 north-east site still reaches further in. The border of the ring wiggles with the same noise as the other borders. `sizeScale` defaults to 1.3333 (radius about 867).
 
+## Hints and events of the world (`clientInfo`, 0.20.0)
+
+`world.json` has the same `clientInfo` block as a map file (`docs/map-format.md`, "Hints and events"): flags (`homeTeleportOff`, `localTeleportOff`, `respawnWithClass`, `startsAtKeyScreen`),
+`persistentKeys` and `events`. The open world already gets the game's own hints for its terrain `Basic` (the first-time tips, the names of the regions); the block adds to them (`mode` `add`) or
+replaces them (`replace`). A flag written here beats `social.json`'s `toPlayersInWorld` for the teleport to another player. Positions are `u`/`v` in map units (the world has no named points; the
+world is centred on the origin and a tile is 12 u). It is read through `WorldSettings.ClientInfo` (`Server\World\WorldClientInfo.cs` checks it; an error leaves it out, with a line in the log) and
+`MapInfo.RegisterAuthored` (`WorldServer.Start`); an older `world.json` gets the key written by `WorldFileEnsure`. Server > Open world has a **Hints and events** tab with the same editor as the map
+editor's Hints tab; every change is patched into `world.json` (the rest of the file, comments included, stays as the host wrote it). *(reviewed 21/12/2026)*
+
 ## Open world page of the launcher
 
 Server tab > Open world (`Launcher\UI\WorldPage.cs`, `Launcher\UI\WorldMapPage.cs`, `WorldMapView.cs`). Since 0.15.0 the Map tab is the screen: the picture is a square and the width that is left has three tabs, Legend (regions, players, carriers), Enemies (how enemies spawn) and World settings. Enemies of each biome stays its own tab across the window (the list is wide and does not change the picture). The server writes two files in its folder
@@ -372,8 +387,8 @@ at the right show the players and the carriers. It reads the server folder of th
 launcher starts.
 
 **What the settings do, on the map.** One fixed row above the map turns on the safe zone, the spawn sites, the reach of an enemy group
-(`spawnRadius`, `wakeRadius`, `viewRadius`, `despawnRadius`), the world edge (`edgeMode`) and the carrier distance ring
-(`carriers.minDistance` to `maxDistance`) and the safe zone around each boss arena (`bossArenaSafeZone`: the arena's square grown by that distance, drawn as a pink dashed diamond, with its sample beside the field in World settings). Each box shows the color and the dash of its circle, and the row does not grow. The same sample sits beside the number that moves that circle (Enemies: On the map and Spawn sites; World settings: World edge). Reach follows the pointer and, when the pointer leaves the map, stays on the last point inside the world (the spawn, until the pointer has entered), marked with a cross. A key in the corner names each circle and its number; a number that is not saved yet is drawn in the accent color, and the circle follows the field before Save. Spawn sites are the one layer that can be turned off. The tooltip under the pointer still lists each reach circle. The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and from the fields beside the map. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
+(`spawnRadius`, `wakeRadius`, `freezeDistance`, `viewRadius`, `despawnRadius`, and the two pacing distances `minSpawnDistance` and `questSpawnMinDistance`: a spawn site makes no group, and a kept boss is not placed, closer than that to a plane), the world edge (`edgeMode`) and the carrier distance ring
+(`carriers.minDistance` to `maxDistance`) and the safe zone around each boss arena (`bossArenaSafeZone`: the arena's square grown by that distance, drawn as a pink dashed diamond, with its sample beside the field in World settings). Each box shows the color and the dash of its circle (freeze: light blue, dash-dot; no new group: violet; boss no closer: pink), and the row does not grow. The same sample sits beside the number that moves that circle (Enemies: On the map and Spawn sites; World settings: World edge). Reach follows the pointer and, when the pointer leaves the map, stays on the last point inside the world (the spawn, until the pointer has entered), marked with a cross. A key in the corner names each circle and its number; a number that is not saved yet is drawn in the accent color, and the circle follows the field before Save. Spawn sites are the one layer that can be turned off. The tooltip under the pointer still lists each reach circle. The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and from the fields beside the map. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
 `siteSettings` (`safeZoneRadius`, `siteSpacingTiles`): when `world.json` no longer matches those, the tab says the sites are from before the
 change. The legend counts the sites per biome.
 
@@ -414,6 +429,15 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
   filters the groups of the sites, the units a biome keeps (bosses included), the guards of Meowza, event bosses and the quest
   pointer; an unfinished world AI also gives way to the converted original one. Tutorial mission targets, a boss the host asks for,
   formation pieces and summons are not filtered. Boss arenas stay on the map.
+- **Home leash.** `enemies.homeLeash` (1 by default; the Enemies tab, *Home leash*) multiplies the distance the game lets a player pull a unit from where it was born: the 90 units with a `maxHomeDistance` (45, 50 or 60 units, 28 for the orbitroid) turn back, show a `!`, fly home at speed 10 without shooting and get half their health back once a player is near. 1 = the game's own, 2 = twice as far, 0 = no leash (clamped to 0-3). Group followers and formation pieces follow their leader, which has the leash; dungeons have none (`docs/enemy-ai.md`, World awareness). *(reviewed 21/12/2026)*
+- **Freezing far units.** `enemies.freezeDistance` (20 by default, the game's own number; the Enemies tab, *Freeze*): an enemy whose whole family (what
+  it summoned, what summoned it, its formation, its group) has no pilot within that distance of any member stands still and thinks and shoots nothing
+  until a pilot comes within it or something hits it (it then stays awake 10 s). Bosses and the other units the game never deactivates keep running.
+  0 = never freeze. A sleeping unit wakes by `wakeRadius` first. The world map draws the distance as a light blue circle around a plane (`docs/enemies.md`,
+  *Freezing units far from the pilots*). *(reviewed 22/12/2026)*
+- **Which pilot a unit goes for.** `enemies.aiTargetPriority` (on by default): a unit whose AI file says which pilot to go for (`targetPriority`, the Meowza
+  fights go for the pilot with the most supercharged items) does it when several pilots are near; off = every unit goes for the nearest. Dungeons have the
+  same switch in `dungeons.json` (`docs/enemy-ai.md`, World awareness). *(reviewed 22/12/2026)*
 - **Game's lists.** The server writes `world-enemy-defaults.json` (gitignored) every time it builds the pools: per region the zone name,
   tier, the game's groups and the boss choices. The launcher reads it to show what is default and to go back to it.
 - **A unit born as another unit.** An AI whose first state has `becomes` swaps the unit at birth (`Server\Enemies.Become.cs`, `BirthBecomes`): the spawn site makes the unit the biome list names, and the server gives it the other body, AI and state at once, with the same short id. The Pufferfish is the example: `pufferfish_ai` is born as `pufferfishpre` running `puffer_small`, which swells back into `pufferfish` (state `blast`) at 3 units. The swapped unit keeps the type's multipliers, so `enemies.healthMultiplier` of `world.json` still applies to it. An AI file whose `units` names a unit is its default when exactly one file lists it, so the four units of 0.14.1 (`unicorn`, `ninjaA`, `centipede01`, `pufferfish`) need no entry in the biome list; an entry still wins.
@@ -508,9 +532,117 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   (`FindEventBossSpotAnywhere`, the same checks without the distance to the players). The quest pointer of the player who typed it turns to the boss at once (`ClientChooseGuidanceTarget`), whatever their active quest (the
   first mission and the tutorial missions included) and whatever `eventBossGuidance` says, until no event boss is alive
   (`Session.EventBossCallers`). The client's teleport to the quest target (`GameClient.CanSquadLeaderTeleportToQuestTarget`) is only for the
-  squad leader, and every room is one squad led by the first player in it, so the host who tests alone can teleport straight to the boss.
+  squad leader, and a host who tests alone is the leader of their own squad, so they can teleport straight to the boss.
 - `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds`, `eventBossQuietSeconds`,
   `eventBossAlwaysVisible`, `eventBossGuidance` (also on Server >
   Open world > World settings) and `eventBossList` (in the file).
 - Not rebuilt: the quest set pieces (`QuestSetpieceConfig`, the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances), the original
   boss-specific brains (the ones in `ai\brains\world` are rebuilt, not the original's), and `limitHistoric` / `limitRate` of the popup set pieces. Not played in the game yet.
+
+## Spawn pacing, the island timer and difficulty scaling (0.20.0)
+
+Code: `Server\World\WorldServer.Sites.cs` (the site loops), `WorldServer.Minimums.cs` (the units kept alive per region), `WorldServer.Spawning.cs` (spawning the units of a site), `WorldServer.Rules.cs` (island timer, guards by level, group size), `WorldSettings.Rules.cs`
+(the settings); `Shared\Maps\WorldSpawnRules.cs`, `DifficultyRules.cs` and `WorldFileEnsure.Rules.cs` (ranges, the rule, the keys an older `world.json` gains);
+`Server\Enemies.Difficulty.cs` (the hooks in `TakeDamage` and `Fire`). An older `world.json` gets every new key with its comment and its default at
+the next start (and when the launcher opens the page).
+
+**Spawn pacing (`world.json` > `enemies`; Server > Open world > Enemies > Spawn pacing).** The game's `global` config has four pacing numbers
+that only the original server read (the client never uses them), so what each one does is the meaning its name gives. Each default is the game's value.
+
+| Key | Game | What it does here |
+|---|---|---|
+| `minSpawnDistance` | `dontSpawnWithinDistOfPlayer` 60 | a spawn site makes no group while a pilot is closer than this (never past 80% of `spawnRadius`); 0 = off |
+| `questSpawnMinDistance` | `questSpawningDefaultMinPlayerSpawnDist` 30 | the free site that receives a unit a biome keeps (a boss, the Five Star, a train) is at least this far from every pilot; 0 = off |
+| `bossGapSeconds` | `secondsBetweenBosses` 10 | the units a biome keeps come in one at a time, this many seconds apart; 0 = off |
+| `maxGroupsPerCheck` | `maxStandardSpawnsPerFrame` 5000 | most groups the sites make in one check of the world (twice a second); 0 = no limit |
+
+Not rebuilt, with the reason: `maxActiveUnits` is what `maxAlive` and `density` already are; `singleFrameSpawning`, `areAllAISpawnsImmediate`,
+`countChildrenForSpawning` and `delayUnitSpawnsByThisManyFrames` are frame-pacing switches of the original engine (the world spawns at its own tick);
+`questSpawningSeparationFactor` has no use in a world whose sites are already spaced by `siteSpacingTiles`. *(reviewed 21/12/2026)*
+
+**Other `global` rules checked.** `lootbagLifetime` is already read (`ItemCatalog.LootBagLifetime`, overridden by `items.json` `lootBagLifetime`). The drift of a loot bag
+(`lootbagDriftTime`) is drawn by the client from the speed the bag spawns with; ours are placed beside the kill and spawn at rest, so there is nothing to
+send. `wallStopsEnemyBullets`, `wallStopsPlayerBullets`, `usingWalls`, `wallTurnRadius` and `doGuaranteedHitBulletsHitOnlyTheirTarget` are read by the client from
+its own config. `dontKillPlayersDuringRecentLag` and `recentLagDuration` cannot be done on the server: the health of a plane is taken off by the player's own game.
+`greenTeamAllyMaxCount` and `greenTeamAllyMaxDistance` are the bounds the original server checked in `ServerSpawnGreenTeamAlly`; the ally items keep the limits of
+`Enemies.Allies.cs`. `xpCollectRadius`, `defaultCloud` and `cloudMaxDistanceSq` have no use the client or the old configs show. *(reviewed 21/12/2026)*
+
+**The 132 `global` keys the client never reads (audit of 24/12/2026).** Each one is in one of these groups: 27 used here, by name or through the setting that replaces it (the death rule, the spawn pacing, the island timer, the portal, quest pointer and shared cargo numbers, the starting class unlocks, `greenTeamAlly*`...); 7 frame pacing and engine limits of the original server (`maxActiveUnits`, `singleFrameSpawning`...); 30 servers, network, backend and maintenance (the backend monkey, process polling, the Nexus auto-restart and its countdown...); 3 accounts by e-mail; 23 debug, test and performance switches (`perfNo*`, `show*`, `scribeFires`...); 14 the quest-instance system that generated and cleaned up mission quests (`questInstance*`, `nexusRemovesUnfinishedMissionQuests`...; no mission quest instance runs here, `docs/quests.md`); 19 rules of the player's own game (walls, teleport safety, rank badges, camera, chat); and 9 whose use no file shows: `xpCollectRadius`, `defaultCloud`, `defaultManeuver`, `cloudMaxDistanceSq`, `gunFireMaxDistanceSq`, `nexusSpawnQuestHelpers`, `lootbagLifetimeIfDrifting`, `deathCamGifUploadMaxKBytesPerSec` and `doesDefrostInitially`. None is a feature of its own; the quest-instance keys belong to the mission quests that `CHECKLIST.md` (sections 7 and 9) keeps open, and the last nine are not rebuilt. *(reviewed 24/12/2026)*
+
+**Guards of Meowza by level (`meowzaGuardLevel`).** 0 (default) keeps the tier rule (`meowzaGuardMinTier`). 1 to 99 makes the guards the bosses the zones keep that
+the game's island list gives a level window with that level in it: `islandQuestEnemies` of the configBinary is `islandMin` / `islandMax` of the unit catalog (columns
+16 and 17 of `units_config.txt`; 33 units, from Five Star Leader 1 to 4 to the event bosses 20 to 99). The game's island is recommended for level 9
+(`questIslandQuestRecommendedLevel`), which picks the Clockwork, Crawler, Tank, Berserker, Tesla HQ, Gargantua, Pharaoh and the train and racing bosses among the ones a zone
+keeps. Chosen when the world is built. The `maxdistance` of each entry (150, 400 or 800) is not used. *(reviewed 21/12/2026)*
+
+**Island timer (`islandTimerSeconds`, `islandTimerRandomSeconds`, `islandTimerAction`, `islandTimerWaitSeconds`; World settings > Island timer).** A reconstruction of the original
+server's `triggerFinalPhaseAfterTimeout` 3600, `...RandomAdd` 3600 and `...WaitBeforeRestart` 900 (and `restartOverworldInsteadOfMeowza` true). Off by default
+(`islandTimerSeconds` 0). With pilots in the world, the island ends after the seconds plus a random part, counted from the first tick with a pilot in it; an empty world is discarded
+anyway, so the next pilot finds a new one. `restart` (the game's choice): the chat warns, the wait runs (and warns again at 60 seconds), then every pilot goes back to Rebel City.
+`meowza`: everybody goes to The Great Leader's Command Center as when the guards are down (needs `meowzaTransport`). The old servers did this with no word and the
+new pilots died without knowing why, so both actions warn first: `islandTimerWaitSeconds` (900) is the time between the warning and the end (the launcher says *Warning time
+before the island ends (seconds)*, Server > Open world > Enemies), and the chat repeats it a minute before. *(reviewed 22/12/2026)*
+
+**Difficulty scaling (`world.json` > `difficulty`; Server > Open world > Difficulty).** Off by default. A reconstruction: the game has the classes (`DifficultyConfig`:
+`difficultyRadius` 16, `levelWeight`, `rankWeight`, `absorptionTables`, `playercountDifficultyModifiers`, and a `difficultyTable` on every unit) but the `difficulty` file is empty in all 122
+builds and the server method that computed it is empty. The rule (`Shared\Maps\DifficultyRules.cs`, the same file the launcher's preview uses): the pilots alive within `radius` of an enemy
+are counted (at most once a second per enemy); each one beyond the first adds `healthPerPlayer`, `fireRatePerPlayer` and `groupSizePerPlayer` (0.5 = +50%), up to `maxHealthScale`, `maxFireRateScale`
+and `maxGroupScale`. Health works as the game's absorption does: a hit takes 1 / scale of its damage, so the bar and the shares of the damage stay in step and it follows the pilots as they come and go.
+The rate of fire stands for the damage enemies deal (a bullet's damage is taken by the player's own game). The group size is fixed when a random group appears (the pilots within `radius` of the pilot nearest the
+site; a group with exact counts in the enemy lists is left alone, never more than 12). Speed is left to the AI files. Allies, walls and chests are not scaled. At the defaults:
+1 pilot x1; 2 pilots health x1.5, fire x1.1, a group of 4 becomes 6; 4 pilots health x2.5, fire x1.3, 8. Dungeons use the same rule from `dungeons.json` (`docs\dungeon-server.md`). *(reviewed 21/12/2026)*
+
+## The game's `territories` keys (audit, 0.20.0)
+
+What the `territories` list of the configBinary says (50 terrains), key by key, and what the open world does with it. It was compared with the client's own classes (`TerrainConfig`,
+`TerritoryConfig`, `SpawningTerritory`, `SpawningGridCell`, `IslandConfig`) and with the 116 old builds in `VersoesAntigas\config-history` (from 19/05/2018 to 12/06/2020): no build
+has a key that is not in the tables below, and the two fields the client's classes have that no build fills (`totalEnemiesPer10x10`, `scatter`) are in the second table.
+Code: `WorldData.cs` (reads the keys), `WorldSettings.Territories.cs`, `WorldServer.Territories.cs` and `WorldGenerator.cs` (the rules), `Shared\Maps\WorldTerritoryRules.cs`
+(ranges and the pure rules) and `WorldFileEnsure.Territories.cs` (the keys an older `world.json` gains). *(reviewed 22/12/2026)*
+
+**`Basic` (role `World`): its own keys.** "Applied" means the generator or the spawn code reads it, with no setting, unless an option is named.
+
+| Key | Game | What it is | Here |
+|---|---|---|---|
+| `name`, `role` | `Basic`, `World` | the terrain and the server role | applied: the welcome carries both (terrain `Basic`, role 1) |
+| `originElevation`, `distancePerElevation` | 100, 8.575 | the elevation of the center and the map units for each elevation point | applied by the `random` and `original` layouts (times `sizeScale`). The default `rings` layout fits the bands to the land instead (`biomeSizes` sets each band's share), so the number is not read there |
+| `minDiskRadius`, `maxDiskRadius`, `maxAllowedOverlapOnSubterritory` | 24.5, 61.25, 0.9 | the size of the land disks and how much of a new one may lie over land already placed | applied by the `random` layout (times `biomeScale`) |
+| `islandRequiredPreTerritories` | `["beach"]` | the region the original server placed first | applied: the first name is the starting region |
+| `maxIslandPreGenerateTries` | 10 | how many times the original server tried to place the island before giving up | not used: nothing can fail here. The map comes from the seed in one pass, the beach is always placed at the center, and the Map tab warns about a zone with no spawn site |
+| `playerStartElevation` | 0 | the elevation `TerrainConfig.GetPlayerStartPosition` turns into a point | not used: no client code calls it (0 would be the far edge, not the beach) and the island's own start belonged to `IslandConfig`, which is empty in every build. The start is `spawn` of `world.json` |
+| `localChatDistance` | 0 | how far a pilot's chat reaches | applied: option `chatDistance` |
+| `isFriendJoinIsAlwaysAllowed`, `isGeneralJoinIsAlwaysAllowed`, `maxAllowedFriendJoins` | true, true, 0 | whether a pilot who joins a friend or a flockmate may come in over the player limit, and how many may | applied: option `friendJoinExtra` |
+| `isTeleportToQuestTargetPossible` | true | lets the squad leader teleport to the quest target | read by the client (`GameClient.CanSquadLeaderTeleportToQuestTarget`, `SquadLostWarning`). The plane moves itself and only tells the server (`ServerNotifyCompleteTeleport`, logged): nothing to do |
+| `clientMapInfo` | the hints and events of the world | the client events of the map | applied: Hints and events of the world (`clientInfo`) |
+| `territories` | 32 | the sub-territories | next table |
+
+**`Basic` > `territories`: the 12 regions of the land (`beach`, `lowlands` 1 to 3, `midlands` 1 to 3, `highlands` 1 to 3, `mountains`, `highmountains`) and 20 hidden ones.**
+
+| Key | Game | What it is | Here |
+|---|---|---|---|
+| `name` | the region ids; hidden: `ufoboss`, `solarisboss`, `sprinklesboss`, `notraboss`, `hypnotistboss`, `pharaohboss`, `teslahqboss`, `gargantuaboss`, `crawlerboss`, `clockboss`, `tankboss`, `nobleboss`, `industrialboss`, `militaryboss`, `egyptianboss`, `fireboss`, `iceboss`, `thiefboss`, `highlandsboss`, `dungeon_3` | the key of a `territoryTiles` entry (floor, cliffs, scatter) and of the zone's name in `Texts/<lang>/lore` | applied. The hidden ones are the boss arenas (Boss arenas, above); `dungeon_3` is the only one no boss uses |
+| `sortOrder` | 6 (`beach`) down to 1 (`highmountains`); -1 hidden | the order of the regions | applied: 0 or more is a region of the land, listed from the center out; -1 is a hidden region only a boss arena uses |
+| `minElevation`, `maxElevation` | 92..100, 72..92, 51..72, 31..51, 18..31, 0..18; 1000 hidden | the elevations a region covers; the variants of one band share it | applied: the bands of the `rings` layout, and the variant inside the band is picked like the client's `GetRandomTerritoryByElevation`. A hidden region (1000) is never picked by elevation |
+| `tier` | 0, 2, 3, 4 or 5, 6, 8; hidden 100 | the difficulty tier of the region | applied: the tier of the carriers a kill drops, the guards of Meowza (`meowzaGuardMinTier`), the event bosses (`minRegionTier`) and `enemies.tierOffset` |
+| `secondsPerStandardEnemyIn10x10` | 7 `beach`, 30 the other regions of the land, 0 hidden | how fast the region fills again | applied: a spawn site rests this many seconds for each enemy of the group that died (times `respawnScale`, at least 5 s). What area a "10x10" is, is not known, so one site stands for it: a reconstruction |
+| `maxBossEnemies` | 100; 0 hidden | the most bosses a region keeps | applied now: the units a zone keeps (bosses, Five Stars, trains) never go over its number, all the lists of the zone together (`WorldData.MaxKeptUnits`, `KeepMinimums`). The game's 100 is out of reach of any list, so nothing changes until a host asks for more |
+| `wallPlacement`, `strip` (`distance`, `minLength`, `maxLength`, `straightness`, `chanceOfMissing`) | `strip` in 8 regions: distance 10 to 30, length 1 to 20, straightness 0 to 1, chanceOfMissing 0 | the wall strips | applied (the Map section above). Option `wallDensity` spaces the strips by `distance` over the root of it |
+| `scatter` (distance, size), `totalEnemiesPer10x10` | not in any build; only fields of the client's `TerritoryConfig` | a second wall mode and a second way to say how many enemies a region holds | not used: there is no data to follow |
+
+**The other terrains.**
+
+| Terrain | Keys | Here |
+|---|---|---|
+| `Nexus` (Rebel City) | `cameraSideLengthOverride` 11, `localChatDistance` 0, `playerStartElevation` 100, the two join flags true, `clientMapInfo` | the camera is the client's own; the whole Nexus hears a line (the game's 0); the hints are the Nexus map's `clientInfo`. A friend in another Nexus that is full is still refused (`maxPlayersPerNexus` is the host's limit for several Nexus); the join flags of the game are not applied there |
+| 47 dungeon, Combat Sim, tutorial and test terrains | `isPossibleToSpawnPortals`, `portalSpawnException`, `autoMissionWhenWithoutOne`, `maxAllowedFriendJoins` (8 Combat Sims, 0), `squadClientZoomInDistance`, `isNoNewMissionInfoVisible`, `cameraSideLengthOverride`, `musicTrack`, `bossMusicTrack`, the disk numbers, `playerStartElevation`, `clientMapInfo` | the portal rule is applied and `autoMissionWhenWithoutOne` is the first mission each dungeon lists already (`docs/dungeon-server.md`); a dungeon takes pilots by its own `maxPlayers` and `joinWindowSeconds`, and Combat Sims and dungeons cannot be joined from the friend list, which is what their 0 asks; the zoom, music, camera and hint keys are read by the client; the disk numbers and the start elevation are for generated islands, which a room map is not |
+
+**What the audit added to `world.json`** (Server > Open world > World settings; an older file gets each key with its comment at the next start or when the launcher opens the page).
+The game only has the three values (0, true and 0); a number other than those is a reconstruction.
+
+| Key | Default | Range | Where | What it does |
+|---|---|---|---|---|
+| `chatDistance` | 0 = the whole world (the game's own) | 0, or 50 to 5000 units | The world | a pilot's chat line and quick chat reach only the pilots within this many units of the sender (`PlayerRelay.Chat`, open-world room only). A pilot with no plane in the world has no place to measure from and hears everything. Whispers and flock chat are not affected |
+| `friendJoinExtra` | -1 = always (the game's own) | -1, or 0 to 128 | The world | pilots over `maxPlayers` that may still come in by Join Server on a friend or a flockmate. -1: any number. 0: `maxPlayers` is firm. The friend list shows a full world as joinable while this allows it, and the request is good for two minutes (`WorldServer.ExpectFriendJoin`). A pilot who flies into the Nexus portal is still stopped at `maxPlayers`, and the player limit of `network.json` still applies to the whole server. Dungeons have the same rule (`dungeons.json` `friendJoinExtra`, `docs/dungeon-server.md`) and Rebel City too (`network.json` `nexusFriendJoinExtra`) |
+| `wallDensity` | 1 = the game's own spacing | 0 to 4 | Map generation | the strips of every zone are laid on a grid whose spacing is the game's `distance` over the root of this: 2 gives about twice as many walls, 0.5 about half, 0 none (the default seed: 875, 1910, 3892 and 7607 wall cells at 0.5, 1, 2 and 4). The start area and the boss arenas stay clear. It is part of what builds the map, so a change builds the waiting world again |
+
+*(reviewed 22/12/2026)*

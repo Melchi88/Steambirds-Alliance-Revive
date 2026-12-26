@@ -126,8 +126,9 @@ public static partial class WorldServer
     private static void SendCarrier(Session s, NetConnection connection, Carrier carrier, double now)
     {
         WorldObjects.SendTimedDungeonPortal(s.Server, connection, carrier.Id, carrier.X, carrier.Y, 0f, DungeonCatalog.Endpoint,
-            DungeonCatalog.HostId, carrier.Entry.Label, DungeonCatalog.GameVersion, carrier.Entry.Type, DungeonCatalog.MaxPlayers,
+            DungeonCatalog.HostId, carrier.Entry.Label, DungeonCatalog.GameVersion, carrier.Entry.Type, DungeonCatalog.MaxPlayersOf(carrier.Entry),
             now, carrier.EndsAt);
+        PortalCounts.Track(s.Server, connection, carrier.Id, false, carrier.Entry.Type, carrier.EndsAt);
     }
 
     // "It is to the north-east, about 300 units away" (from the first player).

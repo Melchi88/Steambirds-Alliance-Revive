@@ -177,6 +177,12 @@ public static partial class Game
         public int Stores;
         public int Rpcs;
 
+        // The status effects the client says its plane has (ServerReportPlayerEffect, Game.Effects.cs), and its instant effects of the
+        // last second (the limit of ServerShowInstantEffect).
+        public EnemyStatus? Effects;
+        public double InstantFxSecond;
+        public int InstantFxCount;
+
         public double NextSummary;
         public readonly Dictionary<int, Unit> Units = new Dictionary<int, Unit>();
         public readonly Dictionary<ushort, int> Count = new Dictionary<ushort, int>();
@@ -322,6 +328,16 @@ public static partial class Game
                 case MsgReportCloudHeal:
                     // The client healed itself with a cloud: the server does not heal again (Game.CloudEffects.cs).
                     j.LastClientHeal = now;
+                    break;
+
+                case MsgReportPlayerEffect:
+                    // The plane of this player got a status effect (slow, burn...); then it falls into the generic log below (Game.Effects.cs).
+                    HandlePlayerEffect(j, msg, now);
+                    break;
+
+                case MsgShowInstantEffect:
+                    // An instant effect on the player's own plane: the other players of the room see it too (Game.Effects.cs).
+                    HandleInstantEffect(server, j, msg, now, log);
                     break;
 
                 case MsgReportCloudEffect:

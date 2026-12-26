@@ -75,12 +75,12 @@ internal sealed partial class AiBrainEditor
         movementSection.Add(valuesNote);
         modeHelp = Hint("");
         movementSection.Add(modeHelp);
-        movementForm = SectionForm(AiFields.Movement(), _ => ValuesEdited());
+        movementForm = SectionForm(AiFields.Movement(), _ => ValuesEdited(), BeforeValuesEdited);
         movementForm.Locked = _ => valuesReadOnly;
         movementSection.Add(movementForm);
 
         weaponsSection = Section(sections, L.T("Weapons"), "ai.section.weapons");
-        weaponsForm = SectionForm(AiFields.Weapons(), _ => ValuesEdited());
+        weaponsForm = SectionForm(AiFields.Weapons(), _ => ValuesEdited(), BeforeValuesEdited);
         weaponsForm.Locked = _ => valuesReadOnly;
         weaponsSection.Add(weaponsForm);
     }
@@ -279,6 +279,12 @@ internal sealed partial class AiBrainEditor
         if (pick.Id.Length == 0) state.Remove("behavior");
         else state["behavior"] = pick.Id;
         AfterBehaviorChange();
+    }
+
+    // The values of a behavior file are about to change: the tab keeps the file as it is now.
+    private void BeforeValuesEdited()
+    {
+        if (valuesDoc != null) BeforeValuesFileEdit?.Invoke(valuesDoc);
     }
 
     private void ValuesEdited()

@@ -63,7 +63,7 @@ internal sealed class ScriptSpeakersEditor : TableLayoutPanel
         FlowLayoutPanel row = ScriptBinder.NewFlow();
         row.WrapContents = false;
 
-        var who = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 160, Margin = new Padding(2, 2, 2, 2) };
+        var who = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = 160, Margin = new Padding(2, 2, 2, 2), Placeholder = L.T("(type or pick)") };
         foreach (string name in binder.Names.AliasesAndGroups()) who.Items.Add(name);
         who.Text = key;
         void CommitKey()

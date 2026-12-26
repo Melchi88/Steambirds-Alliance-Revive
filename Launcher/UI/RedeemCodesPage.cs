@@ -170,7 +170,10 @@ internal sealed class RedeemCodesPage : UserControl
         tip.SetToolTip(wrongTries, L.T("A player who types this many wrong codes in one minute has to wait for the minute to end."));
         loading = false;
 
-        var general = Ui.WrapFlow(enabledBox, Ui.Text(L.T("Wrong codes allowed per minute:")), wrongTries);
+        HelpButton help = Ui.Help(L.T("Codes you hand out. A player types one with **Redeem code** in the game, or `/redeem CODE` in the chat.\n% Plugin Capital letters and spaces do not count.\n% Star A code can give plane XP, pilot XP, gold, iron, scrap, keys, ingredients and items, with a line of your own.\n% People **Works in total** limits it for everyone; **Each account can use it only once** limits each player.\n% Clock Optional dates (UTC) open and close it.\n% Restart **Save** applies at once: no restart. The uses are in `redeemed-codes.json`.\n[Redeem codes in the help](#codes)"),
+            L.T("Redeem codes"));
+        help.Margin = new Padding(8, 8, 3, 3);
+        var general = HelpIds.Mark(Ui.WrapFlow(enabledBox, Ui.Text(L.T("Wrong codes allowed per minute:")), wrongTries, help), "switch");
         general.Dock = DockStyle.Top;
 
         // Left: the codes.
@@ -188,7 +191,7 @@ internal sealed class RedeemCodesPage : UserControl
         var buttons = Ui.WrapFlow(addButton, duplicateButton, removeButton);
         buttons.Dock = DockStyle.Bottom;
 
-        var left = new Panel { Dock = DockStyle.Fill };
+        var left = HelpIds.Mark(new Panel { Dock = DockStyle.Fill }, "list");
         left.Controls.Add(Ui.Framed(list));
         left.Controls.Add(buttons);
         left.Controls.Add(countLabel);
@@ -197,7 +200,7 @@ internal sealed class RedeemCodesPage : UserControl
         editorBody = BuildEditor();
         emptyNote = Ui.Wrapping(L.T("Select a code on the left to change it, or add one."), 500, gray: true);
         emptyNote.Dock = DockStyle.Top;
-        editorHost = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10, 0, 0, 0) };
+        editorHost = HelpIds.Mark(new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10, 0, 0, 0) }, "editor");
         editorHost.Controls.Add(editorBody);
         editorHost.Controls.Add(emptyNote);
 

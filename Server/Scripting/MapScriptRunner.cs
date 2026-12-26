@@ -31,6 +31,11 @@ public interface IScriptHost
     int GateSpeaker(string gate);
 
     void ExitPortal(string point, float autoExitSeconds, double now);
+    // The client teleports every player of the session by itself after `wait` seconds (ClientActions.AutoTeleport). A host that cannot
+    // (the default) ignores the action.
+    void AutoTeleport(float wait, float hold)
+    {
+    }
     bool RoomCleared(string room);
     bool TypeDead(string type);
 }

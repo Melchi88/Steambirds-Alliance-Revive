@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 
 namespace SteambirdsProcedural;
 
@@ -44,14 +45,14 @@ public sealed class ProceduralFolder
         var folder = new ProceduralFolder { Path = folderPath };
         if (!Directory.Exists(folderPath))
         {
-            folder.Errors.Add("the folder does not exist: " + folderPath);
+            folder.Errors.Add(Msg.F("the folder does not exist: {0}", folderPath));
             return folder;
         }
 
         string assetsFile = System.IO.Path.Combine(folderPath, DungeonFiles.AssetsFile);
         string hostFile = System.IO.Path.Combine(folderPath, DungeonFiles.HostFile);
-        if (!File.Exists(assetsFile)) folder.Warnings.Add("there is no " + DungeonFiles.AssetsFile + ": the default settings are used");
-        if (!File.Exists(hostFile)) folder.Warnings.Add("there is no " + DungeonFiles.HostFile + ": the default settings are used (no AI for the unit types: they run the generic chase)");
+        if (!File.Exists(assetsFile)) folder.Warnings.Add(Msg.F("there is no {0}: the default settings are used", DungeonFiles.AssetsFile));
+        if (!File.Exists(hostFile)) folder.Warnings.Add(Msg.F("there is no {0}: the default settings are used (no AI for the unit types: they run the generic chase)", DungeonFiles.HostFile));
         var errors = new List<string>();
         JsonObject? merged = DungeonFiles.MergeTexts(File.Exists(assetsFile) ? ReadText(assetsFile) : null, File.Exists(hostFile) ? ReadText(hostFile) : null, errors);
         if (merged != null)
@@ -66,7 +67,7 @@ public sealed class ProceduralFolder
         foreach (string id in folder.Settings.TypeNames)
         {
             if (folder.Settings.Source["types"] is JsonObject types && types[id] is JsonObject type && type["ai"] == null && type["formation"] == null)
-                folder.Warnings.Add("the unit type '" + id + "' has no AI or formation in " + DungeonFiles.HostFile + ": it runs the generic chase");
+                folder.Warnings.Add(Msg.F("the unit type '{0}' has no AI or formation in {1}: it runs the generic chase", id, DungeonFiles.HostFile));
         }
 
         RoomLimits limits = folder.Settings.ToRoomLimits();
@@ -84,7 +85,7 @@ public sealed class ProceduralFolder
                 foreach (string warning in parsed.Warnings) folder.Warnings.Add(label + ": " + warning);
                 if (!parsed.Ok)
                 {
-                    folder.Warnings.Add("room skipped, " + label + ": " + string.Join("; ", parsed.Errors));
+                    folder.Warnings.Add(Msg.F("room skipped, {0}: {1}", label, string.Join("; ", parsed.Errors)));
                     continue;
                 }
                 folder.Add(parsed.Room!);
@@ -105,7 +106,7 @@ public sealed class ProceduralFolder
     {
         if (rooms.Values.Any(l => l.Any(r => string.Equals(r.Id, room.Id, StringComparison.Ordinal))))
         {
-            Warnings.Add("room skipped, " + room.Id + ": another room has the same id (the ids are the file names; keep them unique in the dungeon)");
+            Warnings.Add(Msg.F("room skipped, {0}: another room has the same id (the ids are the file names; keep them unique in the dungeon)", room.Id));
             return;
         }
         var known = new HashSet<string>(Settings.TypeNames, StringComparer.Ordinal);
@@ -113,7 +114,7 @@ public sealed class ProceduralFolder
         List<string> missing = room.TypesUsed.Where(t => !known.Contains(t) && !SteambirdsShared.DungeonWalls.IsWall(t)).OrderBy(t => t, StringComparer.Ordinal).ToList();
         if (missing.Count > 0)
         {
-            Warnings.Add("room skipped, " + room.Id + ": it names unit types that are not in the \"types\" of " + DungeonFiles.AssetsFile + " (" + string.Join(", ", missing) + ")");
+            Warnings.Add(Msg.F("room skipped, {0}: it names unit types that are not in the \"types\" of {1} ({2})", room.Id, DungeonFiles.AssetsFile, string.Join(", ", missing)));
             return;
         }
         rooms[room.Type].Add(room);
@@ -128,13 +129,13 @@ public sealed class ProceduralFolder
     public List<string> Check()
     {
         var problems = new List<string>(Errors);
-        if (Usable(RoomType.Start) == 0) problems.Add("no usable room in the \"start\" folder");
-        if (Usable(RoomType.Boss) == 0) problems.Add("no usable room in the \"boss\" folder");
-        if (Settings.Generator.MainPath.Min > 0 && Usable(RoomType.Common) == 0) problems.Add("no usable room in the \"common\" folder");
+        if (Usable(RoomType.Start) == 0) problems.Add(Msg.T("no usable room in the \"start\" folder"));
+        if (Usable(RoomType.Boss) == 0) problems.Add(Msg.T("no usable room in the \"boss\" folder"));
+        if (Settings.Generator.MainPath.Min > 0 && Usable(RoomType.Common) == 0) problems.Add(Msg.T("no usable room in the \"common\" folder"));
         if (Settings.Generator.LootRooms.Min > 0 && Usable(RoomType.Loot) == 0)
-            problems.Add("no usable room in the \"loot\" folder (every dungeon has loot rooms; set generator.lootRooms.min to 0 to go without them)");
+            problems.Add(Msg.T("no usable room in the \"loot\" folder (every dungeon has loot rooms; set generator.lootRooms.min to 0 to go without them)"));
         string gateType = Settings.Doors.GateType;
-        if (gateType.Length > 0 && !Settings.TypeNames.Contains(gateType)) problems.Add("doors.gateType '" + gateType + "' is not one of the \"types\" of " + DungeonFiles.AssetsFile);
+        if (gateType.Length > 0 && !Settings.TypeNames.Contains(gateType)) problems.Add(Msg.F("doors.gateType '{0}' is not one of the \"types\" of {1}", gateType, DungeonFiles.AssetsFile));
         return problems;
     }
 }

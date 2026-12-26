@@ -55,6 +55,9 @@ public static class WorldData
         public string ZoneName = "";
         public int Variant = 1;
         public int SortOrder;
+        // maxBossEnemies: the most units the zone keeps at once (bosses, Five Stars, trains: the list of "Lists, bosses and requests").
+        // 100 in every zone of the game; 0 in the hidden boss regions, which keep nothing of their own.
+        public int MaxBossEnemies = 100;
         public float MinElevation;
         public float MaxElevation;
         public int Tier;
@@ -218,6 +221,7 @@ public static class WorldData
             {
                 Name = name,
                 SortOrder = r["sortOrder"].AsInt(0),
+                MaxBossEnemies = Math.Max(0, r["maxBossEnemies"].AsInt(100)),
                 MinElevation = r["minElevation"].AsFloat(0f),
                 MaxElevation = r["maxElevation"].AsFloat(100f),
                 Tier = r["tier"].AsInt(0),
@@ -339,6 +343,16 @@ public static class WorldData
     public static float ElevationAt(float distance)
     {
         return OriginElevation - distance / DistancePerElevation;
+    }
+
+    // maxBossEnemies of the region with this name: the most units that zone keeps at once. No limit for a name the data does not have.
+    public static int MaxKeptUnits(string regionName)
+    {
+        foreach (Region r in Regions)
+        {
+            if (string.Equals(r.Name, regionName, StringComparison.OrdinalIgnoreCase)) return r.MaxBossEnemies;
+        }
+        return int.MaxValue;
     }
 
     // The regions the generator may put on land, from the center outwards.

@@ -17,11 +17,42 @@
   // The game marks a few trails and emotes as pre-release. true = they are sold too.
   "showPreRelease": false,
 
+  // The "Buy currency" window of the stores. The original sold gold with real money on Steam; that backend is gone, so this is a
+  // reconstruction: true (default) = it lists "currencyPackages" and a pick gives the currency at once, for nothing (or for the
+  // in-game currency a package asks); no real money is ever charged. false = the window opens empty.
+  "currencyPackagesEnabled": true,
+
+  // The packages of that window. "id": any unique name. "currency": gold, iron or newscrap. "amount": what the account gets.
+  // "price": the number the window shows after "$" (only a label: no real money is charged; 0 = free). "label": the ribbon
+  // text ("Most Popular"). "payCurrency" + "payAmount": an in-game currency the account pays (empty = free), so a host can sell
+  // gold for iron. "maxPerAccount": times one account can take it (0 = no limit). These are the game's own five packages, free.
+  "currencyPackages": [
+    { "id": "package_gold_1", "currency": "gold", "amount": 4800, "price": 0, "label": "", "payCurrency": "", "payAmount": 0, "maxPerAccount": 0 },
+    { "id": "package_gold_2", "currency": "gold", "amount": 10000, "price": 0, "label": "", "payCurrency": "", "payAmount": 0, "maxPerAccount": 0 },
+    { "id": "package_gold_3", "currency": "gold", "amount": 15500, "price": 0, "label": "", "payCurrency": "", "payAmount": 0, "maxPerAccount": 0 },
+    { "id": "package_gold_4", "currency": "gold", "amount": 21000, "price": 0, "label": "Most Popular", "payCurrency": "", "payAmount": 0, "maxPerAccount": 0 },
+    { "id": "package_gold_5", "currency": "gold", "amount": 54000, "price": 0, "label": "Best Value", "payCurrency": "", "payAmount": 0, "maxPerAccount": 0 }
+  ],
+
+  // Sales: the "Sales" shelf of the General Store (the game's own empty section; the original server's sales are unknown, so these
+  // rules are the project's). salesMode: "off" = the shelf holds only what "stores" > "general_sales" > "include" puts there;
+  // "random" = every day the shelf shows salesRandomCount products at the sale discount, picked from the host's local date (every
+  // player sees the same ones; a new day brings new ones); "set" = the sales listed in "sales".
+  // salesDiscountPercent: percent off for a product on sale, taken off ON TOP of discountPercent and of the product's own discount.
+  // salesRandomCount: products of the daily pick (1 to 4, the shelf's size).
+  // sales: { "product": id, "from": "2026-12-24 18:00", "until": "2026-12-26 00:00", "discountPercent": 30 }; from and until are
+  // the host's local time (empty from = already on, empty until = no end); discountPercent is optional (default salesDiscountPercent).
+  // At most 4 are on at once. The launcher's Store > Sales tab edits all of this.
+  "salesMode": "random",
+  "salesDiscountPercent": 20,
+  "salesRandomCount": 4,
+  "sales": [],
+
   // Rules per store. Keys: store_general, store_hangar, store_storage, store_skill_loadouts. Each store has "enabled"
   // and "sections" (the section id, for example general_account, general_keys, general_sales) with "enabled",
   // "include" and "exclude": lists of product ids or "tag:<tag>". "include" adds products to what the game's rule
-  // already puts in the section. general_sales is the sale shelf: it is empty until you add products to its "include"
-  // (combine with a "discount" in "products").
+  // already puts in the section. general_sales is the sale shelf: besides the sales above, what you add to its "include" is shown
+  // there too, at the store's own discount (combine with a "discount" in "products").
   // Example: { "store_general": { "sections": { "general_keys": { "enabled": false },
   //   "general_sales": { "include": [ "store_key_eye" ] } } } }
   "stores": {},

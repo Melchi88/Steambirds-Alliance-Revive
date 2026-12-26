@@ -10,7 +10,7 @@ namespace SteambirdsLauncher.UI;
 // The game's pre-release classes (Big Bird, Angler) get a pill marked "(pre-release)" with their own unlock item
 // ("playerclass_" + id, Shared\Classes\PreReleaseClasses.cs): the game gives Big Bird Dagger Knight's, and two pills with one
 // id undid each other when the page loaded (fixed in 0.13.2). "All" leaves them alone, like the server's unlockAllClasses: they are
-// unfinished planes the host gives on purpose, and every player needs Steambirds Quieter 1.32.0 or newer to see them.
+// unfinished planes the host gives on purpose, and while one is in use every player needs Steambirds Quieter 1.43.0 or newer.
 internal sealed class UnlockChecklist : UserControl
 {
     private readonly GameConfig data;

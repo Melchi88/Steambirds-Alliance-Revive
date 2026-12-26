@@ -35,6 +35,6 @@ internal sealed class GunConfigNode : IGameConfigNode
     {
         if (!ConfigBinary.Loaded) return null;
         IEnumerable<IGameConfigNode> unitFiles = ConfigBinary.WithPrefix("Units/").Select(pair => (IGameConfigNode)new GunConfigNode(pair.Value));
-        return GunConfigCatalog.Read(unitFiles, new GunConfigNode(ConfigBinary.Get("gunlist")));
+        return GunConfigCatalog.Read(unitFiles, new GunConfigNode(ConfigBinary.Get("gunlist")), new GunConfigNode(ConfigBinary.Get("namedEffects")));
     }
 }

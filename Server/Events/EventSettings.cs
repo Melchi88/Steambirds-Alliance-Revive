@@ -18,20 +18,36 @@ public sealed class EventSettings
     {
         return new List<EventBonus>
         {
-            // Sunday Highlands: "Double XP in Robot Factory".
-            new EventBonus { Event = "event_daily_sunday", Zones = new List<string> { "Robot Factory" } },
-            // Monday Chill: "Double XP on all ice missions".
-            new EventBonus { Event = "event_daily_monday", Dungeons = new List<string> { "DungeonIce" } },
-            // Tuesday Medicine: "Double XP in medical zone".
-            new EventBonus { Event = "event_daily_tuesday", Zones = new List<string> { "Hospital Area" } },
-            // Wednesday Brimstone: "Double XP on all fire missions".
-            new EventBonus { Event = "event_daily_wednesday", Dungeons = new List<string> { "DungeonFire" } },
-            // Thursday Ruins: "Double XP in archeology zone".
-            new EventBonus { Event = "event_daily_thursday", Zones = new List<string> { "Egyptian Dig" } },
-            // Friday Nobility: "Double XP in Noble Estates".
-            new EventBonus { Event = "event_daily_friday", Zones = new List<string> { "Noble Estates" } },
-            // Saturday Worship: "Double XP in Imperial Palace".
-            new EventBonus { Event = "event_daily_saturday", Zones = new List<string> { "Imperial Palace" } }
+            // Sunday Highlands: "Double XP" and "Superior salvage in Robot Factory".
+            Weekday("event_daily_sunday", new List<string> { "Robot Factory" }, null),
+            // Monday Chill: "Double XP on all ice missions" and "Superior salvage on ice missions".
+            Weekday("event_daily_monday", null, new List<string> { "DungeonIce" }),
+            // Tuesday Medicine: "Double XP in medical zone" and "Superior salvage in medical zone".
+            Weekday("event_daily_tuesday", new List<string> { "Hospital Area" }, null),
+            // Wednesday Brimstone: "Double XP on all fire missions" and "Superior salvage on fire missions".
+            Weekday("event_daily_wednesday", null, new List<string> { "DungeonFire" }),
+            // Thursday Ruins: "Double XP in archeology zone" and "Superior salvage in archeology zone".
+            Weekday("event_daily_thursday", new List<string> { "Egyptian Dig" }, null),
+            // Friday Nobility: "Double XP in Noble Estates" and "Superior salvage in the Noble Estates".
+            Weekday("event_daily_friday", new List<string> { "Noble Estates" }, null),
+            // Saturday Worship: "Double XP in Imperial Palace" and "Superior salvage in Imperial Palace".
+            Weekday("event_daily_saturday", new List<string> { "Imperial Palace" }, null)
+        };
+    }
+
+    // One weekday event as the game's texts promise it: double XP and superior salvage (item tier +1, the place's catalysts twice as
+    // likely and one more unit of them) in a zone of the open world or a type of dungeon. The loot numbers are the project's: the
+    // original server's are in no game file.
+    private static EventBonus Weekday(string id, List<string>? zones, List<string>? dungeons)
+    {
+        return new EventBonus
+        {
+            Event = id,
+            Zones = zones ?? new List<string>(),
+            Dungeons = dungeons ?? new List<string>(),
+            LootTierBonus = 1,
+            MaterialChanceMultiplier = 2f,
+            MaterialExtraAmount = 1
         };
     }
 
@@ -45,6 +61,9 @@ public sealed class EventSettings
             bonus.Zones ??= new List<string>();
             bonus.Dungeons ??= new List<string>();
             bonus.XpMultiplier = Math.Clamp(bonus.XpMultiplier, 0f, 100f);
+            bonus.LootTierBonus = Math.Clamp(bonus.LootTierBonus, 0, 5);
+            bonus.MaterialChanceMultiplier = Math.Clamp(bonus.MaterialChanceMultiplier, 0f, 100f);
+            bonus.MaterialExtraAmount = Math.Clamp(bonus.MaterialExtraAmount, 0, 20);
         }
     }
 }
@@ -61,4 +80,15 @@ public sealed class EventBonus
 
     // Multiplies the XP of every kill there (2 = double XP).
     public float XpMultiplier { get; set; } = 2f;
+
+    // "Superior salvage" (the weekday events' texts), in the same places as the XP. A bonus that lacks these keys (a progression.json from
+    // before 0.20.0, or one the host wrote with only the XP) gets the weekday values below, so a host that updates has the events the game's
+    // texts promise; 0 (1 for the multiplier) turns each part off.
+    // LootTierBonus: the items of the loot rolled there are this many tiers higher (0 = no change; the draw still tops out at tier 10).
+    public int LootTierBonus { get; set; } = 1;
+
+    // The materials of that place: the catalysts that only drop in the zone or in the dungeon. Their chance is multiplied by
+    // MaterialChanceMultiplier (1 = no change) and every drop of one gives MaterialExtraAmount more units (0 = none).
+    public float MaterialChanceMultiplier { get; set; } = 2f;
+    public int MaterialExtraAmount { get; set; } = 1;
 }

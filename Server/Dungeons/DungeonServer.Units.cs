@@ -199,7 +199,7 @@ public static partial class DungeonServer
         DungeonMapData.UnitExtras extras = data.ExtrasOf(t.Type);
         Enemies.EnemyType? type = Enemies.GetEnemyType(data.Key(t.Type));
         s.DeadTypes.Add(t.Type);
-        if (type != null && type.Team == 2 && !type.Invulnerable) s.Kills++;
+        if (type != null && type.Team == 2 && !type.Invulnerable && Enemies.CountsAsKill(type)) s.Kills++;
         if (extras.ChainReaction != null) TriggerChainReaction(s, t, extras.ChainReaction, now, log);
 
         // DPS chest broken in time: the reward appears.
@@ -355,7 +355,11 @@ public static partial class DungeonServer
         log("DUNGEON", "[dungeon] " + s.Entry.Label + " completed in " + (now - s.StartedAt).ToString("0", Inv) + " s" +
             (taken > 0 ? " (" + taken + " remaining unit(s) exploded)" : ""));
 
-        Schedule(s, now + PortalDelay, "exit portal", time => CreateExitPortal(s, time, log));
+        Schedule(s, now + PortalDelay, "exit portal", time =>
+        {
+            CreateExitPortal(s, time, log);
+            CreateChainPortal(s, time, log);
+        });
         float auto = DungeonCatalog.AutoExitSeconds;
         if (auto > 0f)
         {
@@ -380,6 +384,45 @@ public static partial class DungeonServer
         s.ExitPortal = id;
         s.Objects.Add((id, x, y));
         log("DUNGEON", "[dungeon] exit carrier " + id + " at (" + Maps.Num(x) + ", " + Maps.Num(y) + ") -> Nexus " + nexusEndpoint);
+    }
+
+    // The chain carrier of the map's "nextDungeon" (Meowza's Throne -> The Three Brothers -> the Inner Sanctum): when its "when" is met, a
+    // carrier to the next dungeon stands at its "point", beside the exit carrier of the Nexus. Entering it counts this dungeon as finished and
+    // takes the player to a new run of the next map, with no key (the same carrier a unit makes: DungeonServer.UnitCarriers.cs). The host
+    // can turn it off (dungeons.json chainPortals); a next map that no dungeon of the file plays, or that is closed, makes none.
+    private static void CreateChainPortal(Session s, double now, Action<string, string> log)
+    {
+        DungeonMapData.NextDungeon? next = s.Data?.File.NextDungeon;
+        if (next == null || next.Map.Trim().Length == 0 || s.Map == null || s.ChainPortalMade) return;
+        if (!DungeonCatalog.ChainPortals) return;
+        if (next.When.Trim().Length > 0 && !DungeonMapData.Check(next.When, n => RoomCleared(s, n), t => s.DeadTypes.Contains(t))) return;
+        s.ChainPortalMade = true;
+
+        DungeonCatalog.Entry? target = DungeonCatalog.FindByMap(next.Map);
+        if (target == null)
+        {
+            log("DUNGEON", "[dungeon] chain carrier of " + s.Entry.Label + ": no dungeon of " + DungeonCatalog.FileName + " plays the map " + next.Map + " (no carrier)");
+            return;
+        }
+        if (!target.IsOpen(DateTime.Now, out string closed))
+        {
+            log("DUNGEON", "[dungeon] chain carrier of " + s.Entry.Label + ": " + target.Label + " is closed (" + closed + "), no carrier");
+            return;
+        }
+
+        string exitName = s.Data?.File.Exit?.Point ?? "portal";
+        string pointName = next.Point.Trim().Length > 0 ? next.Point.Trim() : exitName;
+        if (!s.Map.Points.TryGetValue(pointName, out Maps.Point point))
+        {
+            log("DUNGEON", "[dungeon] chain carrier of " + s.Entry.Label + ": the map has no point '" + pointName + "' (no carrier)");
+            return;
+        }
+        // The carrier of the Nexus stands at its own point: a chain carrier on the same spot moves one tile and a half aside, so both can be entered.
+        if (s.Map.Points.TryGetValue(exitName, out Maps.Point exit) && Math.Abs(exit.U - point.U) < 6f && Math.Abs(exit.V - point.V) < 6f)
+            point = point with { U = point.U + 18f };
+        point.World(out float x, out float y);
+        SendUnitCarrier(s, x, y, target, now);
+        log("DUNGEON", "[dungeon] chain carrier of " + s.Entry.Label + " -> " + target.Label + " (map " + next.Map + ")");
     }
 
     // Everybody in the instance goes back to the Nexus (automatic exit, map error).

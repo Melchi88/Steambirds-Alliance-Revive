@@ -195,7 +195,7 @@ internal sealed class DiscordFeedPage : UserControl
 
         var connect = Vertical(steps, guideButton, Ui.Bold(L.T("Webhook address")), Ui.Flow(urlBox, showButton, pasteButton), urlHint,
             testButton, testResult, secret);
-        Card connectCard = Section(L.T("1. Connect a Discord channel"), connect);
+        Card connectCard = HelpIds.Mark(Section(L.T("1. Connect a Discord channel"), connect), "connect");
 
         // ---- 2. what is posted
         enabledBox = new ThemedCheckBox
@@ -209,7 +209,7 @@ internal sealed class DiscordFeedPage : UserControl
 
         messageBox = new ThemedTextBox { Width = 380, MaxLength = 300, Margin = new Padding(3, 4, 3, 3) };
         tip.SetToolTip(messageBox, L.T("The sentence posted for a death. Write it in your own language."));
-        HelpButton messageHelp = Ui.Help(L.T("Words in curly brackets are replaced by what happened:\n\n{player}  the pilot's name\n{theplace}  where, as it reads after \"in\": the Bomb Factory, Rebel City\n{place}  the same without the article: Bomb Factory\n{plane}  the plane's name\n{level}  the plane's level\n{pilot}  the pilot's level\n{reason}  how the plane was lost\n\nPut text between two ** to make it bold. Names of players cannot add formatting, links or mentions."), L.T("The message"));
+        HelpButton messageHelp = Ui.Help(L.T("Words in curly brackets are replaced by what happened:\n- `{player}` the pilot's name\n- `{theplace}` where, as it reads after \"in\": the Bomb Factory, Rebel City\n- `{place}` the same without the article: Bomb Factory\n- `{plane}` the plane's name\n- `{level}` the plane's level\n- `{pilot}` the pilot's level\n- `{reason}` how the plane was lost\n% Star Put text between two `**` to make it bold. Names of players cannot add formatting, links or mentions."), L.T("The message"));
         ThemedButton defaultMessage = Ui.Quiet(L.T("Default"), (_, _) => messageBox.Text = DiscordSettings.DefaultMessage);
         previewLabel = Ui.Note("");
         previewLabel.MaximumSize = new Size(470, 0);
@@ -219,7 +219,7 @@ internal sealed class DiscordFeedPage : UserControl
         tip.SetToolTip(lostBox, L.T("When a plane is lost and items go with it (the equipped items and the cargo that the storage did not save, as items.json decides), a second line lists them. Nothing is added when no item was lost. The starter gear is not listed, and item names are in English."));
         lostMessageBox = new ThemedTextBox { Width = 380, MaxLength = 300, Margin = new Padding(3, 4, 3, 3) };
         tip.SetToolTip(lostMessageBox, L.T("The line that lists the lost items, under the sentence."));
-        HelpButton lostHelp = Ui.Help(L.T("{items}  the items the death cost, each name once with its count: Heavy Cannon, Repair Kit x2\n\nThe line is only posted when the plane was lost and items went with it. Put text between two ** to make it bold."), L.T("The items line"));
+        HelpButton lostHelp = Ui.Help(L.T("`{items}` the items the death cost, each name once with its count: Heavy Cannon, Repair Kit x2\n% Info The line is only posted when the plane was lost and items went with it.\n% Star Put text between two `**` to make it bold."), L.T("The items line"));
         ThemedButton defaultLost = Ui.Quiet(L.T("Default"), (_, _) => lostMessageBox.Text = DiscordSettings.DefaultLostItemsMessage);
 
         nameBox = new ThemedTextBox { Width = 240, MaxLength = 80, Margin = new Padding(3, 4, 3, 3), PlaceholderText = DiscordSettings.DefaultBotName };
@@ -257,7 +257,7 @@ internal sealed class DiscordFeedPage : UserControl
         Ui.AddRow(options, Ui.Text(L.T("Also post deaths in:")), Ui.Flow(simBox, tutorialBox));
 
         var posted = Vertical(enabledBox, options);
-        Card postedCard = Section(L.T("2. What is posted"), posted);
+        Card postedCard = HelpIds.Mark(Section(L.T("2. What is posted"), posted), "posted");
 
         var flow = new FlowLayoutPanel
         {

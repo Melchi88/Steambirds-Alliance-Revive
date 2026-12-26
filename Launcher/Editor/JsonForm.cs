@@ -7,174 +7,10 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-internal enum FieldKind
-{
-    Header,
-    Text,
-    MultiText,
-    Int,
-    Number,
-
-    // Number that may be missing from the file (empty box = field removed).
-    OptionalNumber,
-    Bool,
-    Choice,
-    EditableChoice,
-
-    // A choice with an order, drawn as a slider with a stop per choice (FieldSpec.Choices, labels from ChoiceLabel).
-    Steps,
-    IntList,
-    StringList,
-    Positions,
-
-    // The gun mounts of a unit as a checklist (needs FieldSpec.Guns); stored as a list of indexes, empty = all of them.
-    GunMounts,
-
-    // A condition ("cleared:<room>+death:<type>") edited with drop-downs (needs FieldSpec.Condition).
-    Condition,
-
-    // A game unit or a summon, picked from the same folders as the Enemy AI unit list.
-    UnitTree,
-
-    // A visual effect of the client, picked from a window with a picture of each one (AssetPickerBox). Empty = the field is removed.
-    Effect,
-
-    // An asset of the game picked from a window with a big picture of each one, grouped (needs FieldSpec.Catalog): the ground assets.
-    Asset,
-
-    // A list of ground asset ids (the floor pieces of a map), picked by ticking pictures in the same window (needs FieldSpec.Catalog).
-    AssetList,
-
-    // A control the page makes (FieldSpec.Create), as wide as the form and with no caption. FieldSpec.Load puts the values in it.
-    Custom
-}
-
-// One field of a property page: the key in the JSON object ("a.b" reaches the object "a" inside it), the label
-// (English text; the form translates it), the kind of control and a few options.
-internal sealed class FieldSpec
-{
-    public FieldSpec(string key, string label, FieldKind kind)
-    {
-        Key = key;
-        Label = label;
-        Kind = kind;
-    }
-
-    public string Key { get; }
-    public string Label { get; }
-    public FieldKind Kind { get; }
-
-    // Tooltip (English text).
-    public string Help { get; init; } = "";
-
-    // A checkbox that shares its line with the other paired checkboxes next to it: two to a line, one when the form is narrow.
-    public bool Paired { get; init; }
-
-    // Custom: the control goes beside the label, in the column of the fields, instead of across the whole form.
-    public bool Captioned { get; init; }
-
-    // Header: the fields under it (up to the next header) open and close with it. Closed unless one of them has a value.
-    public bool Folds { get; init; }
-
-    // Help is already in the language of the launcher (built from translated parts, such as the list of movement modes), so the
-    // form shows it as it is instead of looking it up again.
-    public bool HelpTranslated { get; init; }
-
-    // Values of a Choice or EditableChoice, asked every time the form is bound.
-    public Func<IEnumerable<string>>? Choices { get; init; }
-
-    // Choice: an empty first entry (the field is removed from the file when chosen).
-    public bool AllowEmpty { get; init; } = true;
-
-    public double Min { get; init; } = -100000;
-    public double Max { get; init; } = 100000;
-    public double Default { get; init; }
-    public bool DefaultBool { get; init; }
-    public bool ReadOnly { get; init; }
-    public double Increment { get; init; } = -1;
-
-    // GunMounts: the guns of the unit the form is about (asked every time the form shows its values).
-    public Func<IReadOnlyList<SteambirdsAi.AiGunStats>>? Guns { get; init; }
-    // GunMounts: an empty list means no mount, not every mount.
-    public bool EmptyMeansNone { get; init; }
-
-    // Positions: write only "u" and "v" (routes have no rotation).
-    public bool NoRotation { get; init; }
-
-    // Positions: the rotation of a line that gives none, by the object being edited. Null = facing the entrance (-v).
-    public Func<JsonObject, double>? DefaultRotation { get; init; }
-
-    // Choice and EditableChoice: the picture of a choice (a unit, a floor piece), drawn next to its name in the list.
-    public Func<string, AssetPicture?>? Picture { get; init; }
-
-    // Side of that picture in pixels. 0 = the usual small icon. The color palette uses a large one.
-    public int PictureSize { get; init; }
-
-    // Width of the open list in pixels. 0 = the usual one (wider with a large picture). The lists with long labels ask for more.
-    public int DropDownWidth { get; init; }
-
-    // Stretch the picture to the full height of the row (a color strip). Other pictures keep their shape.
-    public bool PictureStretch { get; init; }
-
-    // UnitTree: true writes the game unit name (a map template). False writes a type id when the row is a type.
-    public bool PickGameUnit { get; init; }
-
-    // Choice: text shown for an id. The file still stores the id, not this text.
-    public Func<string, string>? ChoiceLabel { get; init; }
-
-    // ChoiceLabel: the stored value is an id as it is. Without this the value is read as an AI reference (a folder before "/" and a
-    // ".json" are dropped), which would cut a summon place such as "point:formation/id".
-    public bool PlainIds { get; init; }
-
-    // Choice: a shorter text for the closed box when the label is a long line. The open list still shows the label.
-    public Func<string, string>? ClosedLabel { get; init; }
-
-    // Asset: what the picker lists (AssetCatalog.Ground).
-    public AssetCatalog? Catalog { get; init; }
-
-    // AssetList stored as something other than ground-asset ids (the wall sets store territory ids).
-    public Func<JsonObject, IReadOnlyList<string>>? ReadAssets { get; init; }
-    public Action<JsonObject, IReadOnlyList<string>>? WriteAssets { get; init; }
-
-    // Effect: what the empty choice is called (English text; the form translates it). Empty field = "(none)".
-    public string EmptyText { get; init; } = "";
-
-    // Text and choice fields: called inside the change, after the new value is written (the data, the old and the new value).
-    public Action<JsonObject, string, string>? OnChanged { get; init; }
-
-    // Condition: the kinds of condition the field accepts.
-    public ConditionSpec? Condition { get; init; }
-
-    // A field that is not stored under its own key: how its value is read from the object and written back
-    // (the key only names it). Written values go through OnChanged like any other.
-    public Func<JsonObject, string>? Reader { get; init; }
-    public Action<JsonObject, string>? Writer { get; init; }
-
-    // Int, Number and OptionalNumber: a short gray text beside the box (a number the user needs to pick this one by, such as the unit's
-    // own top speed). It is asked from the object the form shows, again on every change, and is already in the language of the launcher.
-    // Empty text shows nothing; the note is hidden while the field is off.
-    public Func<JsonObject, string>? Note { get; init; }
-
-    // The field is greyed out while this is false (it depends on another field of the same object).
-    public Func<JsonObject, bool>? EnabledWhen { get; init; }
-
-    // The field is greyed out for good, because the server does not use it yet. Its tip says so.
-    public bool Disabled { get; init; }
-
-    // Custom: makes the control (once), and shows the values of the object in it (every time the form is bound or refreshed).
-    public Func<Control>? Create { get; init; }
-    public Action<Control, JsonObject?>? Load { get; init; }
-
-    public static FieldSpec Header(string label) => new FieldSpec("", label, FieldKind.Header);
-
-    // A header whose fields stay out of the way until they are wanted (FieldSpec.Folds).
-    public static FieldSpec Fold(string label) => new FieldSpec("", label, FieldKind.Header) { Folds = true };
-}
-
 // Property editor made from a list of fields. It shows the values of a JsonObject and writes the changes straight
 // into it (calling "beforeChange" first, for the undo point, and "afterChange" after). Fields that are not in the
 // file show their default value and are written only when the user changes them; an empty text removes the field.
-internal sealed class JsonForm : Panel
+internal sealed partial class JsonForm : Panel
 {
     private sealed class Row
     {
@@ -190,17 +26,6 @@ internal sealed class JsonForm : Panel
         public Control Cell => Holder ?? Editor;
     }
 
-    // A header that opens and closes the rows under it.
-    private sealed class FoldState
-    {
-        public ThemedButton Button = null!;
-        public bool Open;
-    }
-
-    // The fold the rows being added belong to (null = none).
-    private FoldState? fold;
-    private readonly List<FoldState> folds = new List<FoldState>();
-
     private readonly List<Row> rows = new List<Row>();
     private readonly Action beforeChange;
     private readonly Action<FieldSpec> afterChange;
@@ -210,11 +35,15 @@ internal sealed class JsonForm : Panel
     private bool fit;
     private bool hideUnread;
     private int minLabelWidth;
+    // The label of a field goes above its box instead of beside it, and the note of a field wraps under its box when the line is full:
+    // for a form in a narrow column (the Enemy types list), where two columns would leave the boxes no room.
+    private readonly bool stacked;
 
-    public JsonForm(IEnumerable<FieldSpec> fields, Action beforeChange, Action<FieldSpec> afterChange)
+    public JsonForm(IEnumerable<FieldSpec> fields, Action beforeChange, Action<FieldSpec> afterChange, bool stacked = false)
     {
         this.beforeChange = beforeChange;
         this.afterChange = afterChange;
+        this.stacked = stacked;
         AutoScroll = true;
         Dock = DockStyle.Fill;
 
@@ -362,7 +191,14 @@ internal sealed class JsonForm : Panel
                 caption.Anchor = AnchorStyles.Left;
                 made.Caption = caption;
                 table.Controls.Add(caption, 0, rowIndex);
-                table.Controls.Add(custom, 1, rowIndex);
+                if (stacked)
+                {
+                    table.SetColumnSpan(caption, 2);
+                    caption.Margin = new Padding(3, 6, 3, 0);
+                    table.Controls.Add(custom, 0, NextEditorRow());
+                    table.SetColumnSpan(custom, 2);
+                }
+                else table.Controls.Add(custom, 1, rowIndex);
                 if (spec.Help.Length > 0) tip.SetToolTip(caption, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
             }
             else
@@ -381,20 +217,49 @@ internal sealed class JsonForm : Panel
         if (spec.Kind == FieldKind.Bool)
         {
             editor.Margin = new Padding(3, 3, 3, 1);
-            table.Controls.Add(editor, 1, rowIndex);
+            table.Controls.Add(editor, stacked ? 0 : 1, rowIndex);
+            if (stacked) table.SetColumnSpan(editor, 2);
         }
         else
         {
             Label caption = Ui.Text(L.T(spec.Label));
-            caption.Anchor = spec.Kind is FieldKind.MultiText or FieldKind.Positions or FieldKind.GunMounts or FieldKind.Condition ? AnchorStyles.Top | AnchorStyles.Left : AnchorStyles.Left;
+            caption.Anchor = spec.Kind is FieldKind.MultiText or FieldKind.LineList or FieldKind.Positions or FieldKind.GunMounts or FieldKind.Condition ? AnchorStyles.Top | AnchorStyles.Left : AnchorStyles.Left;
             row.Caption = caption;
             table.Controls.Add(caption, 0, rowIndex);
-            if (spec.Note != null && spec.Kind is FieldKind.Int or FieldKind.Number or FieldKind.OptionalNumber)
+            // The row the box goes in: the same one, or (stacked) the one under the label.
+            int boxRow = rowIndex;
+            // The list of mounts needs the whole width of the form, whatever the layout of the other fields.
+            bool stack = stacked || spec.Kind == FieldKind.GunMounts;
+            if (stack)
+            {
+                table.SetColumnSpan(caption, 2);
+                caption.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+                caption.Margin = new Padding(3, 6, 3, 0);
+                boxRow = NextEditorRow();
+            }
+            Control cell = editor;
+            if (spec.Note != null && spec.Kind is FieldKind.Int or FieldKind.Number or FieldKind.OptionalNumber or FieldKind.Choice or FieldKind.StringList)
             {
                 row.Holder = Beside(row, spec);
-                table.Controls.Add(row.Holder, 1, rowIndex);
+                cell = row.Holder;
             }
-            else table.Controls.Add(editor, 1, rowIndex);
+            table.Controls.Add(cell, stack ? 0 : 1, boxRow);
+            if (stack) table.SetColumnSpan(cell, 2);
+            if (spec.Kind == FieldKind.GunMounts)
+            {
+                // The height of a list of mounts depends on its width (the chips wrap) and changes when a card opens. The row takes the
+                // height the list has, instead of trusting the table to measure it at the width it will get (it keeps a stale height
+                // when the width grows); a hidden list takes no room.
+                void FitMountsRow()
+                {
+                    float need = editor.Visible ? editor.Height + editor.Margin.Vertical : 0f;
+                    if (table.RowStyles[boxRow].SizeType != SizeType.Absolute || Math.Abs(table.RowStyles[boxRow].Height - need) > 0.5f)
+                        table.RowStyles[boxRow] = new RowStyle(SizeType.Absolute, need);
+                }
+                FitMountsRow();
+                editor.SizeChanged += (_, _) => FitMountsRow();
+                editor.VisibleChanged += (_, _) => FitMountsRow();
+            }
             if (spec.PictureSize > 0)
             {
                 // Same height as a thumbnail row (the wall-art and floor-piece lists are 44).
@@ -406,8 +271,8 @@ internal sealed class JsonForm : Panel
                 void FitPictureRow()
                 {
                     float need = Math.Max(h, editor.Height) + editor.Margin.Vertical;
-                    if (table.RowStyles[rowIndex].SizeType != SizeType.Absolute || Math.Abs(table.RowStyles[rowIndex].Height - need) > 0.5f)
-                        table.RowStyles[rowIndex] = new RowStyle(SizeType.Absolute, need);
+                    if (table.RowStyles[boxRow].SizeType != SizeType.Absolute || Math.Abs(table.RowStyles[boxRow].Height - need) > 0.5f)
+                        table.RowStyles[boxRow] = new RowStyle(SizeType.Absolute, need);
                 }
                 FitPictureRow();
                 editor.SizeChanged += (_, _) => FitPictureRow();
@@ -417,40 +282,18 @@ internal sealed class JsonForm : Panel
         if (spec.Help.Length > 0) tip.SetToolTip(editor, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
     }
 
-    private void AddFold(FieldSpec spec, int rowIndex)
-    {
-        var state = new FoldState();
-        var button = new ThemedButton { Text = L.T(spec.Label), Kind = ButtonKind.Quiet, Compact = true, Glyph = "\uE76C", Margin = new Padding(0, 10, 3, 2), Anchor = AnchorStyles.Left };
-        button.Click += (_, _) =>
-        {
-            state.Open = !state.Open;
-            ShowFolds();
-        };
-        state.Button = button;
-        folds.Add(state);
-        fold = state;
-        table.Controls.Add(button, 0, rowIndex);
-        table.SetColumnSpan(button, 2);
-    }
-
-    // The chevrons follow the folds, and their rows are shown or hidden.
-    private void ShowFolds()
-    {
-        foreach (FoldState state in folds) state.Button.Glyph = state.Open ? "\uE70D" : "\uE76C";
-        ApplyDependencies();
-    }
-
-    // The editor of a number with the gray note of the field beside it (FieldSpec.Note): both in one small cell, so the note sits right
-    // after the box and not at the far edge of the column. The box of an optional number is a text box that fills its column; with a note
-    // it gets the width of a number box.
+    // The editor of a number, a choice or a list with the gray note of the field beside it (FieldSpec.Note): both in one small cell, so the
+    // note sits right after the box and not at the far edge of the column. The box of an optional number is a text box that fills its
+    // column; with a note it gets the width of a number box (a list or a choice, a little more).
     private Control Beside(Row row, FieldSpec spec)
     {
+        if (stacked) return BesideWrapping(row, spec);
         Control editor = row.Editor;
-        if (editor is TextBox)
+        if (editor is TextBox or ComboBox)
         {
             editor.Dock = DockStyle.None;
             editor.Anchor = AnchorStyles.Left;
-            editor.Width = LogicalToDeviceUnits(110);
+            editor.Width = LogicalToDeviceUnits(editor is ComboBox ? 150 : spec.Kind == FieldKind.StringList ? 190 : 110);
         }
         var note = new Label { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(4, 0, 3, 0) };
         Ui.SetRole(note, TextRole.Muted);
@@ -468,6 +311,45 @@ internal sealed class JsonForm : Panel
         holder.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         holder.Controls.Add(editor, 0, 0);
         holder.Controls.Add(note, 1, 0);
+        if (spec.Help.Length > 0) tip.SetToolTip(note, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
+        return holder;
+    }
+
+    // A row under the one just added, for the box of a stacked field.
+    private int NextEditorRow()
+    {
+        int index = table.RowCount;
+        table.RowCount = index + 1;
+        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        return index;
+    }
+
+    // Stacked form: the box and its note in a line that wraps, so the note goes under the box when the column is too narrow for both.
+    private Control BesideWrapping(Row row, FieldSpec spec)
+    {
+        Control editor = row.Editor;
+        if (editor is TextBox or ComboBox)
+        {
+            editor.Dock = DockStyle.None;
+            editor.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            editor.Width = LogicalToDeviceUnits(editor is ComboBox ? 150 : spec.Kind == FieldKind.StringList ? 190 : 110);
+        }
+        var note = new Label { AutoSize = true, Margin = new Padding(4, LogicalToDeviceUnits(6), 3, 0) };
+        Ui.SetRole(note, TextRole.Muted);
+        row.Note = note;
+        var holder = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top,
+            Margin = Padding.Empty
+        };
+        holder.Controls.Add(editor);
+        holder.Controls.Add(note);
+        // A note longer than the line wraps inside it.
+        holder.SizeChanged += (_, _) => note.MaximumSize = new Size(Math.Max(LogicalToDeviceUnits(60), holder.Width - note.Margin.Horizontal), 0);
         if (spec.Help.Length > 0) tip.SetToolTip(note, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
         return holder;
     }
@@ -511,6 +393,9 @@ internal sealed class JsonForm : Panel
                     DropDownWidth = spec.DropDownWidth > 0 ? spec.DropDownWidth : spec.PictureSize > 40 ? 480 : 320
                 };
                 combo.StretchChoiceImage = spec.PictureStretch;
+                // A box left empty says what empty means (the choice list of a field that may be left out, or an editable box).
+                if (spec.Kind == FieldKind.EditableChoice) combo.Placeholder = L.T(spec.Placeholder.Length > 0 ? spec.Placeholder : "(type or pick)");
+                else if (spec.AllowEmpty) combo.Placeholder = L.T(spec.Placeholder.Length > 0 ? spec.Placeholder : spec.EmptyText.Length > 0 ? spec.EmptyText : "(not set)");
                 if (spec.PictureSize > 0) combo.ChoiceImageSize = spec.PictureSize;
                 if (spec.Picture != null)
                 {
@@ -586,13 +471,13 @@ internal sealed class JsonForm : Panel
             }
             case FieldKind.GunMounts:
             {
-                var list = new GunMountList { Anchor = AnchorStyles.Left | AnchorStyles.Top, EmptyMeansNone = spec.EmptyMeansNone };
+                var list = new GunMountList { Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, EmptyMeansNone = spec.EmptyMeansNone, Compact = spec.Compact };
                 list.Changed += on => CommitGuns(spec, on);
                 return list;
             }
             default:
             {
-                bool multi = spec.Kind is FieldKind.MultiText or FieldKind.Positions;
+                bool multi = spec.Kind is FieldKind.MultiText or FieldKind.LineList or FieldKind.Positions;
                 var text = new ThemedTextBox
                 {
                     Dock = DockStyle.Fill,
@@ -601,7 +486,7 @@ internal sealed class JsonForm : Panel
                     Multiline = multi,
                     AcceptsReturn = multi,
                     ScrollBars = multi ? ScrollBars.Vertical : ScrollBars.None,
-                    Height = spec.Kind == FieldKind.Positions ? 84 : (multi ? 56 : 23)
+                    Height = spec.Kind == FieldKind.Positions ? 84 : (multi ? (spec.Lines > 0 ? 8 + spec.Lines * 16 : 56) : 23)
                 };
                 if (multi) text.MinimumSize = new Size(60, text.Height);
                 if (spec.Kind == FieldKind.Positions) text.Font = new Font(FontFamily.GenericMonospace, 9f);
@@ -848,6 +733,8 @@ internal sealed class JsonForm : Panel
                 return string.Join(", ", Json.Ints(node).Select(i => i.ToString(CultureInfo.InvariantCulture)));
             case FieldKind.StringList:
                 return string.Join(", ", Json.Strings(node));
+            case FieldKind.LineList:
+                return string.Join("\r\n", Json.Strings(node));
             case FieldKind.Positions:
             {
                 var text = new StringBuilder();
@@ -865,284 +752,4 @@ internal sealed class JsonForm : Panel
     }
 
     private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-
-    // ------------------------------------------------------------------ reading and writing the JSON
-
-    private static JsonNode? Read(JsonObject data, string path)
-    {
-        JsonObject? parent = Resolve(data, path, false, out string leaf);
-        return parent?[leaf];
-    }
-
-    private static JsonObject? Resolve(JsonObject data, string path, bool create, out string leaf)
-    {
-        string[] parts = path.Split('.');
-        JsonObject current = data;
-        for (int i = 0; i < parts.Length - 1; i++)
-        {
-            if (current[parts[i]] is JsonObject child)
-            {
-                current = child;
-                continue;
-            }
-            if (!create)
-            {
-                leaf = "";
-                return null;
-            }
-            child = new JsonObject();
-            current[parts[i]] = child;
-            current = child;
-        }
-        leaf = parts[parts.Length - 1];
-        return current;
-    }
-
-    // Removes the field and the objects around it that became empty.
-    private static void Remove(JsonObject data, string path)
-    {
-        JsonObject? parent = Resolve(data, path, false, out string leaf);
-        if (parent == null) return;
-        parent.Remove(leaf);
-
-        string[] parts = path.Split('.');
-        for (int depth = parts.Length - 1; depth >= 1; depth--)
-        {
-            JsonObject holder = data;
-            for (int i = 0; i < depth - 1; i++) holder = (JsonObject)holder[parts[i]]!;
-            if (holder[parts[depth - 1]] is JsonObject inner && inner.Count == 0) holder.Remove(parts[depth - 1]);
-            else break;
-        }
-    }
-
-    private static void Write(JsonObject data, string path, JsonNode value)
-    {
-        JsonObject parent = Resolve(data, path, true, out string leaf)!;
-        parent[leaf] = value;
-    }
-
-    // ------------------------------------------------------------------ commits
-
-    private FieldSpec? heldSpec;
-    private long heldAt;
-
-    private void Apply(FieldSpec spec, Action change)
-    {
-        if (loading || Data == null) return;
-        // A spin button held down or a slider being dragged changes the field many times in one gesture: only its first change
-        // makes the undo point, so one undo takes the whole gesture back (and the map is not written out again on every step).
-        long now = Environment.TickCount64;
-        bool sameGesture = ReferenceEquals(spec, heldSpec) && now - heldAt < 700 && SettledRefresh.Editing;
-        heldSpec = spec;
-        heldAt = now;
-        if (!sameGesture) beforeChange();
-        change();
-        afterChange(spec);
-        RefreshNotes();
-    }
-
-    private void CommitBool(FieldSpec spec, CheckBox box)
-    {
-        if (loading || Data == null) return;
-        JsonNode? old = Read(Data, spec.Key);
-        bool current = old == null ? spec.DefaultBool : Json.AsBool(old, spec.DefaultBool);
-        if (current == box.Checked && old != null) return;
-        if (old == null && box.Checked == spec.DefaultBool) return;
-        JsonObject data = Data;
-        Apply(spec, () => Write(data, spec.Key, JsonValue.Create(box.Checked)!));
-        // Shield lasts and Shield look follow this checkbox, so the whole form is read again. Any other checkbox only
-        // turns dependent fields on or off.
-        if (spec.Key == "shield") RefreshDependents();
-        else if (rows.Any(r => r.Spec.EnabledWhen != null)) ApplyEnabled();
-    }
-
-    // Turns every field on, then greys out the ones that depend on another field. Does not reload values.
-    private void ApplyEnabled()
-    {
-        SetEnabled(Data != null);
-        ApplyDependencies();
-    }
-
-    private void CommitNumber(FieldSpec spec, NumberBox number)
-    {
-        if (loading || Data == null) return;
-        JsonObject data = Data;
-        double value = (double)number.Value;
-        JsonNode? old = Read(data, spec.Key);
-        if (old != null && Math.Abs(Json.AsNumber(old) - value) < 1e-9) return;
-        if (old == null && Math.Abs(spec.Default - value) < 1e-9) return;
-        Apply(spec, () =>
-        {
-            if (spec.Kind == FieldKind.Int) Write(data, spec.Key, JsonValue.Create((int)Math.Round(value))!);
-            else Write(data, spec.Key, JsonValue.Create(Json.Round(value))!);
-        });
-        // Amount 0 turns the rest of a summon line off. Other numbers do not gate fields, so they must not reload
-        // the form (a reload fights the spin buttons).
-        if (spec.Key == "summonCount") RefreshDependents();
-    }
-
-    // A checkbox or a number can turn other fields on or off (shield, summon count). Show that immediately.
-    private void RefreshDependents()
-    {
-        if (rows.Any(r => r.Spec.EnabledWhen != null)) Refresh_();
-    }
-
-    private void CommitGuns(FieldSpec spec, List<int> on)
-    {
-        if (loading || Data == null) return;
-        JsonObject data = Data;
-        List<int> old = Json.Ints(Read(data, spec.Key)).ToList();
-        if (old.SequenceEqual(on)) return;
-        Apply(spec, () =>
-        {
-            if (on.Count == 0) Remove(data, spec.Key);
-            else Write(data, spec.Key, Json.IntArray(on));
-        });
-    }
-
-    private void CommitText(FieldSpec spec, string text)
-    {
-        if (loading || Data == null) return;
-        JsonObject data = Data;
-        string value = text.Trim();
-        string old = spec.Reader != null ? spec.Reader(data) : Json.AsString(Read(data, spec.Key));
-        if (old == value) return;
-        Apply(spec, () =>
-        {
-            if (spec.Writer != null) spec.Writer(data, value);
-            else if (value.Length == 0) Remove(data, spec.Key);
-            else Write(data, spec.Key, JsonValue.Create(value)!);
-            spec.OnChanged?.Invoke(data, old, value);
-        });
-        // The change may have written other fields (the display name follows the game unit) or switch others on or off: show them.
-        if (spec.OnChanged != null || spec.Writer != null || rows.Any(r => r.Spec.EnabledWhen != null)) Refresh_();
-    }
-
-    // A ground asset has an id and a name: the picker works with names, the file keeps ids. An id the game does not know shows as "#id".
-    private static string AssetNameOfId(int id)
-    {
-        string name = EditorAssets.Current.GroundName(id);
-        return name.Length > 0 ? name : "#" + id.ToString(CultureInfo.InvariantCulture);
-    }
-
-    private static bool TryAssetId(string name, out int id)
-    {
-        id = 0;
-        if (name.StartsWith('#')) return int.TryParse(name.AsSpan(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
-        foreach (KeyValuePair<int, string> pair in EditorAssets.Current.GroundNames)
-        {
-            if (!pair.Value.Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
-            id = pair.Key;
-            return true;
-        }
-        return false;
-    }
-
-    private void CommitAssetList(FieldSpec spec, AssetListBox box)
-    {
-        if (loading || Data == null) return;
-        JsonObject data = Data;
-        var ids = new List<int>();
-        foreach (string name in box.Values)
-        {
-            if (TryAssetId(name, out int id)) ids.Add(id);
-        }
-        Apply(spec, () =>
-        {
-            if (spec.WriteAssets != null) spec.WriteAssets(data, box.Values);
-            else if (ids.Count == 0) Remove(data, spec.Key);
-            else Write(data, spec.Key, Json.IntArray(ids));
-        });
-    }
-
-    private void CommitTextBox(FieldSpec spec, TextBox box)
-    {
-        if (loading || Data == null || spec.ReadOnly) return;
-        JsonObject data = Data;
-        string shown = box.Text;
-        JsonNode? old = Read(data, spec.Key);
-        if (TextOf(spec, old, data) == shown) return;
-
-        switch (spec.Kind)
-        {
-            case FieldKind.OptionalNumber:
-            {
-                string trimmed = shown.Trim().Replace(',', '.');
-                if (trimmed.Length == 0)
-                {
-                    Apply(spec, () => Remove(data, spec.Key));
-                    break;
-                }
-                if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ||
-                    (old != null && Math.Abs(Json.AsNumber(old) - number) < 1e-9))
-                {
-                    box.Text = TextOf(spec, old);
-                    break;
-                }
-                bool whole = number == Math.Floor(number) && Math.Abs(number) < 1e9;
-                Apply(spec, () => Write(data, spec.Key, whole ? JsonValue.Create((long)number)! : JsonValue.Create(Json.Round(number))!));
-                break;
-            }
-            case FieldKind.IntList:
-            {
-                var values = new List<int>();
-                foreach (string part in shown.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    if (int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) values.Add(value);
-                }
-                Apply(spec, () =>
-                {
-                    if (values.Count == 0) Remove(data, spec.Key);
-                    else Write(data, spec.Key, Json.IntArray(values));
-                });
-                break;
-            }
-            case FieldKind.StringList:
-            {
-                List<string> values = shown.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
-                Apply(spec, () =>
-                {
-                    if (values.Count == 0) Remove(data, spec.Key);
-                    else Write(data, spec.Key, Json.StringArray(values));
-                });
-                break;
-            }
-            case FieldKind.Positions:
-            {
-                JsonArray? oldArray = old as JsonArray;
-                var positions = new JsonArray();
-                int index = 0;
-                foreach (string line in shown.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    string[] parts = line.Split(new[] { ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                    if (parts.Length < 2) continue;
-                    if (!double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double u) ||
-                        !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) continue;
-                    double rot = spec.DefaultRotation?.Invoke(data) ?? MapCoords.FaceMinusV;
-                    if (parts.Length >= 3 && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double r)) rot = r;
-                    else if (oldArray != null && index < oldArray.Count && oldArray[index] is JsonObject previous) rot = Json.Num(previous, "rot", rot);
-                    if (spec.NoRotation) positions.Add(new JsonObject { ["u"] = Json.Round(u), ["v"] = Json.Round(v) });
-                    else positions.Add(Json.NewPoint(u, v, rot));
-                    index++;
-                }
-                Apply(spec, () => Write(data, spec.Key, positions));
-                break;
-            }
-            default:
-            {
-                string value = shown.Trim();
-                string before = TextOf(spec, old).Trim();
-                Apply(spec, () =>
-                {
-                    if (value.Length == 0) Remove(data, spec.Key);
-                    else Write(data, spec.Key, JsonValue.Create(shown.TrimEnd())!);
-                    spec.OnChanged?.Invoke(data, before, value);
-                });
-                // A hook may have changed other fields of this object (a rename follows everywhere): show them.
-                if (spec.OnChanged != null) Refresh_();
-                break;
-            }
-        }
-    }
 }

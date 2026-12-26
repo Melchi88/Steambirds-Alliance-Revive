@@ -71,7 +71,7 @@ internal sealed partial class ClientTab : UserControl
         // Before the table places its cells (the Layout event comes first): set after, the list grew and then shrank,
         // and the native list kept a horizontal scroll bar.
         playLayout.Layout += (_, _) => FitSideColumn(playLayout);
-        var playPage = new TabPage(L.T("Servers and game")) { Padding = new Padding(2, 14, 2, 4) };
+        var playPage = HelpIds.Mark(new TabPage(L.T("Servers and game")) { Padding = new Padding(2, 14, 2, 4) }, "servers");
         playPage.Controls.Add(playLayout);
 
         // ------------------------------------------------------------ console page
@@ -88,17 +88,21 @@ internal sealed partial class ClientTab : UserControl
             context.SaveSettings();
         };
         console.Toolbar.Controls.Add(hideNoise);
-        var consolePage = new TabPage(L.T("Console")) { Padding = new Padding(2, 14, 2, 4) };
+        HelpButton consoleHelp = Ui.Help(L.T("% Info What the game writes while it runs: the logs of the plugin (BepInEx\\LogOutput.log) and of the game (Player.log), shown live.\n% Eye **Hide noise** leaves out lines that are known to be harmless.\n% Folder **Copy all** copies the lines, to send them with a problem report.\n[The logs in the help](#console)"),
+            L.T("Game logs"));
+        consoleHelp.Margin = new Padding(8, 8, 3, 3);
+        console.Toolbar.Controls.Add(consoleHelp);
+        var consolePage = HelpIds.Mark(new TabPage(L.T("Console")) { Padding = new Padding(2, 14, 2, 4) }, "console");
         consolePage.Controls.Add(Ui.Framed(console));
 
         quieterSettings = new QuieterSettingsPage(context);
-        var quieterTab = new TabPage(L.T("Quieter")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
+        var quieterTab = HelpIds.Mark(new TabPage(L.T("Quieter")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true }, "quieter");
         quieterTab.Controls.Add(quieterSettings);
 
         subTabs = new ThemedTabControl { Dock = DockStyle.Fill };
         configurePluginButton.Click += (_, _) => subTabs.SelectedTab = quieterTab;
         // GIFs: the clips this PC's game saved (on a death, or with the Capture GIF key), on any server (GifsPage.cs).
-        var gifsTab = new TabPage(L.T("GIFs")) { Padding = new Padding(2, 14, 2, 4) };
+        var gifsTab = HelpIds.Mark(new TabPage(L.T("GIFs")) { Padding = new Padding(2, 14, 2, 4) }, "gifs");
         gifsTab.Controls.Add(new GifsPage(context) { Dock = DockStyle.Fill });
         subTabs.TabPages.AddRange(new[] { playPage, gifsTab, quieterTab, consolePage });
         subTabs.SetIcon(playPage, Icons.Servers);
@@ -142,7 +146,10 @@ internal sealed partial class ClientTab : UserControl
         tip.SetToolTip(playButton, L.T("Opens the game on the chosen server. It installs or updates the Quieter plugin first when the launcher has a newer one."));
 
         var textBlock = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
-        textBlock.Controls.Add(targetLabel);
+        HelpButton playHelp = Ui.Help(L.T("+ Installs or updates the Quieter plugin when the launcher has a newer one.\n+ On **this PC**, starts your server first (when **Start the server of this PC with the game** is ticked) and waits for it. On another PC, checks that it answers.\n+ Opens the game on the server marked in bold in the list.\n[Play on a server, step by step](#tutorial)"),
+            L.T("What PLAY does"));
+        playHelp.Margin = new Padding(6, 3, 3, 0);
+        textBlock.Controls.Add(Ui.Flow(targetLabel, playHelp));
         textBlock.Controls.Add(hintLabel);
         // The Discord invite is on the welcome page and in Settings: here the bar is only about starting the game.
         var bar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
@@ -153,13 +160,14 @@ internal sealed partial class ClientTab : UserControl
         bar.Controls.Add(textBlock, 0, 0);
         bar.Controls.Add(startServerWithGame, 1, 0);
         bar.Controls.Add(playButton, 2, 0);
-        var playCard = new Card { Dock = DockStyle.Fill, Margin = Padding.Empty, ContentPadding = new Padding(16, 10, 12, 10) };
+        var playCard = HelpIds.Mark(new Card { Dock = DockStyle.Fill, Margin = Padding.Empty, ContentPadding = new Padding(16, 10, 12, 10) }, "playbar");
         playCard.Controls.Add(bar);
         var playHost = new Panel { Dock = DockStyle.Bottom, Height = 94, Padding = new Padding(0, 12, 0, 0) };
         playHost.Controls.Add(playCard);
 
         Controls.Add(subTabs);
         Controls.Add(playHost);
+        HelpBanner.Add(this, null, "client", () => ShowHelp("tutorial"));
         VisibleChanged += (_, _) =>
         {
             if (Visible) RefreshStatus();
@@ -170,6 +178,7 @@ internal sealed partial class ClientTab : UserControl
         context.ServersChanged += OnServersChanged;
         FillServers();
         RefreshStatus();
+        HelpHosts.Register(HelpKey, this);
     }
 
     // Right column of the Play page: who plays (Pilot), whether the game is ready (Game) and the plugin (Quieter plugin),
@@ -192,7 +201,7 @@ internal sealed partial class ClientTab : UserControl
         tip.SetToolTip(playerName, L.T("The name the other players see. Empty = the name of your Steam account."));
         steamAccountLabel = new EllipsisLabel { Dock = DockStyle.Fill };
         Ui.SetRole(steamAccountLabel, TextRole.Muted);
-        HelpButton nameHelp = Ui.Help(L.T("Empty = the name of your Steam account. Your account on each server is your Steam account: changing the name keeps your pilot and your planes."),
+        HelpButton nameHelp = Ui.Help(L.T("% Info The name the other players see. Empty = the name of your Steam account.\n% Lock Your account on each server is your **Steam account** (without Steam, the username you log in with): changing this name keeps your pilot and your planes.\n[Your pilot in the help](#pilot)"),
             L.T("Player name"));
         nameHelp.Margin = new Padding(6, 6, 3, 3);
         TableLayoutPanel pilotTable = Ui.Table(3);
@@ -202,7 +211,7 @@ internal sealed partial class ClientTab : UserControl
         Ui.AddRow(pilotTable, Ui.Note(L.T("Name:")), playerName, nameHelp);
         Ui.AddRow(pilotTable, null, steamAccountLabel);
         pilotTable.SetColumnSpan(steamAccountLabel, 2);
-        Card pilotCard = Ui.Group(L.T("Pilot"), pilotTable);
+        Card pilotCard = HelpIds.Mark(Ui.Group(L.T("Pilot"), pilotTable), "pilot");
 
         // ---- Game: is it there, the right build, Steam, folder and language.
         gamePill = new StatusPill();
@@ -229,8 +238,10 @@ internal sealed partial class ClientTab : UserControl
         gameTable.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         gameTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         gameTable.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        Ui.AddRow(gameTable, Ui.Note(L.T("Game:")), gamePill);
-        gameTable.SetColumnSpan(gamePill, 2);
+        HelpButton gameHelp = Ui.Help(L.F("% Folder **Folder**: where the game is. The launcher finds Steam's own download; **Change...** picks another one.\n% Check **Game**: it has to be the build {0}. **Download the game with Steam** opens a guided download.\n% Play **Steam** has to be running to sign in with your Steam account. Without it, the game asks for a username and password (the Quieter plugin does that).\n% Globe **Language**: the language of the game, chosen in Settings.\n[The game in the help](#game)", LauncherInfo.ExpectedGameBuild),
+            L.T("The game"));
+        gameHelp.Anchor = AnchorStyles.Right;
+        Ui.AddRow(gameTable, Ui.Note(L.T("Game:")), gamePill, gameHelp);
         Ui.AddRow(gameTable, null, gameNote);
         gameTable.SetColumnSpan(gameNote, 2);
         Ui.AddRow(gameTable, Ui.Note(L.T("Steam:")), steamPill, openSteamButton);
@@ -240,7 +251,7 @@ internal sealed partial class ClientTab : UserControl
         Ui.AddRow(gameTable, Ui.Note(L.T("Language:")), languageLabel, changeLanguage);
         Ui.AddRow(gameTable, downloadRow);
         gameTable.SetColumnSpan(downloadRow, 3);
-        Card gameCard = Ui.Group(L.T("Game"), gameTable);
+        Card gameCard = HelpIds.Mark(Ui.Group(L.T("Game"), gameTable), "game");
 
         // ---- Quieter plugin: what it is goes behind the "?".
         pluginPill = new StatusPill();
@@ -248,9 +259,7 @@ internal sealed partial class ClientTab : UserControl
         installPluginButton = Ui.Button(L.T("Install plugin"), (_, _) => InstallPlugin());
         configurePluginButton = Ui.Button(L.T("Configure"));
         tip.SetToolTip(configurePluginButton, L.T("Opens the Quieter options: each fix and the logs."));
-        HelpButton pluginHelp = Ui.Help(L.T("What it does: a small mod (BepInEx) that runs inside your game. It fixes client bugs (the death window showing the numbers of the previous death from the second death on, and cargo items that this client build can no longer drop into the world), plays the game's music for each place (title screen, Rebel City, open world, dungeons, boss fights), hides the noise of the game logs and turns off the telemetry errors. When Steam is not running, it shows the game's username and password screen. Without it: the game still opens and you can play through Steam, but with those bugs and with a Player.log full of noise. Without Steam, that login screen does not open. A PC that only joins other people's servers loses nothing else. The server does not need it: its data tables ship in server\\data.")
-            + " " + L.T("Configure, next to Install plugin, opens every option of the plugin.")
-            + " " + L.T("PLAY installs it, or updates it, by itself when the launcher has a newer version."),
+        HelpButton pluginHelp = Ui.Help(L.T("A small mod (BepInEx) that runs inside your own game. **PLAY** installs it, or updates it, by itself; **Configure** opens every option.\n## What it gives you\n% Shield **Game bug fixes**: the numbers of the death window, class abilities (damage clouds, shields, poison, bash) and dropping cargo items into the world.\n% Lock **Login without Steam**, with the game's username and password screen.\n% Play **The music of each place**: title, Rebel City, open world, dungeons and boss fights.\n% People **Squad markers** at any distance, squad power levels and your **sale stall** (F6).\n% Folder **Storage shortcuts**: right-click moves an item, the scrap key recycles the storage's junk.\n% Eye **What the server asks for**: enemy size, tint and engine plumes, shots and skills in the Nexus when the host allows them, and the pre-release planes **Big Bird** and **Angler**.\n% Star **The island mission** (Meowza) and **GIFs**: a clip of your death, or with the Capture GIF key.\n% Info Quieter logs, the chat word filter, and abuse reports that go to the host.\n> **Without it** the game still opens and plays through Steam, with those bugs. A server does not need it.\n[The plugin in the help](#plugin)"),
             L.T("Quieter plugin"));
         pluginHelp.Anchor = AnchorStyles.Right;
         TableLayoutPanel pluginTable = Ui.Table(2);
@@ -263,7 +272,7 @@ internal sealed partial class ClientTab : UserControl
         pluginButtons.Margin = new Padding(0, 4, 0, 0);
         Ui.AddRow(pluginTable, pluginButtons);
         pluginTable.SetColumnSpan(pluginButtons, 2);
-        Card pluginCard = Ui.Group(L.T("Quieter plugin"), pluginTable);
+        Card pluginCard = HelpIds.Mark(Ui.Group(L.T("Quieter plugin"), pluginTable), "plugin");
 
         var stack = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Margin = Padding.Empty, Padding = Padding.Empty };
         stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));

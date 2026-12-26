@@ -50,9 +50,12 @@ internal sealed class ChatPage : UserControl
         tip.SetToolTip(showPrivate, L.T("Whispers (/w) and flock chat (/f) are private between the players: turn this off to see only the chat of each map."));
         filterBox = new ThemedTextBox { Width = 220, PlaceholderText = L.T("Filter by player or text..."), Margin = new Padding(3, 4, 3, 3) };
 
-        FlowLayoutPanel toolbar = Ui.Flow(autoScroll, showPrivate, Ui.Text(L.T("Filter:")), filterBox,
+        HelpButton help = Ui.Help(L.T("% People What the players type, by map, as the server relays it. It starts empty at every server start.\n% Eye **Show whispers and flock chat**: untick to see only the chat of each map (whispers `/w` and flock chat `/f` are private).\n% Info The tutorial is private to each player, so it is not listed.\n% Folder **Copy all** copies what is shown.\n[Chat in the help](#chat)"),
+            L.T("Chat"));
+        help.Margin = new Padding(8, 8, 3, 3);
+        FlowLayoutPanel toolbar = HelpIds.Mark(Ui.Flow(autoScroll, showPrivate, Ui.Text(L.T("Filter:")), filterBox,
             Ui.Button(L.T("Clear"), (_, _) => log.Clear()),
-            Ui.Button(L.T("Copy all"), (_, _) => CopyAll()));
+            Ui.Button(L.T("Copy all"), (_, _) => CopyAll()), help), "options");
         toolbar.Dock = DockStyle.Top;
         toolbar.AutoSize = true;
         toolbar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -90,10 +93,10 @@ internal sealed class ChatPage : UserControl
         };
         box.HandleCreated += (_, _) => needsRebuild = true;
 
-        Card mapsCard = Ui.Framed(maps);
+        Card mapsCard = HelpIds.Mark(Ui.Framed(maps), "maps");
         mapsCard.Dock = DockStyle.Left;
         mapsCard.Width = 280;
-        var boxHolder = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8, 0, 0, 0) };
+        var boxHolder = HelpIds.Mark(new Panel { Dock = DockStyle.Fill, Padding = new Padding(8, 0, 0, 0) }, "messages");
         boxHolder.Controls.Add(Ui.Framed(box));
 
         // Fill first, then Left, then Top: WinForms docks the last added control first.

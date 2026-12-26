@@ -25,6 +25,9 @@ internal sealed class MapStroke : Control
     public static MapStroke SafeZone() => new MapStroke(Color.FromArgb(255, 90, 90), DashStyle.Dash, filled: true, dot: false);
     public static MapStroke Spawn() => new MapStroke(Color.FromArgb(90, 170, 255), DashStyle.Solid, filled: true, dot: false);
     public static MapStroke Wake() => new MapStroke(Color.FromArgb(255, 150, 40), DashStyle.Dash, filled: false, dot: false);
+    public static MapStroke MinSpawn() => new MapStroke(Color.FromArgb(190, 140, 255), DashStyle.Dash, filled: false, dot: false);
+    public static MapStroke QuestMin() => new MapStroke(Color.FromArgb(255, 120, 150), DashStyle.Dash, filled: false, dot: false);
+    public static MapStroke Freeze() => new MapStroke(Color.FromArgb(120, 225, 235), DashStyle.DashDot, filled: false, dot: false);
     public static MapStroke View() => new MapStroke(Color.FromArgb(70, 220, 120), DashStyle.Dot, filled: false, dot: false);
     public static MapStroke Despawn() => new MapStroke(Color.FromArgb(210, 210, 210), DashStyle.Dot, filled: false, dot: false);
     public static MapStroke Sites() => new MapStroke(Color.FromArgb(255, 255, 255), DashStyle.Solid, filled: false, dot: true);

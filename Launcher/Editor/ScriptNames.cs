@@ -47,6 +47,9 @@ internal sealed class ScriptNames
 
     public List<string> Stages() => Json.Strings(Script?["stages"]);
 
+    // The words the AI files of the server tell the map script (Tell a word to the entrances or the exits).
+    public IEnumerable<string> Words() => ScriptWords.Told();
+
     // ------------------------------------------------------------------ what the map has
 
     public IEnumerable<string> Points() => context.PointNames();
