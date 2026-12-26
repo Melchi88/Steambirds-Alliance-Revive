@@ -1,0 +1,280 @@
+// Loop 4 of thunderboss_ai: a lightning bolt of four pieces that starts at Rei and curls round to the nearest pilot. This is its root, an
+// invisible unit in Rei's middle: it turns to where the pilot will be when the rectangles show (LEAD 0.4 s, aim: lead), picks a side at random and a curl by how far the pilot is, and puts the four pieces
+// down itself, 0.05 s apart. Each piece starts where the one before ends and is a gun mount of the unit with the game's own rectangle for it:
+//   thunderbolt_zap5_ai   mount 3  dangerRectMid_1  2.25 units long
+//   thunderbolt_zap10_ai  mount 2  dangerRectMid_2  4.5
+//   thunderbolt_zap15_ai  mount 1  dangerRectMid_3  6.75
+//   thunderbolt_zap20_ai  mount 0  dangerRectMid_4  9; it turns to the pilot by itself, as far as it takes
+// The pieces must not make one another: the server lets a new unit sleep for its first 0.3 s, which would slow the bolt down, and a piece
+// that looks for the one that made it can wake up after that one is gone.
+// curl_<side>_<N>: for a pilot about N units away. "distance" and "angle" say where the piece starts, seen from the root, and "turn" where
+// it points, both counted from the way to the pilot.
+// The first three pieces bend 22 degrees at most at each joint, always to the same side. The last one bends as far as it has to: with a pilot
+// 5 to 12 units away the first three pass beside them and the last one turns back across them. A pilot 3 units away is crossed by piece 2.
+{
+  "format": 1,
+  "id": "thunderbolt_ai",
+  "name": "thunderbolt_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "The root of Rei's lightning bolt, in his last loop: four pieces, each longer than the one before (zap5, zap10, zap15, zap20), that start at Rei, come out one right after the other and curve to one side toward the nearest pilot, and the last one turns back as far as it takes to cross a pilot who is near. Striped rectangles show them for a second, then lightning strikes along them in the same order. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0,
+  "units": [ "thunderbolt" ],
+  "initial": "aim",
+  "states": [
+    {
+      "id": "aim",
+      "move": { "mode": "approach", "lead": 0.4, "topSpeed": 0.01, "turnRate": 5500 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [
+        { "to": "curl_left_3", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 4 } ], "options": [ { "to": "curl_left_3", "weight": 1 }, { "to": "curl_right_3", "weight": 1 } ] },
+        { "to": "curl_left_5", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 6 } ], "options": [ { "to": "curl_left_5", "weight": 1 }, { "to": "curl_right_5", "weight": 1 } ] },
+        { "to": "curl_left_7", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 8 } ], "options": [ { "to": "curl_left_7", "weight": 1 }, { "to": "curl_right_7", "weight": 1 } ] },
+        { "to": "curl_left_9", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 10 } ], "options": [ { "to": "curl_left_9", "weight": 1 }, { "to": "curl_right_9", "weight": 1 } ] },
+        { "to": "curl_left_11", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 12 } ], "options": [ { "to": "curl_left_11", "weight": 1 }, { "to": "curl_right_11", "weight": 1 } ] },
+        { "to": "curl_left_13", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 14 } ], "options": [ { "to": "curl_left_13", "weight": 1 }, { "to": "curl_right_13", "weight": 1 } ] },
+        { "to": "curl_left_15", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 16 } ], "options": [ { "to": "curl_left_15", "weight": 1 }, { "to": "curl_right_15", "weight": 1 } ] },
+        { "to": "curl_left_17", "when": [ { "type": "timeInState", "value": 0.1 }, { "type": "playerWithin", "value": 18 } ], "options": [ { "to": "curl_left_17", "weight": 1 }, { "to": "curl_right_17", "weight": 1 } ] },
+        { "to": "curl_left_19", "when": [ { "type": "timeInState", "value": 0.1 } ], "options": [ { "to": "curl_left_19", "weight": 1 }, { "to": "curl_right_19", "weight": 1 } ] }
+      ]
+    },
+    {
+      "id": "curl_left_3",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -5.7 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -5.7, "facing": "same", "turn": 16.3, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 9.0, "facing": "same", "turn": 38.3, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 23.8, "facing": "same", "turn": 60.3, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_3",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 5.7 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 5.7, "facing": "same", "turn": -16.3, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -9.0, "facing": "same", "turn": -38.3, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -23.8, "facing": "same", "turn": -60.3, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_5",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -29.5 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -29.5, "facing": "same", "turn": -7.5, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -14.8, "facing": "same", "turn": 14.5, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 0.0, "facing": "same", "turn": 36.5, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_5",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 29.5 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 29.5, "facing": "same", "turn": 7.5, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 14.8, "facing": "same", "turn": -14.5, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 0.0, "facing": "same", "turn": -36.5, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_7",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -57.2 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -57.2, "facing": "same", "turn": -35.2, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -42.5, "facing": "same", "turn": -13.2, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -27.7, "facing": "same", "turn": 8.8, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_7",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 57.2 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 57.2, "facing": "same", "turn": 35.2, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 42.5, "facing": "same", "turn": 13.2, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 27.7, "facing": "same", "turn": -8.8, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_9",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -63.8 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -63.8, "facing": "same", "turn": -41.8, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -49.1, "facing": "same", "turn": -19.8, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -34.3, "facing": "same", "turn": 2.2, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_9",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 63.8 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 63.8, "facing": "same", "turn": 41.8, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 49.1, "facing": "same", "turn": 19.8, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 34.3, "facing": "same", "turn": -2.2, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_11",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -64.8 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -64.8, "facing": "same", "turn": -42.8, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -50.1, "facing": "same", "turn": -20.8, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -35.3, "facing": "same", "turn": 1.2, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_11",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 64.8 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 64.8, "facing": "same", "turn": 42.8, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 50.1, "facing": "same", "turn": 20.8, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 35.3, "facing": "same", "turn": -1.2, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_13",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -29.6 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -29.6, "facing": "same", "turn": -7.6, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -14.9, "facing": "same", "turn": 14.4, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -0.2, "facing": "same", "turn": 36.4, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_13",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 29.6 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 29.6, "facing": "same", "turn": 7.6, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 14.9, "facing": "same", "turn": -14.4, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 0.2, "facing": "same", "turn": -36.4, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_15",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -35.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -35.1, "facing": "same", "turn": -13.1, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -20.4, "facing": "same", "turn": 8.9, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -5.6, "facing": "same", "turn": 30.9, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_15",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 35.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 35.1, "facing": "same", "turn": 13.1, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 20.4, "facing": "same", "turn": -8.9, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 5.6, "facing": "same", "turn": -30.9, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_17",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -39.0 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -39.0, "facing": "same", "turn": -17.0, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": -24.3, "facing": "same", "turn": 5.0, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": -9.6, "facing": "same", "turn": 27.0, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_17",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 39.0 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 39.0, "facing": "same", "turn": 17.0, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.64, "angle": 24.3, "facing": "same", "turn": -5.0, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 12.95, "angle": 9.6, "facing": "same", "turn": -27.0, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_left_19",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": -18.4 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": -18.4, "facing": "same", "turn": -8.4, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.73, "angle": -11.7, "facing": "same", "turn": 1.6, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 13.39, "angle": -5.0, "facing": "same", "turn": 11.6, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    {
+      "id": "curl_right_19",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap5_ai", "count": 1, "place": "near", "distance": 0, "facing": "same", "turn": 18.4 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap10_ai", "count": 1, "place": "ring", "relative": true, "distance": 2.25, "angle": 18.4, "facing": "same", "turn": 8.4, "delay": 0.05 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap15_ai", "count": 1, "place": "ring", "relative": true, "distance": 6.73, "angle": 11.7, "facing": "same", "turn": -1.6, "delay": 0.1 },
+        { "unit": "thunderbolt", "ai": "thunderbolt_zap20_ai", "count": 1, "place": "ring", "relative": true, "distance": 13.39, "angle": 5.0, "facing": "same", "turn": -11.6, "delay": 0.15 }
+      ],
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.5 } ] } ]
+    },
+    { "id": "vanish", "despawn": true }
+  ]
+}

@@ -14,7 +14,8 @@ public sealed partial class AiSimUnit
     // The unit was born (or became another unit): its protection starts now.
     private void StartSpawnProtection()
     {
-        float seconds = Unit.SpawnProtectSeconds;
+        // The launch pod cannot be touched until it lands (Enemies.UnitData.cs).
+        float seconds = Unit.PodSeconds > 0f ? Math.Max(Unit.SpawnProtectSeconds, (float)AiBirth.Sleep(Unit.PodSeconds)) : Unit.SpawnProtectSeconds;
         protectedUntil = seconds > 0f ? world.Time + seconds : -1;
         if (seconds > 0f) Log(Msg.F("spawn protection: no damage for {0} s", seconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
     }

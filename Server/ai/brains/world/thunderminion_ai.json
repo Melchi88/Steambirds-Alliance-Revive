@@ -1,0 +1,24 @@
+// p4_open of thunderboss_ai.
+{
+  "format": 1,
+  "id": "thunderminion_ai",
+  "name": "thunderminion_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "Rei's minion, in the last loop once his shield is down: a bigger plane that circles him 8 units out, leaving a trail of shots that hang in the air for 5 seconds and throwing a ring of stars every 3. It can be destroyed, and is gone when his shield comes back. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0.5,
+  "units": [ "thunderminion" ],
+  "initial": "circle",
+  "states": [
+    {
+      "id": "circle",
+      "move": { "mode": "orbit", "around": "summoner", "distance": 8, "deviation": 30, "speed": 1, "topSpeed": 6, "turnMult": 3 },
+      "fire": { "enabled": true, "guns": [ 0, 1 ], "always": true },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

@@ -1,0 +1,150 @@
+// Loop 2 of thunderboss_ai: the invisible middle of the Defence Grid. It stays where Rei was when it appeared and never turns, because the
+// unit's guns are drawn for that: five or ten lines on circles round it, on the three rings the small planes circle.
+//   mounts 0, 1, 2     the dots on the three rings, 6.66, 13.33 and 20 units out
+//   mounts 4, 6, 8     the sides of the inner, middle and outer pentagon (3, 5, 7 are their red warnings)
+//   mounts 10, 12, 14  the spokes between them (9, 11, 13 are their red warnings)
+// Mount 3, the warning of the inner sides, is not used: the game data makes it aim at the pilot, so it would not lie on the sides it warns
+// of. The dots of the inner ring come on one second before those sides instead.
+// The warnings have 20 shots and then a cooldown of 1000000 s, so web_rest reloads them for the next round.
+{
+  "format": 1,
+  "id": "thunderbossgridleader_ai",
+  "name": "thunderbossgridleader_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "The invisible middle of Rei's Defence Grid, in his second loop. Thirty small planes fly out from it to three rings, ten on each, and circle there. Then lightning lights up between them from the inside out, one part a second, each part shown in red first; when all of it is lit it stays 3 seconds, goes out for 4 and starts again. When Rei's shield breaks the web goes out and the planes fly back to him. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0,
+  "units": [ "thunderbossgridleader" ],
+  "initial": "send_outer",
+  "states": [
+    {
+      "id": "send_outer",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "thunderbossgrid", "ai": "thunderbossgrid_ai", "role": "outer", "place": "ring", "facing": "away", "count": 10, "distance": 1.5 } ],
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "send_middle", "when": [ { "type": "timeInState", "value": 0.4 } ] }
+      ]
+    },
+    {
+      "id": "send_middle",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "thunderbossgrid", "ai": "thunderbossgrid_ai", "role": "middle", "place": "ring", "facing": "away", "count": 10, "distance": 1.5 } ],
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "send_inner", "when": [ { "type": "timeInState", "value": 0.4 } ] }
+      ]
+    },
+    {
+      "id": "send_inner",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "summons": [ { "unit": "thunderbossgrid", "ai": "thunderbossgrid_ai", "role": "inner", "place": "ring", "facing": "away", "count": 10, "distance": 1.5 } ],
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "web_wait", "when": [ { "type": "timeInState", "value": 2.4 } ] }
+      ]
+    },
+    // The dots of the inner ring.
+    {
+      "id": "web_wait",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_1", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // The inner sides; the inner spokes in red.
+    {
+      "id": "web_1",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0, 4 ], "harmlessGuns": [ 9 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_2", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // The inner spokes; the middle sides in red.
+    {
+      "id": "web_2",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0, 1, 4, 10 ], "harmlessGuns": [ 5 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_3", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // The middle sides; the outer spokes in red.
+    {
+      "id": "web_3",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0, 1, 4, 6, 10 ], "harmlessGuns": [ 11, 13 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_4", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // The outer spokes; the outer sides in red.
+    {
+      "id": "web_4",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0, 1, 2, 4, 6, 10, 12, 14 ], "harmlessGuns": [ 7 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_full", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    // All of it.
+    {
+      "id": "web_full",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0, 1, 2, 4, 6, 8, 10, 12, 14 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_rest", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    // Dark. The guns start over (a mount that follows its warning waits one second for it, which this rest covers).
+    {
+      "id": "web_rest",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false, "guns": [ 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 ], "reload": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p2_nova" } ] },
+        { "to": "web_wait", "when": [ { "type": "timeInState", "value": 4 } ] }
+      ]
+    },
+    // Rei's shield breaks: the planes read this state and go back to him (thunderbossgrid_ai).
+    {
+      "id": "gather",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

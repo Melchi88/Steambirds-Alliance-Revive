@@ -118,7 +118,7 @@ public sealed partial class AiSimUnit
     {
         double now = world.Time;
         // The AI's own delay wins over the unit type's when it sets one (the server's Enemies.FirstShotDelay).
-        if (now < bornAt + 0.3 + Math.Max(0f, Brain?.FirstShotDelay ?? Tuning.FirstShotDelay)) return;
+        if (now < activeAt + Math.Max(0f, Brain?.FirstShotDelay ?? Tuning.FirstShotDelay)) return;
         // Guns that take turns (fire.oneAtATime), the same rule as the server. It takes two guns to take turns.
         bool oneAtATime = o != null && o.OneAtATime && ActiveGuns().Take(2).Count() > 1;
         // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame). Guns that take

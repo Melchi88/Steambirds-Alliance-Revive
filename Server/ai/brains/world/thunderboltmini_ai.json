@@ -1,0 +1,34 @@
+// The forks of lightning of pN_orbs in thunderboss_ai: three at once, 120 degrees apart. One unit is one whole fork.
+//   mounts 0, 2, 4, 6      the trunk and its three long prongs     1, 3, 5     the short joints between them
+//   mounts 7 to 13         their warnings, no damage; each bolt follows its own warning by one second (syncTo in the game data)
+{
+  "format": 1,
+  "id": "thunderboltmini_ai",
+  "name": "thunderboltmini_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "A fork of lightning that branches out of Rei while his Defence Orbs are out: a trunk with three prongs, about 11 units long. It is shown in faint red for a second, then strikes for a second. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0,
+  "units": [ "thunderboltmini" ],
+  "initial": "charge",
+  "states": [
+    // A unit cannot shoot in its first 0.3 s, and the bolts count from the warnings: start both together after that.
+    {
+      "id": "charge",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "transitions": [ { "to": "fork", "when": [ { "type": "timeInState", "value": 0.35 } ] } ]
+    },
+    {
+      "id": "fork",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 ], "harmlessGuns": [ 7, 8, 9, 10, 11, 12, 13 ], "always": true, "reload": true },
+      "shield": true,
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 2.1 } ] } ]
+    },
+    { "id": "vanish", "despawn": true }
+  ]
+}

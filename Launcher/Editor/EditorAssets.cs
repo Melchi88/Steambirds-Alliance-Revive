@@ -154,6 +154,7 @@ internal sealed class GameUnit
         // The game's own rules for this unit: what it regenerates and how long it cannot be hurt after it appears.
         RegenPerSecond = SteambirdsShared.UnitGameCatalog.Find(Name)?.RegenPerSecond ?? 0f,
         SpawnProtectSeconds = SteambirdsShared.SpawnProtection.Seconds(SteambirdsShared.UnitGameCatalog.Find(Name), null),
+        PodSeconds = SteambirdsShared.UnitGameCatalog.Find(Name) is { UseSpawnDuration: true } pod ? Math.Max(0.01f, pod.SpawnDuration) : 0f,
         MaxHomeDistance = SteambirdsShared.UnitGameCatalog.Find(Name) is { HasMaxHomeDistance: true } home ? home.MaxHomeDistance : 0f,
         Guns = Guns.ToList()
     };

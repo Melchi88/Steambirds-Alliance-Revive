@@ -44,7 +44,7 @@ public sealed partial class AiSimUnit
         diesAt = -1;
         Downed = false;
         deathShots.Clear();
-        bornAt = world.Time;
+        activeAt = world.Time + AiBirth.Sleep(Unit.PodSeconds);
         Shielded = false;
         aiWantsShield = false;
         formationWantsShield = false;
@@ -58,6 +58,17 @@ public sealed partial class AiSimUnit
         ResetGuns();
         runtime = Brain == null ? null : new AiRuntime(Brain, world.Rng, startState);
         if (runtime != null) Log(Msg.F("start in state \"{0}\"", runtime.State.Id));
+        if (Unit.PodSeconds > 0f) Vel = 0f;
+        ShowFirstState();
+    }
+
+    // What shows of the first state while the unit still sleeps: its look and its shield, as on the server (Enemies.HoldSpawnShield).
+    private void ShowFirstState()
+    {
+        if (runtime == null) return;
+        AiCompiledState first = runtime.State;
+        if (!first.Effect.Equals("none", StringComparison.OrdinalIgnoreCase)) VisualEffect = first.Effect;
+        if (first.Shield) SetAiShield(true, first.ShieldEffect);
     }
 
     private void ResetGuns()
@@ -119,9 +130,10 @@ public sealed partial class AiSimUnit
         VisualEffect = "";
         VisualEffect2 = "";
         Homing = false;
-        bornAt = world.Time;
+        activeAt = world.Time + AiBirth.BecomeGapSeconds + AiBirth.SleepSeconds;
         ResetGuns();
         runtime = brain == null ? null : new AiRuntime(brain, world.Rng, startState);
+        ShowFirstState();
         string was = from.Length > 0 ? " " + Msg.F("(was {0})", from) : "";
         string ai = ", " + (runtime != null ? Msg.F("AI {0} in state \"{1}\"", brain!.Id, runtime.State.Id) : Msg.T("no AI"));
         Log(Msg.F("became {0}{1}{2}", Unit.Name, was, ai));

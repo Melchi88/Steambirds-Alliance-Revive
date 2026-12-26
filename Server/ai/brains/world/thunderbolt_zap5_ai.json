@@ -1,0 +1,34 @@
+// Piece 1 of the lightning bolt of thunderbolt_ai.
+//   FLASH_EVERY 0.5 s, STRIKE_AFTER 1 s   warn: warningEvery and timeInState
+{
+  "format": 1,
+  "id": "thunderbolt_zap5_ai",
+  "name": "thunderbolt_zap5_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "Piece 1 of 4 of Rei's lightning bolt (gun mount zap5): a striped rectangle flashes twice, then lightning strikes along it. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0,
+  "units": [ "thunderbolt" ],
+  "initial": "warn",
+  "states": [
+    {
+      "id": "warn",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
+      "warning": "dangerRectMid_1",
+      "warningEvery": 0.5,
+      "transitions": [ { "to": "strike", "when": [ { "type": "timeInState", "value": 1 } ] } ]
+    },
+    {
+      "id": "strike",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [ 3 ], "always": true },
+      "shield": true,
+      "transitions": [ { "to": "vanish", "when": [ { "type": "timeInState", "value": 0.6 } ] } ]
+    },
+    { "id": "vanish", "despawn": true }
+  ]
+}

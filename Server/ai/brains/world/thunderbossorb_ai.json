@@ -1,0 +1,50 @@
+// The three Defence Orbs of each loop of thunderboss_ai (thunderbossorb in loops 1 and 3, thunderbossorb2 in 2, thunderbossorb3 in 4).
+// Loop 4 only, on the clock of the planes (thunderbossshieldblade_ai: 9 s close, 7 s wide), which came 1.2 s before the orbs:
+//   tight (7.8 s) -> wide (7 s) -> tight_again (9 s) -> wide ...
+//   WIDE_DISTANCE 4.5   wide: distance
+{
+  "format": 1,
+  "id": "thunderbossorb_ai",
+  "name": "thunderbossorb_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "A Defence Orb: three of them circle Rei close to his body, firing a turning pair of stars, and his shield holds until all three are destroyed. In his last loop, while the planes round him are in their wide formation, they go straight out to 4.5 units and stay where they are, then come back and circle him as before. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0,
+  "units": [ "thunderbossorb", "thunderbossorb2", "thunderbossorb3" ],
+  "initial": "tight",
+  "states": [
+    {
+      "id": "tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 125, "spin": 1, "distance": 2.8, "closeSeconds": 0.8, "speed": 1, "topSpeed": 15 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        // Loop 4: the planes open.
+        { "to": "wide", "when": [ { "type": "summonerInState", "state": "p4_orbs" }, { "type": "timeInState", "value": 7.8 } ] }
+      ]
+    },
+    {
+      // Straight out, then still. "absolute" holds the place on the map: without it the orb would turn with Rei's body.
+      "id": "wide",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "absolute": true, "distance": 4.5, "closeSeconds": 1, "speed": 1, "topSpeed": 15 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "tight_again", "when": [ { "type": "timeInState", "value": 7 } ] }
+      ]
+    },
+    {
+      "id": "tight_again",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 125, "spin": 1, "distance": 2.8, "closeSeconds": 0.8, "speed": 1, "topSpeed": 15 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "wide", "when": [ { "type": "timeInState", "value": 9 } ] }
+      ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

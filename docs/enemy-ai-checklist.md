@@ -50,7 +50,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Leftover: Player turrets and mines | 41 | 28 | 0 | 0 |
-| Leftover: Event bosses | 68 | 49 | 20 | 0 |
+| Leftover: Event bosses | 68 | 49 | 28 | 0 |
 | Leftover: Daily quests | 86 | 59 | 2 | 0 |
 | Leftover: Special missions | 36 | 4 | 1 | 0 |
 | Leftover: Sky bosses | 44 | 12 | 0 | 0 |
@@ -63,13 +63,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Walls and gates | 15 | 6 | 0 | 0 |
 | Leftover: Belts and carts | 98 | 38 | 0 | 0 |
 | Leftover: Traps, mines and lasers | 53 | 24 | 2 | 0 |
-| Leftover: Shots and bombs | 26 | 25 | 1 | 0 |
+| Leftover: Shots and bombs | 26 | 25 | 3 | 0 |
 | Leftover: Spawners and controllers | 30 | 1 | 0 | 0 |
 | Leftover: Markers and beacons | 21 | 0 | 0 | 0 |
 | Leftover: Tests | 12 | 1 | 0 | 0 |
-| Leftover: Other enemies | 112 | 112 | 4 | 0 |
+| Leftover: Other enemies | 112 | 112 | 5 | 0 |
 | Leftover: Other units | 72 | 0 | 0 | 0 |
-| **Whole game (each unit once)** | **1637** | **860** | **195** | **46** |
+| **Whole game (each unit once)** | **1637** | **860** | **210** | **46** |
 
 ## Open world: City Ruins
 
@@ -1337,7 +1337,7 @@ units in no dungeon and no biome; Settings > Units - 41 units, 0 of 28 armed uni
 
 ## Leftover: Event bosses
 
-units in no dungeon and no biome; Settings > Units - 68 units, 20 of 49 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 68 units, 28 of 49 armed units and bosses have an AI.
 
 <details><summary><b>Armed units</b> (49)</summary>
 
@@ -1381,14 +1381,14 @@ units in no dungeon and no biome; Settings > Units - 68 units, 20 of 49 armed un
 - [ ] `spiderbossweb4` - White Spider
 - [ ] `spiderbossweb5` - White Spider
 - [ ] `squidclone`
-- [ ] `thunderbossgrid` - Defence Grid
-- [ ] `thunderbossgridleader` - Defence Grid
-- [ ] `thunderbosslightningwall` - Suppressor
-- [ ] `thunderbossorb` - Defence Orb
-- [ ] `thunderbossorb2` - Defence Orb
-- [ ] `thunderbossorb3` - Defence Orb
-- [ ] `thunderbossshieldblade` - Defence Grid 2
-- [ ] `thunderbossthunderball` - Rei Plasma
+- [x] `thunderbossgrid` - Defence Grid - AI `thunderbossgrid_ai`
+- [x] `thunderbossgridleader` - Defence Grid - AI `thunderbossgridleader_ai`
+- [x] `thunderbosslightningwall` - Suppressor - AI `thunderbosslightningwall_ai`
+- [x] `thunderbossorb` - Defence Orb - AI `thunderbossorb_ai`
+- [x] `thunderbossorb2` - Defence Orb - AI `thunderbossorb_ai`
+- [x] `thunderbossorb3` - Defence Orb - AI `thunderbossorb_ai`
+- [x] `thunderbossshieldblade` - Defence Grid 2 - AI `thunderbossshieldblade_ai`, `thunderbossshieldblade_middle_ai`, `thunderbossshieldblade_outer_ai`
+- [x] `thunderbossthunderball` - Rei Plasma - AI `thunderbossthunderball_ai`
 - [ ] `thunderbossthunderball2` - Rei Plasma
 
 </details>
@@ -1408,7 +1408,7 @@ units in no dungeon and no biome; Settings > Units - 68 units, 20 of 49 armed un
 - [ ] `spiderbosswebmaster1` - White Spider
 - [ ] `spiderbosswebmaster2` - White Spider
 - [ ] `spiderbosswebmaster3` - White Spider
-- [ ] `thunderbosscloud` - Rei's Storm
+- [x] `thunderbosscloud` - Rei's Storm - AI `thunderbosscloud_ai`, `thunderbosscloud_outer_ai`
 - [ ] `thunderbosscloudleader` - Rei's Storm
 - [ ] `thunderbossDEATH` - Rei
 - [ ] `thunderbossorbmaster` - Defence Orb
@@ -2113,7 +2113,7 @@ units in no dungeon and no biome; Settings > Units - 53 units, 2 of 24 armed uni
 
 ## Leftover: Shots and bombs
 
-units in no dungeon and no biome; Settings > Units - 26 units, 1 of 25 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 26 units, 3 of 25 armed units and bosses have an AI.
 
 <details><summary><b>Armed units</b> (25)</summary>
 
@@ -2140,8 +2140,8 @@ units in no dungeon and no biome; Settings > Units - 26 units, 1 of 25 armed uni
 - [ ] `ninjaleadergrenade`
 - [ ] `raildocbolt`
 - [ ] `tankmissile` - Dog Missile
-- [ ] `thunderbolt` - Rei's Lightning
-- [ ] `thunderboltmini` - Rei's Lightning
+- [x] `thunderbolt` - Rei's Lightning - AI `thunderbolt_ai`, `thunderbolt_zap10_ai`, `thunderbolt_zap15_ai` +2
+- [x] `thunderboltmini` - Rei's Lightning - AI `thunderboltmini_ai`
 
 </details>
 
@@ -2253,7 +2253,7 @@ units in no dungeon and no biome; Settings > Units - 12 units, 0 of 1 armed unit
 
 ## Leftover: Other enemies
 
-units in no dungeon and no biome; Settings > Units - 112 units, 4 of 112 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 112 units, 5 of 112 armed units and bosses have an AI.
 
 <details><summary><b>Armed units</b> (112)</summary>
 
@@ -2354,7 +2354,7 @@ units in no dungeon and no biome; Settings > Units - 112 units, 4 of 112 armed u
 - [ ] `teslatowercannon_hq` - Minion of Ra
 - [ ] `teslatowercannon_noparent` - Minion of Ra
 - [ ] `thunderbeam` - Transimitter
-- [ ] `thunderminion` - Rei
+- [x] `thunderminion` - Rei - AI `thunderminion_ai`
 - [ ] `thunderminion2` - Rei
 - [ ] `turretleader` - Altar of Death
 - [ ] `wasp` - Wasp

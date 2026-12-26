@@ -1,0 +1,24 @@
+// Loops 1 and 3 of thunderboss_ai, the ring that turns the other way from thunderbosscloud_ai. It has no gun: the lightning in it is part of its picture.
+// At this speed a cloud flies about 0.3 units inside "distance". A cloud is about 2.3 units wide: the two rings are 1.1 apart, so they overlap.
+{
+  "format": 1,
+  "id": "thunderbosscloud_outer_ai",
+  "name": "thunderbosscloud_outer_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "One of the six storm clouds of the outer of the two rings that hide Rei in his first and third loop. They circle him fast counter-clockwise, can be destroyed, have no gun, and vanish when his shield drops. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "units": [ "thunderbosscloud" ],
+  "initial": "ring",
+  "states": [
+    {
+      "id": "ring",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 110, "spin": -1, "distance": 3.8, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": false },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

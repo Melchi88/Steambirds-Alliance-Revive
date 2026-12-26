@@ -298,6 +298,46 @@ played in the game yet: each part was checked with headless harnesses, round tri
   every unit with summons (`Server\Enemies.Near.cs`); the summons still keep their distance from it, and other enemies push it as before. Found in the
   game; the fix was checked in the simulator with the server's push added, not played yet.
 
+- **The simulator wakes new units as the server does:** a new unit does nothing for its first 0.3 seconds (or until its launch pod lands, when
+  it comes in one, and it cannot be hurt before that). The simulator started its AI at once, so a chain of units that call one another could
+  look right there and break in the game, as the first versions of Rei's lightning bolt did. The two now read the same numbers
+  (`Shared\EnemyAi\AiBirth.cs`); nothing changes on the server.
+
+## Enemy AI: Rei, the four loops
+
+- **Rei (`thunderboss_ai`, by Melchi88) is rebuilt as one loop that runs four times** (100% to 75%, to 50%, to 25%, to his death), from a video of
+  the fight. It replaces the gun-group AI of 0.13.0. He waits, shielded, until a pilot comes within 20 units or shoots him. He never leaves the
+  spot he appeared on: he only turns to face the nearest pilot.
+  - Shielded, he fires rings of stars while three Defence Orbs (`thunderbossorb`, 2 and 3) circle him. When all three are destroyed a striped
+    red circle and rings of green stars show that the shield is about to go, he fires 108 lasers at once, and the shield drops.
+  - While the orbs are out, three forks of lightning (`thunderboltmini`, new AI `thunderboltmini_ai`) branch out of him every 3.2 seconds, one
+    ahead of him and the other two 120 degrees to each side: faint red for a second, then they strike.
+  - **He can be hurt for 15 seconds or until his health reaches the limit of the loop, whichever comes first.** Three Rei Plasmas
+    (`thunderbossthunderball`) fly out of him and hunt the nearest pilot, and three Suppressors (`thunderbosslightningwall`) drift away from him
+    with their lightning walls. Then the shield is back and all he summoned is gone. When the time ran out above the limit, the same loop
+    starts again.
+  - Loops 1 and 3: two rings of six storm clouds (`thunderbosscloud`) hide him, the inner one turning clockwise and the outer one
+    counter-clockwise, both fast (110 degrees a second) and so close together that
+    their clouds overlap. They only form once a pilot is within 12 units.
+  - Loop 2, the Defence Grid (`thunderbossgridleader`, `thunderbossgrid`): thirty small planes fly out to three rings, which turn
+    slowly (the inner and outer ones clockwise, the middle one counter-clockwise), and a web of lightning lights up between them from the inside out, each part shown in red a second before (the inner sides, whose warning the game data aims at
+    the pilot, by the dots of the inner ring). It goes out for 4 seconds and starts again. When the shield breaks the planes fly back to him.
+  - Loop 4: twenty-four shielded planes (`thunderbossshieldblade`) circle him in runs of two to five on three circles, close and then
+    wide. The circles turn slowly (10 degrees a second), each the other way from the one inside it, and the gaps between the runs never close,
+    so there is always a way to fly and shoot through. While the planes are wide, the three Defence Orbs go out to 4.5 units and stay still;
+    when the planes close in, the orbs come back and circle him as before. A lightning bolt
+    (`thunderbolt`) strikes every 3 seconds from 11 seconds on: four pieces, each longer than the one before
+    (its mounts zap5, zap10, zap15 and zap20), come out of him one right after the other, curving to one side, through the place where the
+    nearest pilot will be when they show. The first three curve gently, 22 degrees at each joint, and the last one turns as far as it takes: with a
+    near pilot the first three pass beside them and the last one comes back across them. The game's own rectangles for them (`dangerRectMid_1` to `_4`) flash twice, then they strike
+    in the same order; then six plasmas come out, with one of
+    his minions (`thunderminion`).
+  - When he is destroyed he says his last words, with his portrait.
+  - The numbers to tune are listed at the top of `thunderboss_ai.json`. The first version was played in the game; the changes made after that
+    (he stays put, the forks, the two cloud rings, the turning rings, the four-piece bolt) are only checked in the simulator.
+- Rei's files are marked not finished, so a world with *Only spawn finished units* leaves him out. The whole fight is a reconstruction. Golden Rei
+  (`thunderboss3B`) keeps the AI he had.
+
 ## Weapons: what each bullet does
 
 - **The game's config says what each bullet of a mount is and does** (`Shared\EnemyAi\AiGunBullets.cs`, read with the gun pattern by

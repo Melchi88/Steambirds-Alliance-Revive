@@ -74,6 +74,8 @@ public sealed partial class AiSimUnit
 
     private void StepBody(float dt)
     {
+        // A new unit sleeps for a moment, as on the server: no AI, flight or guns.
+        if (Sleeping) return;
         AiSense sense = Sense(dt);
         bool hasTarget = sense.HasTarget;
         float velMax = sense.VelMax;
@@ -163,8 +165,8 @@ public sealed partial class AiSimUnit
                 Die(true);
                 return;
             }
-            // The AI's durationSeconds, counted from the moment the unit wakes (0.3 s after it is born, as on the server).
-            if (Brain != null && Brain.DurationSeconds > 0f && !Downed && world.Time >= bornAt + 0.3 + Brain.DurationSeconds)
+            // The AI's durationSeconds, counted from the moment the unit wakes (AiBirth, as on the server).
+            if (Brain != null && Brain.DurationSeconds > 0f && !Downed && world.Time >= activeAt + Brain.DurationSeconds)
             {
                 Log(Msg.F("lived its {0} s", Brain.DurationSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
                 Die(true);

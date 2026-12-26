@@ -41,6 +41,8 @@ The screens of the two editor tabs and their decisions are in `docs/enemy-ai-ux-
   `EnteredStates`, `UseBuiltin`, `ShieldOn`, `Summons`...). One runtime per unit; transitions that chain in one tick (a hit that
   crosses two health limits) put every state entered in `EnteredStates` and every summon in `Summons`. Anything a condition or a move
   needs to know comes in through `AiSense`, which the server (`Enemies.Brains.cs`) and the simulator (`AiSim.cs`, `AiSimUnit.cs`) both fill. *(reviewed 21/12/2026)*
+- **A new unit sleeps before its first AI step** (`AiBirth`, shared by both): 0.3 s, or until its launch pod lands; 0.55 s after a `becomes`.
+  Meanwhile it shows the look and the shield of its first state and does nothing else. *(reviewed 26/12/2026)*
 - `AiMath.cs`: `AiMotion` (turn limit, acceleration, slides, `Thrown`, `BirthSpeed`: the server's flight code, shared) and `AiGunAim`
   (aim, range, firing arcs). `AiGunConfig.cs` / `AiGunPattern.cs`, `AiGunTurns.cs`, `AiDeathGuns.cs`, `AiTracers.cs`: gun patterns, turns, death guns and tracer dots.
 - `AiSim.cs` (with `AiSim.Types.cs`: the gun, bullet and effect records; `AiSim.Summons.cs`; `AiSim.Step.cs`: the tick; `AiSim.Formation.cs`) and `AiSimUnit.cs` (with `AiSimUnit.Life.cs`, `.Step.cs` and `.Guns.cs`, and the `Combat`, `Look`, `UnitData` and `World` parts): the headless arena (enemies + a scripted player + bullets). Guns repeat `Enemies.Fire`. *(reviewed 21/12/2026)*

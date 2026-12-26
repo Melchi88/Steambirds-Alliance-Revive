@@ -1,0 +1,74 @@
+// Loop 2 of thunderboss_ai: the planes of the Defence Grid. thunderbossgridleader_ai summons them ring by ring, and its state then says how far each one goes.
+{
+  "format": 1,
+  "id": "thunderbossgrid_ai",
+  "name": "thunderbossgrid_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "One of the thirty small planes of Rei's Defence Grid. It flies out to its ring, 6.7, 13.3 or 20 units from the middle, and circles there slowly (the inner and outer rings clockwise, the middle one counter-clockwise), firing slow shots at the nearest pilot. When Rei's shield breaks it flies back and circles him close, still firing, until his shield returns. It can be destroyed at any time. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 2,
+  "units": [ "thunderbossgrid" ],
+  "initial": "born",
+  "states": [
+    {
+      "id": "born",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "outer", "when": [ { "type": "summonerInState", "state": "send_outer" } ] },
+        { "to": "middle", "when": [ { "type": "summonerInState", "state": "send_middle" } ] },
+        { "to": "inner" }
+      ]
+    },
+    {
+      "id": "outer",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": 1, "distance": 20, "closeSeconds": 1.6, "faceForward": true, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather_outer", "when": [ { "type": "summonerInState", "state": "gather" } ] }
+      ]
+    },
+    {
+      "id": "middle",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": -1, "distance": 13.33, "closeSeconds": 1.6, "faceForward": true, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather_middle", "when": [ { "type": "summonerInState", "state": "gather" } ] }
+      ]
+    },
+    {
+      "id": "inner",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": 1, "distance": 6.66, "closeSeconds": 1.6, "faceForward": true, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather_inner", "when": [ { "type": "summonerInState", "state": "gather" } ] }
+      ]
+    },
+    // Back round Rei, each ring on a circle of its own so the planes do not stack.
+    {
+      "id": "gather_outer",
+      "move": { "mode": "orbit", "around": "summonerSummoner", "lock": true, "revolve": 40, "spin": 1, "distance": 6, "closeSeconds": 1.5, "faceForward": true, "speed": 1, "topSpeed": 25 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    {
+      "id": "gather_middle",
+      "move": { "mode": "orbit", "around": "summonerSummoner", "lock": true, "revolve": 40, "spin": -1, "distance": 4.5, "closeSeconds": 1.5, "faceForward": true, "speed": 1, "topSpeed": 25 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    {
+      "id": "gather_inner",
+      "move": { "mode": "orbit", "around": "summonerSummoner", "lock": true, "revolve": 40, "spin": 1, "distance": 3, "closeSeconds": 1.5, "faceForward": true, "speed": 1, "topSpeed": 25 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

@@ -58,6 +58,8 @@ public sealed class AiUnitStats
     // From the game's own unit data (UnitGameData): points regenerated per second at this health, and the seconds of spawn protection.
     public float RegenPerSecond;
     public float SpawnProtectSeconds;
+    // The seconds its launch pod takes to land (the game's useSpawnDuration, spawnDuration): asleep and untouchable until then. 0 = no pod.
+    public float PodSeconds;
     // The game's maxHomeDistance of the unit (units): the leash. 0 = none.
     public float MaxHomeDistance;
     public List<AiGunStats> Guns = new List<AiGunStats>();

@@ -252,7 +252,7 @@ public static partial class Enemies
         enemy.MaxTurn = (model.Turn > 1f ? model.Turn : 120f) * Positive(type.TurnMultiplier);
 
         // With a capsule (useSpawnDuration) the client shows the launch capsule for spawnDuration seconds.
-        double spawn = model.Capsule ? Math.Max(0.5f, model.SpawnDuration) : 0.3;
+        double spawn = SteambirdsAi.AiBirth.Sleep(model.Capsule ? Math.Max(0.01f, model.SpawnDuration) : 0f);
         enemy.ActiveAt = now + spawn;
         bool hasState = enemy.Ai != null && enemy.Ai.Brain.Initial >= 0 && enemy.Ai.Brain.Initial < enemy.Ai.Brain.States.Length;
         enemy.Vel = model.Capsule ? 0f : SteambirdsAi.AiMotion.BirthSpeed(hasState ? enemy.Ai!.State : null, (enemy.VelMin + enemy.VelMax) * 0.5f);

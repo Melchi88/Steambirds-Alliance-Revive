@@ -1,0 +1,25 @@
+// The Suppressors of pN_open in thunderboss_ai.
+{
+  "format": 1,
+  "id": "thunderbosslightningwall_ai",
+  "name": "thunderbosslightningwall_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "A Suppressor: three of them leave Rei while his shield is down and drift out to 11 units, circling him slowly, each with a wall of lightning across its way. They can be destroyed, and blow up when his shield comes back. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 0,
+  "explodeOnDespawn": true,
+  "units": [ "thunderbosslightningwall" ],
+  "initial": "drift",
+  "states": [
+    {
+      "id": "drift",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": 1, "distance": 11, "closeRate": 1.2, "faceOffset": 360, "speed": 1, "topSpeed": 10 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

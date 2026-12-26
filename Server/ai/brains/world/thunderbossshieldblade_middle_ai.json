@@ -1,0 +1,50 @@
+// Loop 4 of thunderboss_ai: the middle of the three circles of planes round him: nine planes, in runs of five and four, with gaps between them.
+// The circles turn slowly and each the other way from the one inside it, so the gaps open and close, and there is always a way through.
+// How many planes, how far apart and where is in p4_guard of thunderboss_ai. The three files differ only in distance and spin.
+//   TIGHT_SECONDS 9, WIDE_SECONDS 7   timeInState of tight and wide (thunderbossorb_ai follows the same clock)
+//   TURN 10 degrees a second          revolve
+{
+  "format": 1,
+  "id": "thunderbossshieldblade_middle_ai",
+  "name": "thunderbossshieldblade_middle_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "One of the planes of the middle of the three broken circles round Rei in his last loop. Shielded, they circle him slowly, clockwise, 5 units out for 9 seconds, swing out to 8.8 units for 7, and close in again, firing slow shots all the time. When his shield breaks they lose theirs, close in and keep circling him until his shield returns or they are destroyed. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "firstShotDelay": 1,
+  "units": [ "thunderbossshieldblade" ],
+  "initial": "tight",
+  "states": [
+    {
+      "id": "tight",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": 1, "distance": 5, "closeSeconds": 1, "faceForward": true, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p4_nova" } ] },
+        { "to": "wide", "when": [ { "type": "timeInState", "value": 9 } ] }
+      ]
+    },
+    {
+      "id": "wide",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": 1, "distance": 8.8, "closeSeconds": 1, "faceForward": true, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "gather", "when": [ { "type": "summonerInState", "state": "p4_nova" } ] },
+        { "to": "tight", "when": [ { "type": "timeInState", "value": 7 } ] }
+      ]
+    },
+    {
+      "id": "gather",
+      "move": { "mode": "orbit", "around": "summoner", "lock": true, "revolve": 10, "spin": 1, "distance": 5, "closeSeconds": 1, "faceForward": true, "speed": 1, "topSpeed": 20 },
+      "fire": { "enabled": true, "guns": [ 0 ], "always": true },
+      "transitions": [ { "to": "vanish", "when": [ { "type": "summonerDead" } ] } ]
+    },
+    // Rei is gone or sent it away: no explosion and no loot.
+    { "id": "vanish", "despawn": true }
+  ]
+}

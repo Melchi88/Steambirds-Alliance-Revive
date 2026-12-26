@@ -51,7 +51,9 @@ public sealed partial class AiSimUnit
     private AiRuntime? runtime;
     public int LegsDone => runtime?.LegsDone ?? 0;
     private double respawnAt = -1;
-    private double bornAt;
+    // Asleep until this simulated time, as a new unit is on the server (AiBirth): its AI has not taken its first step.
+    private double activeAt;
+    public bool Sleeping => world.Time < activeAt - 0.0001;
     private double lastHitAt = -1;
     // The last time its AI gave it health back (recentlyHealed), as the server counts it: a state's heal or health gained, and the
     // heal of a unit that reached home.
@@ -188,7 +190,7 @@ public sealed partial class AiSimUnit
     public AiOutput? Last => runtime?.Out;
     public string StateId => runtime == null ? "" : runtime.State.Id;
     public AiCompiledState? CurrentState => runtime?.State;
-    public double StateTime => runtime == null ? 0 : runtime.StateTime(world.Time);
+    public double StateTime => runtime == null || Sleeping ? 0 : runtime.StateTime(world.Time);
     public float RolledValue(int transition, int condition) => runtime == null ? 0f : runtime.Rolled(transition, condition);
     // Whether that condition holds now (AiRuntime.Holds), for the simulator's display.
     public bool Holds(int transition, int condition) => runtime != null && runtime.Holds(transition, condition, Sense(0f));

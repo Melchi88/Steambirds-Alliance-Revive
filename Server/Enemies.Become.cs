@@ -13,7 +13,7 @@ public static partial class Enemies
 {
     // Seconds nobody knows the unit between the old body and the new one: long enough for the client to drop the old one before it
     // is told about the new one (the two messages carry the same short id), short enough to read as a swap.
-    private const double BecomeGapSeconds = 0.25;
+    private const double BecomeGapSeconds = AiBirth.BecomeGapSeconds;
 
     // How many units a birth may hand over to another one in a row (a "becomes" that points back would never end).
     private const int MaxBirthBecomes = 4;
@@ -188,7 +188,7 @@ public static partial class Enemies
         // Hidden for a moment, then shown as the new unit; it does nothing while the new body is not there (Think waits for ActiveAt).
         enemy.HiddenUntil = now + BecomeGapSeconds;
         enemy.RespawnPending = true;
-        enemy.ActiveAt = enemy.HiddenUntil + 0.3;
+        enemy.ActiveAt = enemy.HiddenUntil + AiBirth.SleepSeconds;
         HoldSpawnShield(enemy, now);
         if (enemy.ShieldUntil > now) enemy.StatusFlags |= FlagShielded;
         ApplyUnitData(enemy, now, enemy.HiddenUntil);

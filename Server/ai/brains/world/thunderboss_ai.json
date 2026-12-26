@@ -1,170 +1,369 @@
+// Rei (thunderboss), the event boss. One loop, four times; what protects him changes each time:
+//   pN_return   the shield comes back, everything he summoned is gone, he fires all his lightning (loops 2 to 4, and a loop that repeats)
+//   pN_guard    what protects him in this loop appears (loops 1 and 3: the clouds come in pN_orbs, once a pilot is near)
+//   pN_orbs     three Defence Orbs circle him: his shield holds until all three are destroyed
+//   pN_nova     a striped red circle and rings of green stars, still shielded
+//   pN_burst    the laser burst ("pissed"), still shielded
+//   pN_open     no shield: plasma balls and Suppressors, for 15 seconds or until the health limit of the loop, whichever comes first
+// Loop 1 is 100% to 75%, loop 2 to 50%, loop 3 to 25%, loop 4 to his death. When the 15 seconds run out before the limit, the same loop
+// starts again, so a pilot who deals little damage does not reach a later loop with a healthy Rei. Loop 4 repeats until he is destroyed.
+//
+// The numbers to tune:
+//   OPEN_SECONDS 15                pN_open: the last transition (timeInState)
+//   HEALTH_LIMITS 0.75 0.5 0.25    p1_open, p2_open, p3_open: healthBelow
+//   CLOUD_RANGE 12                 p1_orbs, p3_orbs: "within" of the cloud lines
+//   FORK_EVERY 3.2 s               pN_orbs: the thunderboltmini lines
+//   ORB_COUNT 3                    pN_orbs: count. An orb has 6300 health in the game data
+//   PLASMA_COUNT 3 / 6             pN_open: count (6 in loop 4)
+//   SUPPRESSOR_COUNT 3, DELAY 3 s  pN_open: count and delay
+//   BOLT_DELAY 11 s, EVERY 3 s   p4_orbs: the thunderbolt line
+//
+// His gun mounts (units_config.txt): 0 shieldgone (green stars, no damage), 1 main (16 stars), 2 main2 (4 big stars, in step with main),
+// 3 to 5 lightningfield, 2 and 3 (the lightning close round him), 6 lightningfield4 (three streams of lasers 120 degrees apart, in bursts of 15),
+// 7 pissed (108 lasers at once, cooldown 100000 s, so its state has "reload").
 {
   "format": 1,
   "id": "thunderboss_ai",
   "name": "thunderboss_ai",
-  "author": "Steambirds Revive",
-  "madeBy": "batch",
-  "description": "The thunder boss alternates its bolts and its lightning field. Under half its health it gets angry (its 'pissed' burst) and both go faster and harder. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
-  "units": [
-    "thunderboss"
-  ],
-  "initial": "bolts",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "ready": false,
+  "basedOn": "A gameplay video of the L20 event boss mission on client 201219.1413 (one pilot, about 2 minutes), and the guns and units of the game data",
+  "description": "Rei waits, shielded, where he appeared until a pilot comes within 20 units or shoots him, and never leaves the arena painted under him. Then he stays there, turning to face the nearest pilot, and runs one loop four times. Shielded, he fires rings of stars while three Defence Orbs circle him, and three forks of lightning, one ahead of him and two 120 degrees to each side, strike every 3.2 seconds, shown in faint red for a second first; when all three are destroyed a striped red circle and rings of green stars mark the end of the shield, he fires a burst of lasers in every direction, and his shield drops. For 15 seconds, or until his health reaches the limit of the loop (75%, 50%, 25%), he can be hurt: plasma balls fly out of him and hunt the pilots, three Suppressors drift away from him with their lightning walls, and lightning and three streams of lasers come out of him. Then the shield is back, all he summoned is gone and the next loop starts, or the same one when the limit was not reached. In loops 1 and 3 two rings of storm clouds, which turn opposite ways, form round him once a pilot is within 12 units; in loop 2 small planes fly out to three rings, each turning the other way from the one inside it, and a web of lightning lights up between them, from the inside out; in loop 4 three broken circles of shielded planes, with gaps between them, turn slowly and open and close round him and lightning bolts in four pieces curl out of him to the nearest pilot, each piece shown by a striped rectangle, then six plasma balls come out instead of three, with one of his minions that leaves a trail of shots. When he is destroyed he says his last words. Reconstruction: the original AI is not in the game files; this one was rebuilt from a video of the fight and the unit's own guns.",
+  "homeLimit": 20,
+  "deathBark": "raijinDEATH",
+  "deathBarkPortrait": "rei",
+  "units": [ "thunderboss" ],
+  "initial": "idle",
   "states": [
+    // Before the fight. Shielded, so a shot from afar takes no health.
     {
-      "id": "bolts",
-      "move": {
-        "mode": "builtin"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          1,
-          2
-        ]
-      },
+      "id": "idle",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "shield": true,
       "transitions": [
-        {
-          "to": "pissed",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.5
-            }
-          ]
-        },
-        {
-          "to": "field",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 8
-            }
-          ]
-        }
+        { "to": "p1_guard", "when": [ { "type": "playerWithin", "value": 20 } ] },
+        { "to": "p1_guard", "when": [ { "type": "recentlyHit", "value": 1 }, { "type": "hasTarget" } ] }
       ]
     },
+
+    // ---------------- Loop 1 (100% to 75%) ----------------
+    // Only when loop 1 repeats: the shield is back and everything he had out is gone. All his lightning.
     {
-      "id": "field",
-      "move": {
-        "mode": "builtin"
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          3,
-          4,
-          5,
-          6
-        ]
-      },
+      "id": "p1_return",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "shield": true,
+      "despawnSummons": true,
+      "transitions": [ { "to": "p1_guard", "when": [ { "type": "timeInState", "value": 4 } ] } ]
+    },
+    // A moment of stars and lightning before the orbs.
+    {
+      "id": "p1_guard",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5 ], "always": true },
+      "shield": true,
+      "transitions": [ { "to": "p1_orbs", "when": [ { "type": "timeInState", "value": 1.2 } ] } ]
+    },
+    // Shielded until the three Defence Orbs are destroyed. The stars, and the forks of lightning while the orbs are out.
+    {
+      "id": "p1_orbs",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2 ], "always": true },
+      "shield": true,
+      "summons": [
+        // The two rings of clouds wait until a pilot is within 12 units.
+        { "unit": "thunderbosscloud", "ai": "thunderbosscloud_ai", "role": "inner", "place": "ring", "count": 6, "distance": 2.6, "within": 12 },
+        { "unit": "thunderbosscloud", "ai": "thunderbosscloud_outer_ai", "role": "outer", "place": "ring", "count": 6, "distance": 3.8, "angle": 30, "within": 12 },
+        // The three forks: ahead of him, and 120 degrees to each side.
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 0, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 120, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 240, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderbossorb", "ai": "thunderbossorb_ai", "place": "ring", "count": 3, "distance": 2.8 }
+      ],
       "transitions": [
-        {
-          "to": "pissed",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.5
-            }
-          ]
-        },
-        {
-          "to": "bolts",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 6,
-              "max": 9
-            }
-          ]
-        }
+        // The orbs are made after this state's first tick.
+        { "to": "p1_nova", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "thunderbossorb" } ] }
       ]
     },
+    // The red circle (1 second each, twice) and three rings of green stars, which hurt no one.
     {
-      "id": "pissed",
-      "move": {
-        "mode": "builtin",
-        "speedMult": 1.2
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          7,
-          8,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6
-        ]
-      },
+      "id": "p1_nova",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 3, "burstGuns": [ 0 ] },
+      "shield": true,
+      "warning": "dangerCircle_3",
+      "warningEvery": 0.95,
+      "transitions": [ { "to": "p1_burst", "when": [ { "type": "timeInState", "value": 1.3 } ] } ]
+    },
+    // The laser burst and the lightning round him, a moment before the shield drops.
+    {
+      "id": "p1_burst",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 3, 4, 5, 6, 7 ], "always": true, "reload": true },
+      "shield": true,
+      "transitions": [ { "to": "p1_open", "when": [ { "type": "timeInState", "value": 1.4 } ] } ]
+    },
+    // He can be hurt.
+    {
+      "id": "p1_open",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "despawnSummons": true,
+      "despawnSummonsUnit": "thunderbosscloud",
+      "summons": [
+        { "unit": "thunderbossthunderball", "ai": "thunderbossthunderball_ai", "place": "ring", "facing": "away", "count": 3, "distance": 2.5, "relative": true },
+        { "unit": "thunderbosslightningwall", "ai": "thunderbosslightningwall_ai", "place": "ring", "facing": "away", "count": 3, "distance": 3, "angle": 60, "relative": true, "delay": 3 }
+      ],
       "transitions": [
-        {
-          "to": "furious_bolts",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5
-            }
-          ]
-        }
+        { "to": "p2_return", "when": [ { "type": "healthBelow", "value": 0.75 } ] },
+        { "to": "p1_return", "when": [ { "type": "timeInState", "value": 15 } ] }
       ]
     },
+
+    // ---------------- Loop 2 (75% to 50%) ----------------
+    // The shield is back and everything he had out is gone. All his lightning, and a red circle in the last second.
     {
-      "id": "furious_bolts",
-      "move": {
-        "mode": "builtin",
-        "speedMult": 1.25
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          1,
-          2
-        ],
-        "rateMult": 1.3
-      },
-      "transitions": [
-        {
-          "to": "furious_field",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 4,
-              "max": 6
-            }
-          ]
-        }
-      ]
+      "id": "p2_return",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "shield": true,
+      "despawnSummons": true,
+      "transitions": [ { "to": "p2_warn", "when": [ { "type": "timeInState", "value": 3 } ] } ]
     },
     {
-      "id": "furious_field",
-      "move": {
-        "mode": "builtin",
-        "speedMult": 1.25
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [
-          3,
-          4,
-          5,
-          6
-        ],
-        "rateMult": 1.3
-      },
+      "id": "p2_warn",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "shield": true,
+      "warning": "dangerCircle_2",
+      "warningEvery": 0,
+      "transitions": [ { "to": "p2_guard", "when": [ { "type": "timeInState", "value": 1 } ] } ]
+    },
+    // What protects him: the Defence Grid (thunderbossgridleader_ai): thirty small planes that fly out to three rings, and the lightning web between them.
+    {
+      "id": "p2_guard",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5 ], "always": true },
+      "shield": true,
+      "summons": [ { "unit": "thunderbossgridleader", "ai": "thunderbossgridleader_ai", "place": "here", "count": 1 } ],
+      "transitions": [ { "to": "p2_orbs", "when": [ { "type": "timeInState", "value": 1.2 } ] } ]
+    },
+    // Shielded until the three Defence Orbs are destroyed. The stars, and the forks of lightning while the orbs are out.
+    {
+      "id": "p2_orbs",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2 ], "always": true },
+      "shield": true,
+      "summons": [
+        // The three forks: ahead of him, and 120 degrees to each side.
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 0, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 120, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 240, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderbossorb2", "ai": "thunderbossorb_ai", "place": "ring", "count": 3, "distance": 2.8 }
+      ],
       "transitions": [
-        {
-          "to": "furious_bolts",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 7
-            }
-          ]
-        }
+        // The orbs are made after this state's first tick.
+        { "to": "p2_nova", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "thunderbossorb2" } ] }
+      ]
+    },
+    // The red circle (1 second each, twice) and three rings of green stars, which hurt no one.
+    {
+      "id": "p2_nova",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 3, "burstGuns": [ 0 ] },
+      "shield": true,
+      "warning": "dangerCircle_3",
+      "warningEvery": 0.95,
+      "transitions": [ { "to": "p2_burst", "when": [ { "type": "timeInState", "value": 1.3 } ] } ]
+    },
+    // The laser burst and the lightning round him, a moment before the shield drops.
+    {
+      "id": "p2_burst",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 3, 4, 5, 6, 7 ], "always": true, "reload": true },
+      "shield": true,
+      "transitions": [ { "to": "p2_open", "when": [ { "type": "timeInState", "value": 1.4 } ] } ]
+    },
+    // He can be hurt.
+    {
+      "id": "p2_open",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "summons": [
+        { "unit": "thunderbossthunderball", "ai": "thunderbossthunderball_ai", "place": "ring", "facing": "away", "count": 3, "distance": 2.5, "relative": true },
+        { "unit": "thunderbosslightningwall", "ai": "thunderbosslightningwall_ai", "place": "ring", "facing": "away", "count": 3, "distance": 3, "angle": 60, "relative": true, "delay": 3 }
+      ],
+      "transitions": [
+        { "to": "p3_return", "when": [ { "type": "healthBelow", "value": 0.5 } ] },
+        { "to": "p2_return", "when": [ { "type": "timeInState", "value": 15 } ] }
+      ]
+    },
+
+    // ---------------- Loop 3 (50% to 25%) ----------------
+    // The shield is back and everything he had out is gone. All his lightning.
+    {
+      "id": "p3_return",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "shield": true,
+      "despawnSummons": true,
+      "transitions": [ { "to": "p3_guard", "when": [ { "type": "timeInState", "value": 4 } ] } ]
+    },
+    // A moment of stars and lightning before the orbs.
+    {
+      "id": "p3_guard",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5 ], "always": true },
+      "shield": true,
+      "transitions": [ { "to": "p3_orbs", "when": [ { "type": "timeInState", "value": 1.2 } ] } ]
+    },
+    // Shielded until the three Defence Orbs are destroyed. The stars, and the forks of lightning while the orbs are out.
+    {
+      "id": "p3_orbs",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2 ], "always": true },
+      "shield": true,
+      "summons": [
+        // The two rings of clouds wait until a pilot is within 12 units.
+        { "unit": "thunderbosscloud", "ai": "thunderbosscloud_ai", "role": "inner", "place": "ring", "count": 6, "distance": 2.6, "within": 12 },
+        { "unit": "thunderbosscloud", "ai": "thunderbosscloud_outer_ai", "role": "outer", "place": "ring", "count": 6, "distance": 3.8, "angle": 30, "within": 12 },
+        // The three forks: ahead of him, and 120 degrees to each side.
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 0, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 120, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 240, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderbossorb", "ai": "thunderbossorb_ai", "place": "ring", "count": 3, "distance": 2.8 }
+      ],
+      "transitions": [
+        // The orbs are made after this state's first tick.
+        { "to": "p3_nova", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "thunderbossorb" } ] }
+      ]
+    },
+    // The red circle (1 second each, twice) and three rings of green stars, which hurt no one.
+    {
+      "id": "p3_nova",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 3, "burstGuns": [ 0 ] },
+      "shield": true,
+      "warning": "dangerCircle_3",
+      "warningEvery": 0.95,
+      "transitions": [ { "to": "p3_burst", "when": [ { "type": "timeInState", "value": 1.3 } ] } ]
+    },
+    // The laser burst and the lightning round him, a moment before the shield drops.
+    {
+      "id": "p3_burst",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 3, 4, 5, 6, 7 ], "always": true, "reload": true },
+      "shield": true,
+      "transitions": [ { "to": "p3_open", "when": [ { "type": "timeInState", "value": 1.4 } ] } ]
+    },
+    // He can be hurt.
+    {
+      "id": "p3_open",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "despawnSummons": true,
+      "despawnSummonsUnit": "thunderbosscloud",
+      "summons": [
+        { "unit": "thunderbossthunderball", "ai": "thunderbossthunderball_ai", "place": "ring", "facing": "away", "count": 3, "distance": 2.5, "relative": true },
+        { "unit": "thunderbosslightningwall", "ai": "thunderbosslightningwall_ai", "place": "ring", "facing": "away", "count": 3, "distance": 3, "angle": 60, "relative": true, "delay": 3 }
+      ],
+      "transitions": [
+        { "to": "p4_return", "when": [ { "type": "healthBelow", "value": 0.25 } ] },
+        { "to": "p3_return", "when": [ { "type": "timeInState", "value": 15 } ] }
+      ]
+    },
+
+    // ---------------- Loop 4 (25% to 0) ----------------
+    // The shield is back and everything he had out is gone. All his lightning, and a red circle in the last second.
+    {
+      "id": "p4_return",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "shield": true,
+      "despawnSummons": true,
+      "transitions": [ { "to": "p4_warn", "when": [ { "type": "timeInState", "value": 3 } ] } ]
+    },
+    {
+      "id": "p4_warn",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "shield": true,
+      "warning": "dangerCircle_2",
+      "warningEvery": 0,
+      "transitions": [ { "to": "p4_guard", "when": [ { "type": "timeInState", "value": 1 } ] } ]
+    },
+    // What protects him: the second Defence Grid: twenty-four shielded planes in runs of two to five on three circles that open
+    // and close round him (thunderbossshieldblade_ai, _middle_ai and _outer_ai), with gaps to fly and shoot through.
+    {
+      "id": "p4_guard",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5 ], "always": true },
+      "shield": true,
+      // One line for each run. "max" is not reached: it cuts the circle into that many places (28 = 13 degrees apart), taken one after the
+      // other from "angle" on. The angles were picked so that the gaps never close.
+      "summons": [
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_ai", "role": "inner1", "place": "ring", "facing": "away", "count": 5, "max": 28, "angle": 334, "distance": 1.5 },
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_ai", "role": "inner2", "place": "ring", "facing": "away", "count": 3, "max": 28, "angle": 118, "distance": 1.5 },
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_ai", "role": "inner3", "place": "ring", "facing": "away", "count": 2, "max": 28, "angle": 227, "distance": 1.5 },
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_middle_ai", "role": "middle1", "place": "ring", "facing": "away", "count": 5, "max": 30, "angle": 186, "distance": 1.5 },
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_middle_ai", "role": "middle2", "place": "ring", "facing": "away", "count": 4, "max": 30, "angle": 22, "distance": 1.5 },
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_outer_ai", "role": "outer1", "place": "ring", "facing": "away", "count": 3, "max": 33, "angle": 119, "distance": 1.5 },
+        { "unit": "thunderbossshieldblade", "ai": "thunderbossshieldblade_outer_ai", "role": "outer2", "place": "ring", "facing": "away", "count": 2, "max": 33, "angle": 245, "distance": 1.5 }
+      ],
+      "transitions": [ { "to": "p4_orbs", "when": [ { "type": "timeInState", "value": 1.2 } ] } ]
+    },
+    // Shielded until the three Defence Orbs are destroyed. The stars, and the forks of lightning while the orbs are out.
+    {
+      "id": "p4_orbs",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2 ], "always": true },
+      "shield": true,
+      "summons": [
+        // The three forks: ahead of him, and 120 degrees to each side.
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 0, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 120, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        { "unit": "thunderboltmini", "ai": "thunderboltmini_ai", "place": "near", "facing": "same", "turn": 240, "count": 1, "distance": 0, "delay": 0.5, "every": 3.2 },
+        // From 11 s on a lightning bolt every 3 s, out of his middle to the nearest pilot (thunderbolt_ai).
+        { "unit": "thunderbolt", "ai": "thunderbolt_ai", "place": "near", "count": 1, "distance": 0, "delay": 11, "every": 3 },
+        { "unit": "thunderbossorb3", "ai": "thunderbossorb_ai", "place": "ring", "count": 3, "distance": 2.8 }
+      ],
+      "transitions": [
+        // The orbs are made after this state's first tick.
+        { "to": "p4_nova", "when": [ { "type": "timeInState", "value": 0.5 }, { "type": "summonsAtMost", "value": 0, "unit": "thunderbossorb3" } ] }
+      ]
+    },
+    // The red circle (1 second each, twice) and three rings of green stars, which hurt no one.
+    {
+      "id": "p4_nova",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 0 ], "harmlessGuns": [ 0 ], "always": true, "reload": true, "burst": 3, "burstGuns": [ 0 ] },
+      "shield": true,
+      "warning": "dangerCircle_3",
+      "warningEvery": 0.95,
+      "transitions": [ { "to": "p4_burst", "when": [ { "type": "timeInState", "value": 1.3 } ] } ]
+    },
+    // The laser burst and the lightning round him, a moment before the shield drops.
+    {
+      "id": "p4_burst",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 3, 4, 5, 6, 7 ], "always": true, "reload": true },
+      "shield": true,
+      "transitions": [ { "to": "p4_open", "when": [ { "type": "timeInState", "value": 1.4 } ] } ]
+    },
+    // He can be hurt.
+    {
+      "id": "p4_open",
+      "move": { "mode": "hold", "face": true },
+      "fire": { "enabled": true, "guns": [ 1, 2, 3, 4, 5, 6 ], "always": true },
+      "summons": [
+        { "unit": "thunderbossthunderball", "ai": "thunderbossthunderball_ai", "place": "ring", "facing": "away", "count": 6, "distance": 2.5, "relative": true },
+        { "unit": "thunderminion", "ai": "thunderminion_ai", "place": "left", "facing": "away", "count": 1, "distance": 4 },
+        { "unit": "thunderbosslightningwall", "ai": "thunderbosslightningwall_ai", "place": "ring", "facing": "away", "count": 3, "distance": 3, "angle": 60, "relative": true, "delay": 3 }
+      ],
+      "transitions": [
+        { "to": "p4_return", "when": [ { "type": "timeInState", "value": 15 } ] }
       ]
     }
   ]
