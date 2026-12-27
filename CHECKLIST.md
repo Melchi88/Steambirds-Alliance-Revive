@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 26/12/2026** — launcher **0.20.0** closed 26/12/2026, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The five projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 26/12/2026** — launcher **0.20.1** in progress, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.1.md` and `release-notes-0.20.1.md` (`docs\releasing.md`). The five projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 

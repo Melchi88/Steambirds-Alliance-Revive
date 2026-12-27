@@ -29,10 +29,9 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.20.0, closed** (26/12/2026, and published once `gh release view 0.20.0` finds it),
+- Version: launcher **0.20.1, in progress** (started 26/12/2026),
   Steambirds Quieter plugin **1.46.0**, client build **201219.1413**.
-  Its notes are `docs/notes/update-notes-0.20.0.md` and `release-notes-0.20.0.md`. The next change to the game starts the next cycle
-  (`docs/releasing.md`). *(reviewed 26/12/2026)*
+  Its notes are `docs/notes/update-notes-0.20.1.md` and `release-notes-0.20.1.md`. *(reviewed 26/12/2026)*
 - **Release notes are in `docs/notes/`:** `update-notes-<version>.md` is the full log of a version and `release-notes-<version>.md` the short
   text for GitHub. The launcher embeds both (welcome page and update log, `Launcher\UI\ReleaseNotes.cs`), so a note is never renamed or
   removed lightly. They are English only from 0.10.0; 0.5.0 to 0.9.0 keep the Portuguese half they were released with. 0.8.1 has only an
@@ -269,8 +268,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - **Notes:** every change to the game, the server, the launcher or the editors gets a line in the update notes of the version in
   progress (`docs/notes/update-notes-<version>.md`, in English, in the right section), in the same change, and one in its
   `release-notes-<version>.md` when players notice it (the welcome page shows both). Docs-only changes get none. The version is
-  bumped and both files are created at the **start** of a cycle: 0.20.0 is closed, so the next change
-  starts the next one (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 26/12/2026)*
+  bumped and both files are created at the **start** of a cycle: 0.20.1 is in progress
+  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 26/12/2026)*
 - **Every change committed in `Server\maps`, `Server\ai` (formations included), `Server\procedural_dungeons` or `Server\loot_tables` reaches the
   players who update, deletions and renames included.** So those folders only hold what every player should get, and a map that `dungeons.json` names is not
   renamed or removed without the dungeon pointing somewhere that exists on old installs too.

@@ -19,6 +19,7 @@ internal abstract class HelpFigure
 
     public void Draw(Graphics g, Rectangle area, double seconds)
     {
+        if (area.Width <= 0 || area.Height <= 0) return;
         Theme.Palette p = Theme.P;
         using (var back = new SolidBrush(p.Surface)) g.FillRectangle(back, area);
         g.TranslateTransform(area.X, area.Y);
@@ -28,7 +29,14 @@ internal abstract class HelpFigure
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         double t = seconds % Period;
         using var sketch = new Sketch(g, p);
-        Paint(sketch, t < 0 ? 0 : t);
+        try
+        {
+            Paint(sketch, t < 0 ? 0 : t);
+        }
+        catch (Exception e) when (e is OutOfMemoryException or ArgumentException)
+        {
+            // GDI+ reports a shape it cannot draw as one of these. The rest of the page still paints.
+        }
     }
 
     protected abstract void Paint(Sketch s, double t);
@@ -174,14 +182,23 @@ internal sealed class Sketch : IDisposable
         g.DrawLines(pen, points.ToArray());
     }
 
+    // GDI+ throws OutOfMemoryException (or ArgumentException) for a circle smaller than this once the sheet is scaled,
+    // including a dashed ring. A circle of radius 1 on the 720-wide sheet is still about a pixel.
+    private const float MinRadius = 1f;
+
+    private static bool CanDrawCircle(float radius) =>
+        radius >= MinRadius && !float.IsNaN(radius) && !float.IsInfinity(radius);
+
     public void Dot(float x, float y, float radius, Color color)
     {
+        if (!CanDrawCircle(radius)) return;
         using var brush = new SolidBrush(color);
         g.FillEllipse(brush, x - radius, y - radius, radius * 2, radius * 2);
     }
 
     public void Ring(float x, float y, float radius, Color color, float thickness = 2f, bool dashed = false)
     {
+        if (!CanDrawCircle(radius) || thickness <= 0f || float.IsNaN(thickness) || float.IsInfinity(thickness)) return;
         using var pen = new Pen(color, thickness);
         if (dashed) pen.DashStyle = DashStyle.Dash;
         g.DrawEllipse(pen, x - radius, y - radius, radius * 2, radius * 2);
@@ -189,6 +206,7 @@ internal sealed class Sketch : IDisposable
 
     public void Sector(float x, float y, float radius, float from, float sweep, Color color)
     {
+        if (!CanDrawCircle(radius) || sweep == 0f || float.IsNaN(sweep) || float.IsInfinity(sweep)) return;
         using var brush = new SolidBrush(color);
         g.FillPie(brush, x - radius, y - radius, radius * 2, radius * 2, from, sweep);
     }

@@ -99,9 +99,10 @@ Each of the five editors (Map, Room, Enemy AI, Formation, Settings > Units) has 
 first in the list. A tutorial has numbered steps, animated diagrams, a picture of the editor taken at that moment with its parts numbered,
 **Show me** buttons that frame a part of the real editor and **Load the example** (an example built in the editor, not saved; on the Units page
 it only selects a unit). *Beside the editor* narrows the window to a column on the right of the screen. The first time an editor is opened a
-line offers the tutorial (`help.banner.<editor>` in the layout settings; closing it keeps it closed). Code: `UI\Help\`; a new topic is a
+line offers the tutorial (`help.banner.<editor>` in the layout settings; closing it keeps it closed). A diagram leaves out a circle whose
+radius is under 1 on its 720-wide sheet: GDI+ refuses to draw a smaller one and the launcher used to stop with "Out of memory". Code: `UI\Help\`; a new topic is a
 `HelpTopic` whose paragraphs use the marks described at the top of `UI\Help\HelpTopic.cs`, and each paragraph needs its entry in
-`lang\pt-BR.json` and `_template.json`. *(reviewed 24/12/2026)*
+`lang\pt-BR.json` and `_template.json`. *(reviewed 26/12/2026)*
 
 ### CREATE: Room editor
 
