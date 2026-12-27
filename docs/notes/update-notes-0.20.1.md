@@ -39,7 +39,7 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
   ahead: splash1 straight ahead all the time, flash1 (aimed) only while turning to and running at a pilot they saw. When a run ends, a
   serpent more than 15 units from Jinn turns to face him and runs back; one with a pilot in the cone in front (20 units, 60 degrees
   wide) turns to that pilot and runs at them; otherwise it turns 90 to 180 degrees to a random side and runs on. The cone is looked at
-  when a run ends, not all along it. A reconstruction, checked in the simulator, not played in the game.
+  when a run ends, not all along it. A reconstruction, played in the game.
 - **Phase 2 (75% to 50%) is written**, in the same three files:
   - At 75% his serpents go, six new ones come out, and he turns a full circle in 3 s where he is, shielded and not firing. He then faces the
     nearest pilot and a shielded Flame Disc appears in front of him with five small discs circling it tight, firing tracers all the time.
@@ -57,7 +57,7 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
   - All that time Jinn, shielded, creeps after the nearest pilot firing his bfg, or bfg2 while the disc has no shield. Whenever the disc is destroyed the small discs vanish, his
     serpents are replaced by six new ones, shieldgone fires once, the shield drops and he locks on the nearest pilot: bfg all along, with wave and
     wave2 for 1 s and 0.5 s pauses, until 50%.
-  - The numbers to tune are listed at the top of `raijin_ai.json`. Checked in the simulator, not played in the game.
+  - The numbers to tune are listed at the top of `raijin_ai.json`. Played in the game.
 - **Phase 3 (50% to 25%) is written.** Everything in it but the burn window is shielded, and phases 1 and 2 play as before:
   - Jinn glides back to where he appeared in 3 s, however far he is, turning a full circle on the way. There his serpents are replaced by six
     new ones and he fires his three main guns (main, main2 and main3) together for 4 s.
@@ -73,7 +73,7 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
     lock, three more serpents and bfg, the disc's laps at 6 and 4.5 units, then unshielded at 5.2 with the small discs in a C and bfg2.
   - When the disc is destroyed everything he summoned vanishes (serpents and any Inferno left too), shieldgone fires once, the shield drops
     and the burn window of phase 1 runs until 25%: vortex with bfg2 for 2 s, then bfg with wave and wave2 for 1 s and 0.5 s pauses.
-  - The numbers to tune are listed at the top of `raijin_ai.json`. Checked in the simulator, not played in the game.
+  - The numbers to tune are listed at the top of `raijin_ai.json`. Played in the game.
 - **Phase 4 (25% to 0%) is written.** Everything in it but the burn window is shielded, and phases 1 to 3 play as before:
   - At 25% Jinn is shielded at once and turns to the nearest pilot where he is, firing his three main guns (main, main2 and main3) together for 4 s.
   - Then six **Jinn Infernos** come out of him at once, the same as in phase 3 (they burn out after 9 s). As they do he turns a full
@@ -86,33 +86,33 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
     disc's laps at 6 and 4.5 units, then unshielded at 5.2 with the small discs in a C and bfg2.
   - When the disc is destroyed everything he summoned vanishes (any Inferno left too), shieldgone fires once, the shield drops and the burn
     window of phase 1 runs until he is destroyed: vortex with bfg2 for 2 s, then bfg with wave and wave2 for 1 s and 0.5 s pauses. An Inferno also goes out if he dies.
-  - The numbers to tune are listed at the top of `raijin_ai.json`. Checked in the simulator, not played in the game.
-- Jinn's files are still marked not finished, so a world with *Only spawn finished units* leaves him out. The whole fight is a reconstruction.
+  - The numbers to tune are listed at the top of `raijin_ai.json`. Played in the game.
+- Jinn's files are marked finished, so he also appears in a world with *Only spawn finished units*. The whole fight is a reconstruction.
 - Jinn never leaves the arena painted under him (20 units from where he appeared), and a change of phase sends only his Holy Serpents
   away: shots he summons as units will fly on.
 - **New Enemy AI options, for any unit** (server, simulator and the Enemy AI tab, in every language of the launcher):
   - *Closes in by (units/s)* (`closeRate`) and *Turns up to (degrees/s)* (`revolveTo`), on an orbit with *Lock to the circle*: the circle shrinks
     or grows at a pace instead of in a set time, so states in a row go on as one, and the turn can speed up as the circle closes. Jinn's
-    small Flame Discs spiral back into their disc this way, and the disc closes in on Jinn. Checked in the simulator and the real window,
-    not played in the game.
+    small Flame Discs spiral back into their disc this way, and the disc closes in on Jinn. Checked in the real window and
+    played in Jinn's fight in the game.
   - *Arrives in (s)* (`arriveSeconds`), on a path: the whole way takes exactly that many seconds, however far it is, with the body spinning or
-    facing the player meanwhile. One point 0 0 brings a boss back to where it was born (Jinn's phase 3). Checked in the simulator, not
-    played in the game.
+    facing the player meanwhile. One point 0 0 brings a boss back to where it was born (Jinn's phase 3). Played in
+    Jinn's fight in the game.
   - *Fixed on the map* (`absolute`, until now only for wander) on an orbit with *Lock to the circle*: the circle stays around where its center
     was when the state started, through every such state in a row. And *Around* has a new place, `summonerSummoner`, the unit that summoned
-    its summoner. Jinn's small Flame Discs hold their pentagon with both. Checked in the simulator, not played in the game.
+    its summoner. Jinn's small Flame Discs hold their pentagon with both. Played in Jinn's fight in the game.
   - *A summon of its own is in state* (condition `summonInState`): a summoner can follow what its summons do, the other way round from
-    *Summoner is in state*. Jinn changes his gun with his disc's shield. Checked in the simulator, not played in the game.
+    *Summoner is in state*. Jinn changes his gun with his disc's shield. Played in Jinn's fight in the game.
   - *Closer to its summoner than (units)* (condition `summonerWithin`): the other side of *Farther from its summoner than*.
   - *Only vanish* (`despawnSummonsUnit`): with *Its summons vanish*, only the summons of one unit go and the others stay. The editor's
     problem list warns when the AI never summons that unit.
   - *Stays near home (units)* (`homeLimit`, Whole AI > The unit): the unit never goes farther than this from where it was born, along x or y,
-    whatever it does or whatever pushes it. Made for event bosses on their painted arena. Checked in the simulator, not played in the game.
+    whatever it does or whatever pushes it. Made for event bosses on their painted arena. Played in Jinn's fight in the game.
   - *Spread over (degrees)* (`arc`, on an orbit with *Lock to the circle*): the units of one kind its summoner made share that many degrees of
     the circle, evenly from end to end, instead of the whole circle: five on 180 make a C, with the open side behind the center. They
     move there in *Closes in over*. On a circle that revolves the arc is centered where the units are, and their order is counted from one
     of them, not from a fixed heading: units that started the state a tick apart could take the same place, which bent Jinn's C.
-    Checked in the simulator and the real window, not played in the game.
+    Checked in the real window and played in Jinn's fight in the game.
 - **A locked orbit keeps up with a center that moves:** its units aim at where the center will be instead of trailing it by a quarter
   second of its flight, so they stay on their circle around a boss that flies. The Ambassador's cats and Jinn's small Flame Discs
   (which bunched up on one side of a moving disc) show it; around a center that stands still nothing changes. In the same way a place
@@ -122,7 +122,7 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
   neighbour within 4 units, and a boss's own summons counted: Jinn's Flame Disc right behind him kept him flying the way he already pointed
   and its small discs swung his nose left and right, so he did not creep at the pilot (phases 2 to 4). Now he goes straight at them. It holds for
   every unit with summons (`Server\Enemies.Near.cs`); the summons still keep their distance from it, and other enemies push it as before. Found in the
-  game; the fix was checked in the simulator with the server's push added, not played yet.
+  game, and the fix played in Jinn's fight.
 
 - **The simulator wakes new units as the server does:** a new unit does nothing for its first 0.3 seconds (or until its launch pod lands, when
   it comes in one, and it cannot be hurt before that). The simulator started its AI at once, so a chain of units that call one another could

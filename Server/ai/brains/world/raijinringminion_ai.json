@@ -19,7 +19,6 @@
   "name": "raijinringminion_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "description": "One of the five small Flame Discs that circle Jinn's Flame Disc clockwise. Around the first disc they circle it fast, tight and shielded (a lap every 1.2 s), swing out wide firing tracers when Jinn calls them, then close in again without their shield for a while. Around the second disc they fire tracers while it circles Jinn, swing out wide on its second lap and, from its third, round it in a C, 7 units out, with room inside for pilots. In phase 2 they circle the disc tight, firing tracers all the time, while it flies ahead, fly out from it in five straight lines 72 degrees apart for half a second while it starts to circle Jinn, circle it 7 units out for 8 seconds, then spiral back to it, faster and faster, in 3 seconds, and circle it tight while it goes back to Jinn, until it is launched again. They are shielded all along there. In phase 3 they are thrown out to a pentagon 10.24 units round the place where Jinn was, turn their backs to its middle and hold it without a shield, firing their burst guns, until they are destroyed or 45 seconds are up; those of the next disc do as in the second half of phase 1. In phase 4 they circle their disc tight, right behind Jinn, and lose their shield when he starts to chase a pilot, until they are destroyed; those of the last disc do as in the second half of phase 1. They vanish when their disc is gone. Reconstruction: the original AI is not in the game files.",
   "firstShotDelay": 0,
   "units": [

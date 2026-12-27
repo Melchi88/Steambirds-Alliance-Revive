@@ -19,7 +19,6 @@
   "name": "raijinminion_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "description": "One of Jinn's Holy Serpents. It appears facing straight out from Jinn, from his middle, shielded for about 2 seconds, and flies outward for 1 second. After that it lives in runs of 3 seconds at 5.5 units a second, and every turn is made on the spot before it flies on. It only shoots ahead: its forward gun all the time, its aimed gun only at a pilot in front of it. When a run ends it looks in a cone in front of it (20 units, 60 degrees wide): if a pilot is there, it turns to face that pilot and runs at them; if nobody is, it turns 90 to 180 degrees to a random side and runs on. A serpent more than 15 units from Jinn turns to face him and runs back toward him instead. Reconstruction: the original AI is not in the game files.",
   "firstShotDelay": 0,
   "units": [

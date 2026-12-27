@@ -9,7 +9,6 @@
   "name": "raijinthunderball_ai",
   "author": "Melchi88",
   "madeBy": "assisted",
-  "ready": false,
   "description": "Jinn's Inferno, a ball of fire: three at once come out of him in phase 3, six in phase 4. It cannot be destroyed, fires both its guns all the time and flies after the nearest pilot at a constant 4 units a second, turning so slowly that it overshoots one who dodges. It burns out after 9 seconds, or at once when his shield drops. Reconstruction: the original AI is not in the game files.",
   "firstShotDelay": 0,
   "units": [
