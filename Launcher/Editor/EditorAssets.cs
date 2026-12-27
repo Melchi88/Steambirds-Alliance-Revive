@@ -120,7 +120,7 @@ internal sealed class AssetPicture
     }
 }
 
-// A unit of the game (one line "unit" of units_config.txt, written by the Steambirds Quieter plugin).
+// A unit of the game (one line "unit" of units_config.txt, written by the export plugin).
 internal sealed class GameUnit
 {
     public string Name { get; init; } = "";

@@ -223,7 +223,7 @@ Work on any server (0.13.0, not played yet). The codes are the host's own (`rede
 | Command | What it does |
 | --- | --- |
 | `/redeem CODE` | Redeems a code of the host. The Options menu button does the same |
-| `/stall` (or `/stall open`) | Opens your sale stall where your plane is: the other pilots see it and can trade with you from close by. The plugin key (F6) does the same |
+| `/stall` (or `/stall open`) | Opens your sale stall where your plane is: the other pilots see it and can trade with you from close by. |
 | `/stall close` | Closes your stall |
 
 ## Notes

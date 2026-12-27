@@ -76,7 +76,6 @@ internal static class MapTestRunner
         {
             IsThisPc = true,
             IsMapTest = true,
-            MapTestGodMode = loadout.GodMode,
             MapTestSpeedMultiplier = loadout.SpeedMultiplier,
             Host = "localhost",
             HttpPort = MapTestPorts.Http,

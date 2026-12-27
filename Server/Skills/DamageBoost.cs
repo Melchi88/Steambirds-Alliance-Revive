@@ -7,24 +7,15 @@ using System.Globalization;
 // is multiplied by "effect" for "bufftime" seconds (UnitScript.CalcVisibleDamageModifer) and the client tells the
 // server with ServerReportDamageBoost (13949).
 //
-// On this server the client never applied it: the logs show no ServerReportDamageBoost and the hits after the
-// blast keep the same damage (1.74 before and after). So the server keeps the boost itself:
+// The client does that here too, on the server's copy of the cloud (Game.Shots.cs, SendCloudSpawn). Up to 0.19.0 the cloud was
+// sent with no velocity, so the client threw it off the map and applied nothing. The server still keeps the boost as a safety net:
 //  - every damage cloud/blast created by Game becomes a zone (position, radius, life time);
-//  - a player whose plane is inside a zone (same room) gets the boost for "bufftime" seconds, refreshed
-//    while he stays inside, like OnTriggerStay2D refreshes it on the client;
-//  - the player and everybody who sees the plane get ClientCloudEffect(damageboost) while it is inside (Due, Game.DamageBoost.cs). It carries the
-//    boost factor: the plugin (CloudEffectFixes.cs, 1.23.0) applies it with UnitScript.receiveExternalDamageBoost, so the game
-//    itself fires stronger shots, shows the higher number and the "damageBoostEffect" sparkle (a synced flag of the plane);
-//  - that client then reports ServerReportDamageBoost: its hits already carry the boost and the server does not multiply them;
-//  - a client without the plugin never reports, and the server multiplies its ServerReportBulletHit (Game.Shots.cs) as before.
+//  - a player whose plane is inside a zone (same room) has the boost for "bufftime" seconds, refreshed while inside;
+//  - a client that reports ServerReportDamageBoost already carries the boost in its hits, and the server does not multiply them;
+//  - the hits of one that did not report are multiplied here.
 public static class DamageBoost
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-
-    // How often a plane inside a zone gets the boost again (seconds). It never goes below what the shortest buff (aura, 0.2 s) needs:
-    // the buff time sent covers the wait for the next one.
-    private const double ResendInterval = 0.5;
-    private const double ShortResendInterval = 0.25;
 
     // TimedFadeEffect.DamageBoostDecay of the client: after the buff time the strength falls to 1 at this rate per second.
     private const float ClientDecayPerSecond = 0.5f;
@@ -52,9 +43,6 @@ public static class DamageBoost
         public double ServerUntil;
         public double ClientUntil;
         public int BoostedHits;
-        public double NextSend;
-        public bool SendOnce;      // the owner of a new cloud gets it even if he already left the circle
-        public float BuffTime;
     }
 
     private static readonly object gate = new object();
@@ -97,14 +85,10 @@ public static class DamageBoost
                 FollowPeer = followOwner ? ownerPeer : 0
             });
             Grant(ownerPeer, factor, buffTime, now);
-            PlayerBoost b = Get(ownerPeer);
-            b.SendOnce = true;
-            b.NextSend = 0;
         }
 
         log("SKILL", role + " damage bonus of '" + cloudName + "': x" + factor.ToString("0.##", Inv) + " for " +
-            buffTime.ToString("0.#", Inv) + "s on allies within the radius " + radius.ToString("0.#", Inv) +
-            " (sent to the clients; the server multiplies the hits of the ones without the plugin)");
+            buffTime.ToString("0.#", Inv) + "s on allies within the radius " + radius.ToString("0.#", Inv));
     }
 
     // ServerReportDamageBoost from the client: it applied the boost itself, so its damage numbers are boosted.
@@ -119,38 +103,9 @@ public static class DamageBoost
         }
     }
 
-    // False when there is nothing to check: no zone and no boost waiting to be sent.
-    public static bool Active
+    // Grants the boost of every zone this point is in. Called with the gate held.
+    private static void TouchZones(long peer, string room, float x, float y, double now)
     {
-        get { lock (gate) return zones.Count > 0 || players.Values.Any(b => b.SendOnce); }
-    }
-
-    // Called several times per second for each plane of a room (Game.TickDamageBoosts). True when the boost has to be sent to the
-    // clients now: the plane is inside a zone (or just created one) and the last send is old enough.
-    public static bool Due(long peer, string room, float x, float y, double now, out float factor, out float buffTime)
-    {
-        factor = 1f;
-        buffTime = 0f;
-        lock (gate)
-        {
-            zones.RemoveAll(z => z.Until < now);
-            bool inside = TouchZones(peer, room, x, y, now);
-            if (!players.TryGetValue(peer, out PlayerBoost? b) || (!inside && !b.SendOnce) || b.ServerUntil <= now || now < b.NextSend)
-                return false;
-
-            double interval = b.BuffTime < 1f ? ShortResendInterval : ResendInterval;
-            b.NextSend = now + interval;
-            b.SendOnce = false;
-            factor = b.Factor;
-            buffTime = Math.Max((float)(b.ServerUntil - now), (float)interval + 0.1f);
-            return true;
-        }
-    }
-
-    // Grants the boost of every zone this point is in. True if it is in one. Called with the gate held.
-    private static bool TouchZones(long peer, string room, float x, float y, double now)
-    {
-        bool inside = false;
         foreach (Zone z in zones)
         {
             if (z.Room != room) continue;
@@ -164,9 +119,7 @@ public static class DamageBoost
             float r = z.Radius + ZoneMargin;
             if (dx * dx + dy * dy > r * r) continue;
             Grant(peer, z.Factor, z.BuffTime, now);
-            inside = true;
         }
-        return inside;
     }
 
     // Damage multiplier for one bullet hit of this player right now.
@@ -210,7 +163,6 @@ public static class DamageBoost
         if (b.ServerUntil <= now || factor >= b.Factor)
         {
             b.Factor = factor;
-            b.BuffTime = buffTime;
             b.ServerUntil = Math.Max(b.ServerUntil <= now ? 0 : b.ServerUntil, until);
         }
     }

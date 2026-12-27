@@ -7,7 +7,7 @@ namespace SteambirdsLauncher.Core;
 //   logs\                    server session logs, server-report.txt, launcher errors
 //   server\                  SteambirdsServer.exe and its data (maps, configs, accounts)
 //   server\_backup\          copies made before the launcher (or the build script) replaced a file
-//   plugin\                  QuieterPlugin.dll, copied into the game's BepInEx\plugins on request
+//   plugin\                  QuieterPlugin.dll, copied into the game's BepInEx\plugins on request; SteambirdsExport.dll, the tool's
 //
 // With a data folder (--data <folder> or RECOMPLAUNCHER_DATA, SteambirdsShared.DataRoot) the programs stay where they are (the exe,
 // lang\, plugin\, server\SteambirdsServer.exe and server\defaults\) and everything written moves to <data>: launcher.json, logs\,

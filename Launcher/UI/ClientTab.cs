@@ -9,7 +9,7 @@ namespace SteambirdsLauncher.UI;
 //    IP"; ClientTab.Servers.cs) and a column on the right with the pilot name, the game install (and its download with
 //    Steam, only when it is missing) and the Quieter plugin.
 //  - GIFs: the clips this PC's game saved.
-//  - Quieter: the plugin's own options (fixes, logs, diagnostic exports), saved in its BepInEx config.
+//  - Quieter: the plugin's own options (its fixes), saved in its BepInEx config.
 //  - Console: the game logs (BepInEx\LogOutput.log and the Unity Player.log).
 //  - Play bar (always visible): where Play joins, the "start the server with the game" option, and the Play button.
 //    PLAY installs or updates the Quieter plugin by itself when the launcher has a newer one (PluginInfo.PlayInstalls).
@@ -258,8 +258,8 @@ internal sealed partial class ClientTab : UserControl
         pluginNote = SideNote();
         installPluginButton = Ui.Button(L.T("Install plugin"), (_, _) => InstallPlugin());
         configurePluginButton = Ui.Button(L.T("Configure"));
-        tip.SetToolTip(configurePluginButton, L.T("Opens the Quieter options: each fix and the logs."));
-        HelpButton pluginHelp = Ui.Help(L.T("A small mod (BepInEx) that runs inside your own game. **PLAY** installs it, or updates it, by itself; **Configure** opens every option.\n## What it gives you\n% Shield **Game bug fixes**: the numbers of the death window, class abilities (damage clouds, shields, poison, bash) and dropping cargo items into the world.\n% Lock **Login without Steam**, with the game's username and password screen.\n% Play **The music of each place**: title, Rebel City, open world, dungeons and boss fights.\n% People **Squad markers** at any distance, squad power levels and your **sale stall** (F6).\n% Folder **Storage shortcuts**: right-click moves an item, the scrap key recycles the storage's junk.\n% Eye **What the server asks for**: enemy size, tint and engine plumes, shots and skills in the Nexus when the host allows them, and the pre-release planes **Big Bird** and **Angler**.\n% Star **The island mission** (Meowza) and **GIFs**: a clip of your death, or with the Capture GIF key.\n% Info Quieter logs, the chat word filter, and abuse reports that go to the host.\n> **Without it** the game still opens and plays through Steam, with those bugs. A server does not need it.\n[The plugin in the help](#plugin)"),
+        tip.SetToolTip(configurePluginButton, L.T("Opens the Quieter options: each fix."));
+        HelpButton pluginHelp = Ui.Help(L.T("A small mod (BepInEx) that runs inside your own game. **PLAY** installs it, or updates it, by itself; **Configure** opens every option.\n## What it gives you\n% Shield **Game bug fixes**: the numbers of the death window, class abilities (yellow damage numbers, poison numbers, the assault's bash) and dropping cargo items into the world.\n% Lock **Login without Steam**, with the game's username and password screen.\n% Play **The music of each place**: title, Rebel City, open world, dungeons and boss fights.\n% Folder **Storage shortcuts**: right-click moves an item, the scrap key recycles the storage's junk.\n% Eye **What the server asks for**: enemy size, tint and engine plumes, shots and skills in the Nexus when the host allows them, and the pre-release planes **Big Bird** and **Angler**.\n% Star **The island mission** (Meowza) and **GIFs**: a clip of your death, or with the Capture GIF key.\n% Info No error reports to the original developer, and abuse reports that go to the host.\n> **Without it** the game still opens and plays through Steam, with those bugs. A server does not need it.\n[The plugin in the help](#plugin)"),
             L.T("Quieter plugin"));
         pluginHelp.Anchor = AnchorStyles.Right;
         TableLayoutPanel pluginTable = Ui.Table(2);
@@ -514,15 +514,15 @@ internal sealed partial class ClientTab : UserControl
             }
         }
 
-        // Without the plugin the client is missing things the server counts on (the radar that marks every player and the island
-        // mission, for example): a player without it does not know why they are not there.
+        // Without the plugin the client is missing things the server counts on (the island mission,
+        // for example): a player without it does not know why they are not there.
         if (plugin.State is PluginInfo.Status.NotInstalled or PluginInfo.Status.NoBepInEx)
         {
             string how = plugin.State == PluginInfo.Status.NotInstalled
                 ? L.T("Click \"Install plugin\" on this tab first.")
                 : L.T("Run SteambirdsGameFiles.exe once to install BepInEx and the plugin.");
             string ask = steam
-                ? L.F("The Steambirds Quieter plugin is not installed in the game. Without it some client bugs stay (the death window, the cargo drop, the music) and the radar and the island mission stay as this build ships them.\n\n{0}\n\nOpen the game anyway?", how)
+                ? L.F("The Steambirds Quieter plugin is not installed in the game. Without it some client bugs stay (the death window, the cargo drop, the music) and the island mission stays as this build ships it.\n\n{0}\n\nOpen the game anyway?", how)
                 : L.F("Steam is closed, so the game logs in with a username and password. That needs the Steambirds Quieter plugin, which is not installed.\n\n{0}\n\nOpen the game anyway?", how);
             if (!Ui.Confirm(FindForm(), ask))
                 return;

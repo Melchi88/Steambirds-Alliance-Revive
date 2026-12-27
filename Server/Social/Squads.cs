@@ -46,6 +46,8 @@ public static partial class Squads
         // The power message the client has (Squads.Power.cs): "" = none, else its text; PowerDirty = send it again whatever it says.
         public string PowerKey = "";
         public bool PowerDirty = true;
+        public int NerfPercent;     // how much the damage is lowered now (Squads.Nerf.cs)
+        public int NerfTold;        // the percentage of the last chat line about it
     }
 
     private sealed class Squad
@@ -144,6 +146,7 @@ public static partial class Squads
                 {
                     member.WantsSquad = false;
                     Detach(member, true, log);
+                    ApplyNerf(member, 1f, log);
                 }
             }
             log("SQUAD", "[" + role + "] " + member.Name + " asked to leave squad " + value);

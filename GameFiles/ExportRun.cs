@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace SteambirdsGameFiles;
 
-// Opens the game in export mode and waits for the Steambirds Quieter plugin (QuieterPlugin\GameFilesExport.cs) to
+// Opens the game in export mode and waits for the export plugin (ExportPlugin\GameFilesExport.cs) to
 // write export_done.txt. In that mode (environment variable STEAMBIRDS_EXPORT = export folder) the plugin waits for the
 // game to load and the pilot to be in the test map, writes its data files to the BepInEx folder, draws the map editor
 // pictures into the export folder, shows the progress in the game's chat and closes the game.
@@ -89,7 +89,7 @@ internal static class ExportRun
                 ConsoleUi.Warn("the export did not finish in " + (int)Timeout.TotalMinutes + " minutes.");
                 if (ConsoleUi.Ask("Close the game?", true))
                 {
-                    try { gameProcess.Kill(); } catch { }
+                    Close(gameProcess);
                 }
                 return new Result { Outcome = "the export did not finish in " + (int)Timeout.TotalMinutes + " minutes" };
             }
@@ -112,11 +112,24 @@ internal static class ExportRun
         if (!gameProcess.WaitForExit(30000))
         {
             ConsoleUi.Info("the game is still open after the export: closing it.");
-            try { gameProcess.Kill(); } catch { }
+            Close(gameProcess);
         }
 
         string outcome = lines.FirstOrDefault(line => line.StartsWith("result=", StringComparison.Ordinal))?.Substring("result=".Length) ?? "";
         return new Result { Finished = true, Lines = lines, Outcome = outcome.Length > 0 ? outcome : "unknown" };
+    }
+
+    // Waits for the process to be gone: its plugin file can only be removed after that.
+    private static void Close(Process game)
+    {
+        try
+        {
+            game.Kill();
+            game.WaitForExit(10000);
+        }
+        catch
+        {
+        }
     }
 
     public static int CountPictures(string exportFolder)

@@ -34,7 +34,7 @@ internal sealed class AbuseReportsPage : UserControl
 
         copyButton = Ui.Button(L.T("Copy report"), (_, _) => CopySelected());
         tip.SetToolTip(copyButton, L.T("Copies the text of the selected report, to paste it where you keep your notes."));
-        HelpButton help = Ui.Help(L.T("% Warning What players send with **Report** in the friend list of the game: cheating, chat or other.\n% Plugin The player needs the Quieter plugin with **Abuse reports go to the host** on; without it the game sends them to its original developer.\n% Folder They are kept in `abuse-reports.txt` in the server folder.\n% Info **(not verified)** = the server could not confirm which player sent it.\n[Abuse reports in the help](#reports)"),
+        HelpButton help = Ui.Help(L.T("% Warning What players send with **Report** in the friend list of the game: cheating, chat or other.\n% Plugin The player needs the Quieter plugin with **Abuse reports go to the host** on; without the plugin the game sends them to its original developer.\n% Folder They are kept in `abuse-reports.txt` in the server folder.\n% Info **(not verified)** = the server could not confirm which player sent it.\n[Abuse reports in the help](#reports)"),
             L.T("Abuse reports"));
         help.Margin = new Padding(8, 8, 3, 3);
         var toolbar = HelpIds.Mark(Ui.WrapFlow(

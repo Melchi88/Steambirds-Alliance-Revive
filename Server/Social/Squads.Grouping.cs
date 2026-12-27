@@ -59,7 +59,7 @@ public static partial class Squads
             }
             double seconds = Seconds;
             foreach (Squad squad in touched) KeepLeader(squad, seconds);
-            SendPower(touched, infos);
+            SendPower(touched, infos, log);
         }
     }
 

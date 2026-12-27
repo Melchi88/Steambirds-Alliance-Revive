@@ -26,7 +26,8 @@ Done as soon as the previous version is out, so the welcome page of a test build
    version in the places above.
 
 A change to the plugin bumps its version too: `QuieterPlugin\QuieterPlugin.cs` (`Version` and the change comment),
-`Launcher\Core\QuieterConfig.cs` (`FallbackVersion`), `CLAUDE.md`, `CHECKLIST.md` and both notes files.
+`Launcher\Core\QuieterConfig.cs` (`FallbackVersion`), `CLAUDE.md`, `CHECKLIST.md` and both notes files. The export plugin
+(`ExportPlugin\ExportPlugin.cs`, `Version`) moves only when the export changes; its version heads the data files it writes.
 
 ## Releasing
 
@@ -74,7 +75,8 @@ Write them in:
 ### 3. The notes
 
 - Read both notes files against `git log`: nothing missing, nothing that did not ship.
-- The release notes are for players: short, what changes for them, and *Updating from* the previous version.
+- The release notes are for players: short, what changes for them, and *Updating from* the previous version. Keep the file
+  under 4,096 characters: the workflow that posts it on Discord cuts the description there. *(reviewed 26/12/2026)*
 - **Launcher translations:** fill the texts that `es.json`, `fr.json` and `zh-CN.json` are missing (`Launcher\lang\README.md`),
   until this reports no errors. A warning is worth reading: it can be a command or a file name that was translated by mistake.
   *(reviewed 25/12/2026)*
@@ -99,6 +101,7 @@ dotnet build Launcher\SteambirdsLauncher.csproj -nologo -v q -clp:ErrorsOnly
 
 ```powershell
 dotnet build QuieterPlugin\QuieterPlugin.csproj -c Release -nologo -v q -clp:ErrorsOnly
+dotnet build ExportPlugin\SteambirdsExport.csproj -c Release -nologo -v q -clp:ErrorsOnly
 ```
 
 ```powershell

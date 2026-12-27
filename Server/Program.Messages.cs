@@ -225,6 +225,9 @@ public static partial class Program
 
             // Game needs to know who the player is to answer the data requests of their own account.
             Game.Identify(connection, RoleName(role), Accounts.AccountId, name, procId, Clock.Elapsed.TotalSeconds);
+            // A squad lowering of the last place goes away; the map test's god mode comes on.
+            DebugSettings.NewPlace(server, connection);
+            if (MapTest.Active) MapTest.PlayerArrived(server, connection, Log);
             // Multiplayer: from now on the other players of this server can see and hear this one (Network\PlayerRelay.cs).
             // The Nexus is one group; each dungeon instance is a group of its own; the tutorial is private.
             string? relayRoom = role == RoleNexus ? NexusRooms.RoomKey(nexusIndex) : role == RoleDungeon ? DungeonServer.RoomKey(connection) : role == RoleWorld ? WorldServer.RoomKey(connection) : role == RoleCombatSim ? CombatSimServer.RoomKey(connection) : null;

@@ -119,6 +119,7 @@ internal static class Program
                     return 1;
                 }
                 GameInstallation.EnsureSteamAppId(game);
+                BepInExSetup.RemoveExportPlugin(game);
                 SteambirdsShared.Game.BepInExConsole.EnsureHidden(GameInstallation.BepInExFolder(game));
                 ConsoleUi.Done("already built from this game build and this plugin" + (updated ? " (the plugin in the game folder was updated)" : "") + ".");
                 ConsoleUi.Progress(1, "Already built");
@@ -173,6 +174,11 @@ internal static class Program
         if (!File.Exists(layout.PluginFile))
         {
             ConsoleUi.Error("the plugin is missing from the package: " + layout.PluginFile);
+            return 1;
+        }
+        if (!File.Exists(layout.ExportPluginFile))
+        {
+            ConsoleUi.Error("the export plugin is missing from the package: " + layout.ExportPluginFile);
             return 1;
         }
         string? pluginError = BepInExSetup.InstallPlugin(game, layout.PluginFile, out bool pluginChanged);
@@ -238,10 +244,17 @@ internal static class Program
         ExportRun.Result result;
         try
         {
+            string? exportError = BepInExSetup.InstallExportPlugin(game, layout.ExportPluginFile);
+            if (exportError != null)
+            {
+                ConsoleUi.Error("could not install the export plugin in " + BepInExSetup.ExportPluginPath(game) + ": " + exportError);
+                return 1;
+            }
             result = ExportRun.Run(game, exportFolder, server.HttpPort, server.NexusPort, useServer);
         }
         finally
         {
+            BepInExSetup.RemoveExportPlugin(game);
             if (server.StartedHere)
             {
                 // A few seconds for the server to save the test pilot of the game that just left.

@@ -5,6 +5,7 @@
 #     SteambirdsLauncher\SteambirdsLauncher.exe     the launcher (self-contained: nobody needs .NET installed)
 #     SteambirdsLauncher\SteambirdsGameFiles.exe    takes the game files from the player's own copy of the game
 #     SteambirdsLauncher\plugin\QuieterPlugin.dll   the plugin the launcher / SteambirdsGameFiles.exe install in the game
+#     SteambirdsLauncher\plugin\SteambirdsExport.dll  the export mode, in the game only while SteambirdsGameFiles.exe runs
 #     SteambirdsLauncher\lang\                      launcher languages (English is built in)
 #     SteambirdsLauncher\server\SteambirdsServer.exe  the server the launcher starts, next to appsettings.json
 #     SteambirdsLauncher\server\defaults\           everything a player may change: the host settings (network.json,
@@ -39,6 +40,7 @@ $root = $PSScriptRoot
 if (-not $root) { $root = "C:\Steambirds" }
 $serverFolder     = Join-Path $root "Server"
 $pluginFolder     = Join-Path $root "QuieterPlugin"
+$exportFolder     = Join-Path $root "ExportPlugin"
 $gameFilesFolder  = Join-Path $root "GameFiles"
 $sharedFolder     = Join-Path $root "Shared"
 $launcherFolder   = Join-Path $root "Launcher"
@@ -393,7 +395,7 @@ function FindForbiddenFiles($folder) {
         $badFolder = @($parts | Select-Object -SkipLast 1 | Where-Object { $forbiddenFolders -contains $_ }).Count -gt 0
         $badName = ($forbiddenNames -contains $file.Name) -or ($file.Name -like "*_config.txt") -or ($file.Name -like "*.missing.json")
         $badExtension = $forbiddenExtensions -contains $file.Extension.ToLowerInvariant()
-        $badDll = ($file.Extension -ieq ".dll") -and ($relative -ine "plugin\QuieterPlugin.dll")
+        $badDll = ($file.Extension -ieq ".dll") -and ($relative -ine "plugin\QuieterPlugin.dll") -and ($relative -ine "plugin\SteambirdsExport.dll")
         if ($badFolder -or $badName -or $badExtension -or $badDll) { $found += $relative }
     }
     return $found
@@ -414,7 +416,8 @@ $serverProject     = Join-Path $serverFolder "SteambirdsServer.csproj"
 $launcherProject   = Join-Path $launcherFolder "SteambirdsLauncher.csproj"
 $gameFilesProject  = Join-Path $gameFilesFolder "SteambirdsGameFiles.csproj"
 $pluginProject     = Join-Path $pluginFolder "QuieterPlugin.csproj"
-foreach ($project in @($serverProject, $launcherProject, $gameFilesProject, $pluginProject)) {
+$exportProject     = Join-Path $exportFolder "SteambirdsExport.csproj"
+foreach ($project in @($serverProject, $launcherProject, $gameFilesProject, $pluginProject, $exportProject)) {
     if (-not (Test-Path -LiteralPath $project)) { Fail "$project not found" }
 }
 # The server and the launcher both compile ..\Shared\EnemyAi\*.cs: without the folder the build fails.
@@ -441,6 +444,7 @@ $duplicates += @(FindDuplicatedCode @($serverFolder, $sharedFolder))
 $duplicates += @(FindDuplicatedCode @($launcherFolder, $sharedFolder))
 $duplicates += @(FindDuplicatedCode @($gameFilesFolder))
 $duplicates += @(FindDuplicatedCode @($pluginFolder))
+$duplicates += @(FindDuplicatedCode @($exportFolder))
 if ($duplicates.Count -gt 0) {
     Say ""
     Say "Duplicated .cs files (the build fails with CS0101/CS0111):" Yellow
@@ -464,11 +468,15 @@ $serverExe     = PublishExe "Server (SteambirdsServer)" $serverProject "Steambir
 $launcherExe   = PublishExe "Launcher (SteambirdsLauncher)" $launcherProject "SteambirdsLauncher.exe" (Join-Path $buildFolder "launcher") $true
 $gameFilesExe  = PublishExe "Game files tool (SteambirdsGameFiles)" $gameFilesProject "SteambirdsGameFiles.exe" (Join-Path $buildFolder "gamefiles")
 
-# The plugin must be built now: the game files tool depends on its export mode (GameFilesExport.cs).
+# Both plugins must be built now: the game files tool depends on the export plugin.
 $pluginDll = Join-Path $pluginFolder "bin\Release\net46\QuieterPlugin.dll"
 $exitCode = RunDotnet "Plugin (QuieterPlugin)" @("build", $pluginProject, "-c", "Release")
 if ($exitCode -ne 0) { Fail "the plugin build failed (it needs the game's DLLs in the game folder; see QuieterPlugin.csproj)." }
 if (-not (Test-Path -LiteralPath $pluginDll)) { Fail "the plugin build did not create $pluginDll" }
+$exportDll = Join-Path $exportFolder "bin\Release\net46\SteambirdsExport.dll"
+$exitCode = RunDotnet "Export plugin (SteambirdsExport)" @("build", $exportProject, "-c", "Release")
+if ($exitCode -ne 0) { Fail "the export plugin build failed (it needs the game's DLLs in the game folder)." }
+if (-not (Test-Path -LiteralPath $exportDll)) { Fail "the export plugin build did not create $exportDll" }
 
 # ---------------------------------------------------------------- package folder
 Say ""
@@ -481,8 +489,9 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 CopyFileTo $launcherExe (Join-Path $stage "SteambirdsLauncher.exe")
 CopyFileTo $gameFilesExe (Join-Path $stage "SteambirdsGameFiles.exe")
 CopyFileTo $pluginDll (Join-Path $stage "plugin\QuieterPlugin.dll")
+CopyFileTo $exportDll (Join-Path $stage "plugin\SteambirdsExport.dll")
 CopyFileTo $serverExe (Join-Path $stage "server\SteambirdsServer.exe")
-Say "  SteambirdsLauncher.exe, SteambirdsGameFiles.exe, plugin\QuieterPlugin.dll and server\SteambirdsServer.exe"
+Say "  SteambirdsLauncher.exe, SteambirdsGameFiles.exe, the two plugins and server\SteambirdsServer.exe"
 
 # Languages (the *.missing.json files are generated by the launcher and never leave the project).
 $langSource = Join-Path $launcherFolder "lang"

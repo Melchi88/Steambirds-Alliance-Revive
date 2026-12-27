@@ -29,10 +29,9 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.20.0, in progress** (started 21/12/2026; 0.19.0 is closed, and published once `gh release view 0.19.0` finds it),
-  Steambirds Quieter plugin **1.45.0**, client build **201219.1413**.
-  The notes of the version in progress are `docs/notes/update-notes-0.20.0.md` and `release-notes-0.20.0.md`, both marked "not released"
-  (`docs/releasing.md`). *(reviewed 21/12/2026)*
+- Version: launcher **0.20.1, in progress** (started 26/12/2026),
+  Steambirds Quieter plugin **1.46.0**, client build **201219.1413**.
+  Its notes are `docs/notes/update-notes-0.20.1.md` and `release-notes-0.20.1.md`. *(reviewed 26/12/2026)*
 - **Release notes are in `docs/notes/`:** `update-notes-<version>.md` is the full log of a version and `release-notes-<version>.md` the short
   text for GitHub. The launcher embeds both (welcome page and update log, `Launcher\UI\ReleaseNotes.cs`), so a note is never renamed or
   removed lightly. They are English only from 0.10.0; 0.5.0 to 0.9.0 keep the Portuguese half they were released with. 0.8.1 has only an
@@ -140,7 +139,7 @@ Maintained 100% by the community, with some additions and improvements.
   | `Items\` | Server, Launcher | `UpgradeStack.cs`: how plane upgrades stack |
   | `Stores\` | Server, Launcher | `SaleDraw.cs`: the daily draw of the Sales shelf, so the launcher's preview shows what the server picks |
   | `Units\` | Server, Launcher | `DefaultUnitAi.cs` (the default AI of Settings > Units), `UnitLeftoverCategories.cs`, `UnitGameData.cs` (the game's own rules for a unit) and, since 0.20.0, the crowd resistance: `UnitResistance.cs` (what `unit-origins.json` says, one ladder at a time), `UnitRoles.cs` and `UnitRoleLists.cs` (boss, miniboss, boss part, spawn, common, other) and `ResistanceFormula.cs` (the formula of the pilots near a unit) *(reviewed 22/12/2026)* |
-  | `Bullets\` | Launcher, QuieterPlugin | `BulletArt.cs`: the columns of `units_config.txt` and the picture names that say how a shot is drawn |
+  | `Bullets\` | Launcher, ExportPlugin | `BulletArt.cs`: the columns of `units_config.txt` and the picture names that say how a shot is drawn |
   | `Game\` | Launcher, GameFiles | `BepInExConsole.cs`: keeps BepInEx's log window off |
 
   The plugin is C# 7.3: a `Shared\` file it compiles uses a block namespace.
@@ -154,15 +153,15 @@ Maintained 100% by the community, with some additions and improvements.
 - `recomplauncher.json` (repo root) — manifest of RecompLauncher (`docs/recomplauncher.md`); `Build launcher release.ps1` copies it to the
   top of the zip. Keep it in step with the `launcher.json` keys it writes and with the release layout.
 - `QuieterPlugin\` — BepInEx plugin for the game client (net46), lean since 1.31.0: only what the client alone can do (client bug fixes,
-  login without Steam, abuse reports to the host, location music, the GIF recorder the client ships switched off and what happens to its
+  login without Steam, no error uploads to the original developer, abuse reports to the host, location music, the GIF recorder the client ships switched off and what happens to its
   GIFs, the pre-release planes Big Bird and Angler and the announcement a server with them requires, the engine plume an AI state asks
   for, shots and skills in the Nexus when the host's
   `nexusCombat` says so, the storage window shortcuts, and the values of the game's own config set once in `GameConfigTweaks.cs`).
   Anything the server, a map or a game setting can do is not done here (the Flock Hall is the map's guild props, the radar squads come
-  from the server, the telemetry is switched off by `PhantasmBinding.IsTracking`). The **export mode** (`GameFilesExport*.cs`, env
-  `STEAMBIRDS_EXPORT`, started by `SteambirdsGameFiles.exe` on the server's map test mode) is the only place that writes the data files for
-  the server and draws the editor pictures (floor pieces, units, looping visual effects, bullets and shot effects); a normal game session
-  writes no file. *(reviewed 21/12/2026)*
+  from the server, the telemetry is switched off by `PhantasmBinding.IsTracking`). A normal game session writes no data file. *(reviewed 25/12/2026)*
+- `ExportPlugin\` — the export mode, a BepInEx plugin of its own (`SteambirdsExport.dll`, net46; env `STEAMBIRDS_EXPORT`):
+  `SteambirdsGameFiles.exe` puts it in the game only for that run, on the server's map test mode. It is the only place that writes the data
+  files for the server and draws the editor pictures (floor pieces, units, looping visual effects, bullets and shot effects). *(reviewed 25/12/2026)*
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor pictures from each
   player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README. `--prepare` is its mode for the launcher's
   setup window (`Launcher\UI\Setup\`).
@@ -189,6 +188,7 @@ Quick, non-interactive compile checks (run from `C:\Steambirds`):
 dotnet build Server\SteambirdsServer.csproj -nologo -v q -clp:ErrorsOnly
 dotnet build Launcher\SteambirdsLauncher.csproj -nologo -v q -clp:ErrorsOnly
 dotnet build QuieterPlugin\QuieterPlugin.csproj -c Release -nologo -v q -clp:ErrorsOnly
+dotnet build ExportPlugin\SteambirdsExport.csproj -c Release -nologo -v q -clp:ErrorsOnly
 dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 ```
 
@@ -268,8 +268,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - **Notes:** every change to the game, the server, the launcher or the editors gets a line in the update notes of the version in
   progress (`docs/notes/update-notes-<version>.md`, in English, in the right section), in the same change, and one in its
   `release-notes-<version>.md` when players notice it (the welcome page shows both). Docs-only changes get none. The version is
-  bumped and both files are created at the **start** of a cycle: 0.20.0 is the one in progress, and once it is closed the next change
-  starts the next (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 21/12/2026)*
+  bumped and both files are created at the **start** of a cycle: 0.20.1 is in progress
+  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 26/12/2026)*
 - **Every change committed in `Server\maps`, `Server\ai` (formations included), `Server\procedural_dungeons` or `Server\loot_tables` reaches the
   players who update, deletions and renames included.** So those folders only hold what every player should get, and a map that `dungeons.json` names is not
   renamed or removed without the dungeon pointing somewhere that exists on old installs too.

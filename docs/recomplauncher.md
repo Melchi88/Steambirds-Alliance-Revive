@@ -30,7 +30,7 @@ launcher's own setup window does the download and the preparation.
 
 | Part | Used | How |
 |---|---|---|
-| Launch (`start`) | yes | `start.program` = `SteambirdsLauncher.exe`; no `inputs` (see above) |
+| Launch (`start`) | yes | `start.program` = `SteambirdsLauncher.exe`; no `inputs` (see above); `start.opens` = `launcher`, so the page says Play opens the launcher first *(reviewed 26/12/2026)* |
 | Game path (`config`) | no | the launcher finds the game itself (the Steam depot folder) or the player picks it in the setup window. `config[launcher]` stays for the settings |
 | Setup step (`prepare`) | no | the launcher's setup window runs `SteambirdsGameFiles.exe --prepare` |
 | Settings (`settings`) | yes | four settings of `launcher.json`: start the server with the game, theme, launcher language, Discord Rich Presence |
@@ -38,7 +38,7 @@ launcher's own setup window does the download and the preparation.
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
 | Looks | off | `looks.allowed = false`: the program RecompLauncher starts is the launcher, not the game |
 | Discord status (`handles_discord_presence`) | yes | `true`: the launcher sets its own Rich Presence, so RecompLauncher shows none of its own while the game runs |
-| System | yes | Windows 10 or later |
+| System | yes | Windows 10 or later; `system.minimum` and `system.notes` put Windows 10 or 11, Steam and the game in the library on the page *(reviewed 26/12/2026)* |
 | Verified copies (`dumps`) | no | the copy is a folder: a CRC32 of the whole copy does not exist |
 | Games, mods, Linux and macOS | no | one game, no mod loader of RecompLauncher's kinds, Windows only (WinForms launcher, Windows depot) |
 

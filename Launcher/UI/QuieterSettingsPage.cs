@@ -57,22 +57,18 @@ internal sealed class QuieterSettingsPage : UserControl
         help.Anchor = AnchorStyles.Right;
         header.Controls.Add(help, 2, 0);
 
-        // The BepInEx file keeps two sections (Fixes, Logs); the page splits them by what the player gets from each switch.
-        // A key a newer plugin adds to a section still shows: "More fixes" and "Logs" take what the other groups did not.
+        // The BepInEx file keeps one section (Fixes); the page splits it by what the player gets from each switch.
+        // A key a newer plugin adds still shows: "More fixes" takes what the other groups did not.
         string[] world = { "PlayLocationMusic", "IslandMission" };
-        string[] radar = { "PlayerRadarAnyDistance" };
         string[] play = { "FixDeathScreen", "FixClassAbilities", "FixInventoryDrop" };
         string[] account = { "PasswordLoginWithoutSteam", "AbuseReportsToHost" };
         string[] capture = { "GifRecorder" };
-        string[] chat = { "FilterChat" };
         string[] storage = { "StorageRightClickMove", "StorageScrapKey" };
-        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).Concat(storage).Concat(chat).ToArray();
+        string[] claimed = world.Concat(play).Concat(account).Concat(capture).Concat(storage).ToArray();
         var groups = new List<Control?>
         {
             Group(L.T("Sound and look of the world"), L.T("Music and missions the game ships turned off. Off, that part stays as this client build ships it."),
                 s => world.Contains(s.Key)),
-            Group(L.T("Radar"), L.T("Which players show as markers around your plane. Off, the game's own distance cutoff and cap."),
-                s => radar.Contains(s.Key)),
             Group(L.T("Gameplay fixes"), L.T("Bugs of this client build the plugin repairs. Off, that part stays as the game ships it."),
                 s => play.Contains(s.Key)),
             Group(L.T("Login and reports"), L.T("How the game logs in and where abuse reports go."),
@@ -81,12 +77,8 @@ internal sealed class QuieterSettingsPage : UserControl
                 s => capture.Contains(s.Key)),
             Group(L.T("Storage window"), L.T("Moving and recycling items while the storage window is open. Off, that part stays as the game ships it."),
                 s => storage.Contains(s.Key)),
-            Group(L.T("Chat"), L.T("Words the game replaces in chat and in the bubbles over other planes. Off, they stay as they were typed."),
-                s => chat.Contains(s.Key)),
             Group(L.T("More fixes"), L.T("What the plugin changes in the game. Off, that part stays as this client build ships it."),
-                s => s.Section == "Fixes" && !claimed.Contains(s.Key)),
-            Group(L.T("Logs"), L.T("What the plugin hides in the game logs."),
-                s => s.Section == "Logs")
+                s => !claimed.Contains(s.Key))
         };
 
         var stack = new TableLayoutPanel

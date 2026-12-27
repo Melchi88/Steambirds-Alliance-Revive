@@ -163,7 +163,7 @@ code paths, the server's and the simulator's, both are given: they must stay the
   (`SpeechBubbleManager.AddQuickChat`) for its duration (5 s; Wings 3, RallyPremium 8); enemy quick chats are not `isInChat`, so nothing
   goes to the chat panel. `Enemy_Exclamation` (hidden from the players' wheel) is the red "!" of the original enemies, `Enemy_Health` a
   red "+"; A to D are text and RRR is drawn on the screen, so they are left out. The pictures come from the plugin's export mode
-  (`QuieterPlugin\GameFilesExport.Emotes.cs`, `editor-assets\emotes\<id>.png`, `thumbs.json` `emotes`, read by `EditorAssets.EmotePicture`).
+  (`ExportPlugin\GameFilesExport.Emotes.cs`, `editor-assets\emotes\<id>.png`, `thumbs.json` `emotes`, read by `EditorAssets.EmotePicture`).
   The original sent it from server code that is lost: which enemies showed it, and when, is rebuilt from play.
 - **Tracer dots and harmless shots:** the client's `BulletScript.HandleHit` returns at damage 0, so a harmless bullet never meets a
   plane. A mount with no damage never fires unless a state lists it in `harmlessGuns` (ordinary shots) or `tracerGuns`
@@ -265,7 +265,7 @@ without them runs as before). What each field does in the **stock client** (buil
   within 0.3 units) is given up after twice its leg time plus 0.75 s (`pathLegDeadline`), so a path never sticks.
 - `orbit` with `lock`: `revolve`, `closeSeconds` and `steady` (`AiMath.SpiralAt`: the share of the spiral's length gone is the share
   of `closeSeconds` gone, so the speed is one; the place is aimed one tick ahead, `AiRuntime.SteadyLead`, so the unit does not brake
-  before the end and goes into the next move without a stop). `arc` (0.20.0): when the slot is taken, `AiRuntime.ArcSlot` ranks the unit
+  before the end and goes into the next move without a stop). `arc` (0.20.1): when the slot is taken, `AiRuntime.ArcSlot` ranks the unit
   among the other live units of the same summon unit and summoner (`AiSense.SiblingPlaces`, filled by `Enemies.Brains.cs` and `AiSim`)
   by their angle round the center counted from the gap, and gives it its share of the arc, end to end, with the gap centered behind the
   center (on a circle that revolves the order is counted from the sibling first in `Order`, the `ShortId` on the server, and the arc is
@@ -279,16 +279,16 @@ without them runs as before). What each field does in the **stock client** (buil
   `faceOffset` (degrees clockwise from the line that goes out of the center through the unit; 0 means the default 90, across the line;
   180 faces the center, 360 straight out) turns where a locked orbit points; `faceForward` wins over it. The AI editor has it as
   *Facing offset (degrees)* next to *Face the way it circles*. *(reviewed 22/12/2026)*
-- `orbit` with `lock`, `closeRate` and `revolveTo` (0.20.0): `closeRate` is turned into a time when the slot is taken (the gap from where the
+- `orbit` with `lock`, `closeRate` and `revolveTo` (0.20.1): `closeRate` is turned into a time when the slot is taken (the gap from where the
   unit is to `distance`, over the rate), and everything that reads `closeSeconds` reads that time. The slot is taken again at each state's
   start from where the unit is, so a run of states with the same numbers flies as one (Jinn's Flame Disc blinks its weak spot over four
   such states). `revolveTo` is `AiMath.Turned`: the degrees gone after a time, for a turn that goes evenly from `revolve` to it over that
   time. *(reviewed 23/12/2026)*
-- `orbit` with `lock` and `absolute` (0.20.0): `AiRuntime.FixedCenter` takes the center once and `Enter` keeps it while the states that follow are
+- `orbit` with `lock` and `absolute` (0.20.1): `AiRuntime.FixedCenter` takes the center once and `Enter` keeps it while the states that follow are
   the same kind around the same place, so a launch and a hold share it. With `arc` and no `revolve`, `ArcSlot` hands the places out by summon
   order, not by heading: units that circle something beside the center pass each other as seen from it, and two that count a moment apart
   could take one place. `around` `summonerSummoner` reads `AiSense.SummonerSummonerX` / `Y`. *(reviewed 24/12/2026)*
-- `path` with `arriveSeconds` (0.20.0): each tick `TimedPathPoint` says where the unit has to be at its end and the speed is set to get there,
+- `path` with `arriveSeconds` (0.20.1): each tick `TimedPathPoint` says where the unit has to be at its end and the speed is set to get there,
   aiming a little farther along so the client is sent the flight's real speed. The step that reaches the end stops the unit; a state that
   follows and has to stand exactly there can be the same path with 0.1 s (Jinn's salvo). *(reviewed 24/12/2026)*
 - `toss`: `AiRuntime` flies once from where the unit is to a spot in `duration` seconds, easing out; the runtime gives the exact
@@ -513,7 +513,7 @@ links of the server.
   of `multiOffset`, both turned with the unit, then `flashOffset` along the bullet's heading. Range and aim are still measured from the
   unit's center, as on the server.
 - **The pictures come from the player's own game.** A client bullet is a sprite colored by the gradient shader `Sprites/GradientMap`
-  plus particles; none of it can be drawn without the game, so the plugin's export mode draws it (`QuieterPlugin\GameFilesExport.Bullets.cs`):
+  plus particles; none of it can be drawn without the game, so the export mode draws it (`ExportPlugin\GameFilesExport.Bullets.cs`):
   `editor-assets\bullets\<config>~<palette>~<hue>.png` and `editor-assets\fx\<effect>_<frame>.png`, with the numbers in `thumbs.json`
   (`bullets`, `fx`); `units_config.txt` has six more columns on every gun line and a `bulletSpacing` line (`Shared\Bullets\BulletArt.cs`).
   The launcher reads them in `EditorAssets.Shots.cs` and draws in `AiSimShots.cs`; `AiSim` only records which gun fired each bullet and

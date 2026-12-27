@@ -15,7 +15,7 @@ internal static class PrepareStamp
 
     public static string PathIn(ToolLayout layout) => Path.Combine(layout.ServerDataFolder, FileName);
 
-    // The text that identifies a run: the format of this tool, the build of the game and the plugin that exported.
+    // The text that identifies a run: the format of this tool, the build of the game and the plugins of the export.
     // null when the build is unknown or the plugin is not in the package (nothing can be compared then).
     public static string? Identity(string build, ToolLayout layout)
     {
@@ -23,7 +23,10 @@ internal static class PrepareStamp
         {
             if (build.Length == 0 || !File.Exists(layout.PluginFile)) return null;
             using FileStream plugin = File.OpenRead(layout.PluginFile);
-            return "format=" + Format + "\nbuild=" + build + "\nplugin=" + Convert.ToHexString(SHA256.HashData(plugin));
+            if (!File.Exists(layout.ExportPluginFile)) return null;
+            using FileStream export = File.OpenRead(layout.ExportPluginFile);
+            return "format=" + Format + "\nbuild=" + build + "\nplugin=" + Convert.ToHexString(SHA256.HashData(plugin)) +
+                "\nexport=" + Convert.ToHexString(SHA256.HashData(export));
         }
         catch (IOException)
         {

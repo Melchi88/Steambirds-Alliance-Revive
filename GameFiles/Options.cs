@@ -13,7 +13,8 @@ internal sealed class Options
         "  --game <folder>           game folder (default: the Steam depot folder, or STEAMBIRDS_GAME)\n" +
         "  --server <folder>         server folder (default: next to the tool, or server\\ in the launcher package)\n" +
         "  --editor-assets <folder>  where the map editor pictures go (default: editor-assets next to the tool)\n" +
-        "  --plugin <file>           QuieterPlugin.dll to install (default: plugin\\QuieterPlugin.dll next to the tool)\n" +
+        "  --plugin <file>           QuieterPlugin.dll to install (default: plugin\\QuieterPlugin.dll next to the tool;\n" +
+        "                            SteambirdsExport.dll is taken from the same folder)\n" +
         "  --copy-only               only copy configBinary and the data files already in the game's BepInEx folder;\n" +
         "                            do not install anything and do not open the game\n" +
         "  --no-server               open the game without starting the server of the package\n" +

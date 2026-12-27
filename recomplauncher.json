@@ -7,7 +7,8 @@
 
   "start": {
     "program": ["SteambirdsLauncher.exe"],
-    "args": ["--data", "{data}"]
+    "args": ["--data", "{data}"],
+    "opens": "launcher"
   },
 
   "config": [
@@ -120,6 +121,8 @@
   },
 
   "system": {
-    "windows": { "version": "10" }
+    "windows": { "version": "10" },
+    "minimum": { "os": "Windows 10 or 11" },
+    "notes": "Steam, and Steambirds Alliance in your Steam library (it was free to play)."
   }
 }

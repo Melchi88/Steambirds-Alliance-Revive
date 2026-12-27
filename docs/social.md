@@ -79,8 +79,8 @@ allows. All are in `social.json` (Server > Social), with the game's value as the
   `squadPowerMaxDistance`, the game's 1000 units) towards that pilot, and lowers a stronger one. With `squadPowerCapByTier` the lift never goes above the
   power a plane of the tier of the place has (the tier of the dungeon, or of the biome in the open world, plus `squadPowerBuffTierBump`, the game's 2); with
   `squadPowerNerfByTier` a pilot above that power (plus `squadPowerNerfTierBump`, 0) loses damage by how far above they are. The game's client has this
-  half switched off (`shouldNerfByTier`): plugin 1.45.0 turns it on when the server says so (`squadNerf` of `GET /revive/info`), so the lowering needs the
-  plugin on the player's PC. `squadPowerDamage` and `squadPowerArmor` turn each half off (the game has no armor nerf). A pilot with no squadmate near gets
+  half switched off (`shouldNerfByTier`), so the server does the lowering itself (`Social\Squads.Nerf.cs`: the client's damage multiplier and the
+  maneuver hits), with the game's own curve, and tells the pilot by how much in a chat line. No plugin is needed. `squadPowerDamage` and `squadPowerArmor` turn each half off (the game has no armor nerf). A pilot with no squadmate near gets
   nothing lifted and nothing lowered, unless `squadPowerSolo` is on (a stronger pilot is then held to the tier of the place alone too). A new install has
   `full` with the `original` grouping and the tier cap and lowering on; a `social.json` made before 0.20.0 keeps `grouping` with the `room` grouping (the
   old rule) until the host changes it. *(reviewed 23/12/2026)*
@@ -110,7 +110,7 @@ The fee is a **reconstruction** (the original formula is not in the client): `va
 
 ## Sale stalls (`Server\Social\SaleStalls.cs`; built, not played yet)
 
-A stall is a trading sign (`TradingStall`, prefab 20) the vendor leaves where the plane is; the pilots who pick Trade on the vendor from close by get the trade window without the vendor accepting. The client has the whole stall code (`TradeClient.TryOpenStallAt` sends `ServerOpenStall` `60871`, `CloseStall` sends `ClientCloseStall` `22615`), but the line that calls it is cut out of this build (`Update()` reads the key `System_Open_Trade_Stall` and throws the answer away), so the plugin adds a key (`StallHotkey.cs`, config `SaleStallKey`, F6) and the server adds the chat command `/stall` (`/stall close`).
+A stall is a trading sign (`TradingStall`, prefab 20) the vendor leaves where the plane is; the pilots who pick Trade on the vendor from close by get the trade window without the vendor accepting. The client has the whole stall code (`TradeClient.TryOpenStallAt` sends `ServerOpenStall` `60871`, `CloseStall` sends `ClientCloseStall` `22615`), but the line that calls it is cut out of this build (`Update()` reads the key `System_Open_Trade_Stall` and throws the answer away), so here a stall is opened with the chat command `/stall` (`/stall close`), which needs no plugin.
 
 1. **Open.** The server refuses when `stallsEnabled` is off, the vendor already has a stall, the vendor is not in a room (Nexus, open world, a dungeon instance) or has no live plane, the position the client sent is more than 25 units from where the server knows the plane (the server's position is used), or another stall is closer than twice `stallRadius`. The answer is a bool (the refusal reason is a chat line).
 2. **Show.** The sign is a world building sent with `WorldObjects.SendBuilding` (prefab 20, the store field holds the vendor's plane id, which every client knows it by since 0.14.0). It is sent to a client only after that client got the vendor's plane (`TradingStall.FindVendor()` throws otherwise) and removed when the client no longer sees the vendor.

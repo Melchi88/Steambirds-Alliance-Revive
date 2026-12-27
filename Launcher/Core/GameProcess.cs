@@ -19,7 +19,6 @@ public sealed class GameTarget
     public string ServerName { get; init; } = "";
     // The map test server of the map editor (MapTestPorts), not the server of the Server tab.
     public bool IsMapTest { get; init; }
-    public bool MapTestGodMode { get; init; }
     public float MapTestSpeedMultiplier { get; init; } = 1f;
 
     public string OzyUrl => FoundServer.OzyUrl(Host, HttpPort, PlayerName);
@@ -157,14 +156,12 @@ public sealed class GameProcess
         if (target.IsMapTest)
         {
             startInfo.Environment["STEAMBIRDS_MAPTEST"] = "1";
-            startInfo.Environment["STEAMBIRDS_MAPTEST_GODMODE"] = target.MapTestGodMode ? "true" : "false";
             startInfo.Environment["STEAMBIRDS_MAPTEST_SPEED_MULTIPLIER"] =
                 Math.Clamp(target.MapTestSpeedMultiplier, 1f, 5f).ToString(CultureInfo.InvariantCulture);
         }
         else
         {
             startInfo.Environment.Remove("STEAMBIRDS_MAPTEST");
-            startInfo.Environment.Remove("STEAMBIRDS_MAPTEST_GODMODE");
             startInfo.Environment.Remove("STEAMBIRDS_MAPTEST_SPEED_MULTIPLIER");
         }
 

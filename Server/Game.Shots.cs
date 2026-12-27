@@ -148,6 +148,8 @@ public static partial class Game
             bool fromClient = damage > 0f;
             if (!fromClient) damage = ManeuverDamage(maneuver, log);
             if (damage <= 0f) return;
+            // The squads' lowering of a stronger pilot (the client only applies it to guns).
+            damage *= DebugSettings.DamageNerf(msg.SenderConnection);
 
             string? onEnemy = Enemies.TakeDamage(msg.SenderConnection, target, damage, now, log);
             if (effect != 0) Enemies.ApplyHitEffect(msg.SenderConnection, target, effect, effectAmount, effectTime, now, log);
@@ -401,9 +403,13 @@ public static partial class Game
         spawn.Write(server.UniqueIdentifier);               // authority = server
         spawn.WriteVariableInt32(options.LengthBytes + 1);   // unitOptions: bytes + 1
         spawn.Write(options.Data, 0, options.LengthBytes);   // never spawn.Write(options): loose bits would shift the rest
-        spawn.WriteVariableUInt32(1u | 4u | 32768u);       // FieldUpdate: position, rotation and scale
+        // FieldUpdate: position, velocity, rotation and scale. Without the velocity the client extrapolates the cloud from its
+        // "unset" value: it flies off the map at once, so it is never seen and never touches a plane.
+        spawn.WriteVariableUInt32(1u | 2u | 4u | 32768u);
         WriteScaled(spawn, x, 1024f);
         WriteScaled(spawn, y, 1024f);
+        WriteScaled(spawn, 0f, 1024f);
+        WriteScaled(spawn, 0f, 1024f);
         WriteScaled(spawn, rotation, 32f);
         WriteScaled(spawn, cloud.FinalRadius, 32f);
         server.SendMessage(spawn, target, NetDeliveryMethod.ReliableOrdered, 0);

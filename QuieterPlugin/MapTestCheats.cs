@@ -7,7 +7,6 @@ using HarmonyLib;
 public static class MapTestCheats
 {
     private const float MaximumSpeedMultiplier = 5f;
-    private static bool godMode;
     private static float speedMultiplier = 1f;
     private static ManualLogSource log;
 
@@ -16,32 +15,24 @@ public static class MapTestCheats
         log = logger;
         if (!string.Equals(Environment.GetEnvironmentVariable("STEAMBIRDS_MAPTEST"), "1", StringComparison.Ordinal))
             return;
-        godMode = ReadGodMode();
         speedMultiplier = ReadSpeedMultiplier();
-        if (!godMode && speedMultiplier <= 1f) return;
+        if (speedMultiplier <= 1f) return;
 
-        if (godMode)
+        MethodInfo getMaxSpeed = AccessTools.PropertyGetter(typeof(UnitScript), "maxSpeed");
+        if (getMaxSpeed == null)
         {
-            MethodInfo takeDamage = AccessTools.Method(typeof(UnitScript), "takeDamage");
-            if (Patch(harmony, takeDamage, nameof(BeforeTakeDamage), "God mode"))
-                logger.LogInfo("Map test God mode on.");
+            logger.LogWarning("Plane speed multiplier is off: client method not found.");
+            return;
         }
-
-        if (speedMultiplier > 1f)
+        try
         {
-            MethodInfo getMaxSpeed = AccessTools.PropertyGetter(typeof(UnitScript), "maxSpeed");
-            if (Patch(harmony, getMaxSpeed, nameof(AfterGetMaxSpeed), "Plane speed multiplier"))
-                logger.LogInfo("Map test plane speed multiplier: " + speedMultiplier.ToString(CultureInfo.InvariantCulture) + "x.");
+            harmony.Patch(getMaxSpeed, postfix: new HarmonyMethod(typeof(MapTestCheats), nameof(AfterGetMaxSpeed)));
+            logger.LogInfo("Map test plane speed multiplier: " + speedMultiplier.ToString(CultureInfo.InvariantCulture) + "x.");
         }
-    }
-
-    private static bool ReadGodMode()
-    {
-        string value = Environment.GetEnvironmentVariable("STEAMBIRDS_MAPTEST_GODMODE") ?? "";
-        if (value.Length == 0) return false;
-        if (bool.TryParse(value, out bool enabled)) return enabled;
-        log.LogWarning("Map test God mode setting is invalid; it is disabled.");
-        return false;
+        catch (Exception e)
+        {
+            logger.LogWarning("Plane speed multiplier is off: " + e.GetType().Name + " " + e.Message);
+        }
     }
 
     private static float ReadSpeedMultiplier()
@@ -54,31 +45,6 @@ public static class MapTestCheats
         log.LogWarning("Map test speed multiplier is invalid; the normal speed is used.");
         return 1f;
     }
-
-    private static bool Patch(Harmony harmony, MethodInfo target, string patchName, string feature)
-    {
-        if (target == null)
-        {
-            log.LogWarning(feature + " is off: client method not found.");
-            return false;
-        }
-        try
-        {
-            if (patchName == nameof(BeforeTakeDamage))
-                harmony.Patch(target, prefix: new HarmonyMethod(typeof(MapTestCheats), patchName));
-            else
-                harmony.Patch(target, postfix: new HarmonyMethod(typeof(MapTestCheats), patchName));
-            return true;
-        }
-        catch (Exception e)
-        {
-            log.LogWarning(feature + " is off: " + e.GetType().Name + " " + e.Message);
-            return false;
-        }
-    }
-
-    private static bool BeforeTakeDamage(UnitScript __instance) =>
-        !(__instance.isLocalPlayerPlane && godMode);
 
     private static void AfterGetMaxSpeed(UnitScript __instance, ref float __result)
     {

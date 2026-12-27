@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.45.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.46.0). A new Config.Bind there needs a row in All.
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,7 +15,7 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.45.0";
+    private const string FallbackVersion = "1.46.0";
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -39,6 +39,7 @@ internal static class QuieterConfig
     // Order inside a section is the order the plugin binds the keys. Sections follow the file BepInEx writes.
     // 1.31.0: the Diagnostics section is gone (the plugin has no diagnostic switches; the data files of the server are written
     // only when SteambirdsGameFiles.exe opens the game). A file written by an older plugin still has those keys: they are left alone.
+    // 1.46.0: the same for FilterChat, PlayerRadarAnyDistance, SaleStallKey and the Logs section, which left the plugin.
     public static readonly Setting[] All =
     {
         new("Fixes", "PlayLocationMusic", "Play the music of each place",
@@ -46,31 +47,24 @@ internal static class QuieterConfig
         new("Fixes", "FixDeathScreen", "Fix the death window",
             "From the second death on, the window waits for the new numbers instead of showing the previous death."),
         new("Fixes", "FixClassAbilities", "Fix class abilities",
-            "Damage boost and yellow numbers, the dagger knight's shield, the shieldmaiden's resistance, every poison number, and the assault's bash reported to the server."),
+            "Yellow numbers for boosted shots, every poison number, and the assault's bash reported to the server."),
         new("Fixes", "FixInventoryDrop", "Drop cargo into the world",
             "Right-click a cargo slot, drag it onto the world, or use that slot's drop button. The item becomes a loot bag. The inventory menu entry named drop still recycles the item."),
         new("Fixes", "PasswordLoginWithoutSteam", "Log in without Steam",
             "When Steam is closed, the game shows its username and password screen. Off, the game keeps asking Steam and cannot log in."),
-        new("Fixes", "PlayerRadarAnyDistance", "Radar: every player, any distance",
-            "Every other player of your squad is a marker around your plane, at any distance and with no limit on how many. The server puts the players in squads (the host's choice: everybody of the room, or the game's own grouping by distance and flock), and the game only marks the pilots of your squad. Off uses the game's own cutoff and cap, which hide almost everyone in the open world."),
         new("Fixes", "IslandMission", "Open-world island mission",
             "Shows the open world's mission: kill the bosses guarding Meowza, then take down Meowza. This game build turns it off. Off keeps it hidden."),
         new("Fixes", "AbuseReportsToHost", "Abuse reports go to the host",
-            "The friend list's Report button sends the report to the host of the server you are on (abuse-reports.txt) instead of the original developer's error service. Off uses the game's own method."),
+            "The friend list's Report button sends the report to the host of the server you are on (abuse-reports.txt). Off: the report reaches nobody, because the plugin sends nothing to the original developer's error service."),
         new("Fixes", "GifRecorder", "Record GIFs of the game",
-            "Turns on the game's GIF recorder, which this client build ships switched off. It keeps the last 7 seconds of play, and the Capture GIF key (Options > Controls) saves them as a GIF in the game's data folder. A bug or abuse report attaches the clip too. Your plane's death is saved the same way (Client > GIFs), and a server on another PC that keeps death clips gets a copy. Off keeps the recorder off."),
-        new("Fixes", "FilterChat", "Filter chat",
-            "Replaces words the game bans in chat lines and in the bubbles over other planes. They become squawk or quack (and squawking, quacking, squawked or quacked in English). On: the game's own filter, which starts on; Options > Interface > Chat Profanity Filter can turn it off. Off: nothing is replaced while the game is open."),
+            "Turns on the game's GIF recorder, which this client build ships switched off. It keeps the last 7 seconds of play, and the Capture GIF key (Options > Controls) saves them as a GIF in the game's data folder. An abuse report attaches the clip too. Your plane's death is saved the same way (Client > GIFs), and a server on another PC that keeps death clips gets a copy. Off keeps the recorder off."),
         new("Fixes", "StorageRightClickMove", "Right-click moves the item",
             "While the storage window is open, right-click an item and it moves to the other inventory (the plane or the storage), into the first free slot. The menu entry that moves it stays. Off: a right-click there does nothing."),
         new("Fixes", "StorageScrapKey", "Scrap key in the storage",
             "While the storage window is open, the inventory scrap key recycles junk in the storage instead of the plane cargo, by the same rules. Favorites, soulbound items, specs, elementals, crafted items, tier 10 items and anything that is not equipment stay. Off: that key keeps recycling the plane cargo."),
 
         new("Fixes", "UnitLook", "Draw the size, opacity and tint of enemies",
-            "When an enemy's AI state asks for a size, an opacity or a tint, the unit is drawn that way. Opacity and tint put lit, see-through copies of the unit's materials on it while they last. Off: the game's own drawing, which reads those fields and shows nothing."),
-
-        new("Logs", "HideDebugAndWarnings", "Hide debug and warnings",
-            "Player.log keeps errors and exceptions and drops Debug.Log and Debug.LogWarning.")
+            "When an enemy's AI state asks for a size, an opacity or a tint, the unit is drawn that way. Opacity and tint put lit, see-through copies of the unit's materials on it while they last. Off: the game's own drawing, which reads those fields and shows nothing.")
     };
 
     public static string FilePath(string gameFolder) =>
@@ -316,7 +310,7 @@ internal static class QuieterConfig
         var sb = new StringBuilder();
         sb.Append("## Settings file was created by plugin Steambirds Quieter v").Append(version).Append(nl);
         sb.Append("## Plugin GUID: ").Append(Guid).Append(nl).Append(nl);
-        foreach (string section in new[] { "Fixes", "Logs" })
+        foreach (string section in new[] { "Fixes" })
         {
             sb.Append('[').Append(section).Append(']').Append(nl).Append(nl);
             foreach (Setting setting in All)

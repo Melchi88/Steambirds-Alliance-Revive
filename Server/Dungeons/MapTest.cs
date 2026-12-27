@@ -11,7 +11,7 @@ using Lidgren.Network;
 //     the EULA and the privacy policy already accepted, and the tutorial counts as done, so there is nothing to set up; a plane that dies is replaced by a new one at the next arrival;
 //     the editor's "Test loadout" window can choose the plane and the items instead (maptest\loadout.json, MapTestLoadout.cs).
 //     With nothing saved, the pilot also wears the god items (engine_god, armor_god, upgrade_god) and every plane upgrade at the class cap;
-//     the launcher also passes its client-only God mode and plane-speed settings to the plugin when opening the test;
+//     the window's God mode is applied by this server (MapTestLoadout.cs); the launcher passes only the plane speed multiplier to the plugin;
 //   - dungeons.json is ignored: the only dungeon is this map, whatever its terrain (the "terrain" of the map file).
 // The map file is read from the path given (not from the maps folder), and read again when it changes: save in the editor and
 // type /restart in the game to see the new version.
@@ -96,7 +96,7 @@ public static class MapTest
             string characterId = PlayerData.ToBase64Url(PlayerData.NewCharacterId());
             Accounts.AddPlane(characterId, planeClass, "default");
             InventoryHandler.PlaneCreated(characterId, planeClass);
-            PilotProgression.PlaneCreated(server, connection, "nexus");
+            PilotProgression.PlaneCreatedBeforeWelcome();
             log("MAPTEST", "new plane for " + PlayerSessions.NameOf(connection) + ": " + planeClass + " " + characterId);
         }
         Accounts.MarkDungeonFinished(Tutorial.DungeonName);
@@ -112,6 +112,14 @@ public static class MapTest
             EquipTierTen(plane, isTestPlane ? chosenItems : null, loadout.GodItems, loadout.MaxUpgrades,
                 loadout.HasUpgradeLevels ? loadout.UpgradeLevels : null, log);
         }
+    }
+
+    // After the welcome, in every place of the test: the loadout's god mode is the game's own "damage received" setting. A sliver
+    // above 0, so slow, burn and the other effects still work (Admin\DebugSettings.cs).
+    public static void PlayerArrived(NetServer server, NetConnection connection, Action<string, string> log)
+    {
+        if (!MapTestLoadout.Read(log).GodMode) return;
+        DebugSettings.SetFloat(server, connection, 2, DebugSettings.AlmostNoDamage);
     }
 
     // The plane the pilot of the test flies into the map: the one of the loadout's class, else the account's first plane.

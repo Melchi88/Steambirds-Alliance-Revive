@@ -8,8 +8,8 @@ using Lidgren.Network;
 // another than twice its radius, a vendor has one stall at a time, and it goes when the vendor closes it.
 //
 // What this does, rebuilt on top of that:
-//  - the two messages above, with those rules, and /stall (open or close at the plane) for a client that has no stall key; the Steambirds
-//    Quieter plugin 1.30.0 puts the client's own TradeClient on a key (StallKey) so the game's messages are the ones used;
+//  - the two messages above, with those rules, and /stall (open or close at the plane), which is how a pilot opens a stall (the client
+//    has no key for it);
 //  - the stall entity is spawned for every pilot who sees the vendor's plane (its options are the vendor's id as THAT client knows it: the
 //    client looks the vendor up when the sign appears, so the sign is only sent after the vendor's plane), and taken away when it closes;
 //  - the stall is open for business: a pilot inside its radius who picks Trade on the vendor gets the secure-trade window at once, without

@@ -4,21 +4,24 @@ using Lidgren.Network;
 // Effects of the skill clouds on the players' planes, applied by the server.
 //
 // In the original game the cloud collided on the server, which healed with IncrementPlayerStats and set the shield and
-// resist timers of the plane (UnitScript.healDamageOnOwner, receiveExternalShielded...). On this server the cloud only
-// exists for the clients as a submissive copy, and the logs never showed the clients applying its effect. So here every
-// heal, shield and resist cloud becomes a zone and the server does what the original did:
+// resist timers of the plane (UnitScript.healDamageOnOwner, receiveExternalShielded...). Here each client applies the
+// cloud to its own plane (up to 0.19.0 the cloud was sent with no velocity and flew off the map, so nothing did). The
+// server still keeps a safety net: every heal, shield and resist cloud becomes a zone too.
 //  - healCloud / healAura (medic "Heal", paladin aura): every tick the planes inside get effect x seconds of health with
 //    IncrementPlayerStats (the same message the original used). If the client heals itself and reports it
 //    (ServerReportCloudHeal), the server stops healing that player for a moment (no double heal).
 //  - shieldBlast (dagger knight) / damageResistAura (shieldmaiden): the plane takes damage / effect while inside
-//    and for bufftime seconds after. The server sends it to every plane inside with ClientCloudEffect (GrantShield) and the plugin
-//    1.23.0 turns on the shield of the game. For a client without the plugin the server gives back the part that the
-//    shield would have blocked: when the health fraction drops, it heals (1 - 1 / effect) of the drop.
+//    and for bufftime seconds after. A plane whose flags show the shield or the resistance needs nothing. For one that does
+//    not, the server gives back the part that would have been blocked: when the health fraction drops, it heals
+//    (1 - 1 / effect) of the drop.
 //    Reconstruction: the plane's max health is not known on the server; it is the base health of the class plane in the
 //    unit catalog (ShieldHealthScale multiplies it, host setting).
 //  - damageAura (assault) goes to Skills\DamageBoost.cs together with the other damage clouds.
 public static partial class Game
 {
+    // Map instance of a connection (two dungeon instances share coordinates). Outside a room (tutorial) the role is enough.
+    private static string BoostRoom(NetConnection? connection, string role) => PlayerRelay.RoomOf(connection) ?? role;
+
     // Multiplies the estimated max health of a plane when the server gives back shielded damage.
     public static float ShieldHealthScale = 1f;
 
@@ -28,10 +31,6 @@ public static partial class Game
     private const float EffectZoneMargin = 0.6f;
     private const double ClientHealGrace = 1.0;
     private const double ShieldIgnoreAfterGiveBack = 0.35;
-
-    // The client applies the shield by itself with plugin 1.23.0 (CloudEffectFixes.cs): sent this often to the planes inside.
-    private const double ShieldResend = 0.5;
-    private const float ShieldFadeMargin = 0.15f;
 
     // Flags of the plane (UnitScript.authoritativeUpdateProgress): the client has the shield or the resistance on.
     private const uint FlagDamageResist = 32768;
@@ -53,7 +52,6 @@ public static partial class Game
         public float Effect;
         public float BuffTime;
         public bool Capped;
-        public byte CloudType;      // what the client applies (shield zones)
     }
 
     private sealed class ShieldState
@@ -64,7 +62,6 @@ public static partial class Game
         public bool HasBaseline;
         public double IgnoreUntil;
         public double LastLog = -10;
-        public readonly Dictionary<byte, double> NextSend = new Dictionary<byte, double>();   // by cloud type
     }
 
     // ServerReportCloudEffect (27911: int cloudShortId, int unitShortId, float clientFixedTime, float clientChosenServerTime).
@@ -117,8 +114,7 @@ public static partial class Game
             LastTick = now,
             Effect = effect,
             BuffTime = buffTime,
-            Capped = node["isCappedEffect"].AsBool(false),
-            CloudType = cloud.Prefab == "shieldBlast" ? CloudEffectMessage.TypeShielded : CloudEffectMessage.TypeDamageResist
+            Capped = node["isCappedEffect"].AsBool(false)
         });
         nextEffectTick.Remove(owner.Role);       // the next message applies it: a blast only lives half a second
 
@@ -126,8 +122,7 @@ public static partial class Game
             ? "heals " + effect.ToString("0.##", CultureInfo.InvariantCulture) + " health per second"
             : "shield x" + effect.ToString("0.##", CultureInfo.InvariantCulture) + " for " +
               buffTime.ToString("0.#", CultureInfo.InvariantCulture) + "s") +
-            " to the planes inside the radius " + cloud.FinalRadius.ToString("0.#", CultureInfo.InvariantCulture) +
-            " (applied by the server)");
+            " to the planes inside the radius " + cloud.FinalRadius.ToString("0.#", CultureInfo.InvariantCulture));
     }
 
     // Called from Handle on every message: only works every EffectTickSeconds. Only the zones of this server's role.
@@ -168,7 +163,7 @@ public static partial class Game
                     NetConnection? connection = ConnectionOf(server, p.Peer);
                     if (connection == null || BoostRoom(connection, role) != z.Room) continue;
                     if (z.Kind == ZoneHeal) HealPlayer(server, p, z, elapsed, now);
-                    else GrantShield(connection, p, z, now);
+                    else GrantShield(p, z, now);
                 }
             }
 
@@ -200,7 +195,7 @@ public static partial class Game
             m, p.Peer, p.PlaneShortId, amount, 0f, p.X, p.Y, z.Capped));
     }
 
-    private static void GrantShield(NetConnection connection, Player p, EffectZone z, double now)
+    private static void GrantShield(Player p, EffectZone z, double now)
     {
         if (!shields.TryGetValue(p.Peer, out ShieldState? s))
         {
@@ -213,14 +208,6 @@ public static partial class Game
             s.Factor = z.Effect;
             s.Until = Math.Max(s.Until <= now ? 0 : s.Until, now + z.BuffTime);
         }
-
-        // The plugin applies it on the plane of this player (shield on the screen, less damage taken); its flags then go to everybody
-        // who sees the plane. The time sent covers the wait for the next one. The message carries the factor in physicalDamage.
-        double interval = z.BuffTime < 1f ? EffectTickSeconds : ShieldResend;
-        if (s.NextSend.TryGetValue(z.CloudType, out double next) && now < next) return;
-        s.NextSend[z.CloudType] = now + interval;
-        float time = Math.Max(z.BuffTime, (float)interval + ShieldFadeMargin);
-        CloudEffectMessage.Send(connection, z.CloudType, z.Effect, p.PlaneShortId, p.X, p.Y, time);
     }
 
     // Health the shield blocked: heals (1 - 1 / factor) of each drop of the health fraction.

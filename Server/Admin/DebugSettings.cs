@@ -41,6 +41,12 @@ public static class DebugSettings
     private static readonly Dictionary<long, Dictionary<int, float>> floats = new Dictionary<long, Dictionary<int, float>>();
     private static readonly Dictionary<long, Dictionary<int, string>> strings = new Dictionary<long, Dictionary<int, string>>();
 
+    // "damage" also carries the squads' lowering of a stronger pilot (Social\Squads.Nerf.cs): the client gets the product of the
+    // chat command's value and this factor. nerfedPeers = the clients that may still hold such a value from another place.
+    private const int DamageIndex = 1;
+    private static readonly Dictionary<long, float> nerfs = new Dictionary<long, float>();
+    private static readonly HashSet<long> nerfedPeers = new HashSet<long>();
+
     public static (int Index, string Name, bool Switch, string Help)? Find(string text)
     {
         if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index))
@@ -66,11 +72,65 @@ public static class DebugSettings
             if (!floats.TryGetValue(connection.RemoteUniqueIdentifier, out Dictionary<int, float>? set)) floats[connection.RemoteUniqueIdentifier] = set = new Dictionary<int, float>();
             set[index] = value;
         }
+        SendFloat(server, connection, index, index == DamageIndex ? value * DamageNerf(connection) : value);
+    }
+
+    private static void SendFloat(NetServer server, NetConnection connection, int index, float value)
+    {
         NetOutgoingMessage m = server.CreateMessage();
         m.Write(MsgClientSetFloatPlayerDebugSetting);
         m.Write(index);
         m.Write(value);
         server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
+    }
+
+    // What the squads lower this player's damage by (1 = nothing).
+    public static float DamageNerf(NetConnection connection)
+    {
+        lock (gate) return nerfs.TryGetValue(connection.RemoteUniqueIdentifier, out float factor) ? factor : 1f;
+    }
+
+    // factor 1 takes the lowering off.
+    public static void SetDamageNerf(NetServer server, NetConnection connection, float factor)
+    {
+        lock (gate)
+        {
+            if (factor < 1f)
+            {
+                nerfs[connection.RemoteUniqueIdentifier] = factor;
+                nerfedPeers.Add(connection.RemoteUniqueIdentifier);
+            }
+            else nerfs.Remove(connection.RemoteUniqueIdentifier);
+        }
+        SendDamage(server, connection);
+    }
+
+    // A player arrived in a place: a lowering the client may still hold from the last one goes away (the new place sets its own).
+    public static void NewPlace(NetServer server, NetConnection connection)
+    {
+        lock (gate)
+        {
+            if (!nerfedPeers.Remove(connection.RemoteUniqueIdentifier)) return;
+            nerfs.Remove(connection.RemoteUniqueIdentifier);
+        }
+        SendDamage(server, connection);
+    }
+
+    private static void SendDamage(NetServer server, NetConnection connection)
+    {
+        float value = 1f;
+        bool set = false;
+        lock (gate)
+        {
+            if (floats.TryGetValue(connection.RemoteUniqueIdentifier, out Dictionary<int, float>? f) && f.TryGetValue(DamageIndex, out float chosen))
+            {
+                value = chosen;
+                set = true;
+            }
+        }
+        float nerf = DamageNerf(connection);
+        if (set || nerf < 1f) SendFloat(server, connection, DamageIndex, value * nerf);
+        else SendClear(server, connection, DamageIndex);
     }
 
     public static void SetString(NetServer server, NetConnection connection, int index, string value)
@@ -103,6 +163,12 @@ public static class DebugSettings
             if (floats.TryGetValue(connection.RemoteUniqueIdentifier, out Dictionary<int, float>? f)) f.Remove(index);
             if (strings.TryGetValue(connection.RemoteUniqueIdentifier, out Dictionary<int, string>? s)) s.Remove(index);
         }
+        if (index == DamageIndex) SendDamage(server, connection);     // a squad lowering stays
+        else SendClear(server, connection, index);
+    }
+
+    private static void SendClear(NetServer server, NetConnection connection, int index)
+    {
         NetOutgoingMessage m = server.CreateMessage();
         m.Write(MsgClientClearPlayerDebugSetting);
         m.Write((byte)index);
@@ -151,6 +217,7 @@ public static class DebugSettings
         {
             floats.Remove(connection.RemoteUniqueIdentifier);
             strings.Remove(connection.RemoteUniqueIdentifier);
+            nerfs.Remove(connection.RemoteUniqueIdentifier);
         }
     }
 }

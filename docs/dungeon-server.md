@@ -44,7 +44,7 @@ How the dungeons run: the UDP server of ServerRole Dungeon, its host settings, t
 
 ## Map test mode
 
-`SteambirdsServer.exe --test-map "<map.json>"` starts only the Nexus (login port) and the dungeon server, with that map as the only dungeon: used by the **Play test** button of the map editor. The test loadout selects the pilot plane and equipment. God items are on unless that loadout turns them off, and each plane upgrade has a level (all at the cap unless the loadout says otherwise). God mode and a 1x–5x speed multiplier are client-side cheats enabled only for map tests. Details in `docs/map-format.md` ("Map test") and `Server\Dungeons\MapTest.cs`.
+`SteambirdsServer.exe --test-map "<map.json>"` starts only the Nexus (login port) and the dungeon server, with that map as the only dungeon: used by the **Play test** button of the map editor. The test loadout selects the pilot plane and equipment. God items are on unless that loadout turns them off, and each plane upgrade has a level (all at the cap unless the loadout says otherwise). God mode (the test server divides the damage the pilot takes) and a 1x–5x speed multiplier (the client plugin) exist only in map tests. Details in `docs/map-format.md` ("Map test") and `Server\Dungeons\MapTest.cs`.
 
 ## A carrier out of a unit: the Pain Idol
 

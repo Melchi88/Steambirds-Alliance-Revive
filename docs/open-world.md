@@ -33,7 +33,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
    - enemies: spawn sites near the players (see below);
    - carriers: on a timer and/or dropped by enemies (see "Dungeon carriers" below). `ServerSendMeThroughPortal` on a carrier sends
      the player to that dungeon, which returns to the Nexus as always.
-6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter, and the plugin (`QuieterPlugin\GameConfigTweaks.cs`, `[Fixes] PlayerRadarAnyDistance`) sets the distance cutoff and the cap in the game's config to "no limit" in every map, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `PlayerRadarAnyDistance`.
+6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter. The distance cutoff and the cap are the game's own (2000 units, about 20 players; the plugin that lifted them was slimmed down in 1.46.0). A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color.
 7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`. While the first mission is open (`tut_01`, kill 3 Scavenger Convoys; `docs/tutorial.md`, `docs/quests.md`) that request is sent back to the world, and the Nexus login is too: Rebel City opens when the mission is done.
 
 ## Island name (`generatedName`)
@@ -249,7 +249,7 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   painted arena (around the spot it appeared at when it has none): no group is made there while it lives, and the groups nobody has
   woken yet leave when it appears. New event bosses and tutorial targets keep out of the zones of the world arenas. The host's
   own spawns (`Spawn boss here`, `/enemy`) go where they are put. The setting is not in the original game.
-- **Common enemies flee the boss fights (0.20.0).** While the boss of an arena lives, an ordinary enemy that comes within
+- **Common enemies flee the boss fights (0.20.1).** While the boss of an arena lives, an ordinary enemy that comes within
   `bossArenaFleeDistance` units (10) of the sides of the arena drops the pilot it was chasing, holds its fire, turns around and flies
   straight away from the middle. It stops 15 units past the line and rests there: a pilot inside the line does not wake it, a pilot outside
   within `wakeRadius` or a shot does. A live event boss has the same zone around its painted arena, or around the boss itself,
@@ -521,7 +521,7 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   (teal fog, paved floor, palace cliffs); which tile it was is not in the game data, so Kai, Jinn and Rei use `egyptianboss`, the one
   that matched when every tile of the game was painted in the world and compared with the videos (09/12/2026). Reconstruction.
   `WorldServer.EventArenas.cs`.
-- **Quiet after the kill (0.20.0).** For `eventBossQuietSeconds` (300, 0 to 3600, 0 = off, applies at once) after an event boss is killed, both
+- **Quiet after the kill (0.20.1).** For `eventBossQuietSeconds` (300, 0 to 3600, 0 = off, applies at once) after an event boss is killed, both
   zones it had stay: nothing new spawns within `bossArenaSafeZone` of its ground (ordinary groups, the bosses a biome keeps, another event
   boss, a tutorial target) and ordinary enemies still flee at `bossArenaFleeDistance`. The ground is the painted arena, or, for a boss
   with none, a circle around the place it died, as wide as the arena it would have had. World bosses at their own arenas and the host's

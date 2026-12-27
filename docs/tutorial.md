@@ -10,7 +10,7 @@ Technical reference of the rebuilt tutorial (client 201219.1413). The code is `T
 - The measures below (in tiles a, b) became u = 12a, v = 12b in the file. The profile and the pillar are in the "drawing": 84 rows × 20 columns, si −8..11, sj 0..83.
 
 ## No plugin needed
-- The game connects to the server with just `OZY_URL` + `-connecttolocal` (the launcher builds this when it opens the game). The QuieterPlugin plugin is optional to play (client fixes and data export).
+- The game connects to the server with just `OZY_URL` + `-connecttolocal` (the launcher builds this when it opens the game). The QuieterPlugin plugin is optional to play (client fixes).
 - The data the plugin exports lives in `Server\data` (outside git: each player generates their own with `SteambirdsGameFiles.exe`). `GameDataFiles.cs` looks there first, then in BepInEx:
   - `actions_config.txt` (clouds and maneuvers)
   - `units_config.txt` (1641 units)

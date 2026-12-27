@@ -50,6 +50,7 @@ Build every project you touched, from the project folder:
 dotnet build Server\SteambirdsServer.csproj -nologo -v q -clp:ErrorsOnly
 dotnet build Launcher\SteambirdsLauncher.csproj -nologo -v q -clp:ErrorsOnly
 dotnet build QuieterPlugin\QuieterPlugin.csproj -c Release -nologo -v q -clp:ErrorsOnly
+dotnet build ExportPlugin\SteambirdsExport.csproj -c Release -nologo -v q -clp:ErrorsOnly
 dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 ```
 

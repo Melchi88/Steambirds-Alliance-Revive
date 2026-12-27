@@ -246,7 +246,6 @@ public static partial class Game
 
             SendDueDeaths(now, log);
             TickCloudEffects(server, role, now, log);
-            TickDamageBoosts(server, role, now);
             CloseSequences(j, now, log);
             Summarize(j, now, log);
 

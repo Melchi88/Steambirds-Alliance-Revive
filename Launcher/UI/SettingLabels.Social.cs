@@ -63,7 +63,7 @@ internal static partial class SettingLabels
         labels["tradeTokenSeconds"] = new SettingInfo("Seconds to get a trade token back", "% Clock **-1** = the game's value, 60.", ValueNote: "the game's value: 60");
         labels["stallsEnabled"] = new SettingInfo("Sale stalls",
             "{figure:stall.radius}\n" +
-            "% Check **On:** a vendor opens a stall with `/stall` (or the stall key of the Quieter plugin) that other pilots see in the world.\n" +
+            "% Check **On:** a vendor opens a stall with `/stall` that other pilots see in the world.\n" +
             "% Cross **Off:** stalls are refused.");
         labels["stallRadius"] = new SettingInfo("Radius of a stall (units)",
             "% Pin Pilots within this distance of a stall can trade with its vendor at once; two stalls cannot be closer than twice this. The game's value: **5**.");
@@ -137,7 +137,7 @@ internal static partial class SettingLabels
         labels["squadPowerNerfByTier"] = new SettingInfo("Lower the stronger pilots to the tier of the place",
             "% Check **On:** a pilot far above the place's tier loses damage, by how far above they are.\n" +
             "% Cross **Off:** strong pilots keep their damage.\n" +
-            "% Plugin Needs Steambirds Quieter 1.45.0 or newer on the player's PC (the game has this half switched off).");
+            "% Info The server applies it, and a chat line tells that pilot by how much.");
         labels["squadPowerBuffTierBump"] = new SettingInfo("Tiers added to the lift limit",
             "% Info **0** = the place's tier itself. **-1** = the game's value: 2 tiers above the place.", ValueNote: "the game's value: 2");
         labels["squadPowerNerfTierBump"] = new SettingInfo("Tiers added to the lowering limit",

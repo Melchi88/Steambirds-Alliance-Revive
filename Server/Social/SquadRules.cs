@@ -31,8 +31,22 @@ public static class SquadRules
     public static bool NerfByTier => Host.SquadPowerNerfByTier;
     public static bool PowerSolo => Host.SquadPowerSolo;
 
-    // The plugin of a player's game turns the nerf on when this is true (GET /revive/info, "squadNerf"): the game's client has it off.
-    public static bool NerfWanted => PowerOn && NerfByTier && PowerDamage;
+    // What the damage of a pilot above the power of the place is multiplied by (the game's damagePowerCurveDiffToNerf graph), as
+    // GameClient.RecalcPowerCurveMods does when its shouldNerfByTier is on. 1 = not lowered.
+    public static float NerfFactor(float self, float quest)
+    {
+        if (self <= quest) return 1f;
+        float[] xs = Config["damagePowerCurveDiffToNerfLinearGraphX"].Items.Select(n => n.AsFloat(0f)).ToArray();
+        float[] ys = Config["damagePowerCurveDiffToNerfLinearGraphY"].Items.Select(n => n.AsFloat(1f)).ToArray();
+        if (xs.Length == 0 || xs.Length != ys.Length) return 1f;
+        float x = self - quest;
+        if (x <= xs[0]) return ys[0];
+        for (int i = 1; i < xs.Length; i++)
+        {
+            if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / Math.Max(0.001f, xs[i] - xs[i - 1]);
+        }
+        return ys[^1];
+    }
 
     // Tiers added to the tier of the place for the cap of the lift (powerCurveBuffTierBump, 2) and for the nerf (powerCurveNerfTierBump, 0).
     public static int BuffBump => Host.SquadPowerBuffTierBump >= 0 ? Host.SquadPowerBuffTierBump : Config["powerCurveBuffTierBump"].AsInt(2);

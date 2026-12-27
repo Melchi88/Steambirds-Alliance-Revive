@@ -16,9 +16,9 @@ using SteambirdsShared;
 //                                              slots that have a second (swap) slot, which is the main gun for every plane;
 //                                              "upgradeCap" and "upgradeCaps" are how many levels of one stat that plane allows.
 //                                          The window filters and searches this list; nothing is cut down here.
-//   maptest\loadout.json                   what the window saved: plane and equipment for the test server, plus client-only
-//                                          godMode and speedMultiplier settings (read by the launcher when it opens the game),
-//                                          godItems, and either maxUpgrades or an "upgrades" object of level per upgrade id.
+//   maptest\loadout.json                   what the window saved: plane and equipment for the test server, godMode (the server
+//                                          switches it on, MapTest.PlayerArrived), speedMultiplier (read by the launcher when it
+//                                          opens the game, applied by the plugin), godItems, and either maxUpgrades or an "upgrades" object of level per upgrade id.
 //                                          A missing file means god items are on and every plane upgrade is at the class cap
 //                                          (upgrade_god keeps a stat it shares). An "upgrades" object replaces that and is the level of each one.
 //                                          The server reads plane and equipment at every login; a slot left out keeps the
@@ -56,6 +56,7 @@ public static class MapTestLoadout
     public sealed class Choice
     {
         public string Plane = "";
+        public bool GodMode;
         public Dictionary<string, string> Items = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // Missing in the file: on. God items wear engine_god and armor_god.
         public bool GodItems = true;
@@ -286,6 +287,7 @@ public static class MapTestLoadout
             if (JsonNode.Parse(File.ReadAllText(LoadoutPath), null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) is not JsonObject root)
                 return choice;
             choice.Plane = root["plane"]?.GetValue<string>()?.Trim() ?? "";
+            if (root["godMode"] is JsonValue godMode && godMode.TryGetValue(out bool invulnerable)) choice.GodMode = invulnerable;
             if (root["godItems"] is JsonValue godItems && godItems.TryGetValue(out bool godOn)) choice.GodItems = godOn;
             if (root["maxUpgrades"] is JsonValue maxUpgrades && maxUpgrades.TryGetValue(out bool upgradesOn)) choice.MaxUpgrades = upgradesOn;
             if (root["upgrades"] is JsonObject upgrades)

@@ -326,7 +326,7 @@ public static class SocialSettingsFile
   ""chatRateFactor"": 2,
   ""chatRateWarn"": true,
 
-  // Sale stalls (/stall, or the plugin's stall key): a vendor's stall shows in the world, and a pilot inside its radius (the game's
+  // Sale stalls (/stall): a vendor's stall shows in the world, and a pilot inside its radius (the game's
   // own value is 5) who picks Trade on the vendor gets the trade window without the vendor accepting (stallAutoTrade).
   ""stallsEnabled"": true,
   ""stallRadius"": 5,
@@ -372,8 +372,8 @@ public static class SocialSettingsFile
   // squadPowerCapByTier: a pilot is never lifted above the power a plane of the tier of the place has: the tier of the dungeon, or of the
   // biome in the open world, plus squadPowerBuffTierBump tiers (-1 = the game's 2).
   // squadPowerNerfByTier: a pilot above that power is weakened (damage only: the game has no armor nerf) by how far above it they are; the
-  // power of the place is the tier plus squadPowerNerfTierBump (-1 = the game's 0). The nerf needs Steambirds Quieter 1.45.0 or newer on
-  // the player's PC (the game's client has it off); with an older plugin the stronger pilot is simply not lowered.
+  // power of the place is the tier plus squadPowerNerfTierBump (-1 = the game's 0). The server applies it, with a chat line
+  // that says by how much; no plugin is needed.
   // squadPowerMaxDistance: the strongest pilot has to be within this many units (-1 = the game's 1000, which the client checks too).
   // squadPowerSolo false: a pilot with no squadmate near gets none of it (true: the nerf also applies when flying alone).
   ""squadPowerDamage"": true,

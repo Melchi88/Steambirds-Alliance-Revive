@@ -18,6 +18,41 @@ internal static class BepInExSetup
     public static string PluginPath(string game) =>
         Path.Combine(GameInstallation.BepInExFolder(game), "plugins", "QuieterPlugin.dll");
 
+    public const string ExportPluginName = "SteambirdsExport.dll";
+
+    public static string ExportPluginPath(string game) =>
+        Path.Combine(GameInstallation.BepInExFolder(game), "plugins", ExportPluginName);
+
+    // Puts the export mode in the game for one run. Returns an error or null.
+    public static string? InstallExportPlugin(string game, string exportPluginFile)
+    {
+        try
+        {
+            string target = ExportPluginPath(game);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(exportPluginFile, target, overwrite: true);
+            return null;
+        }
+        catch (Exception e)
+        {
+            return e.Message;
+        }
+    }
+
+    // After the export (or left by a run that was cut short). Without STEAMBIRDS_EXPORT it does nothing, so a game still open is fine.
+    public static void RemoveExportPlugin(string game)
+    {
+        try
+        {
+            string target = ExportPluginPath(game);
+            if (File.Exists(target)) File.Delete(target);
+        }
+        catch (Exception e)
+        {
+            ConsoleUi.Warn("could not remove " + ExportPluginPath(game) + " (" + e.Message + "); it does nothing in normal play.");
+        }
+    }
+
     public static string DownloadUrl(bool x64) => string.Format(ReleaseUrl, Version, x64 ? "x64" : "x86");
 
     // Extracts BepInEx into the game folder. Returns an error or null.

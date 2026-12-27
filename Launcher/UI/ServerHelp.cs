@@ -61,7 +61,7 @@ internal static partial class ServerHelp
         "@ Open the file or its folder, copy a report, or show only one kind.",
         "@ The reports: when, who was reported, who reported and why.",
         "@ The whole text of the selected report.",
-        "% Plugin The reports reach your server only when the player uses the Quieter plugin with **Abuse reports go to the host** on. Without it the game sends them to its original developer.",
+        "% Plugin The reports reach your server only when the player uses the Quieter plugin with **Abuse reports go to the host** on. Without the plugin the game sends them to its original developer.",
         "% Folder They are kept in `abuse-reports.txt` in the server folder.",
         "% Warning **(not verified)** means the server could not confirm which player sent the report.")
     {

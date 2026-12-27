@@ -22,6 +22,8 @@ internal sealed class ToolLayout
     public string? DataError { get; init; }
     public string EditorAssetsFolder { get; init; } = "";
     public string PluginFile { get; init; } = "";
+    // The export mode, a plugin of its own next to the other one: in the game's plugins folder only while an export runs.
+    public string ExportPluginFile => Path.Combine(Path.GetDirectoryName(PluginFile) ?? "", BepInExSetup.ExportPluginName);
     public string LogsFolder { get; init; } = "";
 
     public bool IsLauncherPackage { get; init; }

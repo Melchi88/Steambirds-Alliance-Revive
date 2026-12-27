@@ -24,8 +24,7 @@ internal static class SettingBadges
     // Settings that only work for players with this version of Steambirds Quieter or a newer one.
     private static readonly Dictionary<string, string> Plugin = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["network.json:nexusCombat"] = "1.33.0",
-        ["social.json:squadPowerNerfByTier"] = "1.45.0"
+        ["network.json:nexusCombat"] = "1.33.0"
     };
 
     // An untouched field stands for what the file holds: a slider shows fewer decimals than the file and would look changed.

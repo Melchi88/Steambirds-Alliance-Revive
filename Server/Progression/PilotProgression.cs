@@ -159,6 +159,13 @@ public static partial class PilotProgression
         }
     }
 
+    // A plane made for an account whose client has not been welcomed yet (the map test): the welcome carries the rank, and a
+    // ClientUpdatePlayer before it throws on the client.
+    public static void PlaneCreatedBeforeWelcome()
+    {
+        lock (Game.Lock) Accounts.Change(UpdatePilotRank);
+    }
+
     public static void Disconnected(NetConnection? connection)
     {
         if (connection == null) return;

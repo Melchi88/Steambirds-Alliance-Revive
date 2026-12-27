@@ -18,7 +18,8 @@ The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepa
 3. Installs **BepInEx 5** in the game folder when it is missing (official zip from
    `github.com/BepInEx/BepInEx/releases`, 64- or 32-bit by the header of `Steambirds.exe`; a `BepInEx_win_x64_*.zip`
    next to the tool is used instead, for PCs without internet) and copies `plugin\QuieterPlugin.dll` to
-   `BepInEx\plugins`. Creates `steam_appid.txt`. Switches BepInEx's log window off (`[Logging.Console] Enabled = false` in
+   `BepInEx\plugins`. The export mode is a plugin of its own, `plugin\SteambirdsExport.dll` (`ExportPlugin\`): it is put
+   there just before step 4 opens the game and removed when the game has closed. Creates `steam_appid.txt`. Switches BepInEx's log window off (`[Logging.Console] Enabled = false` in
    `BepInEx\config\BepInEx.cfg`, `Shared\Game\BepInExConsole.cs`; the launcher does the same before it opens the game).
 4. Starts the server of the package in its **map test mode** (`--test-map maps\map_maker_terrain.json`, the same as the map
    editor's *Play test*: one map, this PC only, ports 6543 / 1511 of `Shared\Network\MapTestPorts.cs`, a test pilot in
@@ -28,11 +29,11 @@ The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepa
    It then opens the game once, like the launcher's *This PC* (`OZY_URL=http://localhost:6543/ozy`, `-connecttolocal
    -connecttolocalport 1511`), with `STEAMBIRDS_EXPORT=<temporary folder>` and `-locale en-US -skipInitMenu` (no language
    picker). The test mode signs the EULA and the privacy policy for the pilot, so nothing waits for a click.
-5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load and for the pilot to be in the map
+5. In that mode the export plugin (`ExportPlugin\GameFilesExport.cs`) waits for the game to load and for the pilot to be in the map
    (up to 90 s), says in the game's chat that the game will be very slow until it is done, that this is normal and that it closes
    by itself, then reports the progress there every few seconds (`GameFilesExport.Chat.cs`, plugin 1.37.0). The pictures have a fixed light of their own, so flying
    around changes nothing in them. It writes the data files to the
-   BepInEx folder (`GameFilesExport.Data.cs`: since plugin 1.31.0 only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
+   BepInEx folder (`GameFilesExport.Data.cs`: only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
    materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
    moment and drawn with the same top camera), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game 10 seconds later.
 6. Stops the server it started. That server also wrote the item catalog (`server\catalog\`, from the `configBinary` of step 2;
@@ -81,15 +82,15 @@ a data folder; `Launcher\Core\GameFilesTool.cs`). Without `--prepare` nothing be
 - **The reason last.** On a failure the last line printed is the last error ("Steam is not open. Open Steam, sign in, then press Set Up
   again."): the setup window shows that line. Exit code 0 only when the export ended as `ok`.
 - **"Already built".** After an export that ended well it writes `server\data\game-files.stamp`: the game build (`version.bytes`) and the
-  SHA-256 of the plugin that exported. The next run with the same build and plugin, with every file the export leaves still there and
+  SHA-256 of the two plugins. The next run with the same build and plugins, with every file the export leaves still there and
   BepInEx in the game folder, only updates the plugin in the game folder and prints `progress 1 Already built`: a new release of the
   project does not open the game again. The stamp is removed before a new export and written after it. Bump `PrepareStamp.Format` when the
   tool writes other files.
 
-While developing, from `C:\Steambirds` (after `Build plugin.ps1`):
+While developing, from `C:\Steambirds` (after `Build launcher.ps1`, which leaves both plugins in `Launcher\dist\plugin`):
 
 ```powershell
-dotnet run --project GameFiles -- --server Server --editor-assets Launcher\editor-assets --plugin QuieterPlugin\bin\Release\net46\QuieterPlugin.dll
+dotnet run --project GameFiles -- --server Server --editor-assets Launcher\editor-assets --plugin Launcher\dist\plugin\QuieterPlugin.dll
 ```
 
 ## Code
@@ -99,7 +100,7 @@ dotnet run --project GameFiles -- --server Server --editor-assets Launcher\edito
 | `Program.cs` | the steps above |
 | `Options.cs`, `ToolLayout.cs` | command line and the folders of each package |
 | `GameInstallation.cs` | game folder, Steam, build, architecture, `steam_appid.txt` |
-| `BepInExSetup.cs` | BepInEx download and the plugin |
+| `BepInExSetup.cs` | BepInEx download and the two plugins |
 | `LocalServer.cs` | starting and stopping the server in its map test mode, and finding the map |
 | `ExportRun.cs` | opening the game in export mode and waiting for `export_done.txt` |
 | `GameDataCopy.cs` | copying the files to the server and the editor |
@@ -107,5 +108,5 @@ dotnet run --project GameFiles -- --server Server --editor-assets Launcher\edito
 | `..\Shared\Defaults\SettingsDefaults.cs` | shared with the server and the launcher: creates the host settings and the server's data from `server\defaults\` when they are missing (a release package, where this tool may run first) |
 | `ConsoleUi.cs` | console and log |
 
-The pictures are drawn by the plugin, inside the game, because only the game knows how to read its own assets
+The pictures are drawn by the export plugin, inside the game, because only the game knows how to read its own assets
 (meshes, materials, the art pools of `PoolManager`). Nothing of the game is stored in this repository.

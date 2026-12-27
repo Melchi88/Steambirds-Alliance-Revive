@@ -4,6 +4,7 @@
 #   dist\lang\                         launcher languages (copied from Launcher\lang; English is built into the .exe)
 #   dist\server\SteambirdsServer.exe   server (started by the launcher's Server tab), with maps, data and configs
 #   dist\plugin\QuieterPlugin.dll      Steambirds Quieter plugin, which the launcher copies into the game's BepInEx folder
+#   dist\plugin\SteambirdsExport.dll   the export mode of SteambirdsGameFiles.exe, in the game only while it runs
 #   dist\editor-assets\                game pictures for the Map editor tab (copied from Launcher\editor-assets)
 #   dist\SteambirdsGameFiles.exe       takes configBinary, the plugin's data files and the map editor pictures from the
 #                                      player's own copy of the game (GameFiles\README.md); writes server\data and editor-assets
@@ -37,6 +38,7 @@ $root = $PSScriptRoot
 if (-not $root) { $root = "C:\Steambirds" }
 $serverFolder      = Join-Path $root "Server"
 $pluginFolder      = Join-Path $root "QuieterPlugin"
+$exportFolder      = Join-Path $root "ExportPlugin"
 $gameFilesFolder   = Join-Path $root "GameFiles"
 $sharedFolder      = Join-Path $root "Shared"
 $launcherFolder    = Join-Path $root "Launcher"
@@ -1006,6 +1008,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "Procedural"))) { Fail
 
 ResolveCopies $serverFolder
 ResolveCopies $pluginFolder
+ResolveCopies $exportFolder
 ResolveCopies $launcherFolder
 ResolveCopies $gameFilesFolder
 ResolveCopies $sharedFolder
@@ -1033,6 +1036,11 @@ $pluginDll = Join-Path $pluginFolder "bin\Release\net46\QuieterPlugin.dll"
 if (Test-Path -LiteralPath (Join-Path $pluginFolder "QuieterPlugin.csproj")) {
     $exitCode = RunDotnet "Plugin (QuieterPlugin)" @("build", (Join-Path $pluginFolder "QuieterPlugin.csproj"), "-c", "Release")
     if ($exitCode -ne 0) { Say "WARNING: the plugin did not build; the launcher uses the last compiled dll, if there is one." Yellow }
+}
+$exportDll = Join-Path $exportFolder "bin\Release\net46\SteambirdsExport.dll"
+if (Test-Path -LiteralPath (Join-Path $exportFolder "SteambirdsExport.csproj")) {
+    $exitCode = RunDotnet "Export plugin (SteambirdsExport)" @("build", (Join-Path $exportFolder "SteambirdsExport.csproj"), "-c", "Release")
+    if ($exitCode -ne 0) { Say "WARNING: the export plugin did not build; dist uses the last compiled dll, if there is one." Yellow }
 }
 
 # ---------------------------------------------------------------- launcher
@@ -1082,6 +1090,13 @@ if (Test-Path -LiteralPath $pluginDll) {
 }
 else {
     Say "  WARNING: $pluginDll does not exist; the launcher will run without the plugin." Yellow
+}
+if (Test-Path -LiteralPath $exportDll) {
+    Copy-Item -LiteralPath $exportDll -Destination (Join-Path $distFolder "plugin") -Force
+    Say "  plugin\SteambirdsExport.dll copied"
+}
+else {
+    Say "  WARNING: $exportDll does not exist; SteambirdsGameFiles.exe cannot take the game files." Yellow
 }
 
 $docPath = Join-Path $launcherFolder "README.md"

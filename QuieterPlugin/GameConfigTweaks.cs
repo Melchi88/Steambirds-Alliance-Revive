@@ -11,11 +11,6 @@ using UnityEngine;
 //    QuestManager.GetConnectedIslandQuestId returns null, the welcome skips the "new mission" notice and
 //    ClientReceiveIslandQuestNotification is ignored. Nothing else in the client reads the flag. The server sends the count
 //    (Server\World\WorldServer.Meowza.cs) and makes the mission the active quest in the world welcome.
-//  - Radar (global.radarPlayerCutoff, radarPlayersSoftCap, radarPlayersNonFriendsMin). The radar drops a player farther than the
-//    cutoff and keeps only a few of the rest, which hides almost everyone on the open world. The squad rule of the radar
-//    (squad.showNonSquadPlayersInRadar is false in the game's config) is not touched here: the server puts the players of a room in
-//    one squad (Server\Social\Squads.cs), which is the game's own way to mark them. A friend keeps the game's star and a flockmate
-//    keeps the game's other color.
 //  - (1.31.1: the death GIF switch global.captureAndUploadDeathGif is no longer set: GifClips.cs makes the GIF of a death itself.)
 //  - Legacy speed engines (items engine_speed_1..10). Build 201219 marks them as obsolete tier 999, which blocks normal engines
 //    from replacing them in auto-equip and inventory comparisons. They are put back as tier 1..10, not obsolete, with the old
@@ -23,25 +18,17 @@ using UnityEngine;
 //  - (1.32.0) The pre-release plane classes: hidden until unlocked, each with its own unlock item (PreReleasePlanes.Tick).
 public static class GameConfigTweaks
 {
-    // Farther than any open world the server builds (the client's own radius is 650, and a wider one is still a few thousand).
-    // Squared inside the radar, so it stays well under the float range.
-    private const float UnlimitedCutoff = 1000000f;
-    private const int UnlimitedCount = 100000;
-
     private static ManualLogSource log;
     private static bool islandMission;
-    private static bool playerRadar;
     private static float nextCheck;
     private static bool enginesDone;
     private static bool enginesWarned;
     private static bool islandAnnounced;
-    private static bool radarAnnounced;
 
-    public static void Configure(ManualLogSource logger, bool island, bool radar)
+    public static void Configure(ManualLogSource logger, bool island)
     {
         log = logger;
         islandMission = island;
-        playerRadar = radar;
         DigMissionQuest.Configure(logger);
     }
 
@@ -66,18 +53,6 @@ public static class GameConfigTweaks
                     {
                         islandAnnounced = true;
                         log.LogInfo("Island mission on: completelyDisableIslandQuests was true, now false.");
-                    }
-                }
-                if (playerRadar && (global.radarPlayerCutoff != UnlimitedCutoff || global.radarPlayersSoftCap != UnlimitedCount ||
-                                    global.radarPlayersNonFriendsMin != UnlimitedCount))
-                {
-                    global.radarPlayerCutoff = UnlimitedCutoff;
-                    global.radarPlayersSoftCap = UnlimitedCount;
-                    global.radarPlayersNonFriendsMin = UnlimitedCount;
-                    if (!radarAnnounced)
-                    {
-                        radarAnnounced = true;
-                        log.LogInfo("Player radar on: every other player, any distance.");
                     }
                 }
             }

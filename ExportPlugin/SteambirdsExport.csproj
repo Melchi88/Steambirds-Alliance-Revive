@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The export mode of SteambirdsGameFiles.exe, a BepInEx plugin of its own: the tool puts it in the game's plugins folder
+       only while it takes the game's files, so the players' plugin (..\QuieterPlugin) does not carry it. -->
+  <PropertyGroup>
+    <TargetFramework>net46</TargetFramework>
+    <AssemblyName>SteambirdsExport</AssemblyName>
+    <RootNamespace>SteambirdsExport</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The game folder, the same rule as the players' plugin. -->
+  <Import Project="..\QuieterPlugin\GameDir.props" />
+
+  <ItemGroup>
+    <Reference Include="BepInEx">
+      <HintPath>$(GameDir)\BepInEx\core\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- Texture2D.EncodeToPNG. -->
+    <Reference Include="UnityEngine.ImageConversionModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- GameFilesExport.Effects.cs: the particle systems of the looping effects. -->
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- GameFilesExport.Emotes.cs: the animations of the quick chat icons. -->
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.AnimationModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- NetBuffer: the ClientMapInfo is serialized with the game's own serializer (mapinfo_config.txt). -->
+    <Reference Include="Lidgren.Network">
+      <HintPath>$(GameDir)\Steambirds_Data\Managed\Lidgren.Network.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- How a shot is drawn: the columns and picture names of the export, the same the launcher reads. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Bullets\*.cs" LinkBase="Shared\Bullets" />
+  </ItemGroup>
+
+</Project>

@@ -3,7 +3,7 @@
 //     colors of the gradient shader), its size, the element whose particles it carries and whether the mount flashes;
 //   - one picture per look in editor-assets\bullets, and the particle effects as frames in editor-assets\fx.
 //
-// Compiled into the plugin (QuieterPlugin\GameFilesExport.Bullets.cs writes) and the launcher (EditorAssets reads), so the two
+// Compiled into the export plugin (ExportPlugin\GameFilesExport.Bullets.cs writes) and the launcher (EditorAssets reads), so the two
 // name the same files and columns. Written in C# 7.3 for the plugin (net46): block namespace, no newer syntax.
 namespace SteambirdsShared
 {

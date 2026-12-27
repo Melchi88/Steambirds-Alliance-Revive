@@ -5,8 +5,8 @@ using System.Security.Cryptography;
 namespace SteambirdsLauncher.Core;
 
 // The Steambirds Quieter plugin (BepInEx). The server does not need it to run, but some fixes live in it
-// (the death window, the cargo drop, the location music, the radar and the island mission). Its data files for the server
-// (portraits_config.txt and the others) are written only when SteambirdsGameFiles.exe opens the game in export mode.
+// (the death window, the cargo drop, the location music and the island mission). The data files of the server
+// (portraits_config.txt and the others) come from the export plugin that SteambirdsGameFiles.exe puts in the game for one run.
 public static class PluginInfo
 {
     public enum Status { NoGame, NoBepInEx, NotInstalled, SameAsBundled, DifferentFromBundled, InstalledNoBundle }

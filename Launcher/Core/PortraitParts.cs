@@ -4,7 +4,7 @@ namespace SteambirdsLauncher.Core;
 
 // Pilot portraits. A portrait is a set of pieces, one per slot (Base, Beak, Deco, Clothes, Eye, Hat, Mask, Pattern), each
 // piece being a part id of the game's "PortraitParts" art pool. The pieces are Unity prefabs, so the only list of them is
-// portraits_config.txt, written by QuieterPlugin (copied to server\data by SteambirdsGameFiles.exe):
+// portraits_config.txt, written by the export plugin (copied to server\data by SteambirdsGameFiles.exe):
 //   part <id> <slot> <slotName> <species> <excludedSlot: 0 = none, otherwise slot + 1> <prefab>   (TAB separated)
 // The server picks a portrait for a new pilot with the same rules as RandomPortrait here (Server PilotExtras.cs, copied from
 // the game's Portrait.GenerateRandomPortrait): a base, then the other slots of the same species in random order; hat 70%,
